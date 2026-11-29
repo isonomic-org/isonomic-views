@@ -27,6 +27,9 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
    the `UI_DEPLOY_KEY` secret. The workflow copy stays identical to the SDK's, so change it
    there first. Deleting the secret or the deploy key is Omar's call.
 4. #9 when the engine has a shared-state store.
+6. Parity with HTML blocks: work down "Order of work" in docs/parity.md, one issue per step
+   or part of a step, written as a brief. Step 1 is everyday content (inline spans in `Text`,
+   `Image`, text selection, italic and underline, line clamp).
 5. The 2,000-node view draws in 24.2 ms on the software renderer. Measure on a real Mac (the
    test machine is a 2020 Intel MacBook Pro) before optimizing.
 

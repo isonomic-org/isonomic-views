@@ -1,0 +1,151 @@
+# Parity with HTML blocks
+
+What an HTML block (HTML, CSS and script in a sandboxed frame) can do, what a view can do today
+(catalog 0.1), and what is missing. This list orders the work after Milestone 1. A row is done
+when a model can write it, it streams, it survives edits with its state, and it has a corpus
+view and a screenshot.
+
+Marks: **yes** works today; **part** works with limits; **no** missing; **host** deliberately
+goes through the host; **never** deliberately not offered.
+
+## What stays different on purpose
+
+A view has no script, no network, no URLs, no raw colors or sizes, and no ambient authority.
+Parity means the same things a person can see and do, reached through components, formulas,
+actions and the host. It does not mean running arbitrary code.
+
+| HTML block | View | Mark |
+| --- | --- | --- |
+| Arbitrary JavaScript | Pure formulas and declarative actions | never |
+| `fetch`, WebSocket | `data`, `query`, `call` through the host | host |
+| `<iframe>`, embeds, audio, video, camera, location | A `Slot` the host draws | host |
+| Any CSS color, font or pixel size | Design tokens only | never |
+| External images by URL | Host-resolved assets | host |
+
+## 1. Text and content
+
+| Feature | Today | Mark | Missing |
+| --- | --- | --- | --- |
+| Headings | `Heading` levels 1 to 4 | yes | |
+| Paragraphs, size, weight, tone, alignment | `Text`, text utilities | yes | italic, underline, strike-through |
+| Bold, italic, code and links inside a sentence | Only inside `Markdown` | part | inline spans in `Text` (with expressions) |
+| Lists | `List` (flat), nested only in `Markdown` | part | nested lists, items with children and actions |
+| Block quote, footnote, definition list, figure with caption | `Markdown` quote only | part | `Quote`, `Figure` |
+| Code block | `Code`, language shown as a label | part | syntax highlighting, copy button, line numbers |
+| Math | | no | typeset formulas |
+| Selecting and copying text | Not selectable | no | selection in text, code and tables |
+| Truncation | One line (`truncate`) | part | clamp to N lines, expand |
+
+## 2. Media and drawing
+
+| Feature | Today | Mark | Missing |
+| --- | --- | --- | --- |
+| Images | `Avatar` asset only | no | `Image` (host asset; fit, ratio, caption, placeholder) |
+| Icons | The library's icon set | yes | |
+| Vector drawing (SVG, canvas) | | no | `Drawing` with shapes, paths and text bound to data |
+| Diagrams (flow, sequence, tree) | | no | `Diagram` from nodes and edges |
+| Maps | | no | host slot |
+
+## 3. Forms
+
+| Feature | Today | Mark | Missing |
+| --- | --- | --- | --- |
+| Text, multi-line, number, checkbox, switch, slider, select, segmented, date | Ten inputs with `bind` and `onChange` | yes | |
+| Radio group (vertical, with descriptions) | `SegmentedControl` only | part | `RadioGroup` |
+| Multi-select, searchable select, tags | | no | `Select multiple`, `Combobox`, `TagInput` |
+| Password, email, search field types | | no | `type` on `TextField` |
+| Time, date and time, date range, month | Date only | part | `TimePicker`, range on `DatePicker` |
+| Color, rating, one-time code, file | | no | `ColorPicker` (palette), `Rating`, `CodeInput`, file through the host |
+| Validation and error text | | no | `required`, `min`, `max`, `pattern`-free rules, `error` text, invalid state |
+| Submit on Enter, submit and reset a group | Buttons with actions | part | `Form` with `onSubmit`, Enter key |
+| Help text, required mark, field layout | `label` only | part | `description`, `required`, `Field` wrapper |
+
+## 4. Layout
+
+| Feature | Today | Mark | Missing |
+| --- | --- | --- | --- |
+| Flex rows and columns, gap, padding, alignment, wrap | `Row`, `Col`, utilities | yes | margin is replaced by gap (by design) |
+| Grid | Equal columns 1 to 6, `col-span` | part | auto-fit columns, row span, unequal tracks |
+| Responsive layout | | no | rules by the pane's width (`sm:` `md:` `lg:` utilities) |
+| Scrolling | Vertical, fixed height | part | horizontal scroll, max-height, sticky header |
+| Aspect ratio, min and max height | Width and height steps | part | `aspect-*`, `min-h-*`, `max-h-*` |
+| Layering (absolute, z-index) | | no | `Stack` (overlap children), badges on corners |
+| Tabs, accordion, cards, dividers | Yes | yes | vertical tabs, card footer and actions |
+| Split panes, sidebars | | no | `Split` |
+
+## 5. Overlays and feedback
+
+| Feature | Today | Mark | Missing |
+| --- | --- | --- | --- |
+| Tooltip | `Tooltip` | yes | |
+| Dialog, confirm | | no | `Dialog` bound to state, `confirm` in actions |
+| Popover, dropdown menu, context menu | | no | `Popover`, `Menu` |
+| Drawer / sheet | | no | `Sheet` |
+| Toast | | no | `notify(text, tone)` action |
+| Loading, empty and error states | `Skeleton`, `Spinner`, `empty` | part | pending and error state of `query` and `call` |
+
+## 6. Data display
+
+| Feature | Today | Mark | Missing |
+| --- | --- | --- | --- |
+| Table | Columns, formats, alignment, empty text | part | sort, filter, paging, row click, selection, components in cells, sticky header, totals row |
+| Charts | Bar, line, area, pie, one series | part | several series, stacked, donut, scatter, sparkline, gauge, heat map, legend, axis and value formats, hover values, appear animation |
+| Stat, progress, badge, avatar, callout | Yes | yes | circular progress, avatar group |
+| Tree, timeline, steps, breadcrumb, pagination, calendar, board, carousel | | no | one component each |
+| Large tables and grids | | no | a grid block through an adapter where both engines are linked |
+
+## 7. Behaviour
+
+| Feature | Today | Mark | Missing |
+| --- | --- | --- | --- |
+| Click, change | `onClick`, `onChange` | yes | |
+| Hover, focus, blur, key presses, double click | | no | `onHover`, `onFocus`, `onBlur`, `onKey`, shortcuts |
+| Drag and drop, reorder | | no | reorderable `For`, `onDrop` |
+| State, derived values | Three scopes, reactive cache | yes | |
+| State kept per viewer between sessions | `local` is not saved | no | a saved per-viewer scope |
+| Time: clocks, countdowns, polling, delays | No `today()` or `now()`, no timers | no | `today()`, `now()`, `Timer`, `after(ms, action)` (test clock injected) |
+| Random numbers | | no | `random()` with a host seed |
+| Conditions and loops | `If`, `For` | yes | `else`, `Switch`/`Case` |
+| Reusable pieces | | no | `Define` a template with parameters, use it as a tag |
+| Navigation between pages | `Tabs` or state with `If` | part | `Pages` with history and back |
+| Copy to clipboard, download, print | | no | `copy(text)`, `download(name, text)` and print through the host |
+| Animation and transitions | Spinner and skeleton only | no | enter, leave and value transitions from motion tokens |
+| Undo | | no | undo of state changes per view |
+| Text functions | 50 functions | part | `endsWith`, `indexOf`, `padStart`, `repeat`, `title`, `match` (bounded) |
+| Locale and time | English, dates without time or zone | part | locale formats, time of day, zones, relative time |
+
+## 8. Quality
+
+| Feature | Today | Mark | Missing |
+| --- | --- | --- | --- |
+| Accessibility | Roles and labels in the catalog; not exposed | no | accessibility tree, focus order, keyboard for every control |
+| Cursors, hover and pressed states | The library's controls | part | audit every interactive element the renderer draws itself |
+| Right to left, zoom, reduced motion | | no | follow the host's settings |
+| Streaming, state kept across edits, limits, sandbox | Yes | yes | (ahead of HTML blocks) |
+| Export as image or PDF | Offscreen PNG in tools only | part | `ViewPane` export for the host |
+| 2,000-node view at 60 frames a second | 24.2 ms on the software renderer | part | measure on a real GPU, then virtualize long lists |
+
+## Order of work
+
+1. **Everyday content**: inline spans in `Text`; `Image`; text selection and copy; italic,
+   underline, strike-through; line clamp.
+2. **Overlays and feedback**: `Dialog`, `Popover`, `Menu`, `notify`, `confirm`; pending and
+   error state for `query` and `call`.
+3. **Time and events**: `today()`, `now()`, `Timer`, `after`; `onSubmit`, Enter, `onKey`,
+   focus and hover events.
+4. **Forms**: validation and error text; `Form`; `RadioGroup`; field types; multi-select and
+   combobox; time and range pickers; rating.
+5. **Tables and charts**: sorting, paging, row actions and cells with components; several
+   series, stacked, donut, scatter, sparkline, legend and formats.
+6. **Layout**: responsive utilities; grid tracks; `Stack`; horizontal scroll; sticky header;
+   aspect ratio.
+7. **Accessibility** and the interaction-state audit.
+8. **Reuse and structure**: `Define`; `else`; `Pages`; reorderable lists; saved per-viewer
+   state.
+9. **Drawing**: `Drawing`, `Diagram`; math; syntax highlighting.
+10. **Motion and polish**: transitions; locale and time zones; export; undo; right to left.
+11. **More components**: tree, timeline, steps, breadcrumb, pagination, calendar, board,
+    carousel, split panes.
+
+Each step is one or more issues written as briefs, and each new component or action is a
+catalog change with a version step agreed with the chat project where the contract changes.

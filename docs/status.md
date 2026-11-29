@@ -2,6 +2,12 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · Gap list against HTML blocks
+
+`docs/parity.md` lists, area by area, what an HTML block can do, what a view can do today and
+what is missing, with what stays different on purpose and an order of work in eleven steps. No
+code changes.
+
 ## 2026-11-29 · Slot: content the host draws (issue #23)
 
 Built: a catalog component `Slot` (display; props `name` (literal, required, never a URL),
