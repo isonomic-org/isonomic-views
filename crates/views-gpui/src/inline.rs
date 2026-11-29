@@ -1,0 +1,187 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! A sentence with bold, italic, code and links inside it: the runtime's styled runs drawn
+//! as one paragraph that wraps as a whole. Links inside it take clicks, show the pointer and
+//! have a hover and a pressed look.
+
+use std::ops::Range;
+
+use ui::{
+    AnyElement, Context, FontStyle, FontWeight, HighlightStyle, InteractiveElement,
+    InteractiveText, IntoElement, MouseButton, MouseDownEvent, ParentElement, SharedString,
+    StatefulInteractiveElement, StrikethroughStyle, StyledText, UnderlineStyle, div,
+};
+use views_expr::Value;
+use views_ir::NodeId;
+use views_runtime::{Frame, RunStyle};
+
+use crate::{ViewPane, pane::StateKey, style};
+
+/// A link inside one rendered paragraph: the paragraph's instance and the `Link` node.
+pub(crate) type LinkAt = (StateKey, NodeId);
+
+impl ViewPane {
+    /// The text content of a node as an element, and the same content as plain text. Text
+    /// without inline tags is a plain string, exactly as before they existed.
+    pub(crate) fn inline(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        cx: &mut Context<Self>,
+    ) -> (String, AnyElement) {
+        let runs = self.rt.runs(id, frame);
+        let text: String = runs.iter().map(|r| r.text.as_str()).collect();
+        // A `Link` drawn through here is itself the link of all its text.
+        let own = self.rt.doc().node(id).filter(|n| n.is("Link")).map(|_| id);
+        if own.is_none() && runs.iter().all(|r| r.style == RunStyle::default()) {
+            let plain = SharedString::from(text.clone()).into_any_element();
+            return (text, plain);
+        }
+        let theme = style::tokens(cx);
+        let key = self.key(id, frame);
+        let over = |at: &Option<LinkAt>| at.as_ref().filter(|a| a.0 == key).map(|a| a.1);
+        let (hover, down) = (over(&self.link_hover), over(&self.link_down));
+        let line = |color| UnderlineStyle {
+            thickness: style::hairline(),
+            color,
+            wavy: false,
+        };
+        let mut highlights = Vec::new();
+        let mut mono = Vec::new();
+        let mut links: Vec<(Range<usize>, NodeId)> = Vec::new();
+        let mut at = 0;
+        for r in &runs {
+            let range = at..at + r.text.len();
+            at = range.end;
+            let s = r.style;
+            let link = s.link.or(own);
+            let mut h = HighlightStyle::default();
+            if s.strong {
+                h.font_weight = Some(FontWeight::BOLD);
+            }
+            if s.em {
+                h.font_style = Some(FontStyle::Italic);
+            }
+            if s.underline {
+                h.underline = Some(line(None));
+            }
+            if s.strike {
+                h.strikethrough = Some(StrikethroughStyle {
+                    thickness: style::hairline(),
+                    color: None,
+                });
+            }
+            if s.mono {
+                mono.push((range.clone(), theme.mono_font_family.clone()));
+            }
+            if let Some(l) = link {
+                let (color, rule) = match (hover == Some(l), down == Some(l)) {
+                    (true, true) => (theme.link_pressed, theme.link),
+                    (true, false) => (theme.link_hover, theme.link),
+                    _ => (theme.link, theme.link_rule),
+                };
+                h.color = Some(color);
+                h.underline = Some(line(Some(rule)));
+                match links.last_mut() {
+                    Some((prev, pl)) if *pl == l && prev.end == range.start => {
+                        prev.end = range.end;
+                    }
+                    _ => links.push((range.clone(), l)),
+                }
+            }
+            if h != HighlightStyle::default() || s.mono {
+                highlights.push((range, h));
+            }
+        }
+        let styled = StyledText::new(text.clone())
+            .with_highlights(highlights)
+            .with_font_family_overrides(mono);
+        if links.is_empty() {
+            return (text, styled.into_any_element());
+        }
+        (text, self.linked(id, frame, styled, links, cx))
+    }
+
+    /// Styled text whose link ranges react to the pointer.
+    fn linked(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        styled: StyledText,
+        links: Vec<(Range<usize>, NodeId)>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let key = self.key(id, frame);
+        let layout = styled.layout().clone();
+        let link_at = {
+            let links = links.clone();
+            move |ix: usize| links.iter().find(|l| l.0.contains(&ix)).map(|l| l.1)
+        };
+        let click = cx.listener({
+            let (f, links) = (frame.clone(), links.clone());
+            move |this, ix: &usize, _, cx| {
+                if let Some((_, link)) = links.get(*ix) {
+                    this.follow(*link, &f, cx);
+                }
+            }
+        });
+        let pane = cx.weak_entity();
+        let (k, at) = (key.clone(), link_at.clone());
+        let text = InteractiveText::new("text", styled)
+            .on_click(
+                links.iter().map(|l| l.0.clone()).collect(),
+                move |ix, window, cx| click(&ix, window, cx),
+            )
+            .on_hover(move |ix, _, _, cx| {
+                let now = ix.and_then(&at).map(|l| (k.clone(), l));
+                let _ = pane.update(cx, |this, cx| this.set_link_hover(&k, now, cx));
+            });
+        let (k_leave, k_down) = (key.clone(), key.clone());
+        div()
+            .id(self.eid(id, frame))
+            .on_hover(cx.listener(move |this, inside: &bool, _, cx| {
+                if !*inside {
+                    this.set_link_hover(&k_leave, None, cx);
+                }
+            }))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
+                    let hit = layout.index_for_position(ev.position).ok();
+                    if let Some(l) = hit.and_then(&link_at) {
+                        this.link_down = Some((k_down.clone(), l));
+                        cx.notify();
+                    }
+                }),
+            )
+            .on_mouse_up(MouseButton::Left, cx.listener(Self::release_link))
+            .on_mouse_up_out(MouseButton::Left, cx.listener(Self::release_link))
+            .child(text)
+            .into_any_element()
+    }
+
+    fn set_link_hover(&mut self, key: &StateKey, now: Option<LinkAt>, cx: &mut Context<Self>) {
+        // Only this paragraph's own hover is cleared; another paragraph may hold it by now.
+        let mine = self.link_hover.as_ref().is_none_or(|h| h.0 == *key);
+        if self.link_hover != now && (now.is_some() || mine) {
+            self.link_hover = now;
+            cx.notify();
+        }
+    }
+
+    fn release_link<E>(&mut self, _: &E, _: &mut ui::Window, cx: &mut Context<Self>) {
+        if self.link_down.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    /// What a click on a link does: its `onClick` actions, or else the host opens `to`.
+    pub(crate) fn follow(&mut self, link: NodeId, frame: &Frame, cx: &mut Context<Self>) {
+        if self.rt.has(link, "onClick") {
+            self.fire(link, "onClick", frame, Value::Null, cx);
+        } else if let Some(to) = self.s(link, "to", frame) {
+            let _ = self.rt.host().open(&to);
+        }
+    }
+}

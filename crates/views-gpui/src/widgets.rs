@@ -37,6 +37,30 @@ use crate::{
     style,
 };
 
+impl ViewPane {
+    /// A link on its own. Plain text is the library's link; text with inline tags inside
+    /// is a styled paragraph that is a link from end to end.
+    fn link(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) -> AnyElement {
+        let plain = self
+            .rt
+            .runs(id, frame)
+            .iter()
+            .all(|r| r.style == Default::default());
+        if !plain {
+            let (t, body) = self.inline(id, frame, cx);
+            self.note(id, frame, &t);
+            return div().child(body).into_any_element();
+        }
+        let t = self.rt.text(id, frame);
+        self.note(id, frame, &t);
+        let f = frame.clone();
+        Link::new(self.eid(id, frame))
+            .child(t)
+            .on_click(cx.listener(move |this, _, _, cx| this.follow(id, &f, cx)))
+            .into_any_element()
+    }
+}
+
 pub type SelectEntity = SelectState<SearchableVec<SharedString>>;
 
 impl ViewPane {
@@ -51,21 +75,7 @@ impl ViewPane {
         let class = self.class(id);
         let el = match n.tag.as_str() {
             "Button" => self.button(id, frame, cx),
-            "Link" => {
-                let t = self.rt.text(id, frame);
-                self.note(id, frame, &t);
-                let f = frame.clone();
-                Link::new(self.eid(id, frame))
-                    .child(t)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        if this.rt.has(id, "onClick") {
-                            this.fire(id, "onClick", &f, Value::Null, cx);
-                        } else if let Some(to) = this.s(id, "to", &f) {
-                            let _ = this.rt.host().open(&to);
-                        }
-                    }))
-                    .into_any_element()
-            }
+            "Link" => self.link(id, frame, cx),
             "TextField" | "TextArea" => self.text_input(id, frame, n.tag == "TextArea", window, cx),
             "NumberInput" => self.number_input(id, frame, window, cx),
             "Checkbox" | "Switch" => {

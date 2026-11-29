@@ -66,6 +66,9 @@ pub struct ViewPane {
     /// UI-only state: selected tab index and open accordion sections, per instance.
     pub(crate) tabs: HashMap<StateKey, usize>,
     pub(crate) open: HashMap<StateKey, Vec<usize>>,
+    /// The link inside a paragraph that the pointer is over, and the one it is pressing.
+    pub(crate) link_hover: Option<crate::inline::LinkAt>,
+    pub(crate) link_down: Option<crate::inline::LinkAt>,
     /// Text each node showed in the last frame (first instance). For tests and the report.
     pub(crate) shown: HashMap<NodeId, String>,
     pub(crate) clock: Box<dyn FrameClock>,
@@ -102,6 +105,8 @@ impl ViewPane {
             seen: HashSet::new(),
             tabs: HashMap::new(),
             open: HashMap::new(),
+            link_hover: None,
+            link_down: None,
             shown: HashMap::new(),
             clock: Box::new(RealClock(None)),
             truncated: false,
@@ -196,6 +201,11 @@ impl ViewPane {
                 Slot::Input(e) | Slot::Number(e) => Some(e.clone()),
                 _ => None,
             })
+    }
+
+    /// The link inside a paragraph that the pointer is over, if any.
+    pub fn hovered_link(&self) -> Option<NodeId> {
+        self.link_hover.as_ref().map(|l| l.1)
     }
 
     /// Number of live component-state entities.

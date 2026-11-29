@@ -15,7 +15,10 @@ use views_ir::{Diagnostic, Doc, Limits, NodeId, Severity};
 
 use crate::{Host, SharedHandle};
 
+mod runs;
 mod text;
+
+pub use runs::{INLINE_TAGS, Run, RunStyle};
 
 /// Identifies one rendered instance of a node: empty outside `For`, one entry per
 /// enclosing `For` item otherwise.

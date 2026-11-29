@@ -1,0 +1,27 @@
+<View version="0.1" title="Inline text" local={{ plan: "Team", seats: 12, price: 49, agreed: false, opened: 0 }}>
+  <Heading>Your <Em>{local.plan}</Em> plan renews on <Underline>1 March</Underline></Heading>
+  <Text>
+    You have <Strong>{local.seats} seats</Strong> at <Strike>$60</Strike>
+    <Strong>{currency(local.price)}</Strong> each, so the next invoice is
+    <Strong><Em>{currency(local.seats * local.price)}</Em></Strong>. Read the
+    <Link onClick={set(local.opened, local.opened + 1)}>billing <Em>terms</Em></Link> or
+    <Link to="doc:plans">compare plans</Link> before the renewal date.
+  </Text>
+  <Text tone="muted" size="sm">
+    Set <Mono>seats</Mono> in the workspace settings, or press <Mono>cmd-,</Mono>. A long
+    sentence with <Strong>bold</Strong>, <Em>italic</Em>, <Underline>underlined</Underline>,
+    <Strike>struck</Strike> and <Mono>monospaced</Mono> words wraps as one paragraph, the
+    way it does on a page, and the styles stay with their words on every line.
+  </Text>
+  <Card title="Before you renew">
+    <Checkbox bind={local.agreed} label="I have read the terms" />
+    <If when={local.agreed}>
+      <Text tone="success"><Strong>Thanks.</Strong> Terms opened <Mono>{local.opened}</Mono> {local.opened == 1 ? "time" : "times"}.</Text>
+    </If>
+    <Row>
+      <Link to="doc:invoices">Past <Strong>invoices</Strong></Link>
+      <Spacer />
+      <Link to="doc:help">Help</Link>
+    </Row>
+  </Card>
+</View>

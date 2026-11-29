@@ -25,6 +25,15 @@ list is a stored list, so `bind={item.done}` writes to the right place and depen
 precise. `Runtime::evals` counts cache misses; a test asserts that moving a slider re-evaluates
 exactly the one binding that reads it.
 
+## Text and runs
+
+`Runtime::runs(node, frame)` gives a node's content as styled runs: its text and
+`{expression}` children and those of the inline tags inside it (`INLINE_TAGS`: Strong, Em,
+Underline, Strike, Mono, Link), up to 16 levels deep. A run carries its text and a `RunStyle`
+(five flags and the innermost `Link` node). Neighbouring runs never share a style, a
+whitespace-only gap between two children is one space, the whole is trimmed, and its length is
+bounded by the text limit. `Runtime::text` is the runs joined.
+
 ## Actions
 
 `set(path, value)`, `toggle(path)`, `append(path, item)`, `remove(path, index | x => cond)`,

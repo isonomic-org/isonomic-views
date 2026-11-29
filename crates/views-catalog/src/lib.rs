@@ -166,6 +166,8 @@ pub enum Children {
     None,
     /// Text and `{expressions}` only.
     Text,
+    /// Text, `{expressions}` and the inline tags that style part of a sentence.
+    Inline,
     Any,
     /// Only these tags.
     Only(&'static [&'static str]),
@@ -202,6 +204,9 @@ impl Component {
             .map(|p| p.name)
     }
 }
+
+/// Tags that style part of a sentence: allowed inside `Children::Inline` components.
+pub const INLINE_TAGS: &[&str] = views_runtime::INLINE_TAGS;
 
 /// Look up a component by tag.
 pub fn component(tag: &str) -> Option<&'static Component> {

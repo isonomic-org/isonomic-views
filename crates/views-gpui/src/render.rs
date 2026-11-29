@@ -156,7 +156,7 @@ impl ViewPane {
             // Bare text inside a container: show it as body text.
             let t = match n.kind {
                 Kind::Expr => self.rt.eval(id, "value", frame).to_text(),
-                _ => n.text.clone(),
+                _ => n.text.trim().to_string(),
             };
             return div().child(t).into_any_element();
         }
@@ -260,9 +260,9 @@ impl ViewPane {
                 style::apply(e, class.as_deref(), cx).into_any_element()
             }
             "Heading" => {
-                let t = self.rt.text(id, frame);
+                let (t, body) = self.inline(id, frame, cx);
                 self.note(id, frame, &t);
-                let e = div().font_weight(FontWeight::SEMIBOLD).child(t);
+                let e = div().font_weight(FontWeight::SEMIBOLD).child(body);
                 let e = match self.num(id, "level", frame).unwrap_or(2.0) as u8 {
                     1 => e.text_2xl().font_weight(FontWeight::BOLD),
                     2 => e.text_xl(),
@@ -272,9 +272,9 @@ impl ViewPane {
                 style::apply(e, class.as_deref(), cx).into_any_element()
             }
             "Text" => {
-                let t = self.rt.text(id, frame);
+                let (t, body) = self.inline(id, frame, cx);
                 self.note(id, frame, &t);
-                let mut e = div().child(t);
+                let mut e = div().child(body);
                 if let Some(tn) = self.s(id, "tone", frame).filter(|t| t != "default") {
                     e = e.text_color(style::tone(&theme, &tn));
                 }

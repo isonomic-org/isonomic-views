@@ -27,8 +27,8 @@ actions and the host. It does not mean running arbitrary code.
 | Feature | Today | Mark | Missing |
 | --- | --- | --- | --- |
 | Headings | `Heading` levels 1 to 4 | yes | |
-| Paragraphs, size, weight, tone, alignment | `Text`, text utilities | yes | italic, underline, strike-through |
-| Bold, italic, code and links inside a sentence | Only inside `Markdown` | part | inline spans in `Text` (with expressions) |
+| Paragraphs, size, weight, tone, alignment | `Text`, text utilities | yes | |
+| Bold, italic, underline, strike-through, code and links inside a sentence | `Strong`, `Em`, `Underline`, `Strike`, `Mono`, `Link` inside `Text` and `Heading`, with expressions | yes | inline tags inside `Callout`, `Badge` and table cells |
 | Lists | `List` (flat), nested only in `Markdown` | part | nested lists, items with children and actions |
 | Block quote, footnote, definition list, figure with caption | `Markdown` quote only | part | `Quote`, `Figure` |
 | Code block | `Code`, language shown as a label | part | syntax highlighting, copy button, line numbers |
@@ -127,8 +127,8 @@ actions and the host. It does not mean running arbitrary code.
 
 ## Order of work
 
-1. **Everyday content**: inline spans in `Text`; `Image`; text selection and copy; italic,
-   underline, strike-through; line clamp.
+1. **Everyday content**: inline spans in `Text` (done, #30); `Image`; text selection and
+   copy; line clamp.
 2. **Overlays and feedback**: `Dialog`, `Popover`, `Menu`, `notify`, `confirm`; pending and
    error state for `query` and `call`.
 3. **Time and events**: `today()`, `now()`, `Timer`, `after`; `onSubmit`, Enter, `onKey`,

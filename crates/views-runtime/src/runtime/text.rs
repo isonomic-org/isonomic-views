@@ -14,30 +14,10 @@ use views_ir::{Diagnostic, Kind, NodeId, Severity};
 use super::{Frame, Runtime, Var};
 
 impl Runtime {
-    /// Concatenated text of a node's text and `{expression}` children.
+    /// The plain text of a node: its text and `{expression}` children and those of the
+    /// inline tags inside it, trimmed and bounded by the text limit.
     pub fn text(&self, id: NodeId, frame: &Frame) -> String {
-        let Some(n) = self.doc.nodes.get(&id) else {
-            return String::new();
-        };
-        let mut out = String::new();
-        for c in &n.children {
-            let Some(cn) = self.doc.nodes.get(c) else {
-                continue;
-            };
-            match cn.kind {
-                Kind::Text => out.push_str(&cn.text),
-                Kind::Expr => out.push_str(&self.eval(*c, "value", frame).to_text()),
-                Kind::Element => {}
-            }
-        }
-        if out.len() > self.limits.max_text {
-            let mut cut = self.limits.max_text;
-            while !out.is_char_boundary(cut) {
-                cut -= 1;
-            }
-            out.truncate(cut);
-        }
-        out.trim().to_string()
+        self.runs(id, frame).into_iter().map(|r| r.text).collect()
     }
 
     /// Like `text`, but keeps line breaks: common indentation is removed and blank lines at

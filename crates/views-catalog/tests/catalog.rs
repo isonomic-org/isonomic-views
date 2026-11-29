@@ -239,3 +239,36 @@ fn the_schema_lists_the_icon_set_once() {
     assert_eq!(schema.matches("\"trash-can\"").count(), 1);
     assert!(schema.contains("#/$defs/icon"));
 }
+
+#[test]
+fn inline_tags_style_text_inside_a_sentence() {
+    for tag in views_catalog::INLINE_TAGS {
+        let c = component(tag).unwrap_or_else(|| panic!("{tag} is not in the catalog"));
+        assert_eq!(c.children, Children::Inline, "{tag}");
+    }
+    let ok = r#"<View version="0.1" local={{ n: 3 }}>
+  <Heading>Plan <Em>B</Em></Heading>
+  <Text>Pay <Strong>{local.n} <Em>times</Em></Strong>, see <Link to="doc:a">the <Mono>terms</Mono></Link>
+    or <Strike>skip</Strike> <Underline>it</Underline>.</Text>
+  <Link to="doc:b">Alone</Link>
+</View>"#;
+    let r = check(ok);
+    assert!(r.diagnostics.is_empty(), "{:?}", r.diagnostics);
+
+    let bad = r#"<View version="0.1">
+  <Strong>loose</Strong>
+  <Text><Badge>no</Badge></Text>
+  <Text><Link to="a">x <Em><Link to="b">y</Link></Em></Link></Text>
+  <Button><Strong>no</Strong></Button>
+</View>"#;
+    let d = check(bad).diagnostics;
+    let found: Vec<(&str, &str)> = d
+        .iter()
+        .map(|d| (d.code.as_str(), d.message.as_str()))
+        .collect();
+    assert_eq!(d.len(), 4, "{found:?}");
+    assert!(found[0].0 == "misplaced" && found[0].1.contains("<Strong>"));
+    assert!(found[1].0 == "invalid-child" && found[1].1.contains("<Badge>"));
+    assert!(found[2].0 == "invalid-child" && found[2].1.contains("another <Link>"));
+    assert!(found[3].0 == "invalid-child" && found[3].1.contains("<Button>"));
+}

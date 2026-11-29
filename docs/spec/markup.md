@@ -9,8 +9,10 @@ child     = element | text | "{" expression "}" | "<!--" comment "-->"
 ```
 
 - Tag names are case-sensitive. A bare attribute means `true`.
-- Text: whitespace runs collapse to one space; whitespace-only runs are dropped; a single
-  boundary space is kept when it is not part of a line break (so `Total: {x}` keeps its gap).
+- Text: whitespace runs, line breaks included, collapse to one space; whitespace-only runs
+  are dropped; a single boundary space is kept (so `Total: {x}` keeps its gap, also when the
+  text goes on to the next line). Whitespace alone between two children leaves no text node;
+  the runtime reads the gap between their spans as one space when it builds text.
   Entities: `&lt; &gt; &amp; &quot; &apos; &lbrace; &rbrace; &nbsp;`.
 - Expression braces are matched across nested brackets and string literals.
 

@@ -35,6 +35,7 @@ pub fn json_schema() -> Value {
             Children::Text => {
                 json!({"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/text"}, {"$ref": "#/$defs/expr"}]}})
             }
+            Children::Inline => json!({"type": "array", "items": {"$ref": "#/$defs/inline"}}),
             Children::Any => json!({"type": "array", "items": {"$ref": "#/$defs/child"}}),
             Children::Only(tags) => {
                 json!({"type": "array", "items": {"anyOf": tags.iter().map(|t| json!({"$ref": format!("#/$defs/{t}")})).collect::<Vec<_>>()}})
@@ -60,6 +61,13 @@ pub fn json_schema() -> Value {
     any_node.push(json!({"$ref": "#/$defs/text"}));
     any_node.push(json!({"$ref": "#/$defs/expr"}));
     defs.insert("child".into(), json!({"anyOf": any_node}));
+    let mut inline: Vec<Value> = crate::INLINE_TAGS
+        .iter()
+        .map(|t| json!({"$ref": format!("#/$defs/{t}")}))
+        .collect();
+    inline.push(json!({"$ref": "#/$defs/text"}));
+    inline.push(json!({"$ref": "#/$defs/expr"}));
+    defs.insert("inline".into(), json!({"anyOf": inline}));
     json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": format!("isonomic:views/catalog/{VERSION}"),
