@@ -1,7 +1,10 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::{rc::Rc, time::Duration};
+use std::{
+    rc::Rc,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
 
 use ui::{
     AppContext, Context, Entity, FontWeight, IntoElement, ParentElement, Render, SharedString,
@@ -36,11 +39,21 @@ pub const EXAMPLES: &[(&str, &str)] = &[
 /// Characters fed per tick in replay mode, and the tick length.
 const REPLAY_CHUNK: usize = 6;
 const REPLAY_TICK: Duration = Duration::from_millis(16);
+/// How often the sample host's clock is set from the system's.
+const CLOCK_TICK: Duration = Duration::from_millis(250);
+
+/// Seconds since 1970 by the system's clock.
+fn system_seconds() -> f64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
 
 pub struct Playground {
     editor: Entity<TextareaState>,
     pane: Entity<ViewPane>,
     replay: Option<Task<()>>,
+    _clock: Task<()>,
     _subs: Vec<Subscription>,
 }
 
@@ -48,13 +61,11 @@ impl Playground {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let src = EXAMPLES[0].1;
         let editor = cx.new(|cx| TextareaState::new(window, cx).rows(36).default_value(src));
+        // The sample host's clock follows the system's (in UTC), so timers run here.
+        let host = Rc::new(views_gpui::fixtures::host().with_time(system_seconds(), 0));
+        let clock_host = host.clone();
         let pane = cx.new(|_| {
-            let mut pane = ViewPane::with_host(
-                src,
-                Rc::new(views_gpui::fixtures::host()),
-                MemoryStore::handle(),
-                Limits::default(),
-            );
+            let mut pane = ViewPane::with_host(src, host, MemoryStore::handle(), Limits::default());
             pane.set_slot_content(Box::new(views_gpui::fixtures::SampleSlots));
             pane
         });
@@ -70,7 +81,19 @@ impl Playground {
                 cx.notify();
             }
         });
+        let clock_pane = pane.downgrade();
+        let clock = cx.spawn(async move |_, cx| {
+            loop {
+                cx.background_executor().timer(CLOCK_TICK).await;
+                clock_host
+                    .advance(system_seconds() - clock_host.time.get().map_or(0.0, |t| t.seconds));
+                if clock_pane.update(cx, |_, cx| cx.notify()).is_err() {
+                    break;
+                }
+            }
+        });
         Playground {
+            _clock: clock,
             editor,
             pane,
             replay: None,

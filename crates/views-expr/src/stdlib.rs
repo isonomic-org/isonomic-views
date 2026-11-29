@@ -9,6 +9,7 @@ use crate::{
     format,
     functions::FUNCTIONS,
     parser::Expr,
+    time,
 };
 
 pub(crate) fn call(ev: &mut Evaluator<'_>, name: &str, args: &[Expr]) -> EvalResult {
@@ -473,6 +474,24 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         "compact" => {
             one(1, 1)?;
             Value::str(format::compact(num(n, &v[0])?))
+        }
+        "today" | "now" => {
+            one(0, 0)?;
+            match (n, time::read(ev.outer(time::CLOCK))) {
+                ("today", Some((t, off))) => Value::Date(time::day(t, off)),
+                (_, Some((t, _))) => Value::Num(t),
+                _ => Value::Null,
+            }
+        }
+        "formatTime" => {
+            one(1, 2)?;
+            let pat = v.get(1).map_or("HH:mm".to_string(), text);
+            let off = time::read(ev.outer(time::CLOCK)).map_or(0.0, |c| c.1);
+            Value::str(time::format(num(n, &v[0])?, off, &pat))
+        }
+        "duration" => {
+            one(1, 1)?;
+            Value::str(time::duration(num(n, &v[0])?))
         }
         "formatDate" => {
             one(1, 2)?;

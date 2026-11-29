@@ -89,6 +89,12 @@ pub trait Host {
     fn dialog(&self, _title: &str) -> Result<(), HostError> {
         Err(HostError::Denied("a dialog".into()))
     }
+
+    /// The time, for `today()`, `now()` and `Timer`. The runtime asks once per frame. A host
+    /// that gives none (the default) leaves those formulas null and timers still.
+    fn time(&self) -> Option<crate::Time> {
+        None
+    }
 }
 
 /// The default host: denies everything.
@@ -112,6 +118,8 @@ pub struct FixtureHost {
     pub said: std::cell::RefCell<Vec<String>>,
     pub later: std::collections::BTreeSet<String>,
     pub asked: std::cell::RefCell<Vec<(u64, String)>>,
+    /// The time this host gives; a test moves it with [`FixtureHost::advance`].
+    pub time: std::cell::Cell<Option<crate::Time>>,
 }
 
 impl FixtureHost {
@@ -128,6 +136,23 @@ impl FixtureHost {
     pub fn with_image(mut self, name: &str, bytes: impl Into<Arc<[u8]>>) -> Self {
         self.images.insert(name.into(), bytes.into());
         self
+    }
+
+    /// Give this time: seconds since 1970 in UTC and the reader's offset in minutes.
+    pub fn with_time(self, seconds: f64, offset_minutes: i32) -> Self {
+        self.time.set(Some(crate::Time {
+            seconds,
+            offset_minutes,
+        }));
+        self
+    }
+
+    /// Move the time forward. Nothing here follows a real clock.
+    pub fn advance(&self, seconds: f64) {
+        if let Some(mut t) = self.time.get() {
+            t.seconds += seconds;
+            self.time.set(Some(t));
+        }
     }
 
     /// Answer requests of this name later instead of at once.
@@ -214,5 +239,9 @@ impl Host for FixtureHost {
 
     fn dialog(&self, _title: &str) -> Result<(), HostError> {
         Ok(())
+    }
+
+    fn time(&self) -> Option<crate::Time> {
+        self.time.get()
     }
 }

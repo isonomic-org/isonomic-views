@@ -2,6 +2,33 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · today(), now() and timers (#51)
+
+Parity step 3b.
+
+- The host gives the time: `Host::time()` (seconds since 1970 in UTC and the reader's
+  offset). The default host gives none. `FixtureHost` holds a time that tests move.
+- Formulas: `today()`, `now()`, `formatTime(t, pattern?)`, `duration(seconds)`. The runtime
+  reads the clock once per frame (`Runtime::tick`), so formulas stay pure and every binding
+  of a frame sees one time.
+- `Timer` (`every`, `running`, `repeat`, `onTick`): draws nothing, runs while it is shown,
+  fires once when late. At least 0.1 seconds apart; at most 16 at once.
+- The pane waits for the next timer and then asks for a frame. Tests use no real timer.
+- Corpus: new view `focus-timer`; `countdown` counts from today. The sample host's time is
+  fixed, so `countdown`'s screenshots are unchanged byte for byte.
+
+Deviations from the brief in #51:
+- No `after(ms, action)`: a `Timer` with `repeat` false inside an `If` does the same without an action that
+  takes an action.
+- Without a host clock a `Timer` never runs and `today()` is null. A host that wants
+  timers must implement `Host::time`; the chat project has been told.
+- `onTick` may not `call` or `open` without a `confirm`, as in `onLoad`.
+- `now()` is a number of seconds, not a date-time value; there is no such type yet.
+- The playground's clock is the system's in UTC: it does not know the local offset.
+- A formula with `now()` is only as fresh as the last frame; a view that shows a running
+  clock needs a `Timer` to make frames.
+- A screenshot cannot show a timer running, because the sample time stands still.
+
 ## 2026-11-29 · Actions when a view is first shown, and Enter to submit (#49)
 
 Parity step 3a.

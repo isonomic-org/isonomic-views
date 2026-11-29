@@ -15,6 +15,7 @@ mod functions;
 mod lexer;
 mod parser;
 mod stdlib;
+mod time;
 mod value;
 
 use std::fmt;
@@ -27,6 +28,7 @@ pub use eval::{
 pub use format::{compact, currency, grouped, percent};
 pub use functions::FUNCTIONS;
 pub use parser::{BinOp, Expr, MAX_DEPTH, UnOp, parse, parse_seq};
+pub use time::{CLOCK, clock_value};
 pub use value::{Value, fmt_num};
 
 /// A syntax error, with the byte offset where it was found.

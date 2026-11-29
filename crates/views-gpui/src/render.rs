@@ -53,6 +53,8 @@ impl ViewPane {
                     }
                 }
                 (Kind::Element, "Dialog") => self.dialog_met(id, frame),
+                // A timer draws nothing; naming it to the runtime keeps it running.
+                (Kind::Element, "Timer") => self.rt.timer(id, frame),
                 _ => out.push(self.element(id, frame, window, cx)),
             }
         }

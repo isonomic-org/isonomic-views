@@ -23,6 +23,7 @@ mod select;
 mod slot;
 pub mod style;
 mod table;
+mod timers;
 mod widgets;
 
 #[cfg(feature = "headless")]

@@ -36,6 +36,12 @@ nothing. The pane calls `Runtime::load` at the start of every frame, so `onLoad`
 the first frame in which the root's opening tag is whole, and what it shows (a
 notification, a question) appears with that frame.
 
+A `Timer` draws nothing. The pane calls `Runtime::tick` at the start of every frame and,
+after building the view, waits for `Runtime::next_tick()` and then asks for a frame. That
+wait is the only real timer; what is due is decided from the host's time alone, so tests
+move the fixture clock and draw frames. The sample host of screenshots gives a fixed time
+(`fixtures::SAMPLE_TIME`); the playground sets it from the system clock, in UTC.
+
 ## Pictures
 
 `Image` and `Avatar` draw `Runtime::image`. The format (PNG, JPEG, GIF, WebP, BMP, SVG) is read
