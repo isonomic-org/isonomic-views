@@ -10,6 +10,7 @@ Parity step 1c. A reader drags across the text of a view and copies it, as on a 
   `Text`, `Heading`, inline paragraphs, `Code`, `Stat`, `List`, `Card` titles and `Table` cells
   draw with it. One drag runs across blocks; copy gives the text in reading order with a
   line break between blocks. A drag gives the view the focus so the copy shortcut works.
+  Text cut to fit with an ellipsis is selected and copied as it is drawn.
 - Pointer: a text cursor over selectable text, a hand over a link. Links inside a sentence
   no longer use the framework's click ranges: a press and release on the same link follows
   it unless text was selected on the way. Hover and pressed looks are unchanged.

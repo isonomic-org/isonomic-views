@@ -148,10 +148,12 @@ impl Element for Selectable {
     ) {
         let layout = self.styled.layout().clone();
         if let Some(handle) = handle {
-            // The text may have changed under the same node since the handle was made.
-            handle.set_fallback_copy_text(self.text.to_string(), cx);
-            let run = TextSelectionRun::new(self.text.clone(), layout.clone(), bounds)
-                .with_document_order(self.order);
+            // What was laid out, which is shorter than the text when it is cut to fit: the
+            // selection and the copy speak of what is on screen.
+            let laid = SharedString::from(layout.text());
+            handle.set_fallback_copy_text(laid.to_string(), cx);
+            let run =
+                TextSelectionRun::new(laid, layout.clone(), bounds).with_document_order(self.order);
             let shown = handle.update_runs(&[run], cx);
             for range in shown.ranges().iter().flatten() {
                 for quad in quads(&layout, range, bounds) {

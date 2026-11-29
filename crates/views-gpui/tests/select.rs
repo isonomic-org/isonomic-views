@@ -182,7 +182,36 @@ fn markdown_stays_out_of_a_selection_for_now() {
     assert_eq!(all, "Before the note\nAfter the note");
 }
 
+/// A cell too narrow for its text is cut with an ellipsis. The selection follows what is
+/// drawn, also where the cut falls inside text that is not plain ASCII.
+fn text_cut_to_fit_is_selected_as_it_is_drawn() {
+    let mut s = Shown::with(
+        r#"<View version="0.1">
+  <Row class="w-48">
+    <Table
+      columns={[{ key: "a", label: "Ä" }, { key: "b", label: "Ö" }]}
+      rows={[{ a: "Żółć gęślą jaźń, zażółć gęślą jaźń", b: "日本語のテキストは長いです、とても長いです" }]}
+    />
+  </Row>
+</View>"#,
+    );
+    for x in (10..200).step_by(7) {
+        let part = s.drag(point(px(20.), px(30.)), point(px(x as f32), px(70.)));
+        assert!(part.is_char_boundary(part.len()));
+    }
+    let all = s.drag(point(px(20.), px(30.)), point(px(400.), px(70.)));
+    assert!(
+        all.contains('…'),
+        "the cut text keeps its ellipsis: {all:?}"
+    );
+    assert!(all.starts_with("Ä\nÖ\nŻ"), "selected {all:?}");
+}
+
 const TESTS: &[(&str, fn())] = &[
+    (
+        "text_cut_to_fit_is_selected_as_it_is_drawn",
+        text_cut_to_fit_is_selected_as_it_is_drawn,
+    ),
     (
         "markdown_stays_out_of_a_selection_for_now",
         markdown_stays_out_of_a_selection_for_now,
