@@ -1,0 +1,250 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The state of `query` and `call` requests. A host may answer a request later; until it
+//! does the request is pending and the actions after it wait. A view reads the state of the
+//! latest request of each name in the read-only `request` scope: `request.orders.pending`
+//! and `request.orders.error`.
+
+use std::collections::BTreeMap;
+
+use views_expr::{Expr, Value};
+use views_ir::{Diagnostic, NodeId, Severity};
+
+use crate::{Effect, Frame, HostError, Runtime};
+
+/// Most requests a view may have waiting for an answer; one more fails at once.
+pub const MAX_WAITING: usize = 16;
+
+/// A request as the host receives it. `ticket` names it when the answer comes later.
+#[derive(Clone, Copy, Debug)]
+pub struct Request<'a> {
+    pub ticket: u64,
+    pub name: &'a str,
+    pub args: &'a Value,
+}
+
+/// What a host says to a request it accepts.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Reply {
+    /// The answer.
+    Now(Value),
+    /// The answer comes later, through [`Runtime::settle`] with the request's ticket.
+    /// Settle after returning, never from inside the request: the runtime starts to wait
+    /// only once it has this reply.
+    Later,
+}
+
+/// A request without its answer, and the actions that wait for it.
+pub(crate) struct Waiting {
+    pub ticket: u64,
+    /// `query` or `call`.
+    pub kind: &'static str,
+    pub name: String,
+    pub into: Option<Vec<String>>,
+    pub id: Option<NodeId>,
+    pub prop: String,
+    pub frame: Frame,
+    pub event: Value,
+    pub rest: Vec<Expr>,
+}
+
+/// What the view can read about the latest request of one name.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Seen {
+    pub pending: bool,
+    pub error: Option<String>,
+}
+
+#[derive(Default)]
+pub(crate) struct Requests {
+    pub next: u64,
+    pub waiting: Vec<Waiting>,
+    pub seen: BTreeMap<String, Seen>,
+}
+
+impl Requests {
+    /// The `request` scope as a value: `{ name: { pending, error } }`.
+    pub fn value(&self) -> Value {
+        Value::map(
+            self.seen
+                .iter()
+                .map(|(name, s)| {
+                    let mut m = BTreeMap::new();
+                    m.insert("pending".to_string(), Value::Bool(s.pending));
+                    m.insert(
+                        "error".to_string(),
+                        s.error.as_deref().map(Value::str).unwrap_or_default(),
+                    );
+                    (name.clone(), Value::map(m))
+                })
+                .collect(),
+        )
+    }
+}
+
+impl Runtime {
+    fn note_request(&self, name: &str, pending: bool, error: Option<String>) {
+        self.requests
+            .borrow_mut()
+            .seen
+            .insert(name.to_string(), Seen { pending, error });
+        self.invalidate("request");
+    }
+
+    /// Run a `query` or `call` action: ask the host, and store an answer that came at once.
+    pub(crate) fn request(
+        &self,
+        kind: &'static str,
+        name: &str,
+        args: &Value,
+        into: Option<Vec<String>>,
+    ) -> Result<Effect, String> {
+        let ticket = {
+            let mut r = self.requests.borrow_mut();
+            r.next += 1;
+            r.next
+        };
+        let req = Request { ticket, name, args };
+        let reply = if kind == "query" {
+            self.host.query_begin(&req)
+        } else {
+            self.host.call_begin(&req)
+        };
+        let label = format!("{kind} {name}");
+        // A newer request of the same name replaces one still waiting: the old answer, when
+        // it comes, is dropped, and so are the actions that waited for it.
+        self.requests
+            .borrow_mut()
+            .waiting
+            .retain(|w| !(w.kind == kind && w.name == name));
+        let failed = |message: String| {
+            self.note_request(name, false, Some(message.clone()));
+            Ok(Effect::Host {
+                request: label.clone(),
+                ok: false,
+                message: Some(message),
+            })
+        };
+        match reply {
+            Ok(Reply::Now(v)) => {
+                self.note_request(name, false, None);
+                if let Some(p) = into {
+                    self.set(&p, v)?;
+                }
+                Ok(Effect::Host {
+                    request: label,
+                    ok: true,
+                    message: None,
+                })
+            }
+            Ok(Reply::Later) => {
+                if self.requests.borrow().waiting.len() >= MAX_WAITING {
+                    return failed("too many requests are waiting for an answer".into());
+                }
+                self.requests.borrow_mut().waiting.push(Waiting {
+                    ticket,
+                    kind,
+                    name: name.to_string(),
+                    into,
+                    id: None,
+                    prop: String::new(),
+                    frame: Frame::root(),
+                    event: Value::Null,
+                    rest: vec![],
+                });
+                self.note_request(name, true, None);
+                Ok(Effect::Waiting {
+                    request: label,
+                    ticket,
+                })
+            }
+            Err(e) => failed(e.to_string()),
+        }
+    }
+
+    /// Give a waiting request the actions that come after it, to run when it is answered.
+    pub(crate) fn hold(
+        &self,
+        ticket: u64,
+        id: NodeId,
+        prop: &str,
+        frame: &Frame,
+        event: &Value,
+        rest: &[Expr],
+    ) {
+        if let Some(w) = self
+            .requests
+            .borrow_mut()
+            .waiting
+            .iter_mut()
+            .find(|w| w.ticket == ticket)
+        {
+            w.id = Some(id);
+            w.prop = prop.to_string();
+            w.frame = frame.clone();
+            w.event = event.clone();
+            w.rest = rest.to_vec();
+        }
+    }
+
+    /// The requests that wait for an answer: ticket, and `query name` or `call name`.
+    pub fn waiting(&self) -> Vec<(u64, String)> {
+        self.requests
+            .borrow()
+            .waiting
+            .iter()
+            .map(|w| (w.ticket, format!("{} {}", w.kind, w.name)))
+            .collect()
+    }
+
+    /// The host's answer to a request it took for later. A value is stored where the action
+    /// said and the actions after it run; a failure is recorded and drops them. An unknown
+    /// ticket (answered already, or replaced by a newer request of the same name) does
+    /// nothing.
+    pub fn settle(&self, ticket: u64, answer: Result<Value, HostError>) -> Vec<Effect> {
+        let w = {
+            let mut r = self.requests.borrow_mut();
+            let Some(ix) = r.waiting.iter().position(|w| w.ticket == ticket) else {
+                return vec![];
+            };
+            r.waiting.remove(ix)
+        };
+        let label = format!("{} {}", w.kind, w.name);
+        let stored = answer
+            .map_err(|e| e.to_string())
+            .and_then(|v| match &w.into {
+                Some(p) => self.set(p, v),
+                None => Ok(()),
+            });
+        match stored {
+            Ok(()) => {
+                self.note_request(&w.name, false, None);
+                let mut out = vec![Effect::Host {
+                    request: label,
+                    ok: true,
+                    message: None,
+                }];
+                if let Some(id) = w.id {
+                    out.extend(self.run_list(id, &w.prop, &w.frame, &w.event, &w.rest));
+                }
+                out
+            }
+            Err(message) => {
+                self.note_request(&w.name, false, Some(message.clone()));
+                if let Some(id) = w.id {
+                    let mut d = Diagnostic::new("action", Severity::Warning, message.clone());
+                    if let Some(n) = self.doc.nodes.get(&id) {
+                        d = d.on(n);
+                    }
+                    self.errors.borrow_mut().insert((id, w.prop.clone()), d);
+                }
+                vec![Effect::Host {
+                    request: label,
+                    ok: false,
+                    message: Some(message),
+                }]
+            }
+        }
+    }
+}

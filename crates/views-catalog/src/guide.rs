@@ -112,6 +112,10 @@ A view is markup. Tags are components, attributes are props.
     local   per viewer, not saved. Start it with <View local={{ tab: "a" }}>.
     shared  saved with the view and identical for everyone who sees it. <View shared={{ count: 0 }}>.
     data    read-only data the host provides, e.g. data.sales. It may be empty if not granted.
+- query(name, args, into) and call(name, args) ask the host, which may take a moment. The
+  actions after one run when the answer is there; if it fails they do not run. Show both
+  states with request.NAME: <If when={request.orders.pending}><Spinner /></If> and
+  <If when={request.orders.error}><Callout tone="danger">{request.orders.error}</Callout></If>.
 - bind={local.x} or bind={shared.x} connects an input to state both ways. Inside <For>,
   bind={item.done} edits that item in its stored list.
 - Event props (onClick, onChange) take actions: onClick={set(local.n, local.n + 1); toggle(local.open)}.

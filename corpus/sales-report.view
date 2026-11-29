@@ -1,0 +1,25 @@
+<View version="0.1" title="Sales report" local={{ period: "Last quarter", report: null }}>
+  <Heading>Sales report</Heading>
+  <Row>
+    <Select bind={local.period} options={["Last month", "Last quarter", "Last year"]} />
+    <Button variant="primary" icon="play" disabled={request.build_report.pending} onClick={query("build_report", {period: local.period}, local.report); notify("The report is ready", "success")}>Build report</Button>
+  </Row>
+  <If when={request.build_report.pending}>
+    <Card>
+      <Spinner label={"Building the report for " + lower(local.period)} />
+      <Skeleton lines={3} />
+    </Card>
+  </If>
+  <If when={request.build_report.error}>
+    <Callout tone="danger" title="The report could not be built">{request.build_report.error}</Callout>
+  </If>
+  <If when={local.report != null}>
+    <Grid cols={2}>
+      <Stat label="Revenue" value={currency(local.report.revenue)} />
+      <Stat label="Orders" value={local.report.orders} />
+    </Grid>
+  </If>
+  <If when={local.report == null && !request.build_report.pending && !request.build_report.error}>
+    <Text tone="muted">Choose a period and build the report.</Text>
+  </If>
+</View>

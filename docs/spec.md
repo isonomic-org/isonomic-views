@@ -62,7 +62,8 @@ names its icons.
    arrives or when an unrelated part of the source is edited. Changes are patches.
 4. **Two ways to write: create (stream) and update (find/replace edit).** See the contract.
 5. **State in three scopes**: `local` (per viewer, not saved), `shared` (saved, identical for
-   everyone, behind a storage trait), `data` (read from the host).
+   everyone, behind a storage trait), `data` (read from the host). A fourth, `request`, is
+   read-only and tells whether a request to the host is pending or failed.
 6. **Expressions are pure and total**, with a step limit and a reactive dependency graph.
 7. **Actions are declarative.** Host actions go through the host trait, which denies by default.
 8. **A versioned catalog** generates a JSON Schema and an authoring guide; the validator emits

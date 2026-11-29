@@ -4,7 +4,8 @@
 //! Live state for Isonomic Views.
 //!
 //! Three scopes: `local` (per viewer, not saved), `shared` (saved with the view, identical for
-//! every viewer, behind [`SharedStore`]) and `data` (read from the [`Host`]). Bindings are
+//! every viewer, behind [`SharedStore`]) and `data` (read from the [`Host`]); a fourth,
+//! `request`, tells a view whether a request to the host is pending or failed. Bindings are
 //! cached with the state paths they read; a write invalidates only the bindings that depend
 //! on it. Actions are declarative, and anything that reaches outside goes through the host,
 //! which denies by default.
@@ -13,6 +14,7 @@ mod actions;
 mod ask;
 mod host;
 mod image;
+mod request;
 mod runtime;
 mod slot;
 mod store;
@@ -21,6 +23,7 @@ pub use actions::{ACTIONS, Effect};
 pub use ask::{Ask, MAX_LABEL_CHARS, MAX_NOTICE_CHARS, MAX_NOTICES, Tone};
 pub use host::{DenyAll, FixtureHost, Host, HostError};
 pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};
+pub use request::{MAX_WAITING, Reply, Request};
 pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime};
 pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};
