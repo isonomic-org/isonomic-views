@@ -2,6 +2,11 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · Gap list against HTML blocks
+
+`docs/parity.md` lists, area by area, what an HTML block can do, what a view can do today and
+what is missing, with what stays different on purpose and an order of work in eleven steps. No
+code changes.
 ## 2026-11-29 · Catalog icons widened to the library's whole set (64 → 2,380)
 
 The catalog's icon list is now the component library's icon set: 2,380 names, one per line in

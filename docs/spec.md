@@ -22,6 +22,9 @@ Area specs:
 | Renderer and playground | [spec/renderer.md](spec/renderer.md) | views-gpui, views-playground |
 | Create and update operations | [artifact-contract.md](artifact-contract.md) | (contract for the chat runtime) |
 
+What an HTML block can do that a view cannot yet, and the order of that work:
+[parity.md](parity.md).
+
 Status, newest first, with every deviation: [status.md](status.md). Resume point for a new
 session: [PROGRESS.md](PROGRESS.md).
 
