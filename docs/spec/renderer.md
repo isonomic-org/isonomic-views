@@ -44,8 +44,12 @@ theme tokens because the library's `Kbd` only accepts keys known at compile time
 `style.rs` is the only file that touches the library's theme or icon set. `style::tokens`
 copies the theme values the renderer uses into a `Tokens` struct, and every other file draws
 with `Tokens`; a theme rename in the library changes that one function. `style::icon` is the
-one table from catalog icon names to the library's `IconName`; a test checks that every name in
-the catalog's icon list has an entry. A name outside the catalog renders as `square`.
+one place catalog icon names meet the library's icon set: a catalog name is the library's file
+name for the icon. One test checks that every name in the catalog's icon list has a library
+icon, and another that the catalog covers the library's set apart from a counted number of
+icons left out, so a change in the library's set is noticed. A host registers the library's
+whole icon set as its asset source (`ui::assets::AllAssets`); the playground and the offscreen
+renderer do. A name outside the catalog renders as `square`.
 
 ## Slots
 

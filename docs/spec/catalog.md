@@ -19,8 +19,15 @@ and never a URL.
 
 Tones (`neutral info success warning danger accent`), a named palette, spacing steps
 (0 1 2 3 4 5 6 8 10 12 × 4 px), size steps for width and height, height words
-(`xs sm md lg xl`), and a curated icon list. The class subset covers layout and spacing only;
+(`xs sm md lg xl`), and the icon list. The class subset covers layout and spacing only;
 anything else, including bracketed arbitrary values, is a `bad-class` error.
+
+Icons: `icons()` is the component library's icon set (2,380 names, kept one per line in
+`src/icons/*.txt`), without brand and product marks and without icons whose drawing does not
+match their name. `is_icon` checks a name. The authoring guide lists `COMMON_ICONS` (151 names)
+and says the rest are accepted; a wrong name is an error whose hint carries up to four near
+names from `suggest_icons` (the closest spelling, then names sharing a word, so `trash-2` finds
+`trash-can`). The JSON Schema holds the list once, as `$defs/icon`.
 
 ## Generated artifacts
 

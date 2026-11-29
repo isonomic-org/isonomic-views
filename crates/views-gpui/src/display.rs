@@ -7,7 +7,7 @@ use ui::{
     AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, Window,
     component::{
-        Icon, IconName, Sizable,
+        Icon, Sizable,
         alert::{Alert, AlertVariant},
         avatar::Avatar,
         chart::{AreaChart, BarChart, LineChart, PieChart},
@@ -192,7 +192,7 @@ impl ViewPane {
                 let name = self
                     .s(id, "name", frame)
                     .and_then(|n| style::icon(&n))
-                    .unwrap_or(IconName::Square);
+                    .unwrap_or_else(style::fallback_icon);
                 let color = self
                     .s(id, "color", frame)
                     .map(|c| style::palette(&theme, &c))

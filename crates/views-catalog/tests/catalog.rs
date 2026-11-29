@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use views_catalog::{
-    COMPONENTS, Children, ICONS, Type, authoring_guide, check, component, json_schema,
+    COMMON_ICONS, COMPONENTS, Children, Type, authoring_guide, check, component, icons, is_icon,
+    json_schema, suggest_icons,
 };
 use views_ir::Severity;
 
@@ -98,7 +99,6 @@ fn catalog_covers_the_brief() {
             .collect();
         assert!(errors.is_empty(), "example of {}: {errors:?}", c.tag);
     }
-    assert!(ICONS.len() > 50);
 }
 
 #[test]
@@ -194,4 +194,48 @@ fn schema_and_guide_come_from_the_catalog() {
         assert!(g.contains(f.1));
     }
     assert!(g.contains("### calc"));
+}
+
+#[test]
+fn the_icon_set_is_ordered_and_holds_the_common_names() {
+    let all = icons();
+    assert!(all.len() > 2000);
+    assert!(
+        all.windows(2).all(|w| w[0] < w[1]),
+        "byte order, no repeats"
+    );
+    for n in all {
+        assert!(
+            n.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'),
+            "{n}"
+        );
+    }
+    for n in COMMON_ICONS {
+        assert!(is_icon(n), "{n}");
+    }
+    assert!(COMMON_ICONS.windows(2).all(|w| w[0] < w[1]));
+    assert!(!is_icon("Search") && !is_icon("") && !is_icon("search.svg"));
+}
+
+#[test]
+fn a_wrong_icon_name_comes_back_with_near_names() {
+    assert_eq!(suggest_icons("serch").first(), Some(&"search"));
+    assert!(suggest_icons("trash-2").contains(&"trash-can"));
+    assert!(suggest_icons("mail").len() <= 4);
+    assert!(suggest_icons("zzzzqqq").is_empty());
+    let r = check(r#"<View><Icon name="trash-2" /></View>"#);
+    let d = r
+        .diagnostics
+        .iter()
+        .find(|d| d.message.contains("not a known icon"))
+        .expect("the wrong name is reported");
+    assert!(d.hint.as_deref().unwrap_or_default().contains("trash-can"));
+}
+
+#[test]
+fn the_schema_lists_the_icon_set_once() {
+    let schema = serde_json::to_string(&json_schema()).unwrap();
+    assert_eq!(schema.matches("\"trash-can\"").count(), 1);
+    assert!(schema.contains("#/$defs/icon"));
 }

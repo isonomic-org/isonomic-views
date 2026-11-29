@@ -13,16 +13,18 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Incremental re-parse while streaming | #8 | merged (#15) |
 | UI tests on the main thread, shared CI | #18 | merged (#17, #13), closed |
 | Licence, public repository, local CI copy | | merged (#20, #21) |
-| Slot: content the host draws | #23 | this pull request |
+| Slot: content the host draws | #23 | merged (#26), closed |
+| Catalog icons: the library's whole set | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
 
-1. Done 29 November: macOS green on a manual run; `UI_REF` at current isonomic-ui `main`
-   (`881f9dc`). Next on that front: widen the catalog's icon list to the library's Carbon set.
-2. #23, host slot component: built as `Slot` (catalog, `Host::slot`, `Runtime::slot`,
-   `SlotContent` on the pane). Once merged, link the pull request on #23 so the editor can drop
-   its request.
+1. Done 29 November: macOS green on a manual run; `UI_REF` at isonomic-ui `881f9dc`; the
+   catalog's icons widened to the library's whole set (2,380 names, see status.md). When
+   `UI_REF` moves and the library's icon set changed, a test in `style.rs` fails: bring
+   `views-catalog/src/icons/*.txt` up to date (file names of the library's icons, in byte
+   order, without brand and product marks) and correct the count in that test.
+2. #23, host slot component: merged as `Slot` (#26) and linked on the issue.
 3. CI cleanup, optional: both repositories are public, so the sibling checkout no longer needs
    the `UI_DEPLOY_KEY` secret. The workflow copy stays identical to the SDK's, so change it
    there first. Deleting the secret or the deploy key is Omar's call.

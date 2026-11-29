@@ -7,7 +7,7 @@ use std::{rc::Rc, sync::Arc, time::Instant};
 
 use ui::{
     AppContext, Bounds, HeadlessAppContext, WindowBounds, WindowOptions,
-    assets::Assets,
+    assets::AllAssets,
     component::{Theme, ThemeMode},
     px, size,
     test::TestWindowExt,
@@ -32,7 +32,7 @@ pub struct Shot {
 pub fn context() -> HeadlessAppContext {
     let mut cx = HeadlessAppContext::with_platform(
         ui::platform::current_platform(true).text_system(),
-        Arc::new(Assets),
+        Arc::new(AllAssets),
         ui::platform::current_headless_renderer,
     );
     cx.update(ui::init);
