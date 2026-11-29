@@ -7,6 +7,36 @@ What is built, newest first. Every deviation from the kickoff brief is stated he
 `docs/parity.md` lists, area by area, what an HTML block can do, what a view can do today and
 what is missing, with what stays different on purpose and an order of work in eleven steps. No
 code changes.
+## 2026-11-29 · Catalog icons widened to the library's whole set (64 → 2,380)
+
+The catalog's icon list is now the component library's icon set: 2,380 names, one per line in
+`views-catalog/src/icons/*.txt` (three files, each under the size limit), read through
+`icons()` and `is_icon`. `tokens::ICONS` is gone. The renderer's 64-line table is replaced by a
+lookup built from the library's own list, so a catalog name is the library's file name for the
+icon; hosts register the library's whole icon set (`ui::assets::AllAssets`).
+
+- The authoring guide lists 151 common names (`COMMON_ICONS`) and says every name of the set
+  is accepted, so the prompt stays short. `cargo xtask guide` also writes the whole list to
+  `target/generated/icons.txt`.
+- A wrong name now comes back with up to four near names: the closest spelling, then names
+  that share a word (`trash-2` → `trash-can`).
+- The JSON Schema holds the list once (`$defs/icon`) instead of once per icon prop.
+- New corpus view `icon-set` shows the common names.
+- Fixed: the playground registered no asset source, so it drew no icons at all, including the
+  ones inside the library's own controls. It now registers the whole set.
+
+Tests: every catalog name has a library icon; the library's set equals the catalog plus a
+counted 334 icons left out, so a change in the library's set fails a test until the lists are
+brought up to date; the list is in byte order with no repeats; hints; the schema.
+
+Deviations: 334 library icons are left out on purpose: brand and product marks (this
+repository names no other product), and two icons whose drawing does not match their name.
+Embedding the whole set adds about 11 MB of SVG to a host's binary. This replaces the 92-name
+branch `feat/icons`, which was never merged.
+## 2026-11-29 · Licence stated in the README
+
+The README now states the licence, GPL-3.0-or-later. LICENSE, every Cargo.toml and every
+source header already said so. No code changes.
 
 ## 2026-11-29 · Slot: content the host draws (issue #23)
 

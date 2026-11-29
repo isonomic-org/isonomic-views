@@ -9,15 +9,15 @@
 use std::sync::Arc;
 
 use ui::{
-    AppContext, Bounds, HeadlessAppContext, WindowBounds, WindowOptions, assets::Assets, px, size,
-    test::TestWindowExt,
+    AppContext, Bounds, HeadlessAppContext, WindowBounds, WindowOptions, assets::AllAssets, px,
+    size, test::TestWindowExt,
 };
 use views_playground::Playground;
 
 fn the_playground_renders() {
     let mut cx = HeadlessAppContext::with_platform(
         ui::platform::current_platform(true).text_system(),
-        Arc::new(Assets),
+        Arc::new(AllAssets),
         ui::platform::current_headless_renderer,
     );
     cx.update(ui::init);

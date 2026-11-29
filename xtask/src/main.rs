@@ -169,6 +169,7 @@ fn guide() -> bool {
     for (name, text) in [
         ("authoring-guide.txt", guide),
         ("catalog.schema.json", schema),
+        ("icons.txt", views_catalog::icons().join("\n") + "\n"),
     ] {
         ok &= fs::write(dir.join(name), &text).is_ok();
         println!("wrote target/generated/{name} ({} bytes)", text.len());

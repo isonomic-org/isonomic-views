@@ -1,0 +1,12 @@
+<View version="0.1" title="Icon set" local={{ icons: ["add", "arrow-down", "arrow-left", "arrow-right", "arrow-up", "asterisk", "attachment", "ban", "battery", "battery-charging", "battery-full", "battery-low", "battery-medium", "battery-warning", "bell", "book-open", "bookmark", "bot", "building-2", "calendar", "camera", "case-sensitive", "chart-bar", "chart-line", "chart-pie", "chat", "check", "checkmark", "chevron-down", "chevron-left", "chevron-right", "chevron-up", "chevrons-up-down", "circle-alert", "circle-check", "circle-user", "circle-x", "close", "cloud", "code", "copy", "cpu", "currency-dollar", "cut", "dash", "dashboard", "delete", "document", "download", "edit", "education", "ellipsis", "ellipsis-vertical", "email", "error", "events", "external-link", "eye", "eye-off", "favorite", "file", "file-text", "filter", "flash", "folder", "folder-closed", "folder-open", "frame", "globe", "group", "hard-drive", "heart", "heart-off", "help", "home", "idea", "image", "inbox", "info", "information", "launch", "layout-dashboard", "link", "list", "loader", "loader-circle", "location", "locked", "login", "logout", "map", "maximize", "menu", "mic", "minimize", "minus", "moon", "network", "notification", "palette", "panel-bottom", "panel-left", "panel-right", "paste", "pause", "phone", "play", "plus", "printer", "purchase", "redo", "redo-2", "refresh-cw", "renew", "replace", "rocket", "rotate-cw", "save", "search", "send", "settings", "settings-2", "share", "shopping-cart", "sort-ascending", "sort-descending", "sparkles", "square", "square-terminal", "star", "star-fill", "star-off", "stop", "sun", "tag", "task", "thumbs-down", "thumbs-up", "time", "trash-can", "triangle-alert", "trophy", "undo", "undo-2", "unlocked", "upload", "user", "video", "view", "wallet", "warning"] }}>
+  <Heading>Icon set</Heading>
+  <Text tone="muted" size="sm">The common icon names. Every name of the icon set is accepted.</Text>
+  <Grid cols={6} class="gap-2">
+    <For each={local.icons} as="n">
+      <Col align="center" class="gap-1 p-2">
+        <Icon name={n} label={n} />
+        <Text size="xs" tone="muted">{n}</Text>
+      </Col>
+    </For>
+  </Grid>
+</View>
