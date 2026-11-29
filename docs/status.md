@@ -2,6 +2,11 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · Licence stated in the README
+
+The README now states the licence, GPL-3.0-or-later. LICENSE, every Cargo.toml and every
+source header already said so. No code changes.
+
 ## 2026-11-29 · Slot: content the host draws (issue #23)
 
 Built: a catalog component `Slot` (display; props `name` (literal, required, never a URL),
