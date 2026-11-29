@@ -23,7 +23,8 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 1d: clamp text to a number of lines | #36 | merged (#37) |
 | Parity 2a: notify and confirm actions | #38 | merged (#39) |
 | Markdown joins the text selection; library pin moved | | merged (#40) |
-| Parity 2b: Dialog bound to state | #41 | this pull request |
+| Parity 2b: Dialog bound to state | #41 | merged (#42) |
+| Parity 2c: Popover and Menu | #43 | merged (#44) |
 | Component library pin 5c64ff5 | #45 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
@@ -45,7 +46,7 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 6. Parity with HTML blocks: work down "Order of work" in docs/parity.md, one issue per step
    or part of a step, written as a brief. Step 1 is everyday content (inline spans in `Text`,
    `Image`, text selection, line clamp). All four parts are done (#30, #32, #34, #36). Step 2 is overlays and
-   feedback: 2a `notify` and `confirm` (#38) and 2b `Dialog` (#41) are done; then 2c `Popover` and `Menu`, 2d
+   feedback: 2a `notify` and `confirm` (#38) and 2b `Dialog` (#41) and 2c `Popover` and `Menu` (#43) are done; then 2d
    pending and error state of `query` and `call`. `Markdown` selection is back on
    (the pin moved to `a209149`).
 

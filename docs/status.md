@@ -7,7 +7,30 @@ What is built, newest first. Every deviation from the kickoff brief is stated he
 `UI_REF` moves from `a209149` to `5c64ff5`. Two limits of text selection recorded below are
 gone: a copy has one line break after a `Markdown` block, not an empty line, and a drag
 straight down the blank edge beside the text selects the lines it passes. The selection test
-covers both. No screenshot changed (all 116 compared byte for byte).
+covers both. No screenshot changed (all 120 compared byte for byte).
+## 2026-11-29 · Popover and Menu (#43)
+
+Parity step 2c.
+
+- Catalog: `Menu` (a button that opens a menu) with `MenuItem` children (`label`, `icon`,
+  `tone`, `checked`, `disabled`, `onClick`) and `Divider` between them; items may stand in
+  `If` and `For`. `Popover` (a button that opens a panel of view content) with an optional
+  `bind`. Both take `label`, `icon`, `variant`, `size`, `disabled` and `align`.
+- Validator: a `MenuItem` outside a `Menu`, anything else inside one, a `Popover` inside a
+  `Popover` and a `Dialog` inside a `Popover` are reported.
+- Renderer (`menu.rs`): the library's dropdown menu and popover on the library's button, so
+  cursors, hover, pressed state, arrow keys, Enter and Escape are the library's. Choosing an
+  item runs its actions with the loop variables of its row. A popover's content is built by
+  the pane while it is open and keeps its component state.
+- New corpus views `file-actions` and `order-filters`, shot with the popup open.
+
+Deviations from the brief in #43:
+- Neither asks the host: like a `Select`'s list, the popup belongs to its button. `Dialog`,
+  `notify` and `confirm`, which cover the window, still do.
+- The button is described by props (`label`, `icon`, ...), not given as a child element.
+- A menu's items are read when its button is drawn; a menu that is open does not change
+  until it is opened again.
+- No submenus, keyboard shortcut hints or context (right-press) menus yet.
 
 ## 2026-11-29 · Dialog bound to state (#41)
 

@@ -95,6 +95,11 @@ pub struct ViewPane {
     pub(crate) dialogs: Vec<crate::dialog::OpenDialog>,
     pub(crate) dialogs_wanted: Vec<(NodeId, Frame)>,
     pub(crate) in_dialog: bool,
+    /// Popovers the reader opened that are not bound to state; the state the content of each
+    /// open popover used; and the open popovers met since the last frame began.
+    pub(crate) popped: HashSet<StateKey>,
+    pub(crate) popovers: HashMap<StateKey, HashSet<StateKey>>,
+    pub(crate) popovers_met: HashSet<StateKey>,
     pub(crate) slot_content: Option<Box<dyn crate::SlotContent>>,
     pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
     frames: u64,
@@ -144,6 +149,9 @@ impl ViewPane {
             dialogs: Vec::new(),
             dialogs_wanted: Vec::new(),
             in_dialog: false,
+            popped: HashSet::new(),
+            popovers: HashMap::new(),
+            popovers_met: HashSet::new(),
             slot_content: None,
             slots_shown: Vec::new(),
             frames: 0,
@@ -279,6 +287,7 @@ impl Render for ViewPane {
         self.truncated = false;
         self.no_select = false;
         self.dialogs_wanted.clear();
+        self.sweep_popovers();
         let focus = self.focus.get_or_insert_with(|| cx.focus_handle()).clone();
         self.clock.start();
         let body: Vec<AnyElement> = match self.rt.doc().root {
@@ -288,12 +297,13 @@ impl Render for ViewPane {
         // Keep state for nodes that still exist; drop loop instances not rendered this frame.
         self.sync_dialogs(window, cx);
         let doc = self.rt.doc();
-        let (seen, dialogs) = (&self.seen, &self.dialogs);
+        let (seen, dialogs, popovers) = (&self.seen, &self.dialogs, &self.popovers);
         self.held.retain(|k, _| {
             doc.nodes.contains_key(&k.0)
                 && (k.1.0.is_empty()
                     || seen.contains(k)
-                    || dialogs.iter().any(|d| d.seen.contains(k)))
+                    || dialogs.iter().any(|d| d.seen.contains(k))
+                    || popovers.values().any(|p| p.contains(k)))
         });
         self.tabs.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.open.retain(|k, _| doc.nodes.contains_key(&k.0));

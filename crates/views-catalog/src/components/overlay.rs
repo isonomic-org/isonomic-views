@@ -4,7 +4,18 @@
 //! Components drawn over the window instead of in the flow of the view.
 
 use super::layout_text::{SIZE3, p};
-use crate::{Category as C, Children, Component, Type::*};
+use crate::{Category as C, Children, Component, Prop, Type::*};
+
+const VARIANT: Prop = p(
+    "variant",
+    Enum(&["primary", "secondary", "outline", "ghost", "danger"]),
+    "Look of the button (default secondary).",
+);
+const ALIGN: Prop = p(
+    "align",
+    Enum(&["start", "end"]),
+    "Which edge of the button it lines up with (default start).",
+);
 
 pub const DIALOG: Component = Component {
     tag: "Dialog",
@@ -38,4 +49,72 @@ pub const DIALOG: Component = Component {
         ),
     ],
     example: "<Dialog bind={local.adding} title=\"Add a row\"><TextField bind={local.name} label=\"Name\" /><Button onClick={set(local.adding, false)}>Done</Button></Dialog>",
+};
+
+pub const POPOVER: Component = Component {
+    tag: "Popover",
+    category: C::Layout,
+    role: "dialog",
+    children: Children::Any,
+    parent: None,
+    doc: "A button that opens a small panel of content beside itself. A press outside or \
+          Escape closes it. Use it for a few fields or details; use Dialog when the reader \
+          must answer before going on.",
+    props: &[
+        p("label", Text, "Text of the button.").required(),
+        p("icon", Icon, "Leading icon of the button."),
+        VARIANT,
+        p("size", SIZE3, "Size of the button."),
+        p("disabled", Bool, "Whether the button is disabled."),
+        p("width", SIZE3, "Width of the panel. Default md."),
+        ALIGN,
+        p(
+            "bind",
+            Bind("boolean"),
+            "Whether the panel is open. Optional: bind it to open or close the panel from \
+             an action.",
+        ),
+    ],
+    example: "<Popover label=\"Filters\" icon=\"filter\"><Checkbox bind={local.open} label=\"Open only\" /></Popover>",
+};
+
+pub const MENU: Component = Component {
+    tag: "Menu",
+    category: C::Input,
+    role: "menu",
+    children: Children::Only(&["MenuItem", "Divider", "If", "For"]),
+    parent: None,
+    doc: "A button that opens a menu of actions. Choosing an item runs its actions and \
+          closes the menu. A Divider between items draws a line.",
+    props: &[
+        p("label", Text, "Text of the button.").required(),
+        p("icon", Icon, "Leading icon of the button."),
+        VARIANT,
+        p("size", SIZE3, "Size of the button."),
+        p("disabled", Bool, "Whether the button is disabled."),
+        ALIGN,
+    ],
+    example: "<Menu label=\"Actions\"><MenuItem label=\"Rename\" onClick={set(local.renaming, true)} /><Divider /><MenuItem label=\"Delete\" tone=\"danger\" onClick={confirm(\"Delete it?\"); call(\"delete\")} /></Menu>",
+};
+
+pub const MENU_ITEM: Component = Component {
+    tag: "MenuItem",
+    category: C::Input,
+    role: "menuitem",
+    children: Children::None,
+    parent: Some("Menu"),
+    doc: "One action in a Menu. It may stand inside If or For in the Menu.",
+    props: &[
+        p("label", Text, "Text of the item.").required(),
+        p("icon", Icon, "Leading icon."),
+        p(
+            "tone",
+            Enum(&["default", "danger"]),
+            "danger marks an action that destroys something.",
+        ),
+        p("checked", Bool, "Show a check mark beside the item."),
+        p("disabled", Bool, "Whether the item can be chosen."),
+        p("onClick", Action, "Actions to run when the item is chosen."),
+    ],
+    example: "<MenuItem label=\"Rename\" icon=\"edit\" onClick={set(local.renaming, true)} />",
 };

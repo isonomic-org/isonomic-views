@@ -50,5 +50,9 @@ harness = false
 name = "dialog"
 harness = false
 
+[[test]]
+name = "menu"
+harness = false
+
 [lints]
 workspace = true

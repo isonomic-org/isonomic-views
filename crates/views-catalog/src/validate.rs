@@ -109,10 +109,14 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
                 .on(n),
             );
         }
-        let parent_tag = n
-            .parent
-            .and_then(|p| doc.nodes.get(&p))
-            .map(|p| p.tag.as_str());
+        // A menu's items may stand inside `If` and `For` in the menu.
+        let mut parent = n.parent.and_then(|p| doc.nodes.get(&p));
+        while let Some(p) =
+            parent.filter(|p| c.tag == "MenuItem" && matches!(&*p.tag, "If" | "For"))
+        {
+            parent = p.parent.and_then(|p| doc.nodes.get(&p));
+        }
+        let parent_tag = parent.map(|p| p.tag.as_str());
         if let Some(want) = c.parent
             && parent_tag != Some(want)
         {
@@ -125,15 +129,36 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
                 .on(n),
             );
         }
-        if c.tag == "Dialog" && inside(doc, n, "Dialog") {
+        if c.tag == "Dialog"
+            && let Some(outer) = ["Dialog", "Popover"]
+                .into_iter()
+                .find(|t| inside(doc, n, t))
+        {
+            let (msg, hint) = if outer == "Dialog" {
+                (
+                    "<Dialog> cannot be inside another <Dialog>",
+                    "put the two side by side; the one opened later is shown on top",
+                )
+            } else {
+                (
+                    "<Dialog> cannot be inside a <Popover>",
+                    "put the Dialog beside the Popover and open it from an action",
+                )
+            };
+            out.push(
+                Diagnostic::new("misplaced", Severity::Error, msg)
+                    .on(n)
+                    .hint(hint),
+            );
+        }
+        if c.tag == "Popover" && inside(doc, n, "Popover") {
             out.push(
                 Diagnostic::new(
                     "misplaced",
                     Severity::Error,
-                    "<Dialog> cannot be inside another <Dialog>",
+                    "<Popover> cannot be inside another <Popover>",
                 )
-                .on(n)
-                .hint("put the two side by side; the one opened later is shown on top"),
+                .on(n),
             );
         }
         inline::check(doc, n, &mut out);
