@@ -38,7 +38,10 @@ has the focus and the text is not a number, so a lone minus sign can be typed.
 Enter in a `TextField` or a `NumberInput` stores what the field holds and runs `onSubmit`
 with it as `event`; a number is first held to `min` and `max`. A `TextArea` does the same on
 Ctrl+Enter or Cmd+Enter, and a plain Enter stays a line break. A disabled field submits
-nothing. The pane calls `Runtime::load` at the start of every frame, so `onLoad` runs in
+nothing. Inside a `Form` (`form.rs`) a field without `onSubmit` submits the form instead, and a
+`Button` runs `onClick` and then submits or resets the form its `type` names; the pane
+notes the form around each field and button as it draws them. An empty required field of
+a stopped form shows the runtime's text as its error. The pane calls `Runtime::load` at the start of every frame, so `onLoad` runs in
 the first frame in which the root's opening tag is whole, and what it shows (a
 notification, a question) appears with that frame.
 

@@ -13,6 +13,7 @@
 mod actions;
 mod ask;
 mod clock;
+mod form;
 mod host;
 mod image;
 mod load;
@@ -24,6 +25,7 @@ mod store;
 pub use actions::{ACTIONS, Effect};
 pub use ask::{Ask, MAX_LABEL_CHARS, MAX_NOTICE_CHARS, MAX_NOTICES, Tone};
 pub use clock::{MAX_TIMERS, MIN_TIMER_SECONDS, Time};
+pub use form::{FORM_FIELDS, MAX_FORM_FIELDS, REQUIRED_TEXT};
 pub use host::{DenyAll, FixtureHost, Host, HostError};
 pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};
 pub use load::ON_LOAD;

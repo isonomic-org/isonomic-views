@@ -29,7 +29,8 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 2d: pending and error state of requests | #47 | merged (#48) |
 | Parity 3a: actions when a view is first shown, Enter to submit | #49 | merged (#50) |
 | Parity 3b: today(), now() and timers | #51 | merged (#52) |
-| Parity 4a: help text, required mark and error text on fields | #53 | this pull request |
+| Parity 4a: help text, required mark and error text on fields | #53 | merged (#54) |
+| Parity 4b: Form with one submit, a reset and required fields | #55 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

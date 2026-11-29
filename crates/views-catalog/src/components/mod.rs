@@ -4,6 +4,7 @@
 //! The catalog table. Version 0.1.
 
 mod control;
+mod form;
 mod inline;
 mod input_display;
 mod layout_text;
@@ -11,6 +12,7 @@ mod overlay;
 
 use crate::Component;
 use control::*;
+use form::*;
 use inline::*;
 use input_display::*;
 use layout_text::*;
@@ -44,6 +46,7 @@ pub static COMPONENTS: &[Component] = &[
     STRIKE,
     MONO,
     LINK,
+    FORM,
     BUTTON,
     MENU,
     MENU_ITEM,

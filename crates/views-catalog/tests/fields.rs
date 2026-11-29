@@ -52,3 +52,29 @@ fn fields_take_help_a_mark_and_an_error() {
     }
     assert!(views_catalog::authoring_guide(&[]).contains("error={"));
 }
+
+#[test]
+fn a_form_groups_fields_and_its_buttons_belong_inside_it() {
+    let view =
+        |body: &str| format!(r#"<View version="0.1" local={{{{ s: "", n: 0 }}}}>{body}</View>"#);
+    let form = component("Form").expect("Form");
+    for prop in ["onSubmit", "onReset"] {
+        assert!(form.props.iter().any(|p| p.name == prop), "{prop}");
+    }
+    let ok = r#"<Form onSubmit={call("save", {s: local.s})} onReset={set(local.n, 0)}><Card><TextField bind={local.s} required /></Card><Button type="submit">Save</Button><Button type="reset">Clear</Button><Button type="button" onClick={set(local.n, 1)}>Other</Button></Form>"#;
+    assert!(codes(&view(ok)).is_empty(), "{:?}", codes(&view(ok)));
+    for (bad, code) in [
+        (r#"<Form><Card><Form></Form></Card></Form>"#, "misplaced"),
+        (r#"<Button type="submit">Save</Button>"#, "misplaced"),
+        (r#"<Button type="reset">Clear</Button>"#, "misplaced"),
+        (
+            r#"<Form><Button type="send">Save</Button></Form>"#,
+            "bad-value",
+        ),
+        (r#"<Form onSubmit="save"></Form>"#, "bad-value"),
+    ] {
+        assert_eq!(codes(&view(bad)), [code], "{bad}");
+    }
+    let guide = views_catalog::authoring_guide(&[]);
+    assert!(guide.contains("<Form") && guide.contains(r#"type="submit""#));
+}

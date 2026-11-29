@@ -104,6 +104,9 @@ pub struct ViewPane {
     pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
     /// What each field showed around its control in the last frame.
     pub(crate) field_notes: crate::field::FieldNotes,
+    /// The forms being drawn, innermost last, and the form of each field and button.
+    pub(crate) forms: Vec<crate::form::Met>,
+    pub(crate) form_of: crate::form::FormOf,
     /// Asks for a frame when the next timer of the view is due.
     pub(crate) wake: Option<ui::Task<()>>,
     frames: u64,
@@ -160,6 +163,8 @@ impl ViewPane {
             slots_shown: Vec::new(),
             wake: None,
             field_notes: Default::default(),
+            forms: Vec::new(),
+            form_of: Default::default(),
             frames: 0,
             build_us: 0,
         }
@@ -305,6 +310,8 @@ impl Render for ViewPane {
         self.seen.clear();
         self.shown.clear();
         self.field_notes.clear();
+        self.forms.clear();
+        self.form_of.clear();
         self.slots_shown.clear();
         self.truncated = false;
         self.no_select = false;

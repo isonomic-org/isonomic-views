@@ -75,6 +75,18 @@ and a diagnostic. A refused `call` ends the list as a failed one does. What foll
 `confirm` the reader agreed to is theirs and may do both. The standing of a list is kept
 with the actions that wait for a request, so it holds across `Runtime::settle`.
 
+## Forms
+
+`form.rs`. The fields of a `Form` are the `TextField`, `TextArea`, `NumberInput`, `Select`
+and `DatePicker` nodes it shows now: `If` and `For` are followed, and a `Form`, `Dialog`,
+`Popover` or `Menu` inside it is not entered. `Runtime::submit(form, frame)` runs `onSubmit`
+unless a field that is not disabled stops it: one that is `required` and holds null, blank
+text or an empty list, or one whose `error` is not blank. A stopped form is remembered
+(`form_stopped`) until a submit goes through or the form is reset; while it is, an empty
+required field reports `REQUIRED_TEXT`. `Runtime::reset` sets every field bound to `local`
+state to the value the view declared at that path (null where it declared none), forgets
+the stop and runs `onReset`. A form of more than 500 fields is never submitted.
+
 ## Time
 
 The runtime has no clock. `Runtime::tick()`, called by the renderer at the start of a frame,
