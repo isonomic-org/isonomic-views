@@ -24,12 +24,13 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 2a: notify and confirm actions | #38 | merged (#39) |
 | Markdown joins the text selection; library pin moved | | merged (#40) |
 | Parity 2b: Dialog bound to state | #41 | this pull request |
+| Component library pin 5c64ff5 | #45 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
 
 1. Done 29 November: macOS green on a manual run; `UI_REF` at isonomic-ui `881f9dc`
-   (moved to `a209149` later that day for the selection order, Linux checks only); the
+   (moved to `a209149` and then `5c64ff5` later that day for text selection, Linux checks only); the
    catalog's icons widened to the library's whole set (2,380 names, see status.md). When
    `UI_REF` moves and the library's icon set changed, a test in `style.rs` fails: bring
    `views-catalog/src/icons/*.txt` up to date (file names of the library's icons, in byte

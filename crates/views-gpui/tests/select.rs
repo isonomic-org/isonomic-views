@@ -166,9 +166,8 @@ fn a_click_follows_a_link_and_a_drag_on_it_selects() {
     );
 }
 
-/// Markdown is drawn by the library's own text view, which numbers its text by paint order;
-/// text here is numbered by the renderer. Until the two can share one order, Markdown stays
-/// out of the selection instead of landing in the wrong place in the copied text.
+/// Markdown is drawn by the library's own text view; it takes its place in the selection
+/// between the text the renderer draws, with one line break on each side.
 fn markdown_is_selected_in_its_place_between_other_text() {
     let mut s = Shown::with(
         r#"<View version="0.1">
@@ -180,8 +179,10 @@ fn markdown_is_selected_in_its_place_between_other_text() {
     s.cx.run_until_parked();
     s.frame();
     let all = s.drag(point(px(20.), px(20.)), point(px(716.), px(200.)));
-    // The library ends a Markdown block with its own line break.
-    assert_eq!(all, "Before the note\nA bold claim.\n\nAfter the note");
+    assert_eq!(all, "Before the note\nA bold claim.\nAfter the note");
+    // A drag straight down the blank edge beside the text selects the lines it passes.
+    let down = s.drag(point(px(700.), px(4.)), point(px(700.), px(200.)));
+    assert_eq!(down, all);
 }
 
 /// A cell too narrow for its text is cut with an ellipsis. The selection follows what is
