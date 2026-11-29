@@ -3,10 +3,12 @@
 
 //! The catalog table. Version 0.1.
 
+mod inline;
 mod input_display;
 mod layout_text;
 
 use crate::Component;
+use inline::*;
 use input_display::*;
 use layout_text::*;
 
@@ -30,6 +32,11 @@ pub static COMPONENTS: &[Component] = &[
     CODE,
     BADGE,
     KBD,
+    STRONG,
+    EM,
+    UNDERLINE,
+    STRIKE,
+    MONO,
     LINK,
     BUTTON,
     TEXT_FIELD,

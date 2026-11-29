@@ -26,6 +26,7 @@ pub fn authoring_guide(examples: &[(&str, &str)]) -> String {
             let kids = match c.children {
                 Children::None => "no children".to_string(),
                 Children::Text => "text children".to_string(),
+                Children::Inline => "text and inline tags".to_string(),
                 Children::Any => "any children".to_string(),
                 Children::Only(t) => format!("children: {}", t.join(", ")),
             };
@@ -99,6 +100,10 @@ A view is markup. Tags are components, attributes are props.
 - name="text" is a literal. name={expression} is computed. A bare name means true.
 - Text children may mix literal text and {expressions}: <Text>Total: {currency(local.sum)}</Text>.
   Write {'{'} and {'}'} for literal braces; &lt; &gt; &amp; also work.
+- Inside <Text>, <Heading> and <Link>, style part of a sentence with the inline tags <Strong>,
+  <Em>, <Underline>, <Strike>, <Mono> and <Link>. They nest and may hold {expressions}:
+  <Text>Pay <Strong>{currency(local.due)}</Strong> by <Link to="doc:terms">the due date</Link>.</Text>
+  Line breaks and runs of spaces in text count as one space.
 - <Code> content is literal: braces and tags inside it are shown as written.
 - Expressions are JavaScript-like: + - * / % == != < <= > >= && || ! ?: ?? . [] calls,
   [lists], {records}, and functions such as x => x.price for map, filter and friends.

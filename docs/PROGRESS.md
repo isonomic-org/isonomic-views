@@ -4,7 +4,8 @@ A successor session can resume from this file alone.
 
 ## Where things stand (29 November 2026)
 
-Milestones 0 and 1 are merged. The build log, with every deviation, is docs/status.md.
+Milestones 0 and 1 are merged. The build log, with every deviation, is docs/status.md
+(Milestone 0 in docs/status-milestone-0.md).
 
 | Step | Issue | State |
 | --- | --- | --- |
@@ -14,7 +15,9 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | UI tests on the main thread, shared CI | #18 | merged (#17, #13), closed |
 | Licence, public repository, local CI copy | | merged (#20, #21) |
 | Slot: content the host draws | #23 | merged (#26), closed |
-| Catalog icons: the library's whole set | | this pull request |
+| Catalog icons: the library's whole set | | merged (#28) |
+| Gap list against HTML blocks (docs/parity.md) | | merged (#29) |
+| Parity 1a: inline text (bold, italic, code, links in a sentence) | #30 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -33,7 +36,8 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
    test machine is a 2020 Intel MacBook Pro) before optimizing.
 6. Parity with HTML blocks: work down "Order of work" in docs/parity.md, one issue per step
    or part of a step, written as a brief. Step 1 is everyday content (inline spans in `Text`,
-   `Image`, text selection, italic and underline, line clamp); its first part is #30.
+   `Image`, text selection, line clamp). Inline spans are done (#30); next are `Image`, then
+   text selection and copy, then line clamp.
 
 ## Working rules from Omar
 

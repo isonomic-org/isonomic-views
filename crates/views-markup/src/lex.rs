@@ -69,11 +69,12 @@ pub(crate) fn collapse(s: &str) -> String {
             out.push(ch);
         }
     }
-    // Keep one boundary space so "Total: {x}" keeps its gap.
-    if s.starts_with(char::is_whitespace) && !s.contains('\n') {
+    // Keep one boundary space, as HTML does, so "Total: {x}" keeps its gap and so does text
+    // that continues on the next line after an expression or an inline tag.
+    if s.starts_with(char::is_whitespace) {
         out.insert(0, ' ');
     }
-    if s.ends_with(char::is_whitespace) && !s[s.trim_end().len()..].contains('\n') {
+    if s.ends_with(char::is_whitespace) {
         out.push(' ');
     }
     out

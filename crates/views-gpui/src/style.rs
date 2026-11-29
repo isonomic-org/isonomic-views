@@ -39,6 +39,11 @@ pub struct Tokens {
     pub success: Hsla,
     pub warning: Hsla,
     pub danger: Hsla,
+    /// A link's text at rest, under the pointer and pressed, and its underline at rest.
+    pub link: Hsla,
+    pub link_hover: Hsla,
+    pub link_pressed: Hsla,
+    pub link_rule: Hsla,
     pub table_head: Hsla,
     pub table_head_foreground: Hsla,
     pub table_row_border: Hsla,
@@ -72,6 +77,11 @@ pub fn tokens(cx: &App) -> Tokens {
         success: t.success,
         warning: t.warning,
         danger: t.danger,
+        // The same steps the library's own link draws with.
+        link: t.link,
+        link_hover: t.link.opacity(0.8),
+        link_pressed: t.link.opacity(0.6),
+        link_rule: t.link.opacity(0.5),
         table_head: t.table_head,
         table_head_foreground: t.table_head_foreground,
         table_row_border: t.table_row_border,
@@ -88,6 +98,11 @@ pub fn tokens(cx: &App) -> Tokens {
         font_family: t.font_family.clone(),
         mono_font_family: t.mono_font_family.clone(),
     }
+}
+
+/// The thickness of an underline or a strike-through: one device-independent pixel.
+pub fn hairline() -> Pixels {
+    px(1.)
 }
 
 /// Color of a semantic tone.

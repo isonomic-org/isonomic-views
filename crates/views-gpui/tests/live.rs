@@ -16,13 +16,13 @@ use ui::{
         input::InputEvent,
         slider::{SliderEvent, SliderValue},
     },
-    px, size,
+    point, px, size,
     test::TestWindowExt,
 };
 use views_expr::Value;
 use views_gpui::{FrameClock, ViewPane};
 use views_ir::{Edit, Limits};
-use views_runtime::{DenyAll, Frame, MemoryStore, SharedHandle};
+use views_runtime::{DenyAll, FixtureHost, Frame, MemoryStore, SharedHandle};
 
 const CALC: &str = r#"<View version="0.1" shared={{ seats: 25, price: 49 }} local={{ clicks: 0 }}>
   <Col class="gap-3 p-4">
@@ -359,6 +359,10 @@ fn the_host_draws_granted_slots_and_keeps_them_across_edits() {
 /// The tests, in the order they run.
 const TESTS: &[(&str, fn())] = &[
     (
+        "a_link_inside_a_sentence_takes_the_pointer_and_the_click",
+        a_link_inside_a_sentence_takes_the_pointer_and_the_click,
+    ),
+    (
         "moving_the_slider_updates_the_stat_in_the_same_frame",
         moving_the_slider_updates_the_stat_in_the_same_frame,
     ),
@@ -389,6 +393,65 @@ const TESTS: &[(&str, fn())] = &[
 ];
 
 /// Runs every test whose name contains the first non-flag argument, like the standard harness.
+fn a_link_inside_a_sentence_takes_the_pointer_and_the_click() {
+    const SRC: &str = r#"<View version="0.1" local={{ n: 0 }}>
+  <Text><Link onClick={set(local.n, local.n + 1)}>Open the terms</Link> and <Link to="doc:9"><Em>read</Em> on</Link>, opened <Strong>{local.n}</Strong></Text>
+</View>"#;
+    let mut cx = context();
+    let host = Rc::new(FixtureHost::default());
+    let pane = ViewPane::with_host(SRC, host.clone(), MemoryStore::handle(), Limits::default());
+    let (h, pane) = open(&mut cx, pane);
+    assert_eq!(
+        shown(&mut cx, &pane, "Text"),
+        "Open the terms and read on, opened 0"
+    );
+    let links: Vec<_> = cx.update(|cx| {
+        let p = pane.read(cx);
+        let doc = p.runtime().doc();
+        doc.preorder()
+            .into_iter()
+            .filter(|id| doc.nodes[id].is("Link"))
+            .collect()
+    });
+    // The view pads its content by four steps; the sentence starts right after.
+    let mut click = |x: f32| {
+        let at = point(px(x), px(28.));
+        cx.update_window(h, |_, window, cx| window.drag(at, at, cx))
+            .expect("click");
+        frame(&mut cx, h);
+        cx.update(|cx| pane.read(cx).hovered_link())
+    };
+    assert_eq!(
+        click(40.),
+        Some(links[0]),
+        "the pointer is over the first link"
+    );
+    // Walk right, clicking, until the second link is under the pointer.
+    let (mut x, mut first) = (40., 1.0);
+    loop {
+        x += 6.;
+        assert!(x < 400., "the second link was never under the pointer");
+        match click(x) {
+            l if l == Some(links[0]) => first += 1.0,
+            l if l == Some(links[1]) => break,
+            l => assert_eq!(l, None, "the text between the links is no link"),
+        }
+    }
+    // Far to the right there is no link: nothing is hovered and nothing more happens.
+    assert_eq!(click(700.), None);
+    assert_eq!(host.opened.borrow().as_slice(), ["doc:9"]);
+    let n = cx.update(|cx| pane.read(cx).runtime().get(&["local".into(), "n".into()]));
+    assert_eq!(n, Value::Num(first), "one count for each click on the link");
+    assert!(
+        first >= 2.0 && x > 100.,
+        "clicked {first} times, reached {x}"
+    );
+    assert_eq!(
+        shown(&mut cx, &pane, "Text"),
+        format!("Open the terms and read on, opened {first}")
+    );
+}
+
 fn main() {
     let filter = std::env::args().skip(1).find(|a| !a.starts_with('-'));
     let mut failed = Vec::new();

@@ -29,6 +29,15 @@ when it differs); user changes flow out through `Runtime::write_bind` and the no
 `onChange` actions, then the pane redraws. Moving a slider updates every dependent binding in
 the same frame; only bindings that read the changed path are re-evaluated.
 
+## Text with inline tags
+
+`Text`, `Heading` and a `Link` with inline tags inside draw `Runtime::runs` as one styled text
+element, so the sentence wraps as a whole: bold, italic, underline, strike-through and the
+monospaced family are styles on ranges of it. Text without inline tags is a plain string. Link
+ranges take clicks (`onClick`, else `Host::open(to)`), show the pointer cursor, and have a
+hover and a pressed look from the link tokens in `style.rs`. Which link the pointer is over or
+pressing is pane state keyed by `(node ID, loop instance)` and the `Link` node.
+
 ## Mapping
 
 Layout maps to flex and grid containers; utility classes map to the theme's spacing scale,

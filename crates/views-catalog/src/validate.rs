@@ -4,6 +4,8 @@
 //! Checks a view against the catalog. Diagnostics are machine-readable so a model can repair
 //! its own output.
 
+mod inline;
+
 use serde::Serialize;
 use views_expr::{Expr, FUNCTIONS};
 use views_ir::{Diagnostic, Doc, Kind, Limits, Node, Severity};
@@ -119,6 +121,7 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
                 .on(n),
             );
         }
+        inline::check(doc, n, &mut out);
         check_children(doc, n, c, &mut out);
         let vars = scope_vars(doc, n);
         for prop in c.props.iter().filter(|p| p.required) {
@@ -200,6 +203,12 @@ fn check_children(doc: &Doc, n: &Node, c: &Component, out: &mut Vec<Diagnostic>)
                 "<{}> takes only text; <{}> is ignored",
                 c.tag, k.tag
             )),
+            Children::Inline if k.kind == Kind::Element && !inline::is_inline(&k.tag) => {
+                Some(format!(
+                    "<{}> takes only text and inline tags; <{}> is ignored",
+                    c.tag, k.tag
+                ))
+            }
             Children::Only(tags) if k.kind != Kind::Element || !tags.contains(&k.tag.as_str()) => {
                 Some(format!(
                     "<{}> takes only {}",

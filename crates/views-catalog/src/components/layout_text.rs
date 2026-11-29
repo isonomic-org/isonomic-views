@@ -205,7 +205,7 @@ pub const HEADING: Component = Component {
     tag: "Heading",
     category: C::Text,
     role: "heading",
-    children: Children::Text,
+    children: Children::Inline,
     parent: None,
     doc: "A title.",
     props: &[p("level", Number, "1 (largest) to 4. Default 2.")],
@@ -216,9 +216,9 @@ pub const TEXT: Component = Component {
     tag: "Text",
     category: C::Text,
     role: "paragraph",
-    children: Children::Text,
+    children: Children::Inline,
     parent: None,
-    doc: "Body text. Mix literal text with {expressions}.",
+    doc: "Body text. Mix literal text, {expressions} and inline tags (Strong, Em, Underline, Strike, Mono, Link).",
     props: &[
         p(
             "tone",
@@ -236,7 +236,7 @@ pub const TEXT: Component = Component {
             "Text weight.",
         ),
     ],
-    example: "<Text tone=\"muted\">Total: {currency(local.total)}</Text>",
+    example: "<Text tone=\"muted\">Total: <Strong>{currency(local.total)}</Strong></Text>",
 };
 
 pub const MARKDOWN: Component = Component {
@@ -281,22 +281,4 @@ pub const KBD: Component = Component {
     doc: "A keyboard shortcut.",
     props: &[],
     example: "<Kbd>cmd-k</Kbd>",
-};
-
-pub const LINK: Component = Component {
-    tag: "Link",
-    category: C::Text,
-    role: "link",
-    children: Children::Text,
-    parent: None,
-    doc: "Inline link. `to` asks the host to open a target; it opens nothing by itself.",
-    props: &[
-        p(
-            "to",
-            Text,
-            "Target the host opens (a document, record or address).",
-        ),
-        p("onClick", Action, "Actions to run instead of opening `to`."),
-    ],
-    example: "<Link to=\"doc:pricing\">Pricing details</Link>",
 };

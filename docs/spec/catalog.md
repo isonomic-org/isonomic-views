@@ -7,13 +7,22 @@ A static registry: tag → category, description, typed props (required, literal
 Every element also accepts `class` and `key`. A view declares `<View version="0.1">`.
 
 Components: layout (View, Row, Col, Grid, Card, Tabs + Tab, Accordion + Section, Divider,
-Spacer, ScrollArea); text (Heading, Text, Markdown, Code, Badge, Kbd, Link); input (Button,
+Spacer, ScrollArea); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
+Strike, Mono, Link); input (Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
 DatePicker); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
 Callout, Tooltip, Skeleton, Spinner, Slot); control (If, For). `Tab` and `Section` are child tags of
 Tabs and Accordion (a deviation recorded in status.md). `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal
 and never a URL.
+
+Inline tags: `Strong`, `Em`, `Underline`, `Strike`, `Mono` and `Link` style part of a sentence.
+The children policy `Inline` (Text, Heading and the inline tags themselves) takes text,
+`{expressions}` and inline tags; any other element inside is `invalid-child`. A style tag
+directly inside a container is `misplaced` with a hint to wrap it in `<Text>`; `Link` also
+stands alone. A `Link` inside another `Link`, at any depth, is `invalid-child`. The list of
+inline tags is the runtime's (`INLINE_TAGS`), so the two cannot drift; the schema has it as
+`$defs/inline`.
 
 ## Tokens
 

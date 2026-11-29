@@ -11,6 +11,7 @@
 mod dates;
 mod display;
 pub mod fixtures;
+mod inline;
 mod pane;
 mod render;
 mod slot;
