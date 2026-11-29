@@ -3,7 +3,9 @@
 
 //! Input, display and control components.
 
-use super::layout_text::{DISABLED, HEIGHT, LABEL, ON_CHANGE, PLACEHOLDER, SIZE3, TONE, p};
+use super::layout_text::{
+    DISABLED, HEIGHT, LABEL, ON_CHANGE, ON_SUBMIT, PLACEHOLDER, SIZE3, TONE, p,
+};
 use crate::{Category as C, Children, Component, Type::*};
 
 pub const BUTTON: Component = Component {
@@ -40,8 +42,9 @@ pub const TEXT_FIELD: Component = Component {
         PLACEHOLDER,
         DISABLED,
         ON_CHANGE,
+        ON_SUBMIT,
     ],
-    example: "<TextField bind={local.name} placeholder=\"Name\" />",
+    example: "<TextField bind={local.q} placeholder=\"Search\" onSubmit={query(\"search\", {q: local.q}, local.rows)} />",
 };
 
 pub const TEXT_AREA: Component = Component {
@@ -58,6 +61,11 @@ pub const TEXT_AREA: Component = Component {
         p("rows", Number, "Visible lines (default 3)."),
         DISABLED,
         ON_CHANGE,
+        p(
+            "onSubmit",
+            Action,
+            "Runs on Ctrl+Enter or Cmd+Enter (plain Enter adds a line); the text is `event`.",
+        ),
     ],
     example: "<TextArea bind={shared.notes} rows={4} />",
 };
@@ -79,6 +87,7 @@ pub const NUMBER_INPUT: Component = Component {
         p("suffix", Text, "Text after the number, like %."),
         DISABLED,
         ON_CHANGE,
+        ON_SUBMIT,
     ],
     example: "<NumberInput bind={shared.price} min={0} prefix=\"$\" />",
 };

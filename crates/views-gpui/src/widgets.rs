@@ -211,9 +211,13 @@ impl ViewPane {
                 let f = frame.clone();
                 let sub =
                     cx.subscribe_in(&state, window, move |this, st, ev: &InputEvent, _, cx| {
-                        if let InputEvent::Change = ev {
-                            let v = Value::str(st.read(cx).value());
-                            this.text_changed(id, &f, v, cx);
+                        let v = Value::str(st.read(cx).value());
+                        match ev {
+                            InputEvent::Change => this.text_changed(id, &f, v, cx),
+                            InputEvent::PressEnter {
+                                secondary: true, ..
+                            } => this.submit(id, &f, v, cx),
+                            _ => {}
                         }
                     });
                 self.held.insert(
@@ -246,9 +250,11 @@ impl ViewPane {
             });
             let f = frame.clone();
             let sub = cx.subscribe_in(&state, window, move |this, st, ev: &InputEvent, _, cx| {
-                if let InputEvent::Change = ev {
-                    let v = Value::str(st.read(cx).value());
-                    this.text_changed(id, &f, v, cx);
+                let v = Value::str(st.read(cx).value());
+                match ev {
+                    InputEvent::Change => this.text_changed(id, &f, v, cx),
+                    InputEvent::PressEnter { .. } => this.submit(id, &f, v, cx),
+                    _ => {}
                 }
             });
             self.held.insert(
@@ -271,6 +277,15 @@ impl ViewPane {
             state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
         }
         Input::new(&state).disabled(disabled).into_any_element()
+    }
+
+    /// Enter in a field: store what it holds, then run `onSubmit` with it.
+    fn submit(&mut self, id: NodeId, f: &Frame, v: Value, cx: &mut Context<Self>) {
+        if !self.rt.has(id, "onSubmit") || self.flag(id, "disabled", f) {
+            return;
+        }
+        self.text_changed(id, f, v.clone(), cx);
+        self.fire(id, "onSubmit", f, v, cx);
     }
 
     fn text_changed(&mut self, id: NodeId, f: &Frame, v: Value, cx: &mut Context<Self>) {
@@ -296,11 +311,16 @@ impl ViewPane {
             let f = frame.clone();
             let change =
                 cx.subscribe_in(&state, window, move |this, st, ev: &InputEvent, _, cx| {
-                    if let InputEvent::Change = ev {
-                        let text = st.read(cx).value().replace(',', "");
-                        if let Ok(n) = text.trim().parse::<f64>() {
+                    let text = st.read(cx).value().replace(',', "");
+                    let n = text.trim().parse::<f64>().ok();
+                    match (ev, n) {
+                        (InputEvent::Change, Some(n)) => this.set_number(id, &f, n, cx),
+                        (InputEvent::PressEnter { .. }, Some(n)) => {
                             this.set_number(id, &f, n, cx);
+                            let n = this.rt.eval(id, "bind", &f);
+                            this.fire(id, "onSubmit", &f, n, cx);
                         }
+                        _ => {}
                     }
                 });
             let f = frame.clone();

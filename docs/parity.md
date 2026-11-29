@@ -57,7 +57,7 @@ actions and the host. It does not mean running arbitrary code.
 | Time, date and time, date range, month | Date only | part | `TimePicker`, range on `DatePicker` |
 | Color, rating, one-time code, file | | no | `ColorPicker` (palette), `Rating`, `CodeInput`, file through the host |
 | Validation and error text | | no | `required`, `min`, `max`, `pattern`-free rules, `error` text, invalid state |
-| Submit on Enter, submit and reset a group | Buttons with actions | part | `Form` with `onSubmit`, Enter key |
+| Submit on Enter, submit and reset a group | `onSubmit` on `TextField`, `NumberInput` and `TextArea` (Ctrl or Cmd+Enter); buttons with actions | part | `Form` with one `onSubmit` and a reset |
 | Help text, required mark, field layout | `label` only | part | `description`, `required`, `Field` wrapper |
 
 ## 4. Layout
@@ -99,6 +99,7 @@ actions and the host. It does not mean running arbitrary code.
 | Feature | Today | Mark | Missing |
 | --- | --- | --- | --- |
 | Click, change | `onClick`, `onChange` | yes | |
+| Run when first shown | `onLoad` on `View`, once; `call` and `open` need a `confirm` first | yes | |
 | Hover, focus, blur, key presses, double click | | no | `onHover`, `onFocus`, `onBlur`, `onKey`, shortcuts |
 | Drag and drop, reorder | | no | reorderable `For`, `onDrop` |
 | State, derived values | Three scopes, reactive cache | yes | |
@@ -131,8 +132,8 @@ actions and the host. It does not mean running arbitrary code.
    selection and copy (done, #34); line clamp (done, #36).
 2. **Overlays and feedback**: `notify` and `confirm` (done, #38); `Dialog` (done, #41); `Popover` and
    `Menu` (done, #43); pending and error state for `query` and `call` (done, #47).
-3. **Time and events**: `today()`, `now()`, `Timer`, `after`; `onSubmit`, Enter, `onKey`,
-   focus and hover events.
+3. **Time and events**: `onLoad`, `onSubmit` and Enter (done, #49); `today()`, `now()`,
+   `Timer`, `after`; `onKey`, focus and hover events.
 4. **Forms**: validation and error text; `Form`; `RadioGroup`; field types; multi-select and
    combobox; time and range pickers; rating.
 5. **Tables and charts**: sorting, paging, row actions and cells with components; several

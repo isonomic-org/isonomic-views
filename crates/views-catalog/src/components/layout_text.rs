@@ -21,6 +21,11 @@ pub(crate) const ON_CHANGE: Prop = p(
     Action,
     "Runs after the value changes; the new value is `event`.",
 );
+pub(crate) const ON_SUBMIT: Prop = p(
+    "onSubmit",
+    Action,
+    "Runs when Enter is pressed; the value is `event`.",
+);
 pub(crate) const TONE: Prop = p("tone", Tone, "Semantic color.");
 pub(crate) const PLACEHOLDER: Prop = p("placeholder", Text, "Shown when empty.");
 
@@ -53,8 +58,13 @@ pub const VIEW: Component = Component {
             Record,
             "Starting shared state, saved with the view and the same for every viewer.",
         ),
+        p(
+            "onLoad",
+            Action,
+            "Runs once when the view is first shown. It may set, query, notify and confirm; call and open need a confirm before them.",
+        ),
     ],
-    example: "<View version=\"0.1\" local={{ n: 0 }}>...</View>",
+    example: "<View version=\"0.1\" local={{ rows: null }} onLoad={query(\"orders\", local.rows)}>...</View>",
 };
 
 pub const ROW: Component = Component {

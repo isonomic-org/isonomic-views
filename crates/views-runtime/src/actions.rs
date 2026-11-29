@@ -88,6 +88,17 @@ impl Runtime {
     /// Run the action list in event prop `prop` (`onClick`, `onChange`, ...) of `id`.
     /// `event` is available to the actions as `event`.
     pub fn dispatch(&self, id: NodeId, prop: &str, frame: &Frame, event: Value) -> Vec<Effect> {
+        let _by = self.started(false);
+        self.dispatch_list(id, prop, frame, event)
+    }
+
+    pub(crate) fn dispatch_list(
+        &self,
+        id: NodeId,
+        prop: &str,
+        frame: &Frame,
+        event: Value,
+    ) -> Vec<Effect> {
         let Some(p) = self.parsed(id, prop) else {
             return vec![];
         };
@@ -203,6 +214,13 @@ impl Runtime {
                 value: v,
             })
         };
+        if self.unasked.get() && matches!(name, "call" | "open") {
+            return Ok(Effect::Host {
+                request: name.to_string(),
+                ok: false,
+                message: Some(crate::load::UNASKED.into()),
+            });
+        }
         match name {
             "set" => set(path(0)?, val(1)?),
             "toggle" => {

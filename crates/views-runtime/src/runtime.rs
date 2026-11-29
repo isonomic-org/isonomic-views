@@ -89,6 +89,10 @@ pub struct Runtime {
     pub(crate) paused: RefCell<Option<crate::ask::Paused>>,
     /// Requests to the host: those waiting for an answer and what the view can read of each.
     pub(crate) requests: RefCell<crate::request::Requests>,
+    /// The root's `onLoad` has run, or the root arrived without one.
+    pub(crate) loaded: Cell<bool>,
+    /// The action list now running was not started by the reader (see `load.rs`).
+    pub(crate) unasked: Cell<bool>,
     /// What the host answered for each image name.
     pub(crate) images: RefCell<BTreeMap<String, Result<ImageBytes, crate::HostError>>>,
 }
@@ -115,6 +119,8 @@ impl Runtime {
             errors: RefCell::new(BTreeMap::new()),
             paused: RefCell::new(None),
             requests: RefCell::default(),
+            loaded: Cell::new(false),
+            unasked: Cell::new(false),
             images: RefCell::new(BTreeMap::new()),
         };
         let mut rt = rt;

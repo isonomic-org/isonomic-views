@@ -26,7 +26,8 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 2b: Dialog bound to state | #41 | merged (#42) |
 | Parity 2c: Popover and Menu | #43 | merged (#44) |
 | Component library pin 5c64ff5 | #45 | merged (#46) |
-| Parity 2d: pending and error state of requests | #47 | this pull request |
+| Parity 2d: pending and error state of requests | #47 | merged (#48) |
+| Parity 3a: actions when a view is first shown, Enter to submit | #49 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

@@ -54,5 +54,9 @@ harness = false
 name = "menu"
 harness = false
 
+[[test]]
+name = "events"
+harness = false
+
 [lints]
 workspace = true

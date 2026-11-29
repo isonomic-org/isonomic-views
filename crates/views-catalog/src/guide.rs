@@ -118,8 +118,12 @@ A view is markup. Tags are components, attributes are props.
   <If when={request.orders.error}><Callout tone="danger">{request.orders.error}</Callout></If>.
 - bind={local.x} or bind={shared.x} connects an input to state both ways. Inside <For>,
   bind={item.done} edits that item in its stored list.
-- Event props (onClick, onChange) take actions: onClick={set(local.n, local.n + 1); toggle(local.open)}.
-  In onChange the new value is `event`.
+- Event props (onClick, onChange, onSubmit) take actions: onClick={set(local.n, local.n + 1); toggle(local.open)}.
+  In onChange and onSubmit the value is `event`. onSubmit runs on Enter in a TextField or
+  NumberInput, and on Ctrl+Enter or Cmd+Enter in a TextArea.
+- <View onLoad={query("orders", local.rows)}> runs once when the view is first shown. Nobody
+  has pressed anything then, so call() and open() do not run there unless a confirm() comes
+  before them.
 - Use only catalog components, props, tones, palette colors, icons and class utilities.
   Colors, sizes, radii and durations come from tokens; raw values like #ff0000 or p-[13px] are rejected.
 - There is no network, no file access and no script. Images and data come only from the host;

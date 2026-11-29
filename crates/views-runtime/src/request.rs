@@ -47,6 +47,8 @@ pub(crate) struct Waiting {
     pub frame: Frame,
     pub event: Value,
     pub rest: Vec<Expr>,
+    /// The list was not started by the reader, and neither is what runs after the answer.
+    pub unasked: bool,
 }
 
 /// What the view can read about the latest request of one name.
@@ -152,6 +154,7 @@ impl Runtime {
                     frame: Frame::root(),
                     event: Value::Null,
                     rest: vec![],
+                    unasked: self.unasked.get(),
                 });
                 self.note_request(name, true, None);
                 Ok(Effect::Waiting {
@@ -226,6 +229,7 @@ impl Runtime {
                     message: None,
                 }];
                 if let Some(id) = w.id {
+                    let _by = self.started(w.unasked);
                     out.extend(self.run_list(id, &w.prop, &w.frame, &w.event, &w.rest));
                 }
                 out

@@ -1,0 +1,19 @@
+<View version="0.1" title="Open tickets" local={{ rows: null, q: "", draft: "", memo: "", notes: ["Call Northwind back before noon"] }} onLoad={query("open_tickets", local.rows)}>
+  <Col class="gap-3 p-4">
+    <Row class="items-center justify-between">
+      <Heading>Open tickets</Heading>
+      <If when={local.rows != null}><Badge tone="info">{len(local.rows)} open</Badge></If>
+    </Row>
+    <If when={request.open_tickets.pending}><Spinner label="Loading tickets" /></If>
+    <If when={request.open_tickets.error}><Callout tone="danger" title="The tickets did not load">{request.open_tickets.error}</Callout></If>
+    <If when={local.rows != null}>
+      <TextField bind={local.q} placeholder="Filter by subject" />
+      <Table rows={filter(local.rows, r => contains(lower(r.subject), lower(local.q)))} columns={[{key: "id", label: "Ticket"}, {key: "subject", label: "Subject"}, {key: "owner", label: "Owner"}, {key: "age", label: "Days open", align: "right"}]} empty="No tickets match." />
+    </If>
+    <Divider />
+    <Heading level={3}>Notes for the hand-over</Heading>
+    <List items={local.notes} empty="No notes yet." />
+    <TextField bind={local.draft} placeholder="Write a note and press Enter" onSubmit={append(local.notes, event); set(local.draft, "")} />
+    <TextArea bind={local.memo} rows={2} placeholder="A longer note: Ctrl+Enter or Cmd+Enter adds it" onSubmit={append(local.notes, event); set(local.memo, "")} />
+  </Col>
+</View>
