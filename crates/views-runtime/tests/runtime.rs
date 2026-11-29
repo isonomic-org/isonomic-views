@@ -270,3 +270,112 @@ fn slots_are_denied_unless_the_host_grants_them() {
     assert!(rt.slot(slots[1], &f).is_err());
     assert_eq!(rt.diagnostics().len(), 1);
 }
+
+const ASKS: &str = r#"<View local={{ rows: ["a", "b", "c"], n: 0 }}>
+  <For each={local.rows} as="row" index="i">
+    <Button onClick={confirm({title: "Remove " + row + "?", text: "This cannot be undone.", ok: "Remove", tone: "danger"}); remove(local.rows, i); notify("Removed " + row, "success")}>x</Button>
+  </For>
+  <Button onClick={notify("one"); notify("two", "loud"); notify("three"); notify("four"); set(local.n, 1)}>Say</Button>
+  <Button onClick={confirm("First?"); confirm("Second?"); set(local.n, 2)}>Twice</Button>
+  <Button onClick={notify("")}>Empty</Button>
+</View>"#;
+
+fn asks(host: Rc<dyn Host>) -> Runtime {
+    Runtime::new(
+        Doc::parse(ASKS, &Limits::default()),
+        host,
+        MemoryStore::handle(),
+        Limits::default(),
+    )
+}
+
+#[test]
+fn notify_shows_a_few_short_notifications() {
+    use views_runtime::Tone;
+    let host = Rc::new(FixtureHost::default());
+    let rt = asks(host.clone());
+    let say = find(&rt, "Button", 1);
+    let eff = rt.dispatch(say, "onClick", &Frame::root(), Value::Null);
+    let said: Vec<(String, Tone)> = eff
+        .iter()
+        .filter_map(|e| match e {
+            Effect::Notify { text, tone } => Some((text.clone(), *tone)),
+            _ => None,
+        })
+        .collect();
+    // An unknown tone is the plain one, and the fourth notification is dropped.
+    assert_eq!(
+        said,
+        vec![
+            ("one".to_string(), Tone::Info),
+            ("two".to_string(), Tone::Info),
+            ("three".to_string(), Tone::Info)
+        ]
+    );
+    assert_eq!(host.said.borrow().len(), 3);
+    assert_eq!(rt.get(&p("local.n")), Value::Num(1.0));
+    let empty = find(&rt, "Button", 3);
+    let eff = rt.dispatch(empty, "onClick", &Frame::root(), Value::Null);
+    assert!(matches!(eff[0], Effect::Error(_)));
+}
+
+#[test]
+fn confirm_holds_the_rest_of_the_list_for_the_answer() {
+    use views_runtime::Tone;
+    let rt = asks(Rc::new(FixtureHost::default()));
+    let each = find(&rt, "For", 0);
+    let button = find(&rt, "Button", 0);
+    let frames = rt.for_frames(each, &Frame::root());
+    let second = &frames[1];
+    let eff = rt.dispatch(button, "onClick", second, Value::Null);
+    assert_eq!(eff.len(), 1);
+    let ask = rt.asking().unwrap();
+    assert_eq!(ask.title, "Remove b?");
+    assert_eq!(ask.text, "This cannot be undone.");
+    assert_eq!((ask.ok.as_str(), ask.cancel.as_str()), ("Remove", "Cancel"));
+    assert_eq!(ask.tone, Tone::Danger);
+    assert_eq!(rt.get(&p("local.rows")).as_list().unwrap().len(), 3);
+
+    // Declining drops the rest.
+    assert!(rt.answer(false).is_empty());
+    assert!(rt.asking().is_none());
+    assert_eq!(rt.get(&p("local.rows")).as_list().unwrap().len(), 3);
+
+    // Agreeing runs it with the loop variables it was paused with.
+    rt.dispatch(button, "onClick", second, Value::Null);
+    let eff = rt.answer(true);
+    assert_eq!(
+        rt.get(&p("local.rows")),
+        Value::list(vec![Value::str("a"), Value::str("c")])
+    );
+    assert!(matches!(&eff[1], Effect::Notify { text, tone: Tone::Success } if text == "Removed b"));
+    assert!(rt.answer(true).is_empty());
+}
+
+#[test]
+fn one_question_at_a_time_and_none_without_the_host() {
+    let rt = asks(Rc::new(FixtureHost::default()));
+    let twice = find(&rt, "Button", 2);
+    rt.dispatch(twice, "onClick", &Frame::root(), Value::Null);
+    assert_eq!(rt.asking().unwrap().text, "First?");
+    // A second list that asks while the first is open is refused and runs nothing.
+    let eff = rt.dispatch(twice, "onClick", &Frame::root(), Value::Null);
+    assert!(matches!(&eff[..], [Effect::Error(m)] if m.contains("already open")));
+    // The answer reaches the next question in the same list, then the end of it.
+    rt.answer(true);
+    assert_eq!(rt.asking().unwrap().text, "Second?");
+    assert_eq!(rt.get(&p("local.n")), Value::Num(0.0));
+    rt.answer(true);
+    assert_eq!(rt.get(&p("local.n")), Value::Num(2.0));
+
+    let denied = asks(Rc::new(DenyAll));
+    let eff = denied.dispatch(twice, "onClick", &Frame::root(), Value::Null);
+    assert!(matches!(&eff[..], [Effect::Host { ok: false, .. }]));
+    assert!(denied.asking().is_none());
+    assert_eq!(denied.get(&p("local.n")), Value::Num(0.0));
+    assert!(denied.diagnostics().iter().any(|d| d.code == "action"));
+    let say = find(&denied, "Button", 1);
+    let eff = denied.dispatch(say, "onClick", &Frame::root(), Value::Null);
+    assert!(!eff.iter().any(|e| matches!(e, Effect::Notify { .. })));
+    assert_eq!(denied.get(&p("local.n")), Value::Num(1.0));
+}

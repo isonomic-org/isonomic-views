@@ -1,0 +1,142 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Checks on the action list of an event prop.
+
+use views_expr::{Expr, Value};
+use views_ir::{Diagnostic, Node, Severity};
+use views_runtime::{ACTIONS, Tone};
+
+use super::{closest, names_in};
+
+/// Fewest and most arguments each action takes.
+fn arity(name: &str) -> (usize, usize) {
+    match name {
+        "set" | "append" | "remove" => (2, 2),
+        "toggle" | "open" | "confirm" => (1, 1),
+        "reset" => (0, 1),
+        "query" => (2, 3),
+        "call" => (1, 3),
+        "notify" => (1, 2),
+        _ => (0, usize::MAX),
+    }
+}
+
+fn bad(n: &Node, message: String) -> Diagnostic {
+    Diagnostic::new("bad-action", Severity::Error, message).on(n)
+}
+
+pub(super) fn check(n: &Node, prop: &str, src: &str, vars: &[String], out: &mut Vec<Diagnostic>) {
+    let seq = match views_expr::parse_seq(src) {
+        Ok(s) => s,
+        Err(e) => {
+            out.push(
+                Diagnostic::new(
+                    "expr-syntax",
+                    Severity::Error,
+                    format!("{prop}: {}", e.message),
+                )
+                .on(n),
+            );
+            return;
+        }
+    };
+    let names = || ACTIONS.iter().map(|a| a.0);
+    for (i, call) in seq.iter().enumerate() {
+        let Expr::Call(name, args) = call else {
+            out.push(bad(
+                n,
+                format!("{prop}: each action must be a call like set(local.x, 1)"),
+            ));
+            continue;
+        };
+        let Some(sig) = ACTIONS.iter().find(|a| a.0 == name).map(|a| a.1) else {
+            let mut d = bad(n, format!("{prop}: '{name}' is not an action"));
+            if let Some(s) = closest(name, names()) {
+                d = d.hint(format!("did you mean {s}()?"));
+            }
+            out.push(d);
+            continue;
+        };
+        let (least, most) = arity(name);
+        if args.len() < least || args.len() > most {
+            out.push(bad(n, format!("{prop}: {name}() takes {}", count(least, most))).hint(sig));
+        }
+        let path_arg = match (name.as_str(), args.len()) {
+            ("set" | "toggle" | "append" | "remove" | "reset", n) if n > 0 => Some(&args[0]),
+            ("query", 2) => Some(&args[1]),
+            ("query" | "call", 3) => Some(&args[2]),
+            _ => None,
+        };
+        if let Some(a) = path_arg {
+            let root = a.as_path().and_then(|p| p.first().cloned());
+            if !root.is_some_and(|r| r == "local" || r == "shared" || vars.contains(&r)) {
+                out.push(bad(
+                    n,
+                    format!("{prop}: {name}() needs a local.* or shared.* path"),
+                ));
+            }
+        }
+        let tone = match (name.as_str(), args.as_slice()) {
+            ("notify", [_, t]) => Some(t),
+            ("confirm", [Expr::Record(fields)]) => {
+                for (key, _) in fields {
+                    if !ASK_FIELDS.contains(&key.as_str()) {
+                        let mut d = Diagnostic::new(
+                            "bad-value",
+                            Severity::Warning,
+                            format!("{prop}: confirm() has no '{key}'; it is ignored"),
+                        )
+                        .on(n);
+                        if let Some(s) = closest(key, ASK_FIELDS.iter().copied()) {
+                            d = d.hint(format!("did you mean '{s}'?"));
+                        }
+                        out.push(d);
+                    }
+                }
+                fields.iter().find(|f| f.0 == "tone").map(|f| &f.1)
+            }
+            _ => None,
+        };
+        if let Some(Expr::Lit(Value::Str(t))) = tone
+            && !Tone::NAMES.contains(&&**t)
+        {
+            let mut d = Diagnostic::new(
+                "bad-value",
+                Severity::Error,
+                format!("{prop}: {name}() has no tone \"{t}\""),
+            )
+            .on(n);
+            d = d.hint(match closest(t, Tone::NAMES.iter().copied()) {
+                Some(s) => format!("did you mean \"{s}\"?"),
+                None => format!("use one of {}", Tone::NAMES.join(", ")),
+            });
+            out.push(d);
+        }
+        if name == "confirm" && i + 1 == seq.len() {
+            out.push(
+                Diagnostic::new(
+                    "bad-action",
+                    Severity::Warning,
+                    format!("{prop}: nothing follows confirm(), so the answer changes nothing"),
+                )
+                .on(n)
+                .hint("put the actions that need the reader's agreement after it"),
+            );
+        }
+        for a in args {
+            names_in(n, prop, a, vars, true, out);
+        }
+    }
+}
+
+const ASK_FIELDS: [&str; 5] = ["title", "text", "ok", "cancel", "tone"];
+
+fn count(least: usize, most: usize) -> String {
+    let s = |n: usize| if n == 1 { "" } else { "s" };
+    if least == most {
+        format!("{least} argument{}", s(least))
+    } else {
+        format!("{least} to {most} arguments")
+    }
+}

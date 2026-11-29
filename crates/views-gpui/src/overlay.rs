@@ -1,0 +1,139 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! What a view shows outside its own box: notifications in the window's corner and the
+//! question of a `confirm` action in a dialog over the window. The host allowed each one.
+
+use std::{cell::Cell, rc::Rc};
+
+use ui::{
+    App, Context, WeakEntity, Window,
+    component::{
+        WindowExt,
+        button::ButtonVariant,
+        notification::{Notification, NotificationType},
+    },
+};
+use views_runtime::{Ask, Effect, Tone};
+
+use crate::ViewPane;
+
+/// The longest notification, in characters, that is set as a title.
+const SHORT: usize = 48;
+
+impl ViewPane {
+    /// Keep the effects that need the window; the next frame shows them.
+    pub(crate) fn took(&mut self, effects: Vec<Effect>) {
+        self.outbox.extend(
+            effects
+                .into_iter()
+                .filter(|e| matches!(e, Effect::Notify { .. } | Effect::Confirm(_))),
+        );
+    }
+
+    /// Notifications shown and questions asked so far. For tests and the report.
+    pub fn overlay_counts(&self) -> (u64, u64) {
+        self.overlays
+    }
+
+    /// Show what the last actions asked for. Runs after the frame, when the window is free.
+    pub(crate) fn show_overlays(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // A question whose dialog was closed from outside counts as declined.
+        if self.asked && self.outbox.is_empty() && self.rt.asking().is_some() {
+            let pane = cx.entity().downgrade();
+            window.defer(cx, move |window, cx| {
+                if !window.has_active_dialog(cx) {
+                    answer(&pane, false, cx);
+                }
+            });
+        }
+        if self.outbox.is_empty() {
+            return;
+        }
+        let pane = cx.entity().downgrade();
+        for effect in std::mem::take(&mut self.outbox) {
+            match effect {
+                Effect::Notify { text, tone } => {
+                    self.overlays.0 += 1;
+                    window.defer(cx, move |window, cx| {
+                        let kind = match tone {
+                            Tone::Info => NotificationType::Info,
+                            Tone::Success => NotificationType::Success,
+                            Tone::Warning => NotificationType::Warning,
+                            Tone::Danger => NotificationType::Error,
+                        };
+                        // A few words read as a title; a sentence wraps as body text.
+                        let note = if text.chars().count() <= SHORT {
+                            Notification::new().title(text)
+                        } else {
+                            Notification::new().message(text)
+                        };
+                        window.push_notification(note.with_type(kind), cx);
+                    });
+                }
+                Effect::Confirm(ask) => {
+                    self.overlays.1 += 1;
+                    self.asked = true;
+                    let pane = pane.clone();
+                    window.defer(cx, move |window, cx| open(ask, pane, window, cx));
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// Give the reader's answer to the runtime and draw what follows from it.
+fn answer(pane: &WeakEntity<ViewPane>, agree: bool, cx: &mut App) {
+    let _ = pane.update(cx, |pane, cx| {
+        pane.asked = false;
+        let effects = pane.rt.answer(agree);
+        pane.took(effects);
+        cx.notify();
+    });
+}
+
+fn open(ask: Ask, pane: WeakEntity<ViewPane>, window: &mut Window, cx: &mut App) {
+    // One answer per dialog: the buttons give it, and closing any other way declines.
+    let done = Rc::new(Cell::new(false));
+    window.open_alert_dialog(cx, move |alert, _, _| {
+        let (title, text) = if ask.title.is_empty() {
+            (ask.text.clone(), String::new())
+        } else {
+            (ask.title.clone(), ask.text.clone())
+        };
+        let mut alert = alert
+            .confirm()
+            .title(title)
+            .ok_text(ask.ok.clone())
+            .cancel_text(ask.cancel.clone());
+        if !text.is_empty() {
+            alert = alert.description(text);
+        }
+        alert = match ask.tone {
+            Tone::Danger => alert.ok_variant(ButtonVariant::Danger),
+            Tone::Warning => alert.ok_variant(ButtonVariant::Warning),
+            Tone::Success => alert.ok_variant(ButtonVariant::Success),
+            Tone::Info => alert,
+        };
+        let reply = |agree: bool| {
+            let (done, pane) = (done.clone(), pane.clone());
+            move |cx: &mut App| {
+                if !done.replace(true) {
+                    answer(&pane, agree, cx);
+                }
+            }
+        };
+        let (ok, cancel, close) = (reply(true), reply(false), reply(false));
+        alert
+            .on_ok(move |_, _, cx| {
+                ok(cx);
+                true
+            })
+            .on_cancel(move |_, _, cx| {
+                cancel(cx);
+                true
+            })
+            .on_close(move |_, _, cx| close(cx))
+    });
+}

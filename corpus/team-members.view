@@ -1,0 +1,21 @@
+<View version="0.1" title="Team members" local={{ members: [{name: "Amina Haddad", role: "Owner"}, {name: "Jonas Weber", role: "Editor"}, {name: "Mei Tanaka", role: "Viewer"}], invited: 0 }}>
+  <Row>
+    <Heading>Team members</Heading>
+    <Spacer />
+    <Button variant="primary" icon="plus" onClick={set(local.invited, local.invited + 1); notify("Invitation sent", "success")}>Invite</Button>
+  </Row>
+  <Card>
+    <For each={local.members} as="m" index="i">
+      <Row>
+        <Avatar name={m.name} />
+        <Col class="gap-0">
+          <Text><Strong>{m.name}</Strong></Text>
+          <Text tone="muted" size="sm">{m.role}</Text>
+        </Col>
+        <Spacer />
+        <Button variant="ghost" icon="trash-can" disabled={m.role == "Owner"} onClick={confirm({title: "Remove " + m.name + "?", text: "They lose access to this workspace at once. You can invite them again later.", ok: "Remove", cancel: "Keep", tone: "danger"}); remove(local.members, i); notify(m.name + " was removed")}>Remove</Button>
+      </Row>
+    </For>
+  </Card>
+  <Text tone="muted" size="sm">{len(local.members)} members, {local.invited} invited</Text>
+</View>

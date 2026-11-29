@@ -93,6 +93,17 @@ icons left out, so a change in the library's set is noticed. A host registers th
 whole icon set as its asset source (`ui::assets::AllAssets`); the playground and the offscreen
 renderer do. A name outside the catalog renders as `square`.
 
+## Notifications and questions
+
+`overlay.rs`. `fire` keeps the `Notify` and `Confirm` effects of an action list, and the next
+frame shows them once the window is free: a notification through the window's notification
+list (a few words as its title, a sentence as its body), a question as the library's alert
+dialog with the two labels and, for `danger`, `warning` and `success`, an OK button in that
+tone. OK or Enter agrees; Cancel, Escape or the dialog closing in any other way declines, and
+each dialog answers once. A question whose dialog the host closed is declined on the next
+frame, so a view is never left waiting. The dialog and the notification are the library's, so
+their buttons keep its cursors, hover and pressed states.
+
 ## Slots
 
 A granted `Slot` is drawn by the pane's `SlotContent` (`ViewPane::set_slot_content`), which
@@ -113,6 +124,11 @@ With the `headless` feature, `headless::render` opens a hidden window, draws, ca
 screenshot and crops it to its content. `views-shots` renders files to PNG in light and dark;
 `views-report` prints timings. On Linux this needs a Vulkan driver; Mesa's software driver is
 enough.
+
+A corpus view may have a `<name>.drag` file: `x0 y0 x1 y1`, a pointer drag made before the
+shot (a press when both points are the same), and optionally a fifth number, the height of the
+window, for a shot that is not cropped (a dialog dims the whole window). Such a shot is taken
+with reduced motion, so what the press opened is fully there.
 
 ## Playground
 

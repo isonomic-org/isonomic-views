@@ -57,6 +57,18 @@ pub trait Host {
     fn slot(&self, name: &str) -> Result<(), HostError> {
         Err(HostError::Denied(format!("slot '{name}'")))
     }
+
+    /// May the view show this notification? It is drawn in the window, outside the view's own
+    /// box, so the host decides; the renderer draws it.
+    fn notify(&self, _text: &str) -> Result<(), HostError> {
+        Err(HostError::Denied("a notification".into()))
+    }
+
+    /// May the view put this question to the reader in a dialog over the window? The
+    /// `confirm(text)` action; the renderer draws it and reports the answer to the runtime.
+    fn confirm(&self, _text: &str) -> Result<(), HostError> {
+        Err(HostError::Denied("a question to the reader".into()))
+    }
 }
 
 /// The default host: denies everything.
@@ -67,7 +79,8 @@ impl Host for DenyAll {}
 
 /// An in-memory host with fixed data, used by tests, screenshots and the playground.
 /// Queries and calls named in `results` return that value; `open` records the target; slots
-/// named in `slots` are granted, and so are the images in `images`.
+/// named in `slots` are granted, and so are the images in `images`. Notifications and
+/// questions are allowed and recorded in `said`.
 #[derive(Debug, Default)]
 pub struct FixtureHost {
     pub data: BTreeMap<String, Value>,
@@ -75,6 +88,7 @@ pub struct FixtureHost {
     pub opened: std::cell::RefCell<Vec<String>>,
     pub slots: std::collections::BTreeSet<String>,
     pub images: BTreeMap<String, Arc<[u8]>>,
+    pub said: std::cell::RefCell<Vec<String>>,
 }
 
 impl FixtureHost {
@@ -139,5 +153,15 @@ impl Host for FixtureHost {
         } else {
             Err(HostError::Denied(format!("slot '{name}'")))
         }
+    }
+
+    fn notify(&self, text: &str) -> Result<(), HostError> {
+        self.said.borrow_mut().push(text.to_string());
+        Ok(())
+    }
+
+    fn confirm(&self, text: &str) -> Result<(), HostError> {
+        self.said.borrow_mut().push(text.to_string());
+        Ok(())
     }
 }

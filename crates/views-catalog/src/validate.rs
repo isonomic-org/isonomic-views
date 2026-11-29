@@ -4,6 +4,7 @@
 //! Checks a view against the catalog. Diagnostics are machine-readable so a model can repair
 //! its own output.
 
+mod actions;
 mod clamp;
 mod inline;
 
@@ -344,7 +345,7 @@ fn check_binding(n: &Node, p: &Prop, src: &str, vars: &[String], out: &mut Vec<D
         return;
     }
     match p.ty {
-        Type::Action => check_actions(n, p.name, src, vars, out),
+        Type::Action => actions::check(n, p.name, src, vars, out),
         Type::Bind(_) => {
             if check_expr(n, p.name, src, vars, false, out)
                 && let Ok(e) = views_expr::parse(src)
@@ -368,75 +369,6 @@ fn check_binding(n: &Node, p: &Prop, src: &str, vars: &[String], out: &mut Vec<D
         }
         _ => {
             check_expr(n, p.name, src, vars, false, out);
-        }
-    }
-}
-
-const ACTION_NAMES: &[&str] = &[
-    "set", "toggle", "append", "remove", "reset", "query", "call", "open",
-];
-
-fn check_actions(n: &Node, prop: &str, src: &str, vars: &[String], out: &mut Vec<Diagnostic>) {
-    let seq = match views_expr::parse_seq(src) {
-        Ok(s) => s,
-        Err(e) => {
-            out.push(
-                Diagnostic::new(
-                    "expr-syntax",
-                    Severity::Error,
-                    format!("{prop}: {}", e.message),
-                )
-                .on(n),
-            );
-            return;
-        }
-    };
-    for call in &seq {
-        let Expr::Call(name, args) = call else {
-            out.push(
-                Diagnostic::new(
-                    "bad-action",
-                    Severity::Error,
-                    format!("{prop}: each action must be a call like set(local.x, 1)"),
-                )
-                .on(n),
-            );
-            continue;
-        };
-        if !ACTION_NAMES.contains(&name.as_str()) {
-            let mut d = Diagnostic::new(
-                "bad-action",
-                Severity::Error,
-                format!("{prop}: '{name}' is not an action"),
-            )
-            .on(n);
-            if let Some(s) = closest(name, ACTION_NAMES.iter().copied()) {
-                d = d.hint(format!("did you mean {s}()?"));
-            }
-            out.push(d);
-            continue;
-        }
-        let path_arg = match (name.as_str(), args.len()) {
-            ("set" | "toggle" | "append" | "remove" | "reset", n) if n > 0 => Some(&args[0]),
-            ("query", 2) => Some(&args[1]),
-            ("query" | "call", 3) => Some(&args[2]),
-            _ => None,
-        };
-        if let Some(a) = path_arg {
-            let root = a.as_path().and_then(|p| p.first().cloned());
-            if !root.is_some_and(|r| r == "local" || r == "shared" || vars.contains(&r)) {
-                out.push(
-                    Diagnostic::new(
-                        "bad-action",
-                        Severity::Error,
-                        format!("{prop}: {name}() needs a local.* or shared.* path"),
-                    )
-                    .on(n),
-                );
-            }
-        }
-        for a in args {
-            names_in(n, prop, a, vars, true, out);
         }
     }
 }

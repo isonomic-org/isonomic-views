@@ -87,6 +87,11 @@ pub struct ViewPane {
     pub(crate) shown: HashMap<NodeId, String>,
     pub(crate) clock: Box<dyn FrameClock>,
     pub(crate) truncated: bool,
+    /// Notifications and questions the last actions asked for, not yet shown.
+    pub(crate) outbox: Vec<views_runtime::Effect>,
+    /// Whether a question's dialog is open, and how many of each were shown.
+    pub(crate) asked: bool,
+    pub(crate) overlays: (u64, u64),
     pub(crate) slot_content: Option<Box<dyn crate::SlotContent>>,
     pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
     frames: u64,
@@ -131,6 +136,9 @@ impl ViewPane {
             shown: HashMap::new(),
             clock: Box::new(RealClock(None)),
             truncated: false,
+            outbox: Vec::new(),
+            asked: false,
+            overlays: (0, 0),
             slot_content: None,
             slots_shown: Vec::new(),
             frames: 0,
@@ -258,6 +266,7 @@ impl ViewPane {
 impl Render for ViewPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.frames += 1;
+        self.show_overlays(window, cx);
         self.rt.sync();
         self.seen.clear();
         self.shown.clear();

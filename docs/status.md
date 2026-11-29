@@ -2,6 +2,30 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · Notify and confirm actions (#38)
+
+Parity step 2a, the first part of overlays and feedback.
+
+- Runtime: `notify(text, tone?)` and `confirm(text | {title, text, ok, cancel, tone})`.
+  `confirm` holds the rest of the action list until `Runtime::answer`; the list keeps its loop
+  variables and `event`. `Host::notify` and `Host::confirm` deny by default; a refused
+  `confirm` runs nothing after it. At most 3 notifications per list, 240 characters each, one
+  open question per view.
+- Validator (`validate/actions.rs`): both actions, a tone constant outside the list
+  (`bad-value`), an unknown field of `confirm`, and a `confirm` that nothing follows
+  (warning). Every action's argument count is now checked (`bad-action`).
+- Renderer (`overlay.rs`): a notification in the window's list; the question as an alert
+  dialog. Enter agrees; Cancel, Escape or any other close declines.
+- Screenshots can be taken after a press with the window at a fixed height
+  (`<name>.drag`). New corpus views `team-members` and `profile-saved`.
+
+Deviations from the brief in #38:
+- The caps are constants in `views-runtime` (`MAX_NOTICES`, `MAX_NOTICE_CHARS`,
+  `MAX_LABEL_CHARS`), not fields of `Limits`, so the stored form of `Limits` is unchanged.
+- The library's alert dialog does not close on a press outside it, so that way of declining
+  does not exist.
+- A notification past the cap is dropped without a diagnostic.
+
 ## 2026-11-29 · Text cut to a number of lines (#36)
 
 Parity step 1d, the last part of step 1.

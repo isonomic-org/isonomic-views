@@ -6,7 +6,10 @@
 use views_expr::{Expr, Value};
 use views_ir::{Diagnostic, NodeId, Severity};
 
-use crate::{Frame, Runtime};
+use crate::{
+    Ask, Frame, Runtime, Tone,
+    ask::{MAX_NOTICE_CHARS, MAX_NOTICES, Paused, cut},
+};
 
 /// What an action did. Returned for logging and tests.
 #[derive(Clone, Debug, PartialEq)]
@@ -20,6 +23,13 @@ pub enum Effect {
         ok: bool,
         message: Option<String>,
     },
+    /// Show a short notification. The host allowed it.
+    Notify {
+        text: String,
+        tone: Tone,
+    },
+    /// Ask the reader; the rest of the list waits for [`Runtime::answer`].
+    Confirm(Ask),
     Error(String),
 }
 
@@ -57,6 +67,16 @@ pub const ACTIONS: &[(&str, &str, &str)] = &[
         "open(target)",
         "Ask the host to open something (a document, a record, a link).",
     ),
+    (
+        "notify",
+        "notify(text, tone?)",
+        "Show a short notification. Tones: info, success, warning, danger.",
+    ),
+    (
+        "confirm",
+        "confirm(text | {title, text, ok, cancel, tone})",
+        "Ask the reader first; the actions after it run only if they agree.",
+    ),
 ];
 
 impl Runtime {
@@ -71,9 +91,27 @@ impl Runtime {
             Ok(_) => vec![],
             Err(e) => return vec![Effect::Error(e.message.clone())],
         };
+        self.run_list(id, prop, frame, &event, &calls)
+    }
+
+    /// Run `calls` in order. A `confirm` holds what comes after it; a refused one drops it.
+    pub(crate) fn run_list(
+        &self,
+        id: NodeId,
+        prop: &str,
+        frame: &Frame,
+        event: &Value,
+        calls: &[Expr],
+    ) -> Vec<Effect> {
         let mut out = Vec::new();
-        for c in &calls {
-            let eff = self.action(c, frame, &event);
+        let mut notices = 0;
+        for (i, c) in calls.iter().enumerate() {
+            let named = |n: &str| matches!(c, Expr::Call(name, _) if name == n);
+            let asks = named("confirm");
+            if named("notify") && notices >= MAX_NOTICES {
+                continue;
+            }
+            let eff = self.action(c, frame, event);
             if let Effect::Error(msg)
             | Effect::Host {
                 ok: false,
@@ -87,7 +125,24 @@ impl Runtime {
                 }
                 self.errors.borrow_mut().insert((id, prop.to_string()), d);
             }
+            if matches!(eff, Effect::Notify { .. }) {
+                notices += 1;
+            }
+            if let Effect::Confirm(ask) = &eff {
+                *self.paused.borrow_mut() = Some(Paused {
+                    ask: ask.clone(),
+                    id,
+                    prop: prop.to_string(),
+                    frame: frame.clone(),
+                    event: event.clone(),
+                    rest: calls[i + 1..].to_vec(),
+                });
+            }
             out.push(eff);
+            // Nothing after a question runs until it is answered, or at all if it was not put.
+            if asks {
+                break;
+            }
         }
         out
     }
@@ -249,6 +304,41 @@ impl Runtime {
                         message: Some(e.to_string()),
                     }),
                 }
+            }
+            "notify" => {
+                let text = cut(val(0)?.to_text().trim(), MAX_NOTICE_CHARS);
+                if text.is_empty() {
+                    return Err("there is nothing to say".into());
+                }
+                let tone = match args.get(1) {
+                    Some(_) => Tone::named(&val(1)?.to_text()),
+                    None => Tone::Info,
+                };
+                Ok(match self.host.notify(&text) {
+                    Ok(()) => Effect::Notify { text, tone },
+                    Err(e) => Effect::Host {
+                        request: "notify".into(),
+                        ok: false,
+                        message: Some(e.to_string()),
+                    },
+                })
+            }
+            "confirm" => {
+                let ask = Ask::from_value(&val(0)?);
+                if ask.text.is_empty() && ask.title.is_empty() {
+                    return Err("there is nothing to ask".into());
+                }
+                if self.paused.borrow().is_some() {
+                    return Err("a question is already open".into());
+                }
+                Ok(match self.host.confirm(&ask.text) {
+                    Ok(()) => Effect::Confirm(ask),
+                    Err(e) => Effect::Host {
+                        request: "confirm".into(),
+                        ok: false,
+                        message: Some(e.to_string()),
+                    },
+                })
             }
             other => Err(format!("unknown action '{other}'")),
         }

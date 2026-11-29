@@ -132,7 +132,8 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) {
         if self.rt.has(id, prop) {
-            self.rt.dispatch(id, prop, frame, event);
+            let effects = self.rt.dispatch(id, prop, frame, event);
+            self.took(effects);
         }
         cx.notify();
     }

@@ -47,13 +47,15 @@ pub fn render(
     width: f32,
     host: Rc<dyn Host>,
 ) -> Result<Shot, String> {
-    render_after(cx, source, dark, width, host, None)
+    render_after(cx, source, dark, width, host, None, None)
 }
 
 /// A pointer drag from one window point to another: `[x0, y0, x1, y1]`.
 pub type Drag = [f32; 4];
 
-/// As [`render`], after an optional pointer drag: how a shot shows selected text.
+/// As [`render`], after an optional pointer drag: how a shot shows selected text, or what a
+/// press opened. With a `height` the window is that tall and the shot is not cropped, which
+/// suits a dialog over the window.
 pub fn render_after(
     cx: &mut HeadlessAppContext,
     source: &str,
@@ -61,8 +63,11 @@ pub fn render_after(
     width: f32,
     host: Rc<dyn Host>,
     drag: Option<Drag>,
+    height: Option<f32>,
 ) -> Result<Shot, String> {
     cx.update(|cx| {
+        // What a press opens arrives at once, so the shot does not catch it half way in.
+        cx.set_reduce_motion(drag.is_some());
         Theme::change(
             if dark {
                 ThemeMode::Dark
@@ -73,7 +78,8 @@ pub fn render_after(
             cx,
         )
     });
-    let height = 1600.0;
+    let fixed = height.is_some();
+    let height = height.unwrap_or(1600.0);
     let src = source.to_string();
     let start = Instant::now();
     let (handle, pane) = cx
@@ -118,6 +124,12 @@ pub fn render_after(
             window.drag(point(px(x0), px(y0)), point(px(x1), px(y1)), cx)
         })
         .map_err(|e| e.to_string())?;
+        // What the press asked the window for (a dialog, a notification) opens after the frame.
+        for _ in 0..3 {
+            cx.run_until_parked();
+            cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+                .map_err(|e| e.to_string())?;
+        }
     }
     let t = Instant::now();
     cx.update_window(handle, |_, window, cx| {
@@ -131,7 +143,7 @@ pub fn render_after(
     let image = cx.capture_screenshot(handle).map_err(|e| e.to_string())?;
     let _ = cx.update_window(handle, |_, window, _| window.remove_window());
     Ok(Shot {
-        image: crop(image),
+        image: if fixed { image } else { crop(image) },
         first_frame_us,
         warm_frame_us,
         truncated,
