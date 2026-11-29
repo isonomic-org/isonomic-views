@@ -242,3 +242,31 @@ fn state_survives_doc_updates() {
         "Per year"
     );
 }
+
+#[test]
+fn slots_are_denied_unless_the_host_grants_them() {
+    let src = r#"<View version="0.1"><Slot name="notes" /><Slot name="other" /></View>"#;
+    let doc = Doc::parse(src, &Limits::default());
+    let slots: Vec<NodeId> = doc
+        .preorder()
+        .into_iter()
+        .filter(|id| doc.nodes[id].is("Slot"))
+        .collect();
+    let f = Frame::root();
+
+    let deny = Runtime::new(
+        doc.clone(),
+        Rc::new(DenyAll),
+        MemoryStore::handle(),
+        Limits::default(),
+    );
+    assert!(deny.slot(slots[0], &f).is_err());
+    assert!(deny.diagnostics().iter().any(|d| d.code == "host-denied"));
+
+    let host = Rc::new(FixtureHost::default().with_slot("notes"));
+    let rt = Runtime::new(doc, host, MemoryStore::handle(), Limits::default());
+    let req = rt.slot(slots[0], &f).expect("granted");
+    assert_eq!((req.node, req.name.as_str()), (slots[0], "notes"));
+    assert!(rt.slot(slots[1], &f).is_err());
+    assert_eq!(rt.diagnostics().len(), 1);
+}

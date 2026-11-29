@@ -66,6 +66,7 @@ fn catalog_covers_the_brief() {
         "Avatar",
         "Callout",
         "Tooltip",
+        "Slot",
         "Skeleton",
         "Spinner",
         "If",

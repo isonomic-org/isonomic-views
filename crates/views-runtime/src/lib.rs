@@ -12,10 +12,12 @@
 mod actions;
 mod host;
 mod runtime;
+mod slot;
 mod store;
 
 pub use actions::{ACTIONS, Effect};
 pub use host::{DenyAll, FixtureHost, Host, HostError};
 pub use runtime::{Frame, Inst, Runtime};
+pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};
 pub use views_expr::Value;

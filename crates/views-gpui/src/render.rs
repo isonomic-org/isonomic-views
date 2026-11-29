@@ -314,6 +314,7 @@ impl ViewPane {
                 }
                 style::apply(e.child(t), class.as_deref(), cx).into_any_element()
             }
+            "Slot" => self.slot_el(id, frame, window, cx),
             _ => self.widget(&n, frame, window, cx),
         };
         el

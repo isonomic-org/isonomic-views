@@ -70,6 +70,8 @@ pub struct ViewPane {
     pub(crate) shown: HashMap<NodeId, String>,
     pub(crate) clock: Box<dyn FrameClock>,
     pub(crate) truncated: bool,
+    pub(crate) slot_content: Option<Box<dyn crate::SlotContent>>,
+    pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
     frames: u64,
     build_us: u64,
 }
@@ -103,6 +105,8 @@ impl ViewPane {
             shown: HashMap::new(),
             clock: Box::new(RealClock(None)),
             truncated: false,
+            slot_content: None,
+            slots_shown: Vec::new(),
             frames: 0,
             build_us: 0,
         }
@@ -220,6 +224,7 @@ impl Render for ViewPane {
         self.rt.sync();
         self.seen.clear();
         self.shown.clear();
+        self.slots_shown.clear();
         self.truncated = false;
         self.clock.start();
         let body: Vec<AnyElement> = match self.rt.doc().root {
