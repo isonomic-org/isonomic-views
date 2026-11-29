@@ -53,9 +53,12 @@ a time: a list that asks while one is open is an error and runs nothing further.
 `confirm` runs none of the later actions. Both ask the host first (`Host::notify`,
 `Host::confirm`) because they draw outside the view's own box.
 
+`Runtime::open_dialog(id, frame)` asks `Host::dialog` for a `Dialog` node whose value turned
+true. A refusal writes `false` back to the bound path and leaves a diagnostic on the node.
+
 ## The host
 
-`trait Host { data, query, call, open, image, slot, notify, confirm }`. Every method denies by default; `DenyAll`
+`trait Host { data, query, call, open, image, slot, notify, confirm, dialog }`. Every method denies by default; `DenyAll`
 is the default host. Views have no network, files, data or images of their own. `FixtureHost`
 is an in-memory host for tests, screenshots and the playground.
 

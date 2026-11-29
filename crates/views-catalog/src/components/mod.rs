@@ -6,11 +6,13 @@
 mod inline;
 mod input_display;
 mod layout_text;
+mod overlay;
 
 use crate::Component;
 use inline::*;
 use input_display::*;
 use layout_text::*;
+use overlay::*;
 
 /// Every component, in guide order.
 pub static COMPONENTS: &[Component] = &[
@@ -26,6 +28,7 @@ pub static COMPONENTS: &[Component] = &[
     DIVIDER,
     SPACER,
     SCROLL_AREA,
+    DIALOG,
     HEADING,
     TEXT,
     MARKDOWN,

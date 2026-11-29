@@ -125,6 +125,17 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
                 .on(n),
             );
         }
+        if c.tag == "Dialog" && inside(doc, n, "Dialog") {
+            out.push(
+                Diagnostic::new(
+                    "misplaced",
+                    Severity::Error,
+                    "<Dialog> cannot be inside another <Dialog>",
+                )
+                .on(n)
+                .hint("put the two side by side; the one opened later is shown on top"),
+            );
+        }
         inline::check(doc, n, &mut out);
         if c.prop("lines").is_some() {
             clamp::check(n, &mut out);
@@ -503,4 +514,16 @@ fn scope_vars(doc: &Doc, n: &Node) -> Vec<String> {
             ]
         })
         .collect()
+}
+
+/// Whether some ancestor of `n` has this tag.
+fn inside(doc: &Doc, n: &Node, tag: &str) -> bool {
+    let mut at = n.parent;
+    while let Some(p) = at.and_then(|id| doc.nodes.get(&id)) {
+        if p.tag == tag {
+            return true;
+        }
+        at = p.parent;
+    }
+    false
 }

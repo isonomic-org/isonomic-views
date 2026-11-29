@@ -78,7 +78,7 @@ actions and the host. It does not mean running arbitrary code.
 | Feature | Today | Mark | Missing |
 | --- | --- | --- | --- |
 | Tooltip | `Tooltip` | yes | |
-| Dialog, confirm | `confirm(text)` in actions: a question in a dialog; the rest of the list runs if the reader agrees | part | `Dialog` bound to state |
+| Dialog, confirm | `Dialog` bound to state, with view content inside; `confirm(text)` in actions | yes | closing one dialog under another without closing both; a footer that stays in place while the content scrolls |
 | Popover, dropdown menu, context menu | | no | `Popover`, `Menu` |
 | Drawer / sheet | | no | `Sheet` |
 | Toast | `notify(text, tone?)` action | yes | an action button on the toast |
@@ -129,7 +129,7 @@ actions and the host. It does not mean running arbitrary code.
 
 1. **Everyday content**: inline spans in `Text` (done, #30); `Image` (done, #32); text
    selection and copy (done, #34); line clamp (done, #36).
-2. **Overlays and feedback**: `notify` and `confirm` (done, #38); `Dialog`; `Popover` and
+2. **Overlays and feedback**: `notify` and `confirm` (done, #38); `Dialog` (done, #41); `Popover` and
    `Menu`; pending and error state for `query` and `call`.
 3. **Time and events**: `today()`, `now()`, `Timer`, `after`; `onSubmit`, Enter, `onKey`,
    focus and hover events.

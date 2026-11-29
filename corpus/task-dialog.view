@@ -1,0 +1,25 @@
+<View version="0.1" title="Tasks" local={{ adding: false, title: "", owner: "Amina", urgent: false, tasks: [{title: "Send the invoice", owner: "Jonas"}, {title: "Review the contract", owner: "Mei"}] }}>
+  <Row>
+    <Heading>Tasks</Heading>
+    <Spacer />
+    <Button variant="primary" icon="plus" onClick={set(local.adding, true)}>New task</Button>
+  </Row>
+  <Card>
+    <For each={local.tasks} as="t">
+      <Row>
+        <Text>{t.title}</Text>
+        <Spacer />
+        <Badge>{t.owner}</Badge>
+      </Row>
+    </For>
+  </Card>
+  <Dialog bind={local.adding} title="New task" description="It is added to the end of the list." onClose={set(local.title, "")}>
+    <TextField bind={local.title} label="Title" placeholder="What needs doing?" />
+    <Select bind={local.owner} label="Owner" options={["Amina", "Jonas", "Mei"]} />
+    <Checkbox bind={local.urgent} label="Urgent" />
+    <Row justify="end">
+      <Button variant="ghost" onClick={set(local.adding, false); set(local.title, "")}>Cancel</Button>
+      <Button variant="primary" disabled={local.title == ""} onClick={append(local.tasks, {title: local.title, owner: local.owner}); set(local.title, ""); set(local.adding, false); notify("Task added", "success")}>Add task</Button>
+    </Row>
+  </Dialog>
+</View>

@@ -90,6 +90,11 @@ pub struct ViewPane {
     /// Whether a question's dialog is open, and how many of each were shown.
     pub(crate) asked: bool,
     pub(crate) overlays: (u64, u64),
+    /// The dialogs the pane has open, oldest first; the `Dialog` nodes this frame found with
+    /// a true value; and whether the content of a dialog is being built.
+    pub(crate) dialogs: Vec<crate::dialog::OpenDialog>,
+    pub(crate) dialogs_wanted: Vec<(NodeId, Frame)>,
+    pub(crate) in_dialog: bool,
     pub(crate) slot_content: Option<Box<dyn crate::SlotContent>>,
     pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
     frames: u64,
@@ -136,6 +141,9 @@ impl ViewPane {
             outbox: Vec::new(),
             asked: false,
             overlays: (0, 0),
+            dialogs: Vec::new(),
+            dialogs_wanted: Vec::new(),
+            in_dialog: false,
             slot_content: None,
             slots_shown: Vec::new(),
             frames: 0,
@@ -270,6 +278,7 @@ impl Render for ViewPane {
         self.slots_shown.clear();
         self.truncated = false;
         self.no_select = false;
+        self.dialogs_wanted.clear();
         let focus = self.focus.get_or_insert_with(|| cx.focus_handle()).clone();
         self.clock.start();
         let body: Vec<AnyElement> = match self.rt.doc().root {
@@ -277,10 +286,15 @@ impl Render for ViewPane {
             None => vec![],
         };
         // Keep state for nodes that still exist; drop loop instances not rendered this frame.
+        self.sync_dialogs(window, cx);
         let doc = self.rt.doc();
-        let seen = &self.seen;
-        self.held
-            .retain(|k, _| doc.nodes.contains_key(&k.0) && (k.1.0.is_empty() || seen.contains(k)));
+        let (seen, dialogs) = (&self.seen, &self.dialogs);
+        self.held.retain(|k, _| {
+            doc.nodes.contains_key(&k.0)
+                && (k.1.0.is_empty()
+                    || seen.contains(k)
+                    || dialogs.iter().any(|d| d.seen.contains(k)))
+        });
         self.tabs.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.open.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.expanded.retain(|k| doc.nodes.contains_key(&k.0));

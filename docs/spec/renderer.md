@@ -104,6 +104,24 @@ each dialog answers once. A question whose dialog the host closed is declined on
 frame, so a view is never left waiting. The dialog and the notification are the library's, so
 their buttons keep its cursors, hover and pressed states.
 
+## Dialogs
+
+`dialog.rs`. A `Dialog` node draws nothing where it stands. Each frame notes the `Dialog`
+nodes it met whose bound value is true; after the frame the pane opens the new ones (if the
+host allows) and closes those that are no longer wanted: the value turned false, the node is
+gone, or it fell out of the tree. A frame cut short by the time limit decides nothing.
+
+The dialog is the library's, opened on the window. Its content is built by the pane each time
+the window draws the dialog, with the loop variables the node had, so bindings, actions and
+component state inside work as in the view; the state its content uses is kept while it is
+open, also inside a `For`. When the reader closes it (close button, Escape, a press outside),
+the pane writes `false` to the bound path and runs `onClose`. `dismissible={false}` removes
+those three ways.
+
+The pane keeps its open dialogs as a stack, oldest first. The window can only close its
+newest dialog, so closing one closes those the pane opened above it, and their values are set
+to false. While a `confirm` question is open above, closing waits for the answer.
+
 ## Slots
 
 A granted `Slot` is drawn by the pane's `SlotContent` (`ViewPane::set_slot_content`), which

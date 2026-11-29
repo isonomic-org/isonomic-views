@@ -5,7 +5,7 @@
 //! question that holds the rest of an action list until the reader answers.
 
 use views_expr::{Expr, Value};
-use views_ir::NodeId;
+use views_ir::{Diagnostic, NodeId, Severity};
 
 use crate::{Effect, Frame, Runtime};
 
@@ -112,5 +112,23 @@ impl Runtime {
             return vec![];
         }
         self.run_list(p.id, &p.prop, &p.frame, &p.event, &p.rest)
+    }
+
+    /// Ask the host whether the `Dialog` node `id` may open. A refusal sets its bound value
+    /// back to false, so the view does not keep asking, and leaves a diagnostic on the node.
+    pub fn open_dialog(&self, id: NodeId, frame: &Frame) -> bool {
+        let title = self.eval(id, "title", frame).to_text();
+        match self.host.dialog(&title) {
+            Ok(()) => true,
+            Err(e) => {
+                let _ = self.write_bind(id, frame, Value::Bool(false));
+                let mut d = Diagnostic::new("action", Severity::Warning, e.to_string());
+                if let Some(n) = self.doc.nodes.get(&id) {
+                    d = d.on(n);
+                }
+                self.errors.borrow_mut().insert((id, "open".to_string()), d);
+                false
+            }
+        }
     }
 }
