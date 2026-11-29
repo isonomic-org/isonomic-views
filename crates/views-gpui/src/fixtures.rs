@@ -42,10 +42,40 @@ impl SlotContent for SampleSlots {
     }
 }
 
+/// A sample picture as SVG text: a flat scene in two tones with a sun. The repository holds
+/// no binary files, so the sample images are generated.
+fn scene(sky: &str, land: &str, sun: &str, w: u32, h: u32) -> Vec<u8> {
+    let (hw, hh) = (w / 2, h / 2);
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">
+<rect width="{w}" height="{h}" fill="{sky}"/>
+<circle cx="{}" cy="{}" r="{}" fill="{sun}"/>
+<path d="M0 {h} L0 {} L{} {} L{hw} {} L{} {} L{w} {} L{w} {h} Z" fill="{land}"/>
+</svg>"#,
+        w * 7 / 10,
+        h * 3 / 10,
+        h / 8,
+        h * 7 / 10,
+        w / 4,
+        hh,
+        h * 3 / 4,
+        w * 3 / 4,
+        h * 11 / 20,
+        h * 4 / 5,
+    )
+    .into_bytes()
+}
+
 pub fn host() -> FixtureHost {
     let j = |s: &str| Value::from_json(&serde_json::from_str(s).unwrap_or_default());
     FixtureHost::default()
         .with_slot("notes")
+        .with_image("lighthouse", scene("#cfe3f5", "#2f5d50", "#f6c453", 1600, 900))
+        .with_image("harbour", scene("#f3d9c4", "#3b4a6b", "#e8734a", 1200, 900))
+        .with_image("dunes", scene("#e9e2f5", "#b7791f", "#fff3c4", 900, 900))
+        .with_image("forest", scene("#d7efe0", "#1f4d3a", "#f2f2f2", 900, 1200))
+        .with_image("portrait-ada", scene("#f5d0d0", "#7a2e3a", "#ffffff", 400, 400))
+        .with_image("not-a-picture", &b"these bytes are not an image"[..])
         .with_data("sales", j(r#"{"total": 184200, "growth": 0.124, "months": [
             {"month": "Jan", "revenue": 12400, "orders": 310}, {"month": "Feb", "revenue": 13900, "orders": 342},
             {"month": "Mar", "revenue": 15100, "orders": 371}, {"month": "Apr", "revenue": 14200, "orders": 355},

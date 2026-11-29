@@ -295,12 +295,7 @@ fn check_literal(n: &Node, p: &Prop, v: &str, out: &mut Vec<Diagnostic>) {
                 out.push(Diagnostic::new("bad-class", Severity::Error, format!("'{w}' is not an allowed utility; arbitrary values are rejected")).on(n).hint("use token utilities such as gap-3 p-4 w-full text-muted (see Class utilities)"));
             }
         }
-        Type::Asset
-            if v.contains("://")
-                || v.starts_with('/')
-                || v.starts_with("data:")
-                || v.starts_with("www.") =>
-        {
+        Type::Asset if views_runtime::is_location(v) => {
             out.push(
                 Diagnostic::new(
                     "url-not-allowed",

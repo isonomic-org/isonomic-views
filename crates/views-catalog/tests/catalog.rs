@@ -272,3 +272,32 @@ fn inline_tags_style_text_inside_a_sentence() {
     assert!(found[2].0 == "invalid-child" && found[2].1.contains("another <Link>"));
     assert!(found[3].0 == "invalid-child" && found[3].1.contains("<Button>"));
 }
+
+#[test]
+fn an_image_is_named_never_addressed() {
+    let ok = r#"<View version="0.1" local={{ pick: "cover" }}>
+  <Image asset="cover" alt="Cover" ratio="16/9" fit="contain" rounded="lg" caption="The cover" />
+  <Image asset={local.pick} alt="Picked" height="sm" />
+  <Avatar name="Ada" asset={local.pick} />
+</View>"#;
+    let r = check(ok);
+    assert!(r.diagnostics.is_empty(), "{:?}", r.diagnostics);
+
+    let bad = r#"<View version="0.1">
+  <Image asset="https://example.com/a.png" alt="By address" />
+  <Image asset="../a.png" alt="By path" />
+  <Image asset="cover" />
+  <Image asset="cover" alt="Odd box" ratio="5/7" />
+  <Image asset="cover" alt="Children">text</Image>
+</View>"#;
+    assert_eq!(
+        codes(bad),
+        [
+            "url-not-allowed",
+            "url-not-allowed",
+            "missing-prop",
+            "bad-value",
+            "invalid-child"
+        ]
+    );
+}

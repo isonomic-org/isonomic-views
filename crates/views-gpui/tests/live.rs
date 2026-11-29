@@ -359,6 +359,10 @@ fn the_host_draws_granted_slots_and_keeps_them_across_edits() {
 /// The tests, in the order they run.
 const TESTS: &[(&str, fn())] = &[
     (
+        "pictures_come_from_the_host_or_show_their_alt_text",
+        pictures_come_from_the_host_or_show_their_alt_text,
+    ),
+    (
         "a_link_inside_a_sentence_takes_the_pointer_and_the_click",
         a_link_inside_a_sentence_takes_the_pointer_and_the_click,
     ),
@@ -450,6 +454,37 @@ fn a_link_inside_a_sentence_takes_the_pointer_and_the_click() {
         shown(&mut cx, &pane, "Text"),
         format!("Open the terms and read on, opened {first}")
     );
+}
+
+fn pictures_come_from_the_host_or_show_their_alt_text() {
+    const SRC: &str = r#"<View version="0.1">
+  <Image asset="harbour" alt="Harbour" ratio="4/3" />
+  <Image asset="private-map" alt="Map" />
+  <Image asset="not-a-picture" alt="Notes" height="sm" />
+  <Avatar name="Ada Lovelace" asset="portrait-ada" />
+</View>"#;
+    let mut cx = context();
+    let host = Rc::new(views_gpui::fixtures::host());
+    let pane = ViewPane::with_host(SRC, host, MemoryStore::handle(), Limits::default());
+    let (h, pane) = open(&mut cx, pane);
+    cx.run_until_parked();
+    frame(&mut cx, h);
+    let (shown, codes): (Vec<String>, Vec<String>) = cx.update(|cx| {
+        let p = pane.read(cx);
+        let doc = p.runtime().doc();
+        let shown = doc
+            .preorder()
+            .into_iter()
+            .filter(|id| doc.nodes[id].is("Image"))
+            .map(|id| p.shown(id).unwrap_or_default().to_string())
+            .collect();
+        (shown, p.diagnostics().into_iter().map(|d| d.code).collect())
+    });
+    assert_eq!(
+        shown,
+        ["image: Harbour", "no image: Map", "no image: Notes"]
+    );
+    assert_eq!(codes, ["host-denied"], "only the image the host withheld");
 }
 
 fn main() {

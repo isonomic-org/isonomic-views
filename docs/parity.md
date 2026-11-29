@@ -40,7 +40,7 @@ actions and the host. It does not mean running arbitrary code.
 
 | Feature | Today | Mark | Missing |
 | --- | --- | --- | --- |
-| Images | `Avatar` asset only | no | `Image` (host asset; fit, ratio, caption, placeholder) |
+| Images | `Image` (host asset; fit, ratio or height, rounding, caption, placeholder with alt text); `Avatar` asset | yes | a width smaller than the container; zoom on click |
 | Icons | The library's icon set | yes | |
 | Vector drawing (SVG, canvas) | | no | `Drawing` with shapes, paths and text bound to data |
 | Diagrams (flow, sequence, tree) | | no | `Diagram` from nodes and edges |
@@ -127,8 +127,8 @@ actions and the host. It does not mean running arbitrary code.
 
 ## Order of work
 
-1. **Everyday content**: inline spans in `Text` (done, #30); `Image`; text selection and
-   copy; line clamp.
+1. **Everyday content**: inline spans in `Text` (done, #30); `Image` (done, #32); text
+   selection and copy; line clamp.
 2. **Overlays and feedback**: `Dialog`, `Popover`, `Menu`, `notify`, `confirm`; pending and
    error state for `query` and `call`.
 3. **Time and events**: `today()`, `now()`, `Timer`, `after`; `onSubmit`, Enter, `onKey`,

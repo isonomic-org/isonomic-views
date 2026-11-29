@@ -55,6 +55,7 @@ pub static COMPONENTS: &[Component] = &[
     CHART,
     ICON,
     AVATAR,
+    IMAGE,
     CALLOUT,
     TOOLTIP,
     SLOT,

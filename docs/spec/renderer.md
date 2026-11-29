@@ -29,6 +29,15 @@ when it differs); user changes flow out through `Runtime::write_bind` and the no
 `onChange` actions, then the pane redraws. Moving a slider updates every dependent binding in
 the same frame; only bindings that read the changed path are re-evaluated.
 
+## Pictures
+
+`Image` and `Avatar` draw `Runtime::image`. The format (PNG, JPEG, GIF, WebP, BMP, SVG) is read
+from the first bytes; decoding happens off the frame in the framework's image element. The
+picture element is its own box: full width, with the height from `ratio`, from `height`, or
+from the picture's own proportions. A denied or missing asset, bytes that are no image and a
+failed decode all show a placeholder in tokens with the alt text; while a picture decodes the
+placeholder is empty. Headless rendering lets decoding finish before it captures.
+
 ## Text with inline tags
 
 `Text`, `Heading` and a `Link` with inline tags inside draw `Runtime::runs` as one styled text

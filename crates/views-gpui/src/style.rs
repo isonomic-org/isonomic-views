@@ -105,6 +105,11 @@ pub fn hairline() -> Pixels {
     px(1.)
 }
 
+/// The radius that makes any box fully round.
+pub fn round() -> Pixels {
+    px(9999.)
+}
+
 /// Color of a semantic tone.
 pub fn tone(t: &Tokens, name: &str) -> Hsla {
     match name {

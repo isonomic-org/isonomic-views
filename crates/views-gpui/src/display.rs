@@ -208,7 +208,10 @@ impl ViewPane {
             }
             "Avatar" => {
                 let name = self.s(id, "name", frame).unwrap_or_default();
-                let a = Avatar::new().name(name);
+                let mut a = Avatar::new().name(name);
+                if let Some(pic) = self.picture(id, "asset", frame) {
+                    a = a.src(pic);
+                }
                 match self.s(id, "size", frame).as_deref() {
                     Some("sm") => a.small(),
                     Some("lg") => a.large(),
@@ -216,6 +219,7 @@ impl ViewPane {
                 }
                 .into_any_element()
             }
+            "Image" => self.image_el(id, frame, cx),
             "Callout" => {
                 let t = self.rt.text(id, frame);
                 self.note(id, frame, &t);
