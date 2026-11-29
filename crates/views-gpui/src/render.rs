@@ -52,6 +52,7 @@ impl ViewPane {
                         out.extend(self.children_of_list(&kids, &f, window, cx));
                     }
                 }
+                (Kind::Element, "Dialog") => self.dialog_met(id, frame),
                 _ => out.push(self.element(id, frame, window, cx)),
             }
         }

@@ -46,5 +46,9 @@ harness = false
 name = "overlay"
 harness = false
 
+[[test]]
+name = "dialog"
+harness = false
+
 [lints]
 workspace = true

@@ -10,6 +10,7 @@
 
 mod clamp;
 mod dates;
+mod dialog;
 mod display;
 pub mod fixtures;
 mod image;

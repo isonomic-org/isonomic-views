@@ -386,3 +386,42 @@ fn notify_and_confirm_are_checked_as_actions() {
     let guide = views_catalog::authoring_guide(&[]);
     assert!(guide.contains("notify(text, tone?)") && guide.contains("confirm(text"));
 }
+
+#[test]
+fn a_dialog_is_bound_to_state_and_not_nested() {
+    let view = |body: &str| {
+        format!(r#"<View version="0.1" local={{{{ open: false, name: "" }}}}>{body}</View>"#)
+    };
+    for ok in [
+        r#"<Dialog bind={local.open} title="Add"><TextField bind={local.name} label="Name" /></Dialog>"#,
+        r#"<Dialog bind={local.open} size="lg" dismissible={false} onClose={set(local.name, "")}><Text>Hi</Text></Dialog>"#,
+        r#"<Card><Dialog bind={local.open}><Text>Hi</Text></Dialog></Card>"#,
+    ] {
+        assert!(codes(&view(ok)).is_empty(), "{ok}: {:?}", codes(&view(ok)));
+    }
+    for (bad, code) in [
+        (
+            r#"<Dialog title="Add"><Text>Hi</Text></Dialog>"#,
+            "missing-prop",
+        ),
+        (
+            r#"<Dialog bind={!local.open}><Text>Hi</Text></Dialog>"#,
+            "bad-bind",
+        ),
+        (
+            r#"<Dialog bind={local.open} size="huge"><Text>Hi</Text></Dialog>"#,
+            "bad-value",
+        ),
+        (
+            r#"<Dialog bind={local.open}><Col><Dialog bind={local.open}><Text>Hi</Text></Dialog></Col></Dialog>"#,
+            "misplaced",
+        ),
+        (
+            r#"<Text><Dialog bind={local.open}></Dialog></Text>"#,
+            "invalid-child",
+        ),
+    ] {
+        assert_eq!(codes(&view(bad)), [code], "{bad}");
+    }
+    assert!(views_catalog::authoring_guide(&[]).contains("Dialog"));
+}

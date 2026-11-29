@@ -2,6 +2,27 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · Dialog bound to state (#41)
+
+Parity step 2b.
+
+- Catalog: `Dialog` with a required `bind`, `title`, `description`, `size`, `dismissible` and
+  `onClose`. A `Dialog` inside a `Dialog` is `misplaced`.
+- Runtime: `Host::dialog` denies by default; `Runtime::open_dialog` asks it, and a refusal
+  writes `false` back and leaves a diagnostic.
+- Renderer (`dialog.rs`): the library's dialog on the window, filled by the pane with the
+  node's content. The reader closing it writes `false` and runs `onClose`. State of the
+  content is kept while it is open, also in a loop. A node that is edited away or falls out
+  of the tree closes its dialog.
+- New corpus view `task-dialog`.
+
+Deviations from the brief in #41:
+- The window can only close its newest dialog. Closing a dialog closes the ones the pane
+  opened above it, and if the host opened a dialog of its own above the view's, that one is
+  closed instead. Closing one by identity needs a change in the library.
+- A `Dialog` inside the content of another is not opened at all (the validator rejects it).
+- The description is drawn as the first line of the content, not in the dialog's header.
+
 ## 2026-11-29 · Markdown joins the text selection
 
 `UI_REF` moves from `881f9dc` to `a209149`. The library can now number text from outside by

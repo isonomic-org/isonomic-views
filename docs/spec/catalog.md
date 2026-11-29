@@ -7,7 +7,7 @@ A static registry: tag → category, description, typed props (required, literal
 Every element also accepts `class` and `key`. A view declares `<View version="0.1">`.
 
 Components: layout (View, Row, Col, Grid, Card, Tabs + Tab, Accordion + Section, Divider,
-Spacer, ScrollArea); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
+Spacer, ScrollArea, Dialog); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
 Strike, Mono, Link); input (Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
 DatePicker); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
@@ -15,6 +15,11 @@ Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, For). `Tab` and 
 Tabs and Accordion (a deviation recorded in status.md). `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal
 and never a URL.
+
+`Dialog` shows its children in a modal dialog over the window while its required `bind` (a
+true/false state path) is true, and takes no room in the view. It has a `title`, a
+`description`, a `size` (sm, md, lg), `dismissible` (default true) and `onClose`. A `Dialog`
+inside another `Dialog`, at any depth, is `misplaced`.
 
 Inline tags: `Strong`, `Em`, `Underline`, `Strike`, `Mono` and `Link` style part of a sentence.
 The children policy `Inline` (Text, Heading and the inline tags themselves) takes text,

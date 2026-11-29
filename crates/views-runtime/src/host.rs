@@ -69,6 +69,12 @@ pub trait Host {
     fn confirm(&self, _text: &str) -> Result<(), HostError> {
         Err(HostError::Denied("a question to the reader".into()))
     }
+
+    /// May the view open a dialog of its own content over the window? The `Dialog` component;
+    /// the renderer draws it.
+    fn dialog(&self, _title: &str) -> Result<(), HostError> {
+        Err(HostError::Denied("a dialog".into()))
+    }
 }
 
 /// The default host: denies everything.
@@ -80,7 +86,7 @@ impl Host for DenyAll {}
 /// An in-memory host with fixed data, used by tests, screenshots and the playground.
 /// Queries and calls named in `results` return that value; `open` records the target; slots
 /// named in `slots` are granted, and so are the images in `images`. Notifications and
-/// questions are allowed and recorded in `said`.
+/// questions are allowed and recorded in `said`; dialogs are allowed.
 #[derive(Debug, Default)]
 pub struct FixtureHost {
     pub data: BTreeMap<String, Value>,
@@ -162,6 +168,10 @@ impl Host for FixtureHost {
 
     fn confirm(&self, text: &str) -> Result<(), HostError> {
         self.said.borrow_mut().push(text.to_string());
+        Ok(())
+    }
+
+    fn dialog(&self, _title: &str) -> Result<(), HostError> {
         Ok(())
     }
 }
