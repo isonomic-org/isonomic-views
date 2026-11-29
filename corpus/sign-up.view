@@ -1,0 +1,22 @@
+<View version="0.1" title="Create your account" local={{ email: "ada@example.com", password: "correct horse", site: "", phone: "", find: "design", plan: "team", billing: "year", updates: null }}>
+  <Card title="Create your account" description="It takes a minute.">
+    <Form onSubmit={notify("Account created for " + local.email, "success")}>
+      <Row class="gap-3 items-start">
+        <TextField type="email" bind={local.email} label="Email" required />
+        <TextField type="password" bind={local.password} label="Password" required description="At least 12 characters." error={len(local.password) < 12 ? "Use at least 12 characters." : null} />
+      </Row>
+      <Row class="gap-3 items-start">
+        <TextField type="url" bind={local.site} label="Website" placeholder="https://" />
+        <TextField type="tel" bind={local.phone} label="Phone" placeholder="+1 555 0100" />
+      </Row>
+      <RadioGroup bind={local.plan} label="Plan" required options={[{label: "Starter", value: "starter", description: "One person, three projects."}, {label: "Team", value: "team", description: "Up to 20 people and shared projects."}, {label: "Business", value: "business", description: "Unlimited people, audit log and single sign-on."}]} />
+      <RadioGroup bind={local.billing} label="Billing" direction="row" options={[{label: "Monthly", value: "month"}, {label: "Yearly", value: "year"}]} description="Yearly saves two months." />
+      <RadioGroup bind={local.updates} label="Product updates" required direction="row" options={["Weekly", "Monthly", "Never"]} />
+      <TextField type="search" bind={local.find} label="Find a team to join" placeholder="Search teams" />
+      <Row class="gap-2 items-center">
+        <Button type="submit" variant="primary">Create account</Button>
+        <Button type="reset" variant="ghost">Start over</Button>
+      </Row>
+    </Form>
+  </Card>
+</View>

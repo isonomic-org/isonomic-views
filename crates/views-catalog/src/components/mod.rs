@@ -58,6 +58,7 @@ pub static COMPONENTS: &[Component] = &[
     SLIDER,
     SELECT,
     SEGMENTED_CONTROL,
+    RADIO_GROUP,
     DATE_PICKER,
     STAT,
     TABLE,

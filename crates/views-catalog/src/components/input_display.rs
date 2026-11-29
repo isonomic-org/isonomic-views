@@ -44,6 +44,11 @@ pub const TEXT_FIELD: Component = Component {
     doc: "One line of text input.",
     props: &[
         p("bind", Bind("text"), "Where the text is stored."),
+        p(
+            "type",
+            Enum(&["text", "password", "email", "url", "tel", "search"]),
+            "What the field holds (default text). A password is hidden as it is typed.",
+        ),
         LABEL,
         DESCRIPTION,
         REQUIRED,

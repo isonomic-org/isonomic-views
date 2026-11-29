@@ -97,3 +97,50 @@ impl ViewPane {
         self.field_notes.get(&id)
     }
 }
+
+/// What a `TextField` holds, from its `type`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Text,
+    Password,
+    Email,
+    Url,
+    Tel,
+    Search,
+}
+
+impl Kind {
+    pub(crate) fn of(name: Option<&str>, multi: bool) -> Kind {
+        match name {
+            _ if multi => Kind::Text,
+            Some("password") => Kind::Password,
+            Some("email") => Kind::Email,
+            Some("url") => Kind::Url,
+            Some("tel") => Kind::Tel,
+            Some("search") => Kind::Search,
+            _ => Kind::Text,
+        }
+    }
+
+    /// Whether the text is hidden as it is typed and kept out of what the pane reports.
+    pub(crate) fn secret(self) -> bool {
+        self == Kind::Password
+    }
+
+    /// Give the control what its kind asks for: what the platform should know it holds, the
+    /// control that shows a password, the icon and the clear control of a search.
+    pub(crate) fn dress(self, input: ui::component::input::Input) -> ui::component::input::Input {
+        use ui::component::input::InputContentType as T;
+        match self {
+            Kind::Text => input,
+            Kind::Password => input.content_type(T::Password).mask_toggle(),
+            Kind::Email => input.content_type(T::EmailAddress),
+            Kind::Url => input.content_type(T::Url),
+            Kind::Tel => input.content_type(T::TelephoneNumber),
+            Kind::Search => match crate::style::icon("search") {
+                Some(icon) => input.prefix(ui::component::Icon::new(icon)).cleanable(true),
+                None => input.cleanable(true),
+            },
+        }
+    }
+}

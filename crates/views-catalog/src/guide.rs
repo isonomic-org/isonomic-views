@@ -118,7 +118,7 @@ A view is markup. Tags are components, attributes are props.
   <If when={request.orders.error}><Callout tone="danger">{request.orders.error}</Callout></If>.
 - bind={local.x} or bind={shared.x} connects an input to state both ways. Inside <For>,
   bind={item.done} edits that item in its stored list.
-- Fields (TextField, TextArea, NumberInput, Select, DatePicker) take description="help text",
+- Fields (TextField, TextArea, NumberInput, Select, RadioGroup, DatePicker) take description="help text",
   required (a mark after the label) and error={formula that gives the text}. Null or ""
   means nothing is wrong.
 - Put fields in a <Form onSubmit={...}> with a <Button type="submit">. A submit is stopped

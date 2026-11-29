@@ -27,6 +27,7 @@ use views_ir::{Node, NodeId};
 use views_runtime::Frame;
 
 mod choice;
+mod radio;
 
 pub(crate) use choice::options;
 
@@ -128,11 +129,18 @@ impl ViewPane {
                     .into_any_element()
             }
             "DatePicker" => self.date_el(id, frame, window, cx),
+            "RadioGroup" => self.radio_el(id, frame, cx),
             _ => return self.display(n, frame, window, cx),
         };
         let field = matches!(
             n.tag.as_str(),
-            "TextField" | "TextArea" | "NumberInput" | "Select" | "DatePicker" | "Slider"
+            "TextField"
+                | "TextArea"
+                | "NumberInput"
+                | "Select"
+                | "DatePicker"
+                | "Slider"
+                | "RadioGroup"
         );
         let el = if field {
             self.framed(id, frame, el, cx)
@@ -193,7 +201,9 @@ impl ViewPane {
         let want = self.rt.eval(id, "bind", frame).to_text();
         let placeholder = self.s(id, "placeholder", frame).unwrap_or_default();
         let disabled = self.flag(id, "disabled", frame);
-        self.note(id, frame, &want);
+        let kind = crate::field::Kind::of(self.s(id, "type", frame).as_deref(), multi);
+        // What a password field holds is never reported.
+        self.note(id, frame, if kind.secret() { "" } else { &want });
         if multi {
             if !self.held.contains_key(&key) {
                 let rows = self.num(id, "rows", frame).unwrap_or(3.0).clamp(1.0, 20.0) as usize;
@@ -246,6 +256,7 @@ impl ViewPane {
             let state = cx.new(|cx| {
                 InputState::new(window, cx)
                     .placeholder(placeholder.clone())
+                    .masked(kind.secret())
                     .default_value(w)
             });
             let f = frame.clone();
@@ -277,7 +288,7 @@ impl ViewPane {
             state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
         }
         let invalid = self.field_error(id, frame).is_some();
-        Input::new(&state)
+        kind.dress(Input::new(&state))
             .disabled(disabled)
             .invalid(invalid)
             .into_any_element()
