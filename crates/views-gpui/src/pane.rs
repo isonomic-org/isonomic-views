@@ -10,7 +10,8 @@ use std::{
 };
 
 use ui::{
-    AnyElement, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window,
+    AnyElement, Context, Entity, FocusHandle, InteractiveElement, IntoElement, ParentElement,
+    Render, Styled, Subscription, Window,
     component::{
         date_picker::DatePickerState, input::InputState, input::TextareaState, slider::SliderState,
     },
@@ -69,6 +70,12 @@ pub struct ViewPane {
     /// The link inside a paragraph that the pointer is over, and the one it is pressing.
     pub(crate) link_hover: Option<crate::inline::LinkAt>,
     pub(crate) link_down: Option<crate::inline::LinkAt>,
+    /// How many selectable texts this frame has drawn so far: their reading order.
+    pub(crate) reading: u64,
+    /// Whether the subtree being drawn opted out of text selection.
+    pub(crate) no_select: bool,
+    /// Focus for the view as a whole: a drag over its text takes it, so copy reaches the view.
+    pub(crate) focus: Option<FocusHandle>,
     /// Images by asset name: the host's bytes and the picture made from them, if they are one.
     pub(crate) pictures: HashMap<String, crate::image::Picture>,
     /// Text each node showed in the last frame (first instance). For tests and the report.
@@ -109,6 +116,9 @@ impl ViewPane {
             open: HashMap::new(),
             link_hover: None,
             link_down: None,
+            reading: 0,
+            no_select: false,
+            focus: None,
             pictures: HashMap::new(),
             shown: HashMap::new(),
             clock: Box::new(RealClock(None)),
@@ -239,6 +249,9 @@ impl Render for ViewPane {
         self.shown.clear();
         self.slots_shown.clear();
         self.truncated = false;
+        self.reading = 0;
+        self.no_select = false;
+        let focus = self.focus.get_or_insert_with(|| cx.focus_handle()).clone();
         self.clock.start();
         let body: Vec<AnyElement> = match self.rt.doc().root {
             Some(root) => self.children_of_list(&[root], &Frame::root(), window, cx),
@@ -253,6 +266,7 @@ impl Render for ViewPane {
         self.open.retain(|k, _| doc.nodes.contains_key(&k.0));
         let theme = crate::style::tokens(cx);
         let mut root = div()
+            .track_focus(&focus)
             .size_full()
             .bg(theme.background)
             .text_color(theme.foreground)

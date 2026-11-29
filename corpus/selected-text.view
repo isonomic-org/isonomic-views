@@ -1,0 +1,20 @@
+<View version="0.1" title="Selecting text">
+  <Heading>Meeting summary</Heading>
+  <Text>
+    The team agreed to ship the <Strong>beta on Friday</Strong>. Ada owns the release
+    notes, Grace checks the migration, and the <Link to="doc:plan">full plan</Link> has the
+    dates. Drag across any of this text to select it, then copy it.
+  </Text>
+  <Code lang="shell">cargo xtask screenshots</Code>
+  <Table
+    columns={[{ key: "owner", label: "Owner" }, { key: "task", label: "Task" }, { key: "due", label: "Due" }]}
+    rows={[
+      { owner: "Ada", task: "Release notes", due: "Thursday" },
+      { owner: "Grace", task: "Migration check", due: "Friday" }
+    ]}
+  />
+  <Row>
+    <Button variant="primary">Copy summary</Button>
+    <Text class="select-none" tone="muted" size="sm">This note cannot be selected.</Text>
+  </Row>
+</View>

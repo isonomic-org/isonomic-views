@@ -301,3 +301,14 @@ fn an_image_is_named_never_addressed() {
         ]
     );
 }
+
+#[test]
+fn a_class_can_turn_text_selection_off_and_on() {
+    use views_catalog::{Utility, parse_class};
+    let (utils, bad) = parse_class("select-none gap-2 select-text select-all");
+    assert_eq!(bad, ["select-all"]);
+    assert!(utils.contains(&Utility::SelectNone) && utils.contains(&Utility::SelectText));
+    let ok = r#"<View version="0.1"><Row class="select-none"><Text>Draft</Text></Row></View>"#;
+    assert!(codes(ok).is_empty(), "{:?}", codes(ok));
+    assert!(views_catalog::authoring_guide(&[]).contains("select-none select-text"));
+}

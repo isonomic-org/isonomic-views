@@ -54,6 +54,10 @@ pub enum Utility {
     /// `rounded`, `rounded-sm|md|lg|xl|full|none`
     Rounded(&'static str),
     MinW0,
+    /// `select-none`: text in this subtree cannot be selected.
+    SelectNone,
+    /// `select-text`: text in this subtree can be selected again.
+    SelectText,
 }
 
 const TEXT_SIZES: &[&str] = &["xs", "sm", "base", "lg", "xl", "2xl"];
@@ -85,6 +89,10 @@ pub const PATTERNS: &[(&str, &str)] = &[
     (
         "bg-muted|surface|accent border rounded rounded-sm|md|lg|xl|full|none",
         "surface, border and radius tokens",
+    ),
+    (
+        "select-none select-text",
+        "whether text inside can be selected and copied (it can by default)",
     ),
 ];
 
@@ -142,6 +150,8 @@ fn one(w: &str) -> Option<Utility> {
         "border" => Border,
         "rounded" => Rounded("md"),
         "min-w-0" => MinW0,
+        "select-none" => SelectNone,
+        "select-text" => SelectText,
         _ => {
             let (k, v) = w.rsplit_once('-')?;
             match k {

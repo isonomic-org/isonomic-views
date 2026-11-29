@@ -33,7 +33,7 @@ actions and the host. It does not mean running arbitrary code.
 | Block quote, footnote, definition list, figure with caption | `Markdown` quote only | part | `Quote`, `Figure` |
 | Code block | `Code`, language shown as a label | part | syntax highlighting, copy button, line numbers |
 | Math | | no | typeset formulas |
-| Selecting and copying text | Not selectable | no | selection in text, code and tables |
+| Selecting and copying text | Drag across `Text`, `Heading`, inline text, `Code`, `Stat`, `List`, `Card` titles and `Table` cells; copy in reading order; `select-none`, `select-text` | part | `Markdown` and `Callout` text; tab between the cells of a row when copied; keep the selection when a control is pressed; select all; touch handles |
 | Truncation | One line (`truncate`) | part | clamp to N lines, expand |
 
 ## 2. Media and drawing
@@ -128,7 +128,7 @@ actions and the host. It does not mean running arbitrary code.
 ## Order of work
 
 1. **Everyday content**: inline spans in `Text` (done, #30); `Image` (done, #32); text
-   selection and copy; line clamp.
+   selection and copy (done, #34); line clamp.
 2. **Overlays and feedback**: `Dialog`, `Popover`, `Menu`, `notify`, `confirm`; pending and
    error state for `query` and `call`.
 3. **Time and events**: `today()`, `now()`, `Timer`, `after`; `onSubmit`, Enter, `onKey`,

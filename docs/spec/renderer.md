@@ -38,6 +38,20 @@ from the picture's own proportions. A denied or missing asset, bytes that are no
 failed decode all show a placeholder in tokens with the alt text; while a picture decodes the
 placeholder is empty. Headless rendering lets decoding finish before it captures.
 
+## Selecting text
+
+Text drawn from `Text`, `Heading`, inline paragraphs, `Code`, `Stat`, `List`, `Card` titles and
+`Table` cells is a `Selectable` (`select.rs`): styled text that registers with the window's
+text selection, which the library's window root draws and copies from. Each one carries its
+place in reading order, counted as the frame is built, so one drag runs across blocks and copy
+gives the text top to bottom with a line break between blocks. The selection colour is the
+`selection` token. A drag over text gives the view the focus, so the copy shortcut reaches the
+window. The pointer is a text cursor over selectable text and a hand over a link; a press and
+release on a link follows it only when no text was selected on the way. `select-none` on any
+element turns selection off for its subtree and `select-text` turns it back on. Labels of
+controls are not selectable. `Markdown` is drawn with selection off until the library lets its
+text share one reading order with the rest.
+
 ## Text with inline tags
 
 `Text`, `Heading` and a `Link` with inline tags inside draw `Runtime::runs` as one styled text

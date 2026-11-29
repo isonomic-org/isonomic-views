@@ -84,7 +84,7 @@ impl ViewPane {
                         div()
                             .text_sm()
                             .text_color(theme.muted_foreground)
-                            .child(label),
+                            .child(self.text_el(id, frame, 0, label, cx)),
                     )
                     .child(
                         div()
@@ -94,7 +94,7 @@ impl ViewPane {
                                 tone.as_deref()
                                     .map_or(theme.foreground, |t| style::tone(&theme, t)),
                             )
-                            .child(value),
+                            .child(self.text_el(id, frame, 1, value, cx)),
                     );
                 if let Some(d) = self.s(id, "delta", frame) {
                     let c = if d.starts_with('-') {
@@ -125,45 +125,50 @@ impl ViewPane {
                         .into_any_element();
                 }
                 let max = self.rt.limits().max_list;
-                v_flex()
-                    .w_full()
-                    .children(items.iter().take(max).enumerate().map(|(i, it)| {
-                        let (title, desc, badge) = match it {
-                            Value::Map(_) => (
-                                it.field("title").to_text(),
-                                it.field("description").to_text(),
-                                it.field("badge").to_text(),
-                            ),
-                            other => (other.to_text(), String::new(), String::new()),
-                        };
-                        let mut row = h_flex()
-                            .gap_3()
-                            .py_2()
-                            .border_b_1()
-                            .border_color(theme.border)
-                            .items_start();
-                        row =
-                            row.child(div().text_color(theme.muted_foreground).child(if ordered {
-                                format!("{}.", i + 1)
-                            } else {
-                                "•".into()
-                            }));
-                        let mut body = v_flex().flex_1().gap_0p5().child(title);
-                        if !desc.is_empty() {
-                            body = body.child(
-                                div()
-                                    .text_sm()
-                                    .text_color(theme.muted_foreground)
-                                    .child(desc),
-                            );
-                        }
-                        row = row.child(body);
-                        if !badge.is_empty() {
-                            row = row.child(Tag::secondary().small().child(badge));
-                        }
-                        row
-                    }))
-                    .into_any_element()
+                let mut list = v_flex().w_full();
+                for (i, it) in items.iter().take(max).enumerate() {
+                    let (title, desc, badge) = match it {
+                        Value::Map(_) => (
+                            it.field("title").to_text(),
+                            it.field("description").to_text(),
+                            it.field("badge").to_text(),
+                        ),
+                        other => (other.to_text(), String::new(), String::new()),
+                    };
+                    let mark = if ordered {
+                        format!("{}.", i + 1)
+                    } else {
+                        "•".into()
+                    };
+                    let mut body = v_flex().flex_1().gap_0p5().child(self.text_el(
+                        id,
+                        frame,
+                        2 * i,
+                        title,
+                        cx,
+                    ));
+                    if !desc.is_empty() {
+                        body = body.child(
+                            div()
+                                .text_sm()
+                                .text_color(theme.muted_foreground)
+                                .child(self.text_el(id, frame, 2 * i + 1, desc, cx)),
+                        );
+                    }
+                    let mut row = h_flex()
+                        .gap_3()
+                        .py_2()
+                        .border_b_1()
+                        .border_color(theme.border)
+                        .items_start()
+                        .child(div().text_color(theme.muted_foreground).child(mark))
+                        .child(body);
+                    if !badge.is_empty() {
+                        row = row.child(Tag::secondary().small().child(badge));
+                    }
+                    list = list.child(row);
+                }
+                list.into_any_element()
             }
             "Progress" => {
                 let v = self
@@ -307,102 +312,6 @@ impl ViewPane {
         }
     }
 
-    fn table(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) -> AnyElement {
-        let theme = style::tokens(cx);
-        let rows = self.rt.eval(id, "rows", frame);
-        let rows = rows.as_list().unwrap_or(&[]).to_vec();
-        let mut cols: Vec<(String, String, String, String)> = Vec::new();
-        match self.rt.eval(id, "columns", frame) {
-            Value::List(l) => {
-                for c in l.iter() {
-                    match c {
-                        Value::Map(_) => {
-                            let key = c.field("key").to_text();
-                            let label = c.field("label");
-                            cols.push((
-                                key.clone(),
-                                if label.is_null() {
-                                    key
-                                } else {
-                                    label.to_text()
-                                },
-                                c.field("format").to_text(),
-                                c.field("align").to_text(),
-                            ));
-                        }
-                        other => cols.push((
-                            other.to_text(),
-                            other.to_text(),
-                            String::new(),
-                            String::new(),
-                        )),
-                    }
-                }
-            }
-            _ => {
-                if let Some(Value::Map(m)) = rows.first() {
-                    cols = m
-                        .keys()
-                        .map(|k| (k.clone(), k.clone(), String::new(), String::new()))
-                        .collect();
-                }
-            }
-        }
-        if rows.is_empty() {
-            let empty = self
-                .s(id, "empty", frame)
-                .unwrap_or_else(|| "No rows.".into());
-            return div()
-                .p_3()
-                .text_sm()
-                .text_color(theme.muted_foreground)
-                .child(empty)
-                .into_any_element();
-        }
-        let cell = |text: String, align: &str| {
-            let d = div()
-                .flex_1()
-                .min_w_0()
-                .px_3()
-                .py_2()
-                .truncate()
-                .child(text);
-            if align == "right" { d.text_right() } else { d }
-        };
-        let header = h_flex()
-            .bg(theme.table_head)
-            .text_color(theme.table_head_foreground)
-            .text_sm()
-            .font_weight(FontWeight::MEDIUM)
-            .children(cols.iter().map(|(_, l, _, a)| cell(l.clone(), a)));
-        let max = self.rt.limits().max_list;
-        let body = rows.iter().take(max).enumerate().map(|(i, r)| {
-            let row = h_flex()
-                .text_sm()
-                .border_t_1()
-                .border_color(theme.table_row_border)
-                .children(
-                    cols.iter()
-                        .map(|(k, _, f, a)| cell(format_cell(&r.field(k), f), a)),
-                );
-            if i % 2 == 1 {
-                row.bg(theme.table_even)
-            } else {
-                row
-            }
-        });
-        self.note(id, frame, &format!("{} rows", rows.len()));
-        v_flex()
-            .w_full()
-            .border_1()
-            .border_color(theme.border)
-            .rounded(theme.radius)
-            .overflow_hidden()
-            .child(header)
-            .children(body)
-            .into_any_element()
-    }
-
     fn chart(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) -> AnyElement {
         let theme = style::tokens(cx);
         let data = self.rt.eval(id, "data", frame);
@@ -466,20 +375,6 @@ impl ViewPane {
         }
         e.child(div().w_full().h(px(h)).child(chart))
             .into_any_element()
-    }
-}
-
-fn format_cell(v: &Value, format: &str) -> String {
-    match (format, v) {
-        ("currency", Value::Num(n)) => views_expr::currency(*n, "USD", None),
-        ("number", Value::Num(n)) => views_expr::grouped(*n, if n.fract() == 0.0 { 0 } else { 2 }),
-        ("percent", Value::Num(n)) => views_expr::percent(*n, 0),
-        ("date", Value::Date(d)) => views_expr::format_date(*d, "MMM d, yyyy"),
-        ("date", Value::Str(s)) => views_expr::parse_date(s).map_or_else(
-            || s.to_string(),
-            |d| views_expr::format_date(d, "MMM d, yyyy"),
-        ),
-        _ => v.to_text(),
     }
 }
 
