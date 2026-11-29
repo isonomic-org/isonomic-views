@@ -7,6 +7,8 @@ use std::{collections::BTreeMap, fmt, sync::Arc};
 
 use views_expr::Value;
 
+use crate::{Reply, Request};
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HostError {
     /// The host did not grant this.
@@ -40,6 +42,18 @@ pub trait Host {
     /// Call a named function: the `call(name, args, into?)` action.
     fn call(&self, name: &str, _args: &Value) -> Result<Value, HostError> {
         Err(HostError::Denied(format!("function '{name}'")))
+    }
+
+    /// Take a query that may be answered later. A host that answers at once needs only
+    /// [`Host::query`]; one that fetches returns [`Reply::Later`] and gives the answer to
+    /// `Runtime::settle` with the request's ticket.
+    fn query_begin(&self, req: &Request<'_>) -> Result<Reply, HostError> {
+        self.query(req.name, req.args).map(Reply::Now)
+    }
+
+    /// Take a call that may be answered later; see [`Host::query_begin`].
+    fn call_begin(&self, req: &Request<'_>) -> Result<Reply, HostError> {
+        self.call(req.name, req.args).map(Reply::Now)
     }
 
     /// Open something (a document, a link, a record): the `open(target)` action.
@@ -86,7 +100,8 @@ impl Host for DenyAll {}
 /// An in-memory host with fixed data, used by tests, screenshots and the playground.
 /// Queries and calls named in `results` return that value; `open` records the target; slots
 /// named in `slots` are granted, and so are the images in `images`. Notifications and
-/// questions are allowed and recorded in `said`; dialogs are allowed.
+/// questions are allowed and recorded in `said`; dialogs are allowed. Requests named in
+/// `later` are taken for later and listed in `asked`, for the test to settle.
 #[derive(Debug, Default)]
 pub struct FixtureHost {
     pub data: BTreeMap<String, Value>,
@@ -95,6 +110,8 @@ pub struct FixtureHost {
     pub slots: std::collections::BTreeSet<String>,
     pub images: BTreeMap<String, Arc<[u8]>>,
     pub said: std::cell::RefCell<Vec<String>>,
+    pub later: std::collections::BTreeSet<String>,
+    pub asked: std::cell::RefCell<Vec<(u64, String)>>,
 }
 
 impl FixtureHost {
@@ -111,6 +128,22 @@ impl FixtureHost {
     pub fn with_image(mut self, name: &str, bytes: impl Into<Arc<[u8]>>) -> Self {
         self.images.insert(name.into(), bytes.into());
         self
+    }
+
+    /// Answer requests of this name later instead of at once.
+    pub fn with_later(mut self, name: &str) -> Self {
+        self.later.insert(name.into());
+        self
+    }
+
+    fn begin(&self, req: &Request<'_>, now: Result<Value, HostError>) -> Result<Reply, HostError> {
+        if self.later.contains(req.name) {
+            self.asked
+                .borrow_mut()
+                .push((req.ticket, req.name.to_string()));
+            return Ok(Reply::Later);
+        }
+        now.map(Reply::Now)
     }
 
     pub fn with_result(mut self, name: &str, v: Value) -> Self {
@@ -139,6 +172,14 @@ impl Host for FixtureHost {
             .get(name)
             .cloned()
             .ok_or_else(|| HostError::Denied(format!("function '{name}'")))
+    }
+
+    fn query_begin(&self, req: &Request<'_>) -> Result<Reply, HostError> {
+        self.begin(req, self.query(req.name, req.args))
+    }
+
+    fn call_begin(&self, req: &Request<'_>) -> Result<Reply, HostError> {
+        self.begin(req, self.call(req.name, req.args))
     }
 
     fn open(&self, target: &str) -> Result<(), HostError> {

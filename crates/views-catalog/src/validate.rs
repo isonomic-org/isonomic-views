@@ -450,7 +450,7 @@ fn names_in(
     walk(e, &mut bound, &mut |kind, name, bound| {
         let known = match kind {
             Use::Var => {
-                ["local", "shared", "data"].contains(&name)
+                ["local", "shared", "data", "request"].contains(&name)
                     || vars.iter().any(|v| v == name)
                     || bound.iter().any(|b| b == name)
                     || (event && name == "event")
@@ -464,7 +464,7 @@ fn names_in(
                     "name",
                     closest(
                         name,
-                        ["local", "shared", "data"]
+                        ["local", "shared", "data", "request"]
                             .into_iter()
                             .chain(vars.iter().map(String::as_str)),
                     ),

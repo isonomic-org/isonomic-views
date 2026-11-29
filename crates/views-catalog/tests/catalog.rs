@@ -472,3 +472,28 @@ fn menus_and_popovers_are_checked() {
     let guide = views_catalog::authoring_guide(&[]);
     assert!(guide.contains("MenuItem") && guide.contains("Popover"));
 }
+
+#[test]
+fn the_request_scope_is_known_and_read_only() {
+    let view =
+        |body: &str| format!(r#"<View version="0.1" local={{{{ rows: [] }}}}>{body}</View>"#);
+    let ok = r#"<If when={request.orders.pending}><Spinner /></If><Text>{request.orders.error ?? ""}</Text>"#;
+    assert!(codes(&view(ok)).is_empty(), "{:?}", codes(&view(ok)));
+    assert_eq!(
+        codes(&view(r#"<Text>{requests.orders.pending}</Text>"#)),
+        ["unknown-name"]
+    );
+    assert_eq!(
+        codes(&view(
+            r#"<Switch bind={request.orders.pending} label="x" />"#
+        )),
+        ["bad-bind"]
+    );
+    assert_eq!(
+        codes(&view(
+            r#"<Button onClick={set(request.orders.pending, true)}>x</Button>"#
+        )),
+        ["bad-action"]
+    );
+    assert!(views_catalog::authoring_guide(&[]).contains("request.orders.pending"));
+}

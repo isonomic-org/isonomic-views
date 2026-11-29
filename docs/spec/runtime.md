@@ -53,12 +53,26 @@ a time: a list that asks while one is open is an error and runs nothing further.
 `confirm` runs none of the later actions. Both ask the host first (`Host::notify`,
 `Host::confirm`) because they draw outside the view's own box.
 
+`query` and `call` go to `Host::query_begin` and `Host::call_begin` with a `Request { ticket,
+name, args }`. `Reply::Now(value)` stores the value and the list goes on. `Reply::Later` gives
+`Effect::Waiting { request, ticket }` and holds the rest of the list, with its loop variables
+and `event`, until `Runtime::settle(ticket, answer)`: a value is stored and the rest runs; a
+failure records a diagnostic and drops the rest. A failure at once also stops the list. A
+newer request of the same kind and name replaces one still waiting (its answer is then
+ignored), and at most `MAX_WAITING` (16) wait at once. `Runtime::waiting()` lists them.
+
+The read-only `request` scope holds, for the latest request of each name, `pending` (true or
+false) and `error` (the message, or null): `request.orders.pending`. A name never requested
+reads as null. Bindings that read it are recomputed when a request starts or ends.
+
 `Runtime::open_dialog(id, frame)` asks `Host::dialog` for a `Dialog` node whose value turned
 true. A refusal writes `false` back to the bound path and leaves a diagnostic on the node.
 
 ## The host
 
-`trait Host { data, query, call, open, image, slot, notify, confirm, dialog }`. Every method denies by default; `DenyAll`
+`trait Host { data, query, call, query_begin, call_begin, open, image, slot, notify, confirm,
+dialog }`. Every method denies by default (the two `_begin` methods pass on to `query` and
+`call`); `DenyAll`
 is the default host. Views have no network, files, data or images of their own. `FixtureHost`
 is an in-memory host for tests, screenshots and the playground.
 

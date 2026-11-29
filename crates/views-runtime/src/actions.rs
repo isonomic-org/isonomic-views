@@ -28,6 +28,11 @@ pub enum Effect {
         text: String,
         tone: Tone,
     },
+    /// The host took a request for later; the rest of the list waits for [`Runtime::settle`].
+    Waiting {
+        request: String,
+        ticket: u64,
+    },
     /// Ask the reader; the rest of the list waits for [`Runtime::answer`].
     Confirm(Ask),
     Error(String),
@@ -55,12 +60,12 @@ pub const ACTIONS: &[(&str, &str, &str)] = &[
     (
         "query",
         "query(name, args?, into)",
-        "Ask the host to run a named query and store the result.",
+        "Ask the host to run a named query and store the result. The actions after it wait for the answer; a failure drops them.",
     ),
     (
         "call",
         "call(name, args?, into?)",
-        "Ask the host to run a named function, optionally storing the result.",
+        "Ask the host to run a named function, optionally storing the result. The actions after it wait for the answer; a failure drops them.",
     ),
     (
         "open",
@@ -138,9 +143,18 @@ impl Runtime {
                     rest: calls[i + 1..].to_vec(),
                 });
             }
+            // The actions after a request wait for its answer, and a failed request drops them.
+            let stop = match &eff {
+                Effect::Waiting { ticket, .. } => {
+                    self.hold(*ticket, id, prop, frame, event, &calls[i + 1..]);
+                    true
+                }
+                Effect::Host { ok: false, .. } => named("query") || named("call"),
+                _ => false,
+            };
             out.push(eff);
             // Nothing after a question runs until it is answered, or at all if it was not put.
-            if asks {
+            if asks || stop {
                 break;
             }
         }
@@ -267,28 +281,12 @@ impl Runtime {
                     ("call", 2) => (val(1)?, None),
                     _ => return Err("wrong number of arguments".into()),
                 };
-                let r = if name == "query" {
-                    self.host.query(&req, &call_args)
-                } else {
-                    self.host.call(&req, &call_args)
-                };
-                match r {
-                    Ok(v) => {
-                        if let Some(p) = into {
-                            self.set(&p, v)?;
-                        }
-                        Ok(Effect::Host {
-                            request: format!("{name} {req}"),
-                            ok: true,
-                            message: None,
-                        })
-                    }
-                    Err(e) => Ok(Effect::Host {
-                        request: format!("{name} {req}"),
-                        ok: false,
-                        message: Some(e.to_string()),
-                    }),
-                }
+                self.request(
+                    if name == "query" { "query" } else { "call" },
+                    &req,
+                    &call_args,
+                    into,
+                )
             }
             "open" => {
                 let target = val(0)?.to_text();

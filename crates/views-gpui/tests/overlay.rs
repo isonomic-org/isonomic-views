@@ -21,6 +21,7 @@ use views_runtime::{DenyAll, FixtureHost, Host, MemoryStore};
 const SRC: &str = r#"<View version="0.1" local={{ rows: 3, said: 0 }}>
   <Button onClick={confirm({title: "Remove a row?", text: "This cannot be undone.", ok: "Remove", tone: "danger"}); set(local.rows, local.rows - 1); notify("Row removed", "success")}>Remove</Button>
   <Text>{local.rows} rows</Text>
+  <Button onClick={call("save"); set(local.rows, 9); notify("Saved")}>Save</Button>
 </View>"#;
 
 struct Shown {
@@ -172,9 +173,48 @@ fn a_host_that_says_no_shows_nothing_and_runs_nothing() {
     assert!(diags.iter().any(|d| d.code == "action"), "{diags:?}");
 }
 
+fn an_answer_that_comes_later_runs_the_rest_and_shows_its_notification() {
+    let host = Rc::new(FixtureHost::default().with_later("save"));
+    let mut s = Shown::with(host.clone());
+    let pane = s.pane.clone();
+    let pending = |s: &mut Shown| {
+        let pane = pane.clone();
+        s.cx.update(|cx| {
+            let path = ["request".into(), "save".into(), "pending".into()];
+            pane.read(cx).runtime().get(&path)
+        })
+    };
+    s.cx.update(|cx| {
+        pane.update(cx, |p, cx| {
+            let rt = p.runtime();
+            let doc = rt.doc();
+            let save = doc
+                .preorder()
+                .into_iter()
+                .filter(|id| doc.nodes[id].tag == "Button")
+                .nth(1)
+                .expect("button");
+            rt.dispatch(save, "onClick", &views_runtime::Frame::root(), Value::Null);
+            cx.notify();
+        })
+    });
+    s.frames();
+    assert_eq!(pending(&mut s), Value::Bool(true));
+    assert_eq!((s.rows(), s.state().2), (Value::Num(3.0), 0));
+    let ticket = host.asked.borrow()[0].0;
+    s.cx.update(|cx| pane.update(cx, |p, cx| p.settle(ticket, Ok(Value::Null), cx)));
+    s.frames();
+    assert_eq!(pending(&mut s), Value::Bool(false));
+    assert_eq!((s.rows(), s.state().2), (Value::Num(9.0), 1));
+}
+
 type Test = (&'static str, fn());
 
 const TESTS: &[Test] = &[
+    (
+        "an_answer_that_comes_later_runs_the_rest_and_shows_its_notification",
+        an_answer_that_comes_later_runs_the_rest_and_shows_its_notification,
+    ),
     (
         "agreeing_runs_the_rest_and_shows_the_notification",
         agreeing_runs_the_rest_and_shows_the_notification,

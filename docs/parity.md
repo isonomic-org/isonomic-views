@@ -82,7 +82,7 @@ actions and the host. It does not mean running arbitrary code.
 | Popover, dropdown menu, context menu | `Popover` with view content; `Menu` with `MenuItem` | yes | submenus, shortcut hints, a context menu on right-press |
 | Drawer / sheet | | no | `Sheet` |
 | Toast | `notify(text, tone?)` action | yes | an action button on the toast |
-| Loading, empty and error states | `Skeleton`, `Spinner`, `empty` | part | pending and error state of `query` and `call` |
+| Loading, empty and error states | `Skeleton`, `Spinner`, `empty`; `request.NAME.pending` and `.error` for `query` and `call` | yes | timeouts and cancelling a request |
 
 ## 6. Data display
 
@@ -130,7 +130,7 @@ actions and the host. It does not mean running arbitrary code.
 1. **Everyday content**: inline spans in `Text` (done, #30); `Image` (done, #32); text
    selection and copy (done, #34); line clamp (done, #36).
 2. **Overlays and feedback**: `notify` and `confirm` (done, #38); `Dialog` (done, #41); `Popover` and
-   `Menu` (done, #43); pending and error state for `query` and `call`.
+   `Menu` (done, #43); pending and error state for `query` and `call` (done, #47).
 3. **Time and events**: `today()`, `now()`, `Timer`, `after`; `onSubmit`, Enter, `onKey`,
    focus and hover events.
 4. **Forms**: validation and error text; `Form`; `RadioGroup`; field types; multi-select and

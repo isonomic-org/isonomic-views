@@ -39,7 +39,8 @@ fn main() {
                 &src,
                 dark,
                 720.0,
-                Rc::new(views_gpui::fixtures::host()),
+                // One request is never answered, so a view can be shot while it waits.
+                Rc::new(views_gpui::fixtures::host().with_later("build_report")),
                 drag,
                 height,
             ) {

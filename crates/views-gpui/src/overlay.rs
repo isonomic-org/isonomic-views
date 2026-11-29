@@ -22,6 +22,19 @@ use crate::ViewPane;
 const SHORT: usize = 48;
 
 impl ViewPane {
+    /// The host's answer to a request it took for later (`Reply::Later`): the runtime stores
+    /// it, the actions that waited run, and the view is drawn again.
+    pub fn settle(
+        &mut self,
+        ticket: u64,
+        answer: Result<views_expr::Value, views_runtime::HostError>,
+        cx: &mut Context<Self>,
+    ) {
+        let effects = self.rt.settle(ticket, answer);
+        self.took(effects);
+        cx.notify();
+    }
+
     /// Keep the effects that need the window; the next frame shows them.
     pub(crate) fn took(&mut self, effects: Vec<Effect>) {
         self.outbox.extend(

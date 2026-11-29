@@ -127,7 +127,7 @@ fn the_corpus_covers_the_catalog_scopes_and_actions() {
     for t in ["bar", "line", "area", "pie"] {
         assert!(tags.contains(&format!("Chart:{t}")), "chart type {t}");
     }
-    for scope in ["local.", "shared.", "data."] {
+    for scope in ["local.", "shared.", "data.", "request."] {
         assert!(text.contains(scope), "scope {scope}");
     }
     for action in [

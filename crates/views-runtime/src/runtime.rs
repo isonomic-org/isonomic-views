@@ -87,13 +87,15 @@ pub struct Runtime {
     pub(crate) errors: RefCell<BTreeMap<(NodeId, String), Diagnostic>>,
     /// The action list held by an open `confirm`.
     pub(crate) paused: RefCell<Option<crate::ask::Paused>>,
+    /// Requests to the host: those waiting for an answer and what the view can read of each.
+    pub(crate) requests: RefCell<crate::request::Requests>,
     /// What the host answered for each image name.
     pub(crate) images: RefCell<BTreeMap<String, Result<ImageBytes, crate::HostError>>>,
 }
 
 type ImageBytes = std::sync::Arc<[u8]>;
 
-pub(crate) const STATE_ROOTS: [&str; 3] = ["local", "shared", "data"];
+pub(crate) const STATE_ROOTS: [&str; 4] = ["local", "shared", "data", "request"];
 
 impl Runtime {
     pub fn new(doc: Doc, host: Rc<dyn Host>, store: SharedHandle, limits: Limits) -> Runtime {
@@ -112,6 +114,7 @@ impl Runtime {
             evals: Cell::new(0),
             errors: RefCell::new(BTreeMap::new()),
             paused: RefCell::new(None),
+            requests: RefCell::default(),
             images: RefCell::new(BTreeMap::new()),
         };
         let mut rt = rt;
@@ -421,6 +424,7 @@ impl Runtime {
             Some("local") => self.local.borrow().at_path(&path[1..]),
             Some("shared") => self.store.borrow().get().at_path(&path[1..]),
             Some("data") => Value::map(self.data.borrow().clone()).at_path(&path[1..]),
+            Some("request") => self.requests.borrow().value().at_path(&path[1..]),
             _ => Value::Null,
         }
     }
@@ -489,6 +493,7 @@ impl Scope for Env<'_> {
             "local" => Some(self.rt.local.borrow().clone()),
             "shared" => Some(self.rt.store.borrow().get()),
             "data" => Some(Value::map(self.rt.data.borrow().clone())),
+            "request" => Some(self.rt.requests.borrow().value()),
             "event" => self.event.cloned(),
             _ => None,
         }

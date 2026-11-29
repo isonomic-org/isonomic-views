@@ -104,6 +104,10 @@ each dialog answers once. A question whose dialog the host closed is declined on
 frame, so a view is never left waiting. The dialog and the notification are the library's, so
 their buttons keep its cursors, hover and pressed states.
 
+`ViewPane::settle(ticket, answer, cx)` is how a host gives the answer to a request it took
+for later: the actions that waited run, their notifications and questions are shown, and the
+view is drawn again.
+
 ## Dialogs
 
 `dialog.rs`. A `Dialog` node draws nothing where it stands. Each frame notes the `Dialog`
