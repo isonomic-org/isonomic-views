@@ -5,7 +5,7 @@
 //! one drag runs across paragraphs, headings, code and table cells, and copy gives the text
 //! in reading order. Over a link the pointer is a hand; over other text it is a text cursor.
 
-use std::ops::Range;
+use std::{ops::Range, rc::Rc};
 
 use ui::{
     AnyElement, App, Bounds, CursorStyle, Element, ElementId, FocusHandle, GlobalElementId, Hitbox,
@@ -29,7 +29,11 @@ pub(crate) struct Selectable {
     links: Vec<Range<usize>>,
     focus: Option<FocusHandle>,
     selectable: bool,
+    on_cut: Option<OnCut>,
 }
+
+/// Told after each paint whether the text was cut to fit.
+pub(crate) type OnCut = Rc<dyn Fn(bool, &mut App)>;
 
 impl Selectable {
     pub fn new(id: ElementId, text: SharedString, styled: StyledText, order: u64) -> Self {
@@ -42,6 +46,7 @@ impl Selectable {
             links: Vec::new(),
             focus: None,
             selectable: true,
+            on_cut: None,
         }
     }
 
@@ -56,10 +61,14 @@ impl Selectable {
         self
     }
 
-    /// Off: the text is drawn, and its links take the pointer, but it takes no part in the
-    /// selection.
+    /// Off: the text is drawn and measured but takes no part in the selection.
     pub fn selectable(mut self, on: bool) -> Self {
         self.selectable = on;
+        self
+    }
+
+    pub fn on_cut(mut self, on_cut: Option<OnCut>) -> Self {
+        self.on_cut = on_cut;
         self
     }
 
@@ -156,10 +165,13 @@ impl Element for Selectable {
         cx: &mut App,
     ) {
         let layout = self.styled.layout().clone();
+        // What was laid out, which is shorter than the text when it is cut to fit: the
+        // selection and the copy speak of what is on screen.
+        let laid = SharedString::from(layout.text());
+        if let Some(on_cut) = &self.on_cut {
+            on_cut(laid != self.text, cx);
+        }
         if let Some(handle) = handle {
-            // What was laid out, which is shorter than the text when it is cut to fit: the
-            // selection and the copy speak of what is on screen.
-            let laid = SharedString::from(layout.text());
             handle.set_fallback_copy_text(laid.to_string(), cx);
             let run =
                 TextSelectionRun::new(laid, layout.clone(), bounds).with_document_order(self.order);
@@ -265,8 +277,8 @@ impl ViewPane {
         links: Vec<Range<usize>>,
         cx: &App,
     ) -> AnyElement {
-        // Text that opted out is still an element of ours when it has links: they keep the hand.
-        if text.is_empty() || (self.no_select && links.is_empty()) {
+        let on_cut = self.watch_cut.take();
+        if text.is_empty() || (self.no_select && on_cut.is_none() && links.is_empty()) {
             return styled.into_any_element();
         }
         let (eid, order) = self.text_id(id, frame, slot);
@@ -275,6 +287,7 @@ impl ViewPane {
             .links(links)
             .focus(self.focus.clone())
             .selectable(!self.no_select)
+            .on_cut(on_cut)
             .into_any_element()
     }
 }

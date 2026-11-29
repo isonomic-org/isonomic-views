@@ -2,6 +2,23 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · Text cut to a number of lines (#36)
+
+Parity step 1d, the last part of step 1.
+
+- Catalog: `lines` on `Text` and `Heading` (1 to 10); `expandable`, `more` and `less` on
+  `Text`; the `line-clamp-N` class (1 to 6) for any element. A constant `lines` out of range
+  is a `bad-value` error; a computed one is checked when drawn and means no clamp.
+- Renderer (`clamp.rs`): the text is cut with an ellipsis. An expandable text that was cut
+  gets a link under it that opens and closes it; a text that fits gets none.
+- New corpus view `reading-list`.
+
+Deviations from the brief in #36:
+- The framework cuts by the total width of N lines, not line by line, so the last line can
+  end a little short of the edge.
+- The words of the link are a control's label and are not part of a selection.
+- `expandable` is on `Text` only; a clamped `Heading` cannot be opened.
+
 ## 2026-11-29 · Selecting and copying text (#34)
 
 Parity step 1c. A reader drags across the text of a view and copies it, as on a page.

@@ -178,6 +178,11 @@ fn file_name(path: &str) -> Option<&str> {
     path.rsplit('/').next()?.strip_suffix(".svg")
 }
 
+/// Cut the text inside after `lines` lines, with an ellipsis.
+pub fn clamp<E: Styled>(e: E, lines: usize) -> E {
+    e.line_clamp(lines).text_ellipsis()
+}
+
 /// What a class attribute says about selecting text: `Some(false)` for `select-none`,
 /// `Some(true)` for `select-text`, `None` when it says nothing. The last word wins.
 pub fn selectable(class: Option<&str>) -> Option<bool> {
@@ -247,6 +252,7 @@ pub fn apply<E: Styled>(mut e: E, class: Option<&str>, cx: &App) -> E {
             Utility::MinW0 => e.min_w_0(),
             // Read by the renderer as it walks the tree; nothing to style.
             Utility::SelectNone | Utility::SelectText => e,
+            Utility::LineClamp(n) => clamp(e, n as usize),
         };
     }
     e

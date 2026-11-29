@@ -58,6 +58,8 @@ pub enum Utility {
     SelectNone,
     /// `select-text`: text in this subtree can be selected again.
     SelectText,
+    /// `line-clamp-<n>`: text inside is cut after n lines, n from 1 to 6.
+    LineClamp(u8),
 }
 
 const TEXT_SIZES: &[&str] = &["xs", "sm", "base", "lg", "xl", "2xl"];
@@ -93,6 +95,10 @@ pub const PATTERNS: &[(&str, &str)] = &[
     (
         "select-none select-text",
         "whether text inside can be selected and copied (it can by default)",
+    ),
+    (
+        "line-clamp-N",
+        "cut text inside after N lines with an ellipsis, N from 1 to 6",
     ),
 ];
 
@@ -155,6 +161,7 @@ fn one(w: &str) -> Option<Utility> {
         _ => {
             let (k, v) = w.rsplit_once('-')?;
             match k {
+                "line-clamp" => LineClamp(v.parse::<u8>().ok().filter(|n| (1..=6).contains(n))?),
                 "gap" => Gap(step(v)?),
                 "gap-x" => GapX(step(v)?),
                 "gap-y" => GapY(step(v)?),

@@ -52,6 +52,16 @@ element turns selection off for its subtree and `select-text` turns it back on. 
 controls are not selectable. `Markdown` is drawn with selection off until the library lets its
 text share one reading order with the rest.
 
+## Clamped text
+
+`lines={N}` on `Text` and `Heading`, and the `line-clamp-N` class on any element, cut the text
+inside after N lines with an ellipsis (`clamp.rs`). The framework cuts by the total width of N
+lines, so the last line can end a little before the edge. A `lines` value that is not a whole
+number from 1 to 10 is no clamp. With `expandable`, the text element reports after each paint
+whether it was cut; when it was, a link under the text ("Show more", or `more`) shows all of
+it, and then reads "Show less" (or `less`). The open state is renderer state per instance,
+like an open accordion section. Selecting and copying give the text as it is drawn.
+
 ## Text with inline tags
 
 `Text`, `Heading` and a `Link` with inline tags inside draw `Runtime::runs` as one styled text

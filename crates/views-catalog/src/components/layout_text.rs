@@ -208,7 +208,10 @@ pub const HEADING: Component = Component {
     children: Children::Inline,
     parent: None,
     doc: "A title.",
-    props: &[p("level", Number, "1 (largest) to 4. Default 2.")],
+    props: &[
+        p("level", Number, "1 (largest) to 4. Default 2."),
+        p("lines", Number, "Cut after this many lines (1 to 10)."),
+    ],
     example: "<Heading level={1}>Budget</Heading>",
 };
 
@@ -235,6 +238,14 @@ pub const TEXT: Component = Component {
             Enum(&["normal", "medium", "semibold", "bold"]),
             "Text weight.",
         ),
+        p("lines", Number, "Cut after this many lines (1 to 10)."),
+        p(
+            "expandable",
+            Bool,
+            "With lines: a link under cut text shows all of it.",
+        ),
+        p("more", Text, "Words of that link (default \"Show more\")."),
+        p("less", Text, "Its words when open (default \"Show less\")."),
     ],
     example: "<Text tone=\"muted\">Total: <Strong>{currency(local.total)}</Strong></Text>",
 };

@@ -312,3 +312,34 @@ fn a_class_can_turn_text_selection_off_and_on() {
     assert!(codes(ok).is_empty(), "{:?}", codes(ok));
     assert!(views_catalog::authoring_guide(&[]).contains("select-none select-text"));
 }
+
+#[test]
+fn text_is_clamped_to_a_whole_number_of_lines() {
+    use views_catalog::{Utility, clamp_lines, parse_class};
+    let view = |text: &str| format!(r#"<View version="0.1" local={{{{ n: 2 }}}}>{text}</View>"#);
+    for ok in [
+        r#"<Text lines={2} expandable more="More" less="Less">Long</Text>"#,
+        r#"<Heading lines={1}>Long</Heading>"#,
+        r#"<Text lines="3">Long</Text>"#,
+        r#"<Text lines={local.n}>Computed, checked when drawn</Text>"#,
+        r#"<Card class="line-clamp-2"><Text>Long</Text></Card>"#,
+    ] {
+        assert!(codes(&view(ok)).is_empty(), "{ok}: {:?}", codes(&view(ok)));
+    }
+    for (bad, code) in [
+        (r#"<Text lines={0}>Long</Text>"#, "bad-value"),
+        (r#"<Text lines={11}>Long</Text>"#, "bad-value"),
+        (r#"<Text lines={1.5}>Long</Text>"#, "bad-value"),
+        (r#"<Text lines="many">Long</Text>"#, "bad-value"),
+        (r#"<Text class="line-clamp-9">Long</Text>"#, "bad-class"),
+        (r#"<Badge lines={2}>New</Badge>"#, "unknown-prop"),
+    ] {
+        assert_eq!(codes(&view(bad)), [code], "{bad}");
+    }
+    assert_eq!(parse_class("line-clamp-6").0, [Utility::LineClamp(6)]);
+    assert_eq!(clamp_lines(3.0), Some(3));
+    for wrong in [0.0, -1.0, 2.5, 11.0, f64::NAN, f64::INFINITY] {
+        assert_eq!(clamp_lines(wrong), None, "{wrong}");
+    }
+    assert!(views_catalog::authoring_guide(&[]).contains("line-clamp-N"));
+}

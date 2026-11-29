@@ -1,0 +1,20 @@
+<View version="0.1" title="Reading list" local={{ books: [
+  { title: "The Dispossessed", by: "Ursula K. Le Guin", note: "A physicist leaves his anarchist moon for the wealthy planet it broke away from, hoping to share a theory that could change how people travel and talk across space. The book moves between the two worlds chapter by chapter and lets each one show what the other lacks." },
+  { title: "Invisible Cities", by: "Italo Calvino", note: "Marco Polo describes fifty-five cities to Kublai Khan, and every one of them turns out to be a way of looking at Venice. Short chapters, each a single image, arranged like a pattern you only see once you step back from it." },
+  { title: "The Left Hand of Darkness", by: "Ursula K. Le Guin", note: "An envoy alone on a frozen world." }
+] }}>
+  <Heading>Reading list</Heading>
+  <Text tone="muted" lines={1}>Notes are cut to three lines. Open one to read all of it, and this line itself is cut to one line when the window is too narrow to hold the whole sentence, which it is here.</Text>
+  <Grid cols={3}>
+    <For each={local.books} as="book">
+      <Card>
+        <Heading level={3} lines={1}>{book.title}</Heading>
+        <Text tone="muted" size="sm">{book.by}</Text>
+        <Text lines={3} expandable>{book.note}</Text>
+      </Card>
+    </For>
+  </Grid>
+  <Card title="From the cover" class="line-clamp-2">
+    <Text>Everything inside this card is cut after two lines by a class on the card, so a long blurb such as this one, which goes on about the book for a good while longer than anyone needs before they have decided to read it, ends early.</Text>
+  </Card>
+</View>

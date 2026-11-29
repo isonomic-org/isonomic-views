@@ -4,7 +4,10 @@
 //! Checks a view against the catalog. Diagnostics are machine-readable so a model can repair
 //! its own output.
 
+mod clamp;
 mod inline;
+
+pub use clamp::{MAX_LINES, lines as clamp_lines};
 
 use serde::Serialize;
 use views_expr::{Expr, FUNCTIONS};
@@ -122,6 +125,9 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
             );
         }
         inline::check(doc, n, &mut out);
+        if c.prop("lines").is_some() {
+            clamp::check(n, &mut out);
+        }
         check_children(doc, n, c, &mut out);
         let vars = scope_vars(doc, n);
         for prop in c.props.iter().filter(|p| p.required) {

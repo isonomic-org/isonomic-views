@@ -288,6 +288,7 @@ impl ViewPane {
                 style::apply(e, class.as_deref(), cx).into_any_element()
             }
             "Heading" => {
+                let clamp = self.clamp(id, frame, cx);
                 let (t, body) = self.inline(id, frame, cx);
                 self.note(id, frame, &t);
                 let e = div().font_weight(FontWeight::SEMIBOLD).child(body);
@@ -297,9 +298,11 @@ impl ViewPane {
                     3 => e.text_lg(),
                     _ => e.text_base(),
                 };
-                style::apply(e, class.as_deref(), cx).into_any_element()
+                let e = style::apply(e, class.as_deref(), cx);
+                self.clamped(id, frame, clamp, e, cx)
             }
             "Text" => {
+                let clamp = self.clamp(id, frame, cx);
                 let (t, body) = self.inline(id, frame, cx);
                 self.note(id, frame, &t);
                 let mut e = div().child(body);
@@ -312,7 +315,8 @@ impl ViewPane {
                 if let Some(w) = self.s(id, "weight", frame) {
                     e = style::weight(e, &w);
                 }
-                style::apply(e, class.as_deref(), cx).into_any_element()
+                let e = style::apply(e, class.as_deref(), cx);
+                self.clamped(id, frame, clamp, e, cx)
             }
             "Markdown" => {
                 let t = self.rt.text_raw(id, frame);

@@ -76,6 +76,11 @@ pub struct ViewPane {
     pub(crate) no_select: bool,
     /// Focus for the view as a whole: a drag over its text takes it, so copy reaches the view.
     pub(crate) focus: Option<FocusHandle>,
+    /// Clamped texts the reader opened, and those the last paint found cut to fit.
+    pub(crate) expanded: HashSet<StateKey>,
+    pub(crate) cut: HashSet<StateKey>,
+    /// Set while an expandable text is built: its text element reports whether it is cut.
+    pub(crate) watch_cut: Option<crate::select::OnCut>,
     /// Images by asset name: the host's bytes and the picture made from them, if they are one.
     pub(crate) pictures: HashMap<String, crate::image::Picture>,
     /// Text each node showed in the last frame (first instance). For tests and the report.
@@ -119,6 +124,9 @@ impl ViewPane {
             reading: 0,
             no_select: false,
             focus: None,
+            expanded: HashSet::new(),
+            cut: HashSet::new(),
+            watch_cut: None,
             pictures: HashMap::new(),
             shown: HashMap::new(),
             clock: Box::new(RealClock(None)),
@@ -221,6 +229,12 @@ impl ViewPane {
         self.link_hover.as_ref().map(|l| l.1)
     }
 
+    /// How many clamped texts were cut to fit in the last paint, and how many the reader has
+    /// opened.
+    pub fn clamp_counts(&self) -> (usize, usize) {
+        (self.cut.len(), self.expanded.len())
+    }
+
     /// Number of live component-state entities.
     pub fn state_count(&self) -> usize {
         self.held.len()
@@ -264,6 +278,8 @@ impl Render for ViewPane {
             .retain(|k, _| doc.nodes.contains_key(&k.0) && (k.1.0.is_empty() || seen.contains(k)));
         self.tabs.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.open.retain(|k, _| doc.nodes.contains_key(&k.0));
+        self.expanded.retain(|k| doc.nodes.contains_key(&k.0));
+        self.cut.retain(|k| doc.nodes.contains_key(&k.0));
         let theme = crate::style::tokens(cx);
         let mut root = div()
             .track_focus(&focus)
