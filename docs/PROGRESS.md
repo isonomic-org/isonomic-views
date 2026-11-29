@@ -17,21 +17,17 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 
 ## Open tasks, in order
 
-1. Run the `ci` workflow by hand once to see macOS green, and fix what it finds. One run, not
-   repeated: the Actions budget is $40 a month.
-2. Move `UI_REF` to current isonomic-ui `main`. By design the work is in
-   `crates/views-gpui/src/style.rs`: remap the catalog's icon names to the library's current
-   `IconName` set, re-check token names, update `Cargo.lock` with it, render every screenshot
-   and look at each one.
-3. #23, host slot component: a catalog component whose content the host draws (requested by
+1. Done 29 November: macOS green on a manual run; `UI_REF` at current isonomic-ui `main`
+   (`881f9dc`). Next on that front: widen the catalog's icon list to the library's Carbon set.
+2. #23, host slot component: a catalog component whose content the host draws (requested by
    the editor for inline content in blocks defined with views). Catalog, runtime (`Host` gains
    a slot method, denied by default) and renderer (a placeholder the host fills). Link the
    merged pull request on #23.
-4. CI cleanup, optional: both repositories are public, so the sibling checkout no longer needs
+3. CI cleanup, optional: both repositories are public, so the sibling checkout no longer needs
    the `UI_DEPLOY_KEY` secret. The workflow copy stays identical to the SDK's, so change it
    there first. Deleting the secret or the deploy key is Omar's call.
-5. #9 when the engine has a shared-state store.
-6. The 2,000-node view draws in 24.2 ms on the software renderer. Measure on a real Mac (the
+4. #9 when the engine has a shared-state store.
+5. The 2,000-node view draws in 24.2 ms on the software renderer. Measure on a real Mac (the
    test machine is a 2020 Intel MacBook Pro) before optimizing.
 
 ## Working rules from Omar
