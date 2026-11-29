@@ -2,6 +2,12 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · Component library pin 5c64ff5 (#45)
+
+`UI_REF` moves from `a209149` to `5c64ff5`. Two limits of text selection recorded below are
+gone: a copy has one line break after a `Markdown` block, not an empty line, and a drag
+straight down the blank edge beside the text selects the lines it passes. The selection test
+covers both. No screenshot changed (all 120 compared byte for byte).
 ## 2026-11-29 · Popover and Menu (#43)
 
 Parity step 2c.

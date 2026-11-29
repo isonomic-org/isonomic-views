@@ -24,13 +24,14 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 2a: notify and confirm actions | #38 | merged (#39) |
 | Markdown joins the text selection; library pin moved | | merged (#40) |
 | Parity 2b: Dialog bound to state | #41 | merged (#42) |
-| Parity 2c: Popover and Menu | #43 | this pull request |
+| Parity 2c: Popover and Menu | #43 | merged (#44) |
+| Component library pin 5c64ff5 | #45 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
 
 1. Done 29 November: macOS green on a manual run; `UI_REF` at isonomic-ui `881f9dc`
-   (moved to `a209149` later that day for the selection order, Linux checks only); the
+   (moved to `a209149` and then `5c64ff5` later that day for text selection, Linux checks only); the
    catalog's icons widened to the library's whole set (2,380 names, see status.md). When
    `UI_REF` moves and the library's icon set changed, a test in `style.rs` fails: bring
    `views-catalog/src/icons/*.txt` up to date (file names of the library's icons, in byte
@@ -45,7 +46,7 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 6. Parity with HTML blocks: work down "Order of work" in docs/parity.md, one issue per step
    or part of a step, written as a brief. Step 1 is everyday content (inline spans in `Text`,
    `Image`, text selection, line clamp). All four parts are done (#30, #32, #34, #36). Step 2 is overlays and
-   feedback: 2a `notify` and `confirm` (#38) and 2b `Dialog` (#41) are done; then 2c `Popover` and `Menu`, 2d
+   feedback: 2a `notify` and `confirm` (#38) and 2b `Dialog` (#41) and 2c `Popover` and `Menu` (#43) are done; then 2d
    pending and error state of `query` and `call`. `Markdown` selection is back on
    (the pin moved to `a209149`).
 
