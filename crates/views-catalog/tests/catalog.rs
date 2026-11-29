@@ -343,3 +343,46 @@ fn text_is_clamped_to_a_whole_number_of_lines() {
     }
     assert!(views_catalog::authoring_guide(&[]).contains("line-clamp-N"));
 }
+
+#[test]
+fn notify_and_confirm_are_checked_as_actions() {
+    let view = |act: &str| {
+        format!(
+            r#"<View version="0.1" local={{{{ rows: [1], kind: "info" }}}}><Button onClick={{{act}}}>Go</Button></View>"#
+        )
+    };
+    for ok in [
+        r#"notify("Saved")"#,
+        r#"notify("Saved", "success"); set(local.kind, "x")"#,
+        r#"notify("Saved", local.kind)"#,
+        r#"confirm("Remove the row?"); remove(local.rows, 0)"#,
+        r#"confirm({title: "Remove?", text: "It cannot be undone.", ok: "Remove", cancel: "Keep", tone: "danger"}); reset()"#,
+    ] {
+        assert!(codes(&view(ok)).is_empty(), "{ok}: {:?}", codes(&view(ok)));
+    }
+    for (bad, code) in [
+        (r#"notify("Saved", "loud")"#, "bad-value"),
+        (r#"notify()"#, "bad-action"),
+        (r#"notify("a", "info", 3)"#, "bad-action"),
+        (r#"confirm("Sure?")"#, "bad-action"),
+        (
+            r#"confirm({text: "Sure?", tone: "red"}); reset()"#,
+            "bad-value",
+        ),
+        (
+            r#"confirm({text: "Sure?", yes: "Go"}); reset()"#,
+            "bad-value",
+        ),
+        (r#"confirm("Sure?", "Really?"); reset()"#, "bad-action"),
+        (r#"notfy("Saved")"#, "bad-action"),
+        (r#"set(local.kind)"#, "bad-action"),
+    ] {
+        assert_eq!(codes(&view(bad)), [code], "{bad}");
+    }
+    let hint = views_catalog::check(&view(r#"notfy("Saved")"#)).diagnostics[0]
+        .hint
+        .clone();
+    assert_eq!(hint.as_deref(), Some("did you mean notify()?"));
+    let guide = views_catalog::authoring_guide(&[]);
+    assert!(guide.contains("notify(text, tone?)") && guide.contains("confirm(text"));
+}

@@ -10,6 +10,7 @@
 //! which denies by default.
 
 mod actions;
+mod ask;
 mod host;
 mod image;
 mod runtime;
@@ -17,6 +18,7 @@ mod slot;
 mod store;
 
 pub use actions::{ACTIONS, Effect};
+pub use ask::{Ask, MAX_LABEL_CHARS, MAX_NOTICE_CHARS, MAX_NOTICES, Tone};
 pub use host::{DenyAll, FixtureHost, Host, HostError};
 pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};
 pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime};

@@ -78,10 +78,10 @@ actions and the host. It does not mean running arbitrary code.
 | Feature | Today | Mark | Missing |
 | --- | --- | --- | --- |
 | Tooltip | `Tooltip` | yes | |
-| Dialog, confirm | | no | `Dialog` bound to state, `confirm` in actions |
+| Dialog, confirm | `confirm(text)` in actions: a question in a dialog; the rest of the list runs if the reader agrees | part | `Dialog` bound to state |
 | Popover, dropdown menu, context menu | | no | `Popover`, `Menu` |
 | Drawer / sheet | | no | `Sheet` |
-| Toast | | no | `notify(text, tone)` action |
+| Toast | `notify(text, tone?)` action | yes | an action button on the toast |
 | Loading, empty and error states | `Skeleton`, `Spinner`, `empty` | part | pending and error state of `query` and `call` |
 
 ## 6. Data display
@@ -129,8 +129,8 @@ actions and the host. It does not mean running arbitrary code.
 
 1. **Everyday content**: inline spans in `Text` (done, #30); `Image` (done, #32); text
    selection and copy (done, #34); line clamp (done, #36).
-2. **Overlays and feedback**: `Dialog`, `Popover`, `Menu`, `notify`, `confirm`; pending and
-   error state for `query` and `call`.
+2. **Overlays and feedback**: `notify` and `confirm` (done, #38); `Dialog`; `Popover` and
+   `Menu`; pending and error state for `query` and `call`.
 3. **Time and events**: `today()`, `now()`, `Timer`, `after`; `onSubmit`, Enter, `onKey`,
    focus and hover events.
 4. **Forms**: validation and error text; `Form`; `RadioGroup`; field types; multi-select and

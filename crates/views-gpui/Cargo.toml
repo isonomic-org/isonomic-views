@@ -42,5 +42,9 @@ harness = false
 name = "select"
 harness = false
 
+[[test]]
+name = "overlay"
+harness = false
+
 [lints]
 workspace = true

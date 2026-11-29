@@ -1,0 +1,116 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Feedback a view asks the renderer to draw outside its own box: a short notification, and a
+//! question that holds the rest of an action list until the reader answers.
+
+use views_expr::{Expr, Value};
+use views_ir::NodeId;
+
+use crate::{Effect, Frame, Runtime};
+
+/// Most notifications one action list may show; the rest are dropped.
+pub const MAX_NOTICES: usize = 3;
+/// Longest text of a notification or a question, in characters; the rest is cut.
+pub const MAX_NOTICE_CHARS: usize = 240;
+/// Longest title or button label of a question, in characters.
+pub const MAX_LABEL_CHARS: usize = 40;
+
+/// How a notification or a question is coloured.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Tone {
+    #[default]
+    Info,
+    Success,
+    Warning,
+    Danger,
+}
+
+impl Tone {
+    pub const NAMES: [&'static str; 4] = ["info", "success", "warning", "danger"];
+
+    /// The tone a view named; anything else is `Info`.
+    pub fn named(name: &str) -> Tone {
+        match name {
+            "success" => Tone::Success,
+            "warning" => Tone::Warning,
+            "danger" => Tone::Danger,
+            _ => Tone::Info,
+        }
+    }
+}
+
+/// A question put to the reader by `confirm`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Ask {
+    pub title: String,
+    pub text: String,
+    pub ok: String,
+    pub cancel: String,
+    pub tone: Tone,
+}
+
+impl Ask {
+    /// From the argument of `confirm`: a text, or `{title, text, ok, cancel, tone}`.
+    pub(crate) fn from_value(v: &Value) -> Ask {
+        let field = |k: &str, max: usize, or: &str| match v.field(k) {
+            Value::Null => or.to_string(),
+            f => cut(f.to_text().trim(), max),
+        };
+        match v {
+            Value::Map(_) => Ask {
+                title: field("title", MAX_LABEL_CHARS, ""),
+                text: field("text", MAX_NOTICE_CHARS, ""),
+                ok: field("ok", MAX_LABEL_CHARS, "OK"),
+                cancel: field("cancel", MAX_LABEL_CHARS, "Cancel"),
+                tone: Tone::named(&v.field("tone").to_text()),
+            },
+            other => Ask {
+                title: String::new(),
+                text: cut(other.to_text().trim(), MAX_NOTICE_CHARS),
+                ok: "OK".into(),
+                cancel: "Cancel".into(),
+                tone: Tone::Info,
+            },
+        }
+    }
+}
+
+/// `text` cut to `max` characters, with an ellipsis when something was dropped.
+pub(crate) fn cut(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        return text.to_string();
+    }
+    let mut s: String = text.chars().take(max.saturating_sub(1)).collect();
+    s.push('…');
+    s
+}
+
+/// The rest of an action list, held while its question is open.
+pub(crate) struct Paused {
+    pub ask: Ask,
+    pub id: NodeId,
+    pub prop: String,
+    pub frame: Frame,
+    pub event: Value,
+    pub rest: Vec<Expr>,
+}
+
+impl Runtime {
+    /// The question that is waiting for an answer, if any.
+    pub fn asking(&self) -> Option<Ask> {
+        self.paused.borrow().as_ref().map(|p| p.ask.clone())
+    }
+
+    /// Answer the open question. Agreeing runs the actions that came after `confirm`, with the
+    /// loop variables and the `event` they were paused with; declining drops them.
+    pub fn answer(&self, agree: bool) -> Vec<Effect> {
+        let Some(p) = self.paused.borrow_mut().take() else {
+            return vec![];
+        };
+        if !agree {
+            return vec![];
+        }
+        self.run_list(p.id, &p.prop, &p.frame, &p.event, &p.rest)
+    }
+}

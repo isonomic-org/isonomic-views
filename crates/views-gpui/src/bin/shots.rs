@@ -20,15 +20,18 @@ fn main() {
             .file_stem()
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_default();
-        let drag = std::fs::read_to_string(std::path::Path::new(&path).with_extension("drag"))
-            .ok()
-            .and_then(|s| {
-                let n: Vec<f32> = s
-                    .split_whitespace()
-                    .filter_map(|w| w.parse().ok())
-                    .collect();
-                <[f32; 4]>::try_from(n).ok()
-            });
+        // `<name>.drag` holds a pointer drag to make before the shot (`x0 y0 x1 y1`), and
+        // optionally the height of the window, for a shot that is not cropped.
+        let nums: Vec<f32> =
+            std::fs::read_to_string(std::path::Path::new(&path).with_extension("drag"))
+                .map(|s| {
+                    s.split_whitespace()
+                        .filter_map(|w| w.parse().ok())
+                        .collect()
+                })
+                .unwrap_or_default();
+        let drag = nums.get(..4).and_then(|n| <[f32; 4]>::try_from(n).ok());
+        let height = nums.get(4).copied();
         for dark in [false, true] {
             let mode = if dark { "dark" } else { "light" };
             match views_gpui::headless::render_after(
@@ -38,6 +41,7 @@ fn main() {
                 720.0,
                 Rc::new(views_gpui::fixtures::host()),
                 drag,
+                height,
             ) {
                 Ok(s) => {
                     let file = format!("{out}/{name}-{mode}.png");

@@ -37,13 +37,25 @@ bounded by the text limit. `Runtime::text` is the runs joined.
 ## Actions
 
 `set(path, value)`, `toggle(path)`, `append(path, item)`, `remove(path, index | x => cond)`,
-`reset(path?)`, `query(name, args?, into)`, `call(name, args?, into?)`, `open(target)`.
+`reset(path?)`, `query(name, args?, into)`, `call(name, args?, into?)`, `open(target)`,
+`notify(text, tone?)`, `confirm(text | {title, text, ok, cancel, tone})`.
 Several actions are separated by `;`. `event` holds the new value in `onChange`.
 Paths must name `local.*` or `shared.*` state (or a loop item standing for one).
 
+`notify` gives `Effect::Notify { text, tone }` for the renderer to show. The tone is `info`,
+`success`, `warning` or `danger`; anything else is `info`. One action list shows at most
+`MAX_NOTICES` (3), and a text is cut to `MAX_NOTICE_CHARS` (240).
+
+`confirm` gives `Effect::Confirm(Ask)` and holds the rest of the list, with its loop variables
+and its `event`, until `Runtime::answer(agree)`. Agreeing runs the rest (which may ask again);
+declining drops it. `Runtime::asking()` is the open question. A view has one open question at
+a time: a list that asks while one is open is an error and runs nothing further. A refused
+`confirm` runs none of the later actions. Both ask the host first (`Host::notify`,
+`Host::confirm`) because they draw outside the view's own box.
+
 ## The host
 
-`trait Host { data, query, call, open, image, slot }`. Every method denies by default; `DenyAll`
+`trait Host { data, query, call, open, image, slot, notify, confirm }`. Every method denies by default; `DenyAll`
 is the default host. Views have no network, files, data or images of their own. `FixtureHost`
 is an in-memory host for tests, screenshots and the playground.
 

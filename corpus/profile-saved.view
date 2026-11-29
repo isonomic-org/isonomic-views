@@ -1,0 +1,10 @@
+<View version="0.1" title="Profile" local={{ name: "Amina Haddad", digest: true, saved: false }}>
+  <Card title="Profile" description="How you appear to the rest of the team.">
+    <TextField bind={local.name} label="Display name" />
+    <Switch bind={local.digest} label="Send me a weekly digest" />
+    <Row>
+      <Spacer />
+      <Button variant="primary" disabled={local.name == ""} onClick={set(local.saved, true); notify("Profile saved", "success")}>Save</Button>
+    </Row>
+  </Card>
+</View>

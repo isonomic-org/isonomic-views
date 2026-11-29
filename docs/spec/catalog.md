@@ -67,3 +67,8 @@ Codes include `root-not-view`, `missing-version`, `unknown-component`, `misplace
 `literal-required`, `url-not-allowed`, `expr-syntax`, `unknown-name`, `unknown-function`,
 `bad-bind`, `bad-action`, and the parser's and limits' codes. Hints suggest the nearest
 valid name.
+
+An event prop is a list of actions (`validate/actions.rs`): each must be a known action with
+the right number of arguments and, where it writes, a `local.*` or `shared.*` path
+(`bad-action`). A constant tone of `notify` or `confirm` outside `info success warning danger`
+is `bad-value`; a `confirm` that nothing follows is a warning.

@@ -85,6 +85,8 @@ pub struct Runtime {
     seen_version: Cell<u64>,
     evals: Cell<u64>,
     pub(crate) errors: RefCell<BTreeMap<(NodeId, String), Diagnostic>>,
+    /// The action list held by an open `confirm`.
+    pub(crate) paused: RefCell<Option<crate::ask::Paused>>,
     /// What the host answered for each image name.
     pub(crate) images: RefCell<BTreeMap<String, Result<ImageBytes, crate::HostError>>>,
 }
@@ -109,6 +111,7 @@ impl Runtime {
             seen_version: Cell::new(0),
             evals: Cell::new(0),
             errors: RefCell::new(BTreeMap::new()),
+            paused: RefCell::new(None),
             images: RefCell::new(BTreeMap::new()),
         };
         let mut rt = rt;
