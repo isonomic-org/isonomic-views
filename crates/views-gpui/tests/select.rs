@@ -207,7 +207,28 @@ fn text_cut_to_fit_is_selected_as_it_is_drawn() {
     assert!(all.starts_with("Ä\nÖ\nŻ"), "selected {all:?}");
 }
 
+fn a_link_in_text_that_cannot_be_selected_still_works() {
+    let mut s = Shown::with(
+        r#"<View version="0.1" local={{ n: 0 }}>
+  <Text class="select-none"><Link onClick={set(local.n, local.n + 1)}>Open the terms</Link> first</Text>
+</View>"#,
+    );
+    let at = point(px(40.), px(28.));
+    assert_eq!(
+        s.drag(at, point(px(140.), px(28.))),
+        "",
+        "nothing to select"
+    );
+    assert_eq!(s.clicks(), Value::Num(0.0), "the pointer left the link");
+    s.drag(at, at);
+    assert_eq!(s.clicks(), Value::Num(1.0), "the click followed the link");
+}
+
 const TESTS: &[(&str, fn())] = &[
+    (
+        "a_link_in_text_that_cannot_be_selected_still_works",
+        a_link_in_text_that_cannot_be_selected_still_works,
+    ),
     (
         "text_cut_to_fit_is_selected_as_it_is_drawn",
         text_cut_to_fit_is_selected_as_it_is_drawn,

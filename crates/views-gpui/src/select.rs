@@ -28,6 +28,7 @@ pub(crate) struct Selectable {
     color: Hsla,
     links: Vec<Range<usize>>,
     focus: Option<FocusHandle>,
+    selectable: bool,
 }
 
 impl Selectable {
@@ -40,6 +41,7 @@ impl Selectable {
             color: Hsla::default(),
             links: Vec::new(),
             focus: None,
+            selectable: true,
         }
     }
 
@@ -51,6 +53,13 @@ impl Selectable {
     /// What takes the focus when a drag starts in this text.
     pub fn focus(mut self, focus: Option<FocusHandle>) -> Self {
         self.focus = focus;
+        self
+    }
+
+    /// Off: the text is drawn, and its links take the pointer, but it takes no part in the
+    /// selection.
+    pub fn selectable(mut self, on: bool) -> Self {
+        self.selectable = on;
         self
     }
 
@@ -95,7 +104,7 @@ impl Element for Selectable {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
-        let handle = gid.map(|gid| {
+        let handle = gid.filter(|_| self.selectable).map(|gid| {
             window.with_element_state(gid, |kept: Option<Kept>, window| {
                 let kept = kept.unwrap_or_else(|| {
                     let handle = TextSelectionHandle::new(self.text.to_string(), cx);
@@ -165,11 +174,13 @@ impl Element for Selectable {
             .index_for_position(window.mouse_position())
             .is_ok_and(|ix| self.links.iter().any(|l| l.contains(&ix)));
         let cursor = if over_link {
-            CursorStyle::PointingHand
+            Some(CursorStyle::PointingHand)
         } else {
-            CursorStyle::IBeam
+            self.selectable.then_some(CursorStyle::IBeam)
         };
-        window.set_cursor_style(cursor, hitbox);
+        if let Some(cursor) = cursor {
+            window.set_cursor_style(cursor, hitbox);
+        }
         self.styled
             .paint(gid, iid, bounds, &mut (), &mut (), window, cx);
     }
@@ -254,7 +265,8 @@ impl ViewPane {
         links: Vec<Range<usize>>,
         cx: &App,
     ) -> AnyElement {
-        if self.no_select || text.is_empty() {
+        // Text that opted out is still an element of ours when it has links: they keep the hand.
+        if text.is_empty() || (self.no_select && links.is_empty()) {
             return styled.into_any_element();
         }
         let (eid, order) = self.text_id(id, frame, slot);
@@ -262,6 +274,7 @@ impl ViewPane {
             .color(style::tokens(cx).selection)
             .links(links)
             .focus(self.focus.clone())
+            .selectable(!self.no_select)
             .into_any_element()
     }
 }
