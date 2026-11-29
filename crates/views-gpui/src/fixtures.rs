@@ -91,4 +91,7 @@ pub fn host() -> FixtureHost {
             {"day": "Thu", "high": 36}, {"day": "Fri", "high": 42}]}"#))
         .with_result("search_orders", j(r#"[{"id": "A-1001", "customer": "Northwind", "total": 1240, "status": "paid"},
             {"id": "A-1002", "customer": "Contoso", "total": 860, "status": "open"}]"#))
+        .with_result("open_tickets", j(r#"[{"id": "T-204", "subject": "Invoice shows the wrong tax", "owner": "Ada", "age": 3},
+            {"id": "T-207", "subject": "Export stops at 500 rows", "owner": "Grace", "age": 2},
+            {"id": "T-211", "subject": "Password reset mail is late", "owner": "Alan", "age": 1}]"#))
 }

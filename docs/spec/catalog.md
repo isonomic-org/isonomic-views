@@ -21,6 +21,11 @@ true/false state path) is true, and takes no room in the view. It has a `title`,
 `description`, a `size` (sm, md, lg), `dismissible` (default true) and `onClose`. A `Dialog`
 inside another `Dialog`, at any depth, is `misplaced`.
 
+`View` takes `onLoad`, run once when the view is first shown; a `call` or an `open` in it
+with no `confirm` before it is a `bad-action`, because the runtime refuses both there.
+`TextField`, `TextArea` and `NumberInput` take `onSubmit` (Enter; Ctrl+Enter or Cmd+Enter
+in a `TextArea`), with the value as `event`.
+
 `Menu` is a button (`label`, `icon`, `variant`, `size`, `disabled`, `align`) that opens a
 menu. Its children are `MenuItem` (`label`, `icon`, `tone` default or danger, `checked`,
 `disabled`, `onClick`) and `Divider`, directly or inside `If` and `For`; anything else is an

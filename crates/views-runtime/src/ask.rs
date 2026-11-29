@@ -96,6 +96,23 @@ pub(crate) struct Paused {
     pub rest: Vec<Expr>,
 }
 
+/// Who started the action list that is running: the reader, or the view by itself.
+pub(crate) struct Started<'a>(&'a Runtime, bool);
+
+impl Runtime {
+    /// Mark the list about to run as started by the view itself (`unasked`) or by the reader,
+    /// until the returned guard is dropped.
+    pub(crate) fn started(&self, unasked: bool) -> Started<'_> {
+        Started(self, self.unasked.replace(unasked))
+    }
+}
+
+impl Drop for Started<'_> {
+    fn drop(&mut self) {
+        self.0.unasked.set(self.1);
+    }
+}
+
 impl Runtime {
     /// The question that is waiting for an answer, if any.
     pub fn asking(&self) -> Option<Ask> {
@@ -111,6 +128,8 @@ impl Runtime {
         if !agree {
             return vec![];
         }
+        // The reader agreed, so what follows is theirs.
+        let _by = self.started(false);
         self.run_list(p.id, &p.prop, &p.frame, &p.event, &p.rest)
     }
 

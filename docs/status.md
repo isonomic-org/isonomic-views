@@ -2,6 +2,34 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · Actions when a view is first shown, and Enter to submit (#49)
+
+Parity step 3a.
+
+- `View` takes `onLoad`. `Runtime::load()` runs it once, when the root's opening tag has
+  fully arrived, and never again for streaming or edits. The pane calls it at the start of
+  each frame.
+- `TextField` and `NumberInput` take `onSubmit` (Enter); `TextArea` takes it on Ctrl+Enter
+  or Cmd+Enter. The value is `event`. A disabled field submits nothing.
+- A list the reader did not start may not `call` or `open`: the runtime refuses both
+  without asking the host, and the validator reports them in `onLoad` (`bad-action`). A
+  `confirm` the reader agrees to lifts this for what follows it. The rule holds across a
+  request answered later.
+- Corpus: new view `open-tickets`, which loads its table by itself.
+
+Deviations from the brief in #49:
+- The limit on `call` and `open` is the runtime's own and a host cannot lift it yet. It is
+  the careful choice for views written by a model; a host switch can follow if the chat
+  project needs one.
+- `onLoad` waits for the root's first child (or its closing tag), not for the `>` of the
+  opening tag: the tree does not record that moment.
+- An edit that adds or changes `onLoad` after the view has loaded does not run it.
+- Not checked: that a plain Enter adds a line in a `TextArea`. The headless test types by
+  setting the text, and a plain Enter there neither submitted nor changed the stored text.
+- Found, not fixed: a `NumberInput` puts back the stored number whenever its text is not a
+  number, so a lone minus sign cannot be typed first. To be handled with the forms step.
+- `onKey`, focus, blur and hover events are still missing.
+
 ## 2026-11-29 · Pending and error state of requests (#47)
 
 Parity step 2d; step 2 is complete.

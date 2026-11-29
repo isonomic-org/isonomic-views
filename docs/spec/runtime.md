@@ -65,6 +65,16 @@ The read-only `request` scope holds, for the latest request of each name, `pendi
 false) and `error` (the message, or null): `request.orders.pending`. A name never requested
 reads as null. Bindings that read it are recomputed when a request starts or ends.
 
+`Runtime::load()` runs the root's `onLoad` list, once in the life of a runtime: not before the
+root's opening tag has fully arrived (the root has a child or is closed), and never again for
+later streaming or edits. A root without the prop counts as loaded at that same moment.
+
+A list the reader did not start (`onLoad`) may `set`, `query`, `notify` and `confirm`, but a
+`call` or an `open` in it is refused without asking the host: `Effect::Host { ok: false }`
+and a diagnostic. A refused `call` ends the list as a failed one does. What follows a
+`confirm` the reader agreed to is theirs and may do both. The standing of a list is kept
+with the actions that wait for a request, so it holds across `Runtime::settle`.
+
 `Runtime::open_dialog(id, frame)` asks `Host::dialog` for a `Dialog` node whose value turned
 true. A refusal writes `false` back to the bound path and leaves a diagnostic on the node.
 

@@ -113,6 +113,19 @@ pub(super) fn check(n: &Node, prop: &str, src: &str, vars: &[String], out: &mut 
             });
             out.push(d);
         }
+        // Nobody pressed anything when a view loads, so the runtime refuses these there.
+        let asked = seq[..i]
+            .iter()
+            .any(|c| matches!(c, Expr::Call(n, _) if n == "confirm"));
+        if prop == views_runtime::ON_LOAD && matches!(name.as_str(), "call" | "open") && !asked {
+            out.push(
+                bad(
+                    n,
+                    format!("{prop}: {name}() cannot run before the reader has pressed anything"),
+                )
+                .hint("put confirm(...) before it, or move it to a button"),
+            );
+        }
         if name == "confirm" && i + 1 == seq.len() {
             out.push(
                 Diagnostic::new(

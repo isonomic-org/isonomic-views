@@ -245,6 +245,17 @@ impl ViewPane {
             })
     }
 
+    /// The entity holding a multi-line input's state.
+    pub fn text_area(&self, id: NodeId) -> Option<Entity<TextareaState>> {
+        self.held
+            .iter()
+            .find(|((n, _), _)| *n == id)
+            .and_then(|(_, h)| match &h.slot {
+                Slot::Area(e) => Some(e.clone()),
+                _ => None,
+            })
+    }
+
     /// The link inside a paragraph that the pointer is over, if any.
     pub fn hovered_link(&self) -> Option<NodeId> {
         self.link_hover.as_ref().map(|l| l.1)
@@ -279,6 +290,8 @@ impl ViewPane {
 impl Render for ViewPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.frames += 1;
+        let loaded = self.rt.load();
+        self.took(loaded);
         self.show_overlays(window, cx);
         self.rt.sync();
         self.seen.clear();

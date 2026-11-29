@@ -29,6 +29,13 @@ when it differs); user changes flow out through `Runtime::write_bind` and the no
 `onChange` actions, then the pane redraws. Moving a slider updates every dependent binding in
 the same frame; only bindings that read the changed path are re-evaluated.
 
+Enter in a `TextField` or a `NumberInput` stores what the field holds and runs `onSubmit`
+with it as `event`; a number is first held to `min` and `max`. A `TextArea` does the same on
+Ctrl+Enter or Cmd+Enter, and a plain Enter stays a line break. A disabled field submits
+nothing. The pane calls `Runtime::load` at the start of every frame, so `onLoad` runs in
+the first frame in which the root's opening tag is whole, and what it shows (a
+notification, a question) appears with that frame.
+
 ## Pictures
 
 `Image` and `Avatar` draw `Runtime::image`. The format (PNG, JPEG, GIF, WebP, BMP, SVG) is read
