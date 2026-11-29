@@ -12,6 +12,7 @@ mod clamp;
 mod dates;
 mod dialog;
 mod display;
+mod field;
 pub mod fixtures;
 mod image;
 mod inline;

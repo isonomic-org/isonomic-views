@@ -19,7 +19,6 @@ use ui::{
         select::SelectState,
         switch::Switch,
         tab::{Tab, TabBar},
-        v_flex,
     },
     div,
 };
@@ -134,14 +133,10 @@ impl ViewPane {
             n.tag.as_str(),
             "TextField" | "TextArea" | "NumberInput" | "Select" | "DatePicker" | "Slider"
         );
-        let el = match self.s(id, "label", frame).filter(|_| field) {
-            Some(l) => v_flex()
-                .gap_1p5()
-                .w_full()
-                .child(div().text_sm().font_weight(ui::FontWeight::MEDIUM).child(l))
-                .child(el)
-                .into_any_element(),
-            None => el,
+        let el = if field {
+            self.framed(id, frame, el, cx)
+        } else {
+            el
         };
         // Fields fill the width of a column and share the width of a row; buttons and toggles
         // keep their natural size.
@@ -239,7 +234,11 @@ impl ViewPane {
             if state.read(cx).value().as_ref() != want {
                 state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
             }
-            return Textarea::new(&state).disabled(disabled).into_any_element();
+            let invalid = self.field_error(id, frame).is_some();
+            return Textarea::new(&state)
+                .disabled(disabled)
+                .invalid(invalid)
+                .into_any_element();
         }
         if !self.held.contains_key(&key) {
             let w = want.clone();
@@ -276,7 +275,11 @@ impl ViewPane {
         if state.read(cx).value().as_ref() != want {
             state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
         }
-        Input::new(&state).disabled(disabled).into_any_element()
+        let invalid = self.field_error(id, frame).is_some();
+        Input::new(&state)
+            .disabled(disabled)
+            .invalid(invalid)
+            .into_any_element()
     }
 
     /// Enter in a field: store what it holds, then run `onSubmit` with it.
@@ -356,7 +359,11 @@ impl ViewPane {
         };
         let state = state.clone();
         let shown = state.read(cx).value().replace(',', "");
-        if shown.trim().parse::<f64>().ok() != cur && !(cur.is_none() && shown.is_empty()) {
+        let typed = shown.trim().parse::<f64>().ok();
+        // Text that is not a number yet ("-", "1e") stays while the reader is typing it.
+        let typing =
+            typed.is_none() && ui::Focusable::focus_handle(state.read(cx), cx).is_focused(window);
+        if typed != cur && !(cur.is_none() && shown.is_empty()) && !typing {
             state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
         }
         self.note(id, frame, &want);

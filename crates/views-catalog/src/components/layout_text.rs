@@ -15,6 +15,17 @@ pub(crate) const fn p(name: &'static str, ty: crate::Type, doc: &'static str) ->
 }
 
 pub(crate) const LABEL: Prop = p("label", Text, "Visible label.");
+pub(crate) const DESCRIPTION: Prop = p("description", Text, "Help text under the field.");
+pub(crate) const REQUIRED: Prop = p(
+    "required",
+    Bool,
+    "Marks the field as one that must be filled. The view checks it and says so with `error`.",
+);
+pub(crate) const ERROR: Prop = p(
+    "error",
+    Text,
+    "What is wrong with the value, shown under the field in place of the help text. Null or empty means nothing is wrong.",
+);
 pub(crate) const DISABLED: Prop = p("disabled", Bool, "Not interactive.");
 pub(crate) const ON_CHANGE: Prop = p(
     "onChange",
