@@ -30,7 +30,14 @@ fn walk(e: &Expr, bound: &mut Vec<String>, out: &mut BTreeSet<String>) {
                 walk(r, bound, out);
             }
         }
-        Expr::Call(_, args) | Expr::List(args) => args.iter().for_each(|a| walk(a, bound, out)),
+        Expr::Call(name, args) => {
+            // These read the clock, so what they give changes when it moves.
+            if matches!(name.as_str(), "today" | "now" | "formatTime") {
+                out.insert(crate::time::CLOCK.to_string());
+            }
+            args.iter().for_each(|a| walk(a, bound, out));
+        }
+        Expr::List(args) => args.iter().for_each(|a| walk(a, bound, out)),
         Expr::Unary(_, x) => walk(x, bound, out),
         Expr::Binary(_, a, b) => {
             walk(a, bound, out);

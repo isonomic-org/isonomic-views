@@ -11,7 +11,7 @@ Spacer, ScrollArea, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge
 Strike, Mono, Link); input (Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
 DatePicker); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
-Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, For). `Tab` and `Section` are child tags of
+Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, For, Timer). `Tab` and `Section` are child tags of
 Tabs and Accordion (a deviation recorded in status.md). `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal
 and never a URL.
@@ -25,6 +25,10 @@ inside another `Dialog`, at any depth, is `misplaced`.
 with no `confirm` before it is a `bad-action`, because the runtime refuses both there.
 `TextField`, `TextArea` and `NumberInput` take `onSubmit` (Enter; Ctrl+Enter or Cmd+Enter
 in a `TextArea`), with the value as `event`.
+
+`Timer` (control) draws nothing and runs `onTick` every `every` seconds while it is shown;
+`running` pauses it and `repeat` false runs it a single time. A `call` or an `open` in `onTick` with
+no `confirm` before it is a `bad-action`.
 
 `Menu` is a button (`label`, `icon`, `variant`, `size`, `disabled`, `align`) that opens a
 menu. Its children are `MenuItem` (`label`, `icon`, `tone` default or danger, `checked`,

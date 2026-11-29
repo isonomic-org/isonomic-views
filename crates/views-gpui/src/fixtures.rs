@@ -66,9 +66,14 @@ fn scene(sky: &str, land: &str, sun: &str, w: u32, h: u32) -> Vec<u8> {
     .into_bytes()
 }
 
+/// The time the sample host gives: 2026-11-14 09:41:30 in UTC. Screenshots must not change
+/// with the day they are taken.
+pub const SAMPLE_TIME: f64 = 1_794_649_290.0;
+
 pub fn host() -> FixtureHost {
     let j = |s: &str| Value::from_json(&serde_json::from_str(s).unwrap_or_default());
     FixtureHost::default()
+        .with_time(SAMPLE_TIME, 0)
         .with_slot("notes")
         .with_image("lighthouse", scene("#cfe3f5", "#2f5d50", "#f6c453", 1600, 900))
         .with_image("harbour", scene("#f3d9c4", "#3b4a6b", "#e8734a", 1200, 900))

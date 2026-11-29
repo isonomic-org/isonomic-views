@@ -93,6 +93,8 @@ pub struct Runtime {
     pub(crate) loaded: Cell<bool>,
     /// The action list now running was not started by the reader (see `load.rs`).
     pub(crate) unasked: Cell<bool>,
+    /// The time of this frame and the timers that are shown.
+    pub(crate) clock: RefCell<crate::clock::Clock>,
     /// What the host answered for each image name.
     pub(crate) images: RefCell<BTreeMap<String, Result<ImageBytes, crate::HostError>>>,
 }
@@ -121,6 +123,7 @@ impl Runtime {
             requests: RefCell::default(),
             loaded: Cell::new(false),
             unasked: Cell::new(false),
+            clock: RefCell::default(),
             images: RefCell::new(BTreeMap::new()),
         };
         let mut rt = rt;
@@ -377,7 +380,7 @@ impl Runtime {
         let mut out = BTreeSet::new();
         for d in deps {
             let segs: Vec<&str> = d.split('.').collect();
-            if STATE_ROOTS.contains(&segs[0]) {
+            if STATE_ROOTS.contains(&segs[0]) || d == expr::CLOCK {
                 out.insert(d.clone());
             } else if let Some(var) = frame.vars.iter().rev().find(|v| v.name == segs[0])
                 && let Some(src) = &var.source
@@ -500,6 +503,7 @@ impl Scope for Env<'_> {
             "shared" => Some(self.rt.store.borrow().get()),
             "data" => Some(Value::map(self.rt.data.borrow().clone())),
             "request" => Some(self.rt.requests.borrow().value()),
+            expr::CLOCK => self.rt.clock.borrow().value(),
             "event" => self.event.cloned(),
             _ => None,
         }

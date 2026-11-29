@@ -102,6 +102,8 @@ pub struct ViewPane {
     pub(crate) popovers_met: HashSet<StateKey>,
     pub(crate) slot_content: Option<Box<dyn crate::SlotContent>>,
     pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
+    /// Asks for a frame when the next timer of the view is due.
+    pub(crate) wake: Option<ui::Task<()>>,
     frames: u64,
     build_us: u64,
 }
@@ -154,6 +156,7 @@ impl ViewPane {
             popovers_met: HashSet::new(),
             slot_content: None,
             slots_shown: Vec::new(),
+            wake: None,
             frames: 0,
             build_us: 0,
         }
@@ -292,6 +295,8 @@ impl Render for ViewPane {
         self.frames += 1;
         let loaded = self.rt.load();
         self.took(loaded);
+        let ticked = self.rt.tick();
+        self.took(ticked);
         self.show_overlays(window, cx);
         self.rt.sync();
         self.seen.clear();
@@ -307,6 +312,7 @@ impl Render for ViewPane {
             Some(root) => self.children_of_list(&[root], &Frame::root(), window, cx),
             None => vec![],
         };
+        self.wake_for_timers(cx);
         // Keep state for nodes that still exist; drop loop instances not rendered this frame.
         self.sync_dialogs(window, cx);
         let doc = self.rt.doc();

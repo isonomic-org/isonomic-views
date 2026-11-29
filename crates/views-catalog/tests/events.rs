@@ -1,7 +1,7 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Checks on the events that need no press on a button: `onLoad` and `onSubmit`.
+//! Checks on the events that need no press on a button: `onLoad`, `onSubmit` and `Timer`.
 
 use views_catalog::check;
 
@@ -43,4 +43,36 @@ fn load_and_submit_events_are_checked() {
     );
     let guide = views_catalog::authoring_guide(&[]);
     assert!(guide.contains("onLoad") && guide.contains("onSubmit"));
+}
+
+#[test]
+fn timers_and_the_clock_are_checked() {
+    let view = |body: &str| {
+        format!(r#"<View version="0.1" local={{{{ n: 0, rows: null, on: true }}}}>{body}</View>"#)
+    };
+    for ok in [
+        r#"<Timer every={1} running={local.on} onTick={set(local.n, event)} />"#,
+        r#"<If when={local.on}><Timer every={30} repeat={false} onTick={query("orders", local.rows); notify("Fresh")} /></If>"#,
+        r#"<Timer every={5} onTick={confirm("Save now?"); call("save")} />"#,
+        r#"<Text>{formatDate(today())} {formatTime(now(), "h:mm a")} {duration(now() - 60)}</Text>"#,
+    ] {
+        assert!(codes(&view(ok)).is_empty(), "{ok}: {:?}", codes(&view(ok)));
+    }
+    for (bad, code) in [
+        (r#"<Timer onTick={set(local.n, 1)} />"#, "missing-prop"),
+        (r#"<Timer every={1} onTick={call("save")} />"#, "bad-action"),
+        (
+            r#"<Timer every={1} onTick={open("orders:1")} />"#,
+            "bad-action",
+        ),
+        (
+            r#"<Timer every={1}><Text>Hi</Text></Timer>"#,
+            "invalid-child",
+        ),
+        (r#"<Text>{tomorrow()}</Text>"#, "unknown-function"),
+    ] {
+        assert_eq!(codes(&view(bad)), [code], "{bad}");
+    }
+    let guide = views_catalog::authoring_guide(&[]);
+    assert!(guide.contains("<Timer") && guide.contains("today()"));
 }

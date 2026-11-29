@@ -35,7 +35,13 @@ Math, text, lists and aggregates, dates, formatting and logic. The authoritative
 signatures is `views_expr::FUNCTIONS`, which also generates the function section of the
 authoring guide.
 
+`today()`, `now()` and `formatTime()` read the scope name `$clock` (`views_expr::CLOCK`,
+built with `clock_value(seconds, offset_minutes)`), which no view can write. A formula is
+still a pure function of its scope: without that name the first two are null. `now()` is
+seconds since 1970, so two of them subtract to a length of time, which `duration()` shows.
+
 ## Dependencies
 
 `deps(expr)` returns the state paths an expression reads (`shared.seats`), cut at the first
-dynamic index and excluding lambda parameters. The runtime's reactive cache is built on it.
+dynamic index and excluding lambda parameters. A formula that calls `today()`, `now()` or `formatTime()`
+also depends on `$clock`. The runtime's reactive cache is built on it.

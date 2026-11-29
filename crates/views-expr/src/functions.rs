@@ -128,6 +128,26 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
         "daysBetween(a, b)",
         "Whole days from a to b.",
     ),
+    (
+        "today",
+        "today()",
+        "The reader's date today (null without a clock).",
+    ),
+    (
+        "now",
+        "now()",
+        "Seconds since 1970 at this frame; subtract two to get a length of time.",
+    ),
+    (
+        "formatTime",
+        "formatTime(t, pattern?)",
+        "Time of day of now() style seconds; tokens HH H hh h mm ss a (default \"HH:mm\").",
+    ),
+    (
+        "duration",
+        "duration(seconds)",
+        "A length of time as 4:05 or 1:02:05.",
+    ),
     // formatting and logic
     ("number", "number(x, decimals?)", "1,234.5 style number."),
     (

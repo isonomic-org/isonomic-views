@@ -124,6 +124,11 @@ impl<'a> Evaluator<'a> {
         }
     }
 
+    /// A name from the scope outside every formula variable.
+    pub(crate) fn outer(&self, name: &str) -> Option<Value> {
+        self.scope.lookup(name)
+    }
+
     /// Steps used so far.
     pub fn steps(&self) -> u64 {
         self.steps

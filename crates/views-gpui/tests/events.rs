@@ -18,18 +18,22 @@ use views_gpui::ViewPane;
 use views_ir::Limits;
 use views_runtime::{FixtureHost, MemoryStore};
 
-const SRC: &str = r#"<View version="0.1" local={{ rows: null, loads: 0, q: "", sent: [], note: "", notes: 0, n: 2, sum: 0, off: "" }} onLoad={query("orders", local.rows); set(local.loads, local.loads + 1); notify("Loaded")}>
+const SRC: &str = r#"<View version="0.1" local={{ rows: null, loads: 0, q: "", sent: [], note: "", notes: 0, n: 2, sum: 0, off: "", timing: false, ticks: 0 }} onLoad={query("orders", local.rows); set(local.loads, local.loads + 1); notify("Loaded")}>
   <TextField bind={local.q} onSubmit={append(local.sent, event); set(local.q, "")} />
   <TextArea bind={local.note} onSubmit={set(local.notes, local.notes + 1)} />
   <NumberInput bind={local.n} max={50} onSubmit={set(local.sum, local.sum + event)} />
   <TextField bind={local.off} disabled onSubmit={append(local.sent, "never")} />
   <Text>{len(local.rows ?? [])} rows</Text>
+  <Checkbox bind={local.timing} label="Time it" />
+  <If when={local.timing}><Timer every={2} onTick={set(local.ticks, event)} /></If>
+  <Text>{formatTime(now(), "HH:mm:ss")}</Text>
 </View>"#;
 
 struct Shown {
     cx: HeadlessAppContext,
     h: AnyWindowHandle,
     pane: Entity<ViewPane>,
+    host: Rc<FixtureHost>,
 }
 
 impl Shown {
@@ -40,10 +44,16 @@ impl Shown {
             ui::platform::current_headless_renderer,
         );
         cx.update(ui::init);
-        let host = FixtureHost::default().with_result(
-            "orders",
-            Value::list(vec![Value::Num(1.0), Value::Num(2.0)]),
+        // 2026-11-14 09:41:30 in UTC.
+        let host = Rc::new(
+            FixtureHost::default()
+                .with_time(1_794_649_290.0, 0)
+                .with_result(
+                    "orders",
+                    Value::list(vec![Value::Num(1.0), Value::Num(2.0)]),
+                ),
         );
+        let pane_host = host.clone();
         let (h, pane) = cx
             .update(|cx| {
                 cx.set_reduce_motion(true);
@@ -62,7 +72,7 @@ impl Shown {
                         cx.new(|_| {
                             ViewPane::with_host(
                                 SRC,
-                                Rc::new(host),
+                                pane_host,
                                 MemoryStore::handle(),
                                 Limits::default(),
                             )
@@ -71,7 +81,7 @@ impl Shown {
                 )
             })
             .expect("window");
-        let mut s = Self { cx, h, pane };
+        let mut s = Self { cx, h, pane, host };
         s.frames();
         s
     }
@@ -209,9 +219,61 @@ fn a_disabled_field_submits_nothing() {
     assert!(nums(&s.local("sent")).is_empty());
 }
 
+fn a_timer_follows_the_hosts_clock_while_it_is_shown() {
+    let mut s = Shown::new();
+    let pane = s.pane.clone();
+    let clock = |s: &mut Shown| {
+        let pane = pane.clone();
+        s.cx.update(|cx| {
+            let p = pane.read(cx);
+            let texts: Vec<_> = {
+                let doc = p.runtime().doc();
+                doc.preorder()
+                    .into_iter()
+                    .filter(|id| doc.nodes[id].tag == "Text")
+                    .collect()
+            };
+            p.shown(texts[1]).unwrap_or_default().to_string()
+        })
+    };
+    let timers = |s: &mut Shown| {
+        let pane = pane.clone();
+        s.cx.update(|cx| pane.read(cx).timers())
+    };
+    assert_eq!((clock(&mut s), timers(&mut s)), ("09:41:30".to_string(), 0));
+    // Time passes while the timer is hidden: the clock follows, nothing ticks.
+    s.host.advance(60.0);
+    s.cx.update(|cx| pane.update(cx, |_, cx| cx.notify()));
+    s.frames();
+    assert_eq!(clock(&mut s), "09:42:30");
+    assert_eq!(s.local("ticks"), Value::Num(0.0));
+    s.cx.update(|cx| {
+        pane.update(cx, |p, cx| {
+            let path = ["local".to_string(), "timing".to_string()];
+            p.runtime().set(&path, Value::Bool(true)).expect("set");
+            cx.notify();
+        })
+    });
+    s.frames();
+    assert_eq!(timers(&mut s), 1);
+    s.host.advance(1.0);
+    s.cx.update(|cx| pane.update(cx, |_, cx| cx.notify()));
+    s.frames();
+    assert_eq!(s.local("ticks"), Value::Num(0.0));
+    s.host.advance(1.5);
+    s.cx.update(|cx| pane.update(cx, |_, cx| cx.notify()));
+    s.frames();
+    assert_eq!(s.local("ticks"), Value::Num(1.0));
+    assert_eq!(clock(&mut s), "09:42:32");
+}
+
 type Test = (&'static str, fn());
 
 const TESTS: &[Test] = &[
+    (
+        "a_timer_follows_the_hosts_clock_while_it_is_shown",
+        a_timer_follows_the_hosts_clock_while_it_is_shown,
+    ),
     (
         "the_view_loads_once_and_says_so",
         the_view_loads_once_and_says_so,

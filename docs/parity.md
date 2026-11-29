@@ -104,7 +104,7 @@ actions and the host. It does not mean running arbitrary code.
 | Drag and drop, reorder | | no | reorderable `For`, `onDrop` |
 | State, derived values | Three scopes, reactive cache | yes | |
 | State kept per viewer between sessions | `local` is not saved | no | a saved per-viewer scope |
-| Time: clocks, countdowns, polling, delays | No `today()` or `now()`, no timers | no | `today()`, `now()`, `Timer`, `after(ms, action)` (test clock injected) |
+| Time: clocks, countdowns, polling, delays | `today()`, `now()`, `formatTime`, `duration`; `Timer` (`every`, `repeat`, `running`); the host gives the time | yes | `after(ms, action)` (use `Timer repeat={false}`) |
 | Random numbers | | no | `random()` with a host seed |
 | Conditions and loops | `If`, `For` | yes | `else`, `Switch`/`Case` |
 | Reusable pieces | | no | `Define` a template with parameters, use it as a tag |
@@ -113,7 +113,7 @@ actions and the host. It does not mean running arbitrary code.
 | Animation and transitions | Spinner and skeleton only | no | enter, leave and value transitions from motion tokens |
 | Undo | | no | undo of state changes per view |
 | Text functions | 50 functions | part | `endsWith`, `indexOf`, `padStart`, `repeat`, `title`, `match` (bounded) |
-| Locale and time | English, dates without time or zone | part | locale formats, time of day, zones, relative time |
+| Locale and time | English; dates; time of day at the reader's offset | part | locale formats, zones by name, relative time |
 
 ## 8. Quality
 
@@ -132,8 +132,8 @@ actions and the host. It does not mean running arbitrary code.
    selection and copy (done, #34); line clamp (done, #36).
 2. **Overlays and feedback**: `notify` and `confirm` (done, #38); `Dialog` (done, #41); `Popover` and
    `Menu` (done, #43); pending and error state for `query` and `call` (done, #47).
-3. **Time and events**: `onLoad`, `onSubmit` and Enter (done, #49); `today()`, `now()`,
-   `Timer`, `after`; `onKey`, focus and hover events.
+3. **Time and events**: `onLoad`, `onSubmit` and Enter (done, #49); `today()`, `now()` and
+   `Timer` (done, #51); `onKey`, focus and hover events.
 4. **Forms**: validation and error text; `Form`; `RadioGroup`; field types; multi-select and
    combobox; time and range pickers; rating.
 5. **Tables and charts**: sorting, paging, row actions and cells with components; several

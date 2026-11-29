@@ -1,0 +1,174 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The time of a frame, and the `Timer` component.
+//!
+//! The runtime holds no clock. Once per frame the renderer calls [`Runtime::tick`], which asks
+//! the host for the time; every formula in that frame sees that one value. A `Timer` runs
+//! while the renderer keeps naming it with [`Runtime::timer`], so one inside a hidden branch
+//! stops, and starts afresh when it is shown again.
+
+use std::collections::BTreeMap;
+
+use views_expr::Value;
+use views_ir::{Diagnostic, NodeId, Severity};
+
+use crate::{Effect, Frame, Inst, Runtime};
+
+/// The shortest period of a `Timer`, in seconds; a shorter one is held to this.
+pub const MIN_TIMER_SECONDS: f64 = 0.1;
+/// Most timers one view runs at once; the rest stay still.
+pub const MAX_TIMERS: usize = 16;
+
+/// What a host knows of the time.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Time {
+    /// Seconds since 1970-01-01 in UTC.
+    pub seconds: f64,
+    /// The reader's offset from UTC, in minutes (east is positive).
+    pub offset_minutes: i32,
+}
+
+struct Running {
+    due: f64,
+    fired: u64,
+    /// Named by the renderer since the last tick.
+    met: bool,
+    frame: Frame,
+}
+
+#[derive(Default)]
+pub(crate) struct Clock {
+    time: Option<Time>,
+    timers: BTreeMap<(NodeId, Inst), Running>,
+}
+
+impl Clock {
+    /// What `today()` and `now()` read.
+    pub fn value(&self) -> Option<Value> {
+        self.time
+            .map(|t| views_expr::clock_value(t.seconds, t.offset_minutes))
+    }
+}
+
+impl Runtime {
+    /// Start a frame: take the time from the host, stop the timers that were not shown in
+    /// the last frame, and run `onTick` of those that are due. A timer that is late by
+    /// several periods fires once. Nobody pressed anything, so these lists stand as `onLoad`
+    /// does: no `call` and no `open` without a `confirm` first.
+    pub fn tick(&self) -> Vec<Effect> {
+        let time = self.host.time().filter(|t| t.seconds.is_finite());
+        // No formula runs while the clock is borrowed: one may read the clock itself.
+        let (moved, late) = {
+            let mut c = self.clock.borrow_mut();
+            let moved = c.time != time;
+            c.time = time;
+            c.timers
+                .retain(|(id, _), t| t.met && self.doc.nodes.contains_key(id));
+            let now = time.map_or(f64::NEG_INFINITY, |t| t.seconds);
+            let mut late = Vec::new();
+            for (key, t) in c.timers.iter_mut() {
+                t.met = false;
+                if t.due <= now {
+                    t.fired += 1;
+                    late.push((key.clone(), t.frame.clone(), t.fired));
+                }
+            }
+            (moved, late)
+        };
+        if moved {
+            self.invalidate(views_expr::CLOCK);
+        }
+        let Some(now) = time.map(|t| t.seconds) else {
+            return vec![];
+        };
+        let _by = self.started(true);
+        let mut out = Vec::new();
+        for (key, frame, n) in late {
+            let once = self.eval(key.0, "repeat", &frame) == Value::Bool(false);
+            let next = match self.period(key.0, &frame) {
+                Some(every) if !once => now + every,
+                _ => f64::INFINITY,
+            };
+            if let Some(t) = self.clock.borrow_mut().timers.get_mut(&key) {
+                t.due = next;
+            }
+            out.extend(self.dispatch_list(key.0, "onTick", &frame, Value::Num(n as f64)));
+        }
+        out
+    }
+
+    /// The `Timer` node `id` is shown in this frame. A new one starts counting from now.
+    pub fn timer(&self, id: NodeId, frame: &Frame) {
+        let running = match self.eval(id, "running", frame) {
+            Value::Null => true,
+            v => v.truthy(),
+        };
+        let every = self.period(id, frame);
+        let key = (id, frame.inst.clone());
+        let mut c = self.clock.borrow_mut();
+        let Some(now) = c.time.map(|t| t.seconds) else {
+            return;
+        };
+        if !running {
+            c.timers.remove(&key);
+            return;
+        }
+        if let Some(t) = c.timers.get_mut(&key) {
+            t.met = true;
+            t.frame = frame.clone();
+            return;
+        }
+        let Some(every) = every else {
+            return;
+        };
+        if c.timers.len() >= MAX_TIMERS {
+            drop(c);
+            let mut d = Diagnostic::new(
+                "limit",
+                Severity::Warning,
+                format!("more than {MAX_TIMERS} timers; this one does not run"),
+            );
+            if let Some(n) = self.doc.nodes.get(&id) {
+                d = d.on(n);
+            }
+            self.errors.borrow_mut().insert((id, "every".into()), d);
+            return;
+        }
+        c.timers.insert(
+            key,
+            Running {
+                due: now + every,
+                fired: 0,
+                met: true,
+                frame: frame.clone(),
+            },
+        );
+    }
+
+    /// The period of a timer in seconds, held to the shortest allowed; nothing when `every`
+    /// is not a positive number.
+    fn period(&self, id: NodeId, frame: &Frame) -> Option<f64> {
+        self.eval(id, "every", frame)
+            .as_num()
+            .filter(|e| e.is_finite() && *e > 0.0)
+            .map(|e| e.max(MIN_TIMER_SECONDS))
+    }
+
+    /// Seconds from this frame's time to the next timer that is due, for the renderer to ask
+    /// for a frame then. Nothing when no timer runs.
+    pub fn next_tick(&self) -> Option<f64> {
+        let c = self.clock.borrow();
+        let now = c.time?.seconds;
+        c.timers
+            .values()
+            .filter(|t| t.met && t.due.is_finite())
+            .map(|t| (t.due - now).max(0.0))
+            .reduce(f64::min)
+    }
+
+    /// How many timers run.
+    pub fn timers(&self) -> usize {
+        self.clock.borrow().timers.len()
+    }
+}

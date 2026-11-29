@@ -75,13 +75,31 @@ and a diagnostic. A refused `call` ends the list as a failed one does. What foll
 `confirm` the reader agreed to is theirs and may do both. The standing of a list is kept
 with the actions that wait for a request, so it holds across `Runtime::settle`.
 
+## Time
+
+The runtime has no clock. `Runtime::tick()`, called by the renderer at the start of a frame,
+asks `Host::time()` for a `Time { seconds, offset_minutes }` (seconds since 1970 in UTC; the
+reader's offset from UTC) or nothing. Formulas read it through the scope name `$clock`:
+`today()` is the reader's date, `now()` the seconds, and both are null without a clock.
+Every formula of a frame sees the time of its tick, and bindings that use `today()`, `now()`
+or `formatTime()` are computed again when it moves.
+
+A `Timer` runs while the renderer names it in each frame (`Runtime::timer(id, frame)`), so one
+in a hidden branch stops and starts afresh when shown again. It first fires `every` seconds
+after it was first named, then every `every` seconds counted from the frame in which it
+fired; one that is several periods late fires once. `repeat` false fires a single time; `running`
+false stops it. `event` in `onTick` counts the runs from 1. The period is at least
+`MIN_TIMER_SECONDS` (0.1), at most `MAX_TIMERS` (16) run at once (more leave a `limit`
+diagnostic), and without a clock none runs. `onTick` stands as `onLoad` does: no `call`
+and no `open` without a `confirm`. `Runtime::next_tick()` is the wait until the next timer.
+
 `Runtime::open_dialog(id, frame)` asks `Host::dialog` for a `Dialog` node whose value turned
 true. A refusal writes `false` back to the bound path and leaves a diagnostic on the node.
 
 ## The host
 
 `trait Host { data, query, call, query_begin, call_begin, open, image, slot, notify, confirm,
-dialog }`. Every method denies by default (the two `_begin` methods pass on to `query` and
+dialog, time }`. Every method denies by default (the two `_begin` methods pass on to `query` and
 `call`); `DenyAll`
 is the default host. Views have no network, files, data or images of their own. `FixtureHost`
 is an in-memory host for tests, screenshots and the playground.

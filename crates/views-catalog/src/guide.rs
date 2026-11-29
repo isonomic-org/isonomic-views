@@ -121,6 +121,11 @@ A view is markup. Tags are components, attributes are props.
 - Event props (onClick, onChange, onSubmit) take actions: onClick={set(local.n, local.n + 1); toggle(local.open)}.
   In onChange and onSubmit the value is `event`. onSubmit runs on Enter in a TextField or
   NumberInput, and on Ctrl+Enter or Cmd+Enter in a TextArea.
+- today() is the reader's date and now() is seconds since 1970; both come from the host and
+  are null without its clock. Show them with formatDate(today()) and formatTime(now(), "h:mm a");
+  duration(seconds) gives 4:05. A value that uses them is fresh in every frame, and a
+  <Timer every={1} onTick={...} /> makes frames happen: use one for a clock, a countdown or
+  to query again. Timer actions follow the onLoad rule below.
 - <View onLoad={query("orders", local.rows)}> runs once when the view is first shown. Nobody
   has pressed anything then, so call() and open() do not run there unless a confirm() comes
   before them.

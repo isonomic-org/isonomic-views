@@ -1,0 +1,23 @@
+<View version="0.1" title="Focus timer" local={{ left: 1500, length: 1500, mode: "25 min", on: false, done: 0 }}>
+  <Card title="Focus timer">
+    <Timer every={1} running={local.on && local.left > 0} onTick={set(local.left, local.left - 1)} />
+    <If when={local.on && local.left == 0}>
+      <Timer every={0.1} repeat={false} onTick={set(local.on, false); set(local.done, local.done + 1); notify("Time for a break", "success")} />
+    </If>
+    <Col class="items-center gap-2 py-2">
+      <Text tone="muted" size="sm">{formatDate(today(), "EEEE, MMMM d")} at {formatTime(now(), "h:mm a")}</Text>
+      <Heading level={1}>{duration(local.left)}</Heading>
+      <Progress value={(local.length - local.left) / local.length * 100} label="Elapsed" />
+      <Text tone="muted">{local.left == 0 ? "Done" : local.on ? "Ends at " + formatTime(now() + local.left, "h:mm a") : "Paused"}</Text>
+    </Col>
+    <Row class="gap-2 justify-center">
+      <Button variant="primary" icon={local.on ? "pause" : "play"} disabled={local.left == 0} onClick={toggle(local.on)}>{local.on ? "Pause" : "Start"}</Button>
+      <Button variant="outline" icon="undo-2" onClick={set(local.left, local.length); set(local.on, false)}>Reset</Button>
+    </Row>
+    <Divider />
+    <Row class="items-center justify-between">
+      <SegmentedControl bind={local.mode} options={["5 min", "25 min", "50 min"]} onChange={set(local.length, event == "5 min" ? 300 : event == "25 min" ? 1500 : 3000); set(local.left, local.length); set(local.on, false)} />
+      <Badge tone="info">{plural(local.done, "session", "sessions")} today</Badge>
+    </Row>
+  </Card>
+</View>
