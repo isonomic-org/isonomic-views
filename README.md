@@ -22,10 +22,10 @@ Isonomic Chat.
 ## Commands
 
 Every command needs Isonomic UI checked out next to this repository, at the commit in
-`UI_REF` (CI does the same with the `UI_DEPLOY_KEY` secret):
+`UI_REF` (CI does the same). Both repositories are public, so HTTPS needs no credentials:
 
 ```sh
-git clone git@github.com:isonomic-org/isonomic-ui.git ../isonomic-ui
+git clone https://github.com/isonomic-org/isonomic-ui.git ../isonomic-ui
 git -C ../isonomic-ui checkout "$(cat UI_REF)"
 ```
 
