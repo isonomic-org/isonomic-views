@@ -33,7 +33,7 @@ actions and the host. It does not mean running arbitrary code.
 | Block quote, footnote, definition list, figure with caption | `Markdown` quote only | part | `Quote`, `Figure` |
 | Code block | `Code`, language shown as a label | part | syntax highlighting, copy button, line numbers |
 | Math | | no | typeset formulas |
-| Selecting and copying text | Drag across `Text`, `Heading`, inline text, `Code`, `Stat`, `List`, `Card` titles and `Table` cells; copy in reading order; `select-none`, `select-text` | part | `Markdown` and `Callout` text; tab between the cells of a row when copied; keep the selection when a control is pressed; select all; touch handles |
+| Selecting and copying text | Drag across `Text`, `Heading`, inline text, `Code`, `Stat`, `List`, `Card` titles, `Table` cells and `Markdown`; copy in reading order; `select-none`, `select-text` | part | `Callout` text; tab between the cells of a row when copied; keep the selection when a control is pressed; select all; touch handles |
 | Truncation | One line (`truncate`); N lines (`lines`, `line-clamp-N`); `expandable` with a link that shows the rest | yes | a fade instead of an ellipsis; clamping `Markdown` |
 
 ## 2. Media and drawing

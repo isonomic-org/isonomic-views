@@ -325,7 +325,7 @@ impl ViewPane {
                 style::apply(
                     div()
                         .w_full()
-                        .child(TextView::markdown(self.eid(id, frame), t).selectable(false)),
+                        .child(TextView::markdown(self.eid(id, frame), t)),
                     class.as_deref(),
                     cx,
                 )

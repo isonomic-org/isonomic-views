@@ -5,7 +5,7 @@ A successor session can resume from this file alone.
 ## Where things stand (29 November 2026)
 
 Milestones 0 and 1 are merged. The build log, with every deviation, is docs/status.md
-(Milestone 0 in docs/status-milestone-0.md).
+(Milestone 0 in docs/status-milestone-0.md, Milestone 1 in docs/status-milestone-1.md).
 
 | Step | Issue | State |
 | --- | --- | --- |
@@ -21,12 +21,14 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 1b: images | #32 | merged (#33) |
 | Parity 1c: select and copy text | #34 | merged (#35) |
 | Parity 1d: clamp text to a number of lines | #36 | merged (#37) |
-| Parity 2a: notify and confirm actions | #38 | this pull request |
+| Parity 2a: notify and confirm actions | #38 | merged (#39) |
+| Markdown joins the text selection; library pin moved | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
 
-1. Done 29 November: macOS green on a manual run; `UI_REF` at isonomic-ui `881f9dc`; the
+1. Done 29 November: macOS green on a manual run; `UI_REF` at isonomic-ui `881f9dc`
+   (moved to `a209149` later that day for the selection order, Linux checks only); the
    catalog's icons widened to the library's whole set (2,380 names, see status.md). When
    `UI_REF` moves and the library's icon set changed, a test in `style.rs` fails: bring
    `views-catalog/src/icons/*.txt` up to date (file names of the library's icons, in byte
@@ -42,8 +44,8 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
    or part of a step, written as a brief. Step 1 is everyday content (inline spans in `Text`,
    `Image`, text selection, line clamp). All four parts are done (#30, #32, #34, #36). Step 2 is overlays and
    feedback: 2a `notify` and `confirm` (#38), then 2b `Dialog`, 2c `Popover` and `Menu`, 2d
-   pending and error state of `query` and `call`. When the library lets other text share
-   paint order with its text view, turn `Markdown` selection back on.
+   pending and error state of `query` and `call`. `Markdown` selection is back on
+   (the pin moved to `a209149`).
 
 ## Working rules from Omar
 
