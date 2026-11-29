@@ -8,6 +8,7 @@
 //! elements; component state (input text, slider position, selection, open sections) is kept
 //! per node ID and loop instance, so it survives re-renders, streaming and edits.
 
+mod clamp;
 mod dates;
 mod display;
 pub mod fixtures;

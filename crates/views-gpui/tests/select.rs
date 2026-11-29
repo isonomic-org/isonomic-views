@@ -1,7 +1,8 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Headless UI tests for selecting and copying the text of a view.
+//! Headless UI tests for the text of a view: selecting it, copying it, and cutting it to a
+//! number of lines.
 //!
 //! Like `live.rs`, this file has its own `main`: the UI platform must be created on the main
 //! thread.
@@ -224,7 +225,52 @@ fn a_link_in_text_that_cannot_be_selected_still_works() {
     assert_eq!(s.clicks(), Value::Num(1.0), "the click followed the link");
 }
 
+impl Shown {
+    fn clamped(&mut self) -> (usize, usize) {
+        // A paint reports what was cut; the frame after it draws the link.
+        self.cx.run_until_parked();
+        self.frame();
+        self.frame();
+        let pane = self.pane.clone();
+        self.cx.update(|cx| pane.read(cx).clamp_counts())
+    }
+}
+
+fn long_text_is_cut_and_the_reader_can_open_it() {
+    let mut s = Shown::with(
+        r#"<View version="0.1">
+  <Text lines={2} expandable>The quick brown fox jumps over the lazy dog, and then it does it again, and again, because a clamp needs more text than two lines can hold, so this sentence keeps going well past the edge of the window and round onto a third and a fourth line.</Text>
+  <Text lines={2} expandable more="All of it">Short.</Text>
+  <Text lines={0}>Not clamped by a wrong value.</Text>
+</View>"#,
+    );
+    assert_eq!(s.clamped(), (1, 0), "one text is cut; the short one is not");
+    let all = point(px(716.), px(896.));
+    let cut = s.drag(point(px(20.), px(20.)), all);
+    assert!(cut.contains("…\nShort.\nNot"), "selected {cut:?}");
+    assert!(!cut.contains("fourth line"), "selected {cut:?}");
+    // The link sits under the two lines.
+    let link = point(px(30.), px(70.));
+    s.drag(link, link);
+    assert_eq!(s.clamped(), (1, 1), "the click opened the text");
+    let open = s.drag(point(px(20.), px(20.)), all);
+    assert!(open.contains("a fourth line.\nShort."), "selected {open:?}");
+    // Walk down to the link, which moved under the longer text, and close it again.
+    let mut y = 70.;
+    while s.clamped().1 == 1 {
+        y += 8.;
+        assert!(y < 300., "Show less was never under the pointer");
+        let at = point(px(30.), px(y));
+        s.drag(at, at);
+    }
+    assert_eq!(s.clamped(), (1, 0), "closed, and cut again");
+}
+
 const TESTS: &[(&str, fn())] = &[
+    (
+        "long_text_is_cut_and_the_reader_can_open_it",
+        long_text_is_cut_and_the_reader_can_open_it,
+    ),
     (
         "a_link_in_text_that_cannot_be_selected_still_works",
         a_link_in_text_that_cannot_be_selected_still_works,

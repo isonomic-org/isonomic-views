@@ -29,12 +29,18 @@ required `alt`, a `fit` (cover, contain, fill), a box from `ratio` (a fixed list
 (a height token), `rounded` and a `caption`. An asset name that is a URL, a data URL or a path
 is `url-not-allowed` (`views_runtime::is_location`). `Avatar` takes the same `asset`.
 
+`Text` and `Heading` take `lines`, a whole number from 1 to 10 (`views_catalog::clamp_lines`):
+the text is cut after that many lines. A constant outside the range is `bad-value`. `Text`
+also takes `expandable`, with `more` and `less` for the words of the link that opens and closes
+cut text.
+
 ## Tokens
 
 Tones (`neutral info success warning danger accent`), a named palette, spacing steps
 (0 1 2 3 4 5 6 8 10 12 × 4 px), size steps for width and height, height words
 (`xs sm md lg xl`), and the icon list. The class subset covers layout, spacing and whether
-text can be selected (`select-none`, `select-text`); anything else, including bracketed arbitrary values, is a `bad-class` error.
+text can be selected (`select-none`, `select-text`) or is cut after some lines
+(`line-clamp-N`, 1 to 6); anything else, including bracketed arbitrary values, is a `bad-class` error.
 
 Icons: `icons()` is the component library's icon set (2,380 names, kept one per line in
 `src/icons/*.txt`), without brand and product marks and without icons whose drawing does not
