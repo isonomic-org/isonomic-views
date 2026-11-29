@@ -41,3 +41,9 @@ cargo xtask deps                 # dependency allow-list for the headless crates
 
 On Linux the renderer needs Vulkan; Mesa's software driver (`mesa-vulkan-drivers`) is enough
 for offscreen screenshots.
+
+## Licence
+
+Copyright 2026 Anud Inc. Isonomic Views is free software, licensed under the GNU General
+Public License, version 3 or (at your option) any later version (`GPL-3.0-or-later`).
+See [LICENSE](LICENSE).
