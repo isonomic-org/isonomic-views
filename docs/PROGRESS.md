@@ -13,6 +13,7 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Incremental re-parse while streaming | #8 | merged (#15) |
 | UI tests on the main thread, shared CI | #18 | merged (#17, #13), closed |
 | Licence, public repository, local CI copy | | merged (#20, #21) |
+| Slot: content the host draws | #23 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -23,10 +24,9 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
    `crates/views-gpui/src/style.rs`: remap the catalog's icon names to the library's current
    `IconName` set, re-check token names, update `Cargo.lock` with it, render every screenshot
    and look at each one.
-3. #23, host slot component: a catalog component whose content the host draws (requested by
-   the editor for inline content in blocks defined with views). Catalog, runtime (`Host` gains
-   a slot method, denied by default) and renderer (a placeholder the host fills). Link the
-   merged pull request on #23.
+3. #23, host slot component: built as `Slot` (catalog, `Host::slot`, `Runtime::slot`,
+   `SlotContent` on the pane). Once merged, link the pull request on #23 so the editor can drop
+   its request.
 4. CI cleanup, optional: both repositories are public, so the sibling checkout no longer needs
    the `UI_DEPLOY_KEY` secret. The workflow copy stays identical to the SDK's, so change it
    there first. Deleting the secret or the deploy key is Omar's call.

@@ -254,7 +254,12 @@ fn slots_are_denied_unless_the_host_grants_them() {
         .collect();
     let f = Frame::root();
 
-    let deny = Runtime::new(doc.clone(), Rc::new(DenyAll), MemoryStore::handle(), Limits::default());
+    let deny = Runtime::new(
+        doc.clone(),
+        Rc::new(DenyAll),
+        MemoryStore::handle(),
+        Limits::default(),
+    );
     assert!(deny.slot(slots[0], &f).is_err());
     assert!(deny.diagnostics().iter().any(|d| d.code == "host-denied"));
 

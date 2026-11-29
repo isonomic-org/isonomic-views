@@ -17,7 +17,9 @@ impl SlotContent for SampleSlots {
     fn element(&mut self, req: &SlotRequest, _: &mut Window, cx: &mut App) -> Option<AnyElement> {
         let t = style::tokens(cx);
         let body = match req.name.as_str() {
-            "notes" => "Agreed to ship the beta on Friday. Ada owns the release notes; Grace checks the migration.",
+            "notes" => {
+                "Agreed to ship the beta on Friday. Ada owns the release notes; Grace checks the migration."
+            }
             _ => "Content drawn by the host.",
         };
         Some(
@@ -28,7 +30,12 @@ impl SlotContent for SampleSlots {
                 .py_2()
                 .rounded(t.radius)
                 .bg(t.muted)
-                .child(div().text_xs().text_color(t.muted_foreground).child("Drawn by the host"))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(t.muted_foreground)
+                        .child("Drawn by the host"),
+                )
                 .child(div().child(body))
                 .into_any_element(),
         )

@@ -5,8 +5,8 @@
 //! whether the slot may be shown; the pane then asks its [`SlotContent`] for the element.
 
 use ui::{
-    AnyElement, App, Context, IntoElement, ParentElement, Styled, Window, component::skeleton::Skeleton,
-    div, px,
+    AnyElement, App, Context, IntoElement, ParentElement, Styled, Window,
+    component::skeleton::Skeleton, div, px,
 };
 use views_runtime::{Frame, SlotRequest};
 
@@ -66,9 +66,7 @@ impl ViewPane {
         };
         self.note(id, frame, &format!("slot {}", req.name));
         let mut content = self.slot_content.take();
-        let drawn = content
-            .as_mut()
-            .and_then(|c| c.element(&req, window, cx));
+        let drawn = content.as_mut().and_then(|c| c.element(&req, window, cx));
         self.slot_content = content;
         self.slots_shown.push(req);
         let body = match drawn {

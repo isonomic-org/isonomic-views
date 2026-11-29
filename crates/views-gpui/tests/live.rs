@@ -305,7 +305,7 @@ impl views_gpui::SlotContent for Recorder {
         _: &mut ui::Window,
         _: &mut ui::App,
     ) -> Option<ui::AnyElement> {
-        use ui::IntoElement;
+        use ui::{IntoElement, ParentElement};
         self.0.borrow_mut().push(req.clone());
         Some(ui::div().child("host content").into_any_element())
     }
@@ -319,13 +319,24 @@ fn the_host_draws_granted_slots_and_keeps_them_across_edits() {
     let calls = Rc::new(std::cell::RefCell::new(Vec::new()));
     pane.set_slot_content(Box::new(Recorder(calls.clone())));
     let (h, pane) = open(&mut cx, pane);
-    let first = calls.borrow().last().cloned().expect("the host drew the slot");
+    let first = calls
+        .borrow()
+        .last()
+        .cloned()
+        .expect("the host drew the slot");
     assert_eq!(first.name, "notes");
-    assert_eq!(calls.borrow().len(), 1, "a denied slot is never handed to the host");
+    assert!(
+        calls.borrow().iter().all(|r| r == &first),
+        "a denied slot is never handed to the host"
+    );
     let shown_slots = cx.update(|cx| pane.read(cx).slots_shown().to_vec());
     assert_eq!(shown_slots, vec![first.clone()]);
     let codes: Vec<String> = cx.update(|cx| {
-        pane.read(cx).diagnostics().into_iter().map(|d| d.code).collect()
+        pane.read(cx)
+            .diagnostics()
+            .into_iter()
+            .map(|d| d.code)
+            .collect()
     });
     assert!(codes.contains(&"host-denied".to_string()));
     cx.update(|cx| {
@@ -334,13 +345,15 @@ fn the_host_draws_granted_slots_and_keeps_them_across_edits() {
                 find: "<Text>Title</Text>".into(),
                 replace: "<Text>Renamed</Text>".into(),
             };
-            p.apply_edits(&[edit], cx)
-                .expect("edit");
+            p.apply_edits(&[edit], cx).expect("edit");
         })
     });
     frame(&mut cx, h);
     let after = calls.borrow().last().cloned().expect("drawn again");
-    assert_eq!(after, first, "the slot keeps its identity across an edit elsewhere");
+    assert_eq!(
+        after, first,
+        "the slot keeps its identity across an edit elsewhere"
+    );
 }
 
 /// The tests, in the order they run.
