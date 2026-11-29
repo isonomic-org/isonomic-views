@@ -1,0 +1,12 @@
+<View version="0.1" title="Icon set" local={{ icons: ["arrow-down", "arrow-left", "arrow-right", "arrow-up", "asterisk", "ban", "battery", "battery-charging", "battery-full", "battery-low", "battery-medium", "battery-warning", "bell", "book-open", "bot", "building-2", "calendar", "case-sensitive", "chart-pie", "check", "chevron-down", "chevron-left", "chevron-right", "chevron-up", "chevrons-up-down", "circle-alert", "circle-check", "circle-user", "circle-x", "close", "copy", "cpu", "dash", "delete", "ellipsis", "ellipsis-vertical", "external-link", "eye", "eye-off", "file", "file-text", "folder", "folder-closed", "folder-open", "frame", "globe", "hard-drive", "heart", "heart-off", "inbox", "info", "layout-dashboard", "loader", "loader-circle", "map", "maximize", "menu", "mic", "minimize", "minus", "moon", "network", "palette", "panel-bottom", "panel-left", "panel-right", "pause", "play", "plus", "redo", "redo-2", "refresh-cw", "replace", "rotate-cw", "search", "settings", "settings-2", "sort-ascending", "sort-descending", "square", "square-terminal", "star", "star-fill", "star-off", "sun", "thumbs-down", "thumbs-up", "time", "triangle-alert", "undo", "undo-2", "user"] }}>
+  <Heading>Icon set</Heading>
+  <Text tone="muted" size="sm">Every icon name a view may use.</Text>
+  <Grid cols={6} class="gap-2">
+    <For each={local.icons} as="n">
+      <Col align="center" class="gap-1 p-2">
+        <Icon name={n} label={n} />
+        <Text size="xs" tone="muted">{n}</Text>
+      </Col>
+    </For>
+  </Grid>
+</View>

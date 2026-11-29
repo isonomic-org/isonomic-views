@@ -2,6 +2,17 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · Catalog icons widened (64 → 92)
+
+The catalog's icon list grows from 64 to 92 names, all from the library's default component icon
+set (`IconName`): battery states, case-sensitive, chevrons-up-down, close, dash, delete,
+ellipsis-vertical, folder-closed, frame, heart-off, loader-circle, menu, panels, redo, replace,
+settings-2, sort directions, star-off, time, undo-2. `style::icon` gains one line each. New
+corpus view `icon-set` shows every name.
+
+Left out on purpose: window and panel chrome, brand marks, and two icons whose drawing does not
+match the name in the library (`memory-stick`, `gallery-vertical-end`).
+
 ## 2026-11-29 · Slot: content the host draws (issue #23)
 
 Built: a catalog component `Slot` (display; props `name` (literal, required, never a URL),
