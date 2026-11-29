@@ -18,7 +18,8 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Catalog icons: the library's whole set | | merged (#28) |
 | Gap list against HTML blocks (docs/parity.md) | | merged (#29) |
 | Parity 1a: inline text (bold, italic, code, links in a sentence) | #30 | merged (#31) |
-| Parity 1b: images | #32 | this pull request |
+| Parity 1b: images | #32 | merged (#33) |
+| Parity 1c: select and copy text | #34 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -37,8 +38,9 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
    test machine is a 2020 Intel MacBook Pro) before optimizing.
 6. Parity with HTML blocks: work down "Order of work" in docs/parity.md, one issue per step
    or part of a step, written as a brief. Step 1 is everyday content (inline spans in `Text`,
-   `Image`, text selection, line clamp). Inline spans (#30) and `Image` (#32) are done; next are text
-   selection and copy, then line clamp.
+   `Image`, text selection, line clamp). Inline spans (#30), `Image` (#32) and text
+   selection (#34) are done; next is line clamp. When the library lets other text share
+   paint order with its text view, turn `Markdown` selection back on.
 
 ## Working rules from Omar
 

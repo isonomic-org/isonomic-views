@@ -8,9 +8,10 @@
 use std::ops::Range;
 
 use ui::{
-    AnyElement, Context, FontStyle, FontWeight, HighlightStyle, InteractiveElement,
-    InteractiveText, IntoElement, MouseButton, MouseDownEvent, ParentElement, SharedString,
-    StatefulInteractiveElement, StrikethroughStyle, StyledText, UnderlineStyle, div,
+    AnyElement, Context, FontStyle, FontWeight, HighlightStyle, InteractiveElement, IntoElement,
+    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Point,
+    SharedString, StatefulInteractiveElement, StrikethroughStyle, StyledText, TextLayout,
+    UnderlineStyle, base::TextSelection, div,
 };
 use views_expr::Value;
 use views_ir::NodeId;
@@ -35,7 +36,7 @@ impl ViewPane {
         // A `Link` drawn through here is itself the link of all its text.
         let own = self.rt.doc().node(id).filter(|n| n.is("Link")).map(|_| id);
         if own.is_none() && runs.iter().all(|r| r.style == RunStyle::default()) {
-            let plain = SharedString::from(text.clone()).into_any_element();
+            let plain = self.text_el(id, frame, 0, text.clone(), cx);
             return (text, plain);
         }
         let theme = style::tokens(cx);
@@ -94,52 +95,46 @@ impl ViewPane {
                 highlights.push((range, h));
             }
         }
-        let styled = StyledText::new(text.clone())
+        let shared = SharedString::from(text.clone());
+        let styled = StyledText::new(shared.clone())
             .with_highlights(highlights)
             .with_font_family_overrides(mono);
         if links.is_empty() {
-            return (text, styled.into_any_element());
+            let el = self.styled_el(id, frame, 0, shared, styled, vec![], cx);
+            return (text, el);
         }
-        (text, self.linked(id, frame, styled, links, cx))
+        let layout = styled.layout().clone();
+        let ranges = links.iter().map(|l| l.0.clone()).collect();
+        let body = self.styled_el(id, frame, 0, shared, styled, ranges, cx);
+        (text, self.linked(id, frame, body, layout, links, cx))
     }
 
-    /// Styled text whose link ranges react to the pointer.
+    /// Styled text whose link ranges react to the pointer. A press and a release on the same
+    /// link follow it, unless the pointer selected text on the way.
     fn linked(
         &mut self,
         id: NodeId,
         frame: &Frame,
-        styled: StyledText,
+        body: AnyElement,
+        layout: TextLayout,
         links: Vec<(Range<usize>, NodeId)>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let key = self.key(id, frame);
-        let layout = styled.layout().clone();
-        let link_at = {
-            let links = links.clone();
-            move |ix: usize| links.iter().find(|l| l.0.contains(&ix)).map(|l| l.1)
+        let at = move |layout: &TextLayout, p: Point<Pixels>| {
+            let ix = layout.index_for_position(p).ok()?;
+            links.iter().find(|l| l.0.contains(&ix)).map(|l| l.1)
         };
-        let click = cx.listener({
-            let (f, links) = (frame.clone(), links.clone());
-            move |this, ix: &usize, _, cx| {
-                if let Some((_, link)) = links.get(*ix) {
-                    this.follow(*link, &f, cx);
-                }
-            }
-        });
-        let pane = cx.weak_entity();
-        let (k, at) = (key.clone(), link_at.clone());
-        let text = InteractiveText::new("text", styled)
-            .on_click(
-                links.iter().map(|l| l.0.clone()).collect(),
-                move |ix, window, cx| click(&ix, window, cx),
-            )
-            .on_hover(move |ix, _, _, cx| {
-                let now = ix.and_then(&at).map(|l| (k.clone(), l));
-                let _ = pane.update(cx, |this, cx| this.set_link_hover(&k, now, cx));
-            });
-        let (k_leave, k_down) = (key.clone(), key.clone());
+        let (k_move, k_leave, k_down, k_up) = (key.clone(), key.clone(), key.clone(), key);
+        let (l_move, l_down, l_up) = (layout.clone(), layout.clone(), layout);
+        let (at_move, at_down, at_up) = (at.clone(), at.clone(), at);
+        let f = frame.clone();
         div()
             .id(self.eid(id, frame))
+            .on_mouse_move(cx.listener(move |this, ev: &MouseMoveEvent, _, cx| {
+                let now = at_move(&l_move, ev.position).map(|l| (k_move.clone(), l));
+                this.set_link_hover(&k_move, now, cx);
+            }))
             .on_hover(cx.listener(move |this, inside: &bool, _, cx| {
                 if !*inside {
                     this.set_link_hover(&k_leave, None, cx);
@@ -148,16 +143,27 @@ impl ViewPane {
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
-                    let hit = layout.index_for_position(ev.position).ok();
-                    if let Some(l) = hit.and_then(&link_at) {
+                    if let Some(l) = at_down(&l_down, ev.position) {
                         this.link_down = Some((k_down.clone(), l));
                         cx.notify();
                     }
                 }),
             )
-            .on_mouse_up(MouseButton::Left, cx.listener(Self::release_link))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(move |this, ev: &MouseUpEvent, window, cx| {
+                    let Some(down) = this.link_down.take() else {
+                        return;
+                    };
+                    cx.notify();
+                    let same = at_up(&l_up, ev.position).is_some_and(|l| down == (k_up.clone(), l));
+                    if same && TextSelection::selected_text(window, cx).is_empty() {
+                        this.follow(down.1, &f, cx);
+                    }
+                }),
+            )
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::release_link))
-            .child(text)
+            .child(body)
             .into_any_element()
     }
 

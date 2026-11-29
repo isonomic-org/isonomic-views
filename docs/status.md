@@ -2,6 +2,30 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · Selecting and copying text (#34)
+
+Parity step 1c. A reader drags across the text of a view and copies it, as on a page.
+
+- Renderer (`select.rs`): `Selectable`, styled text that joins the window's text selection.
+  `Text`, `Heading`, inline paragraphs, `Code`, `Stat`, `List`, `Card` titles and `Table` cells
+  draw with it. One drag runs across blocks; copy gives the text in reading order with a
+  line break between blocks. A drag gives the view the focus so the copy shortcut works.
+- Pointer: a text cursor over selectable text, a hand over a link. Links inside a sentence
+  no longer use the framework's click ranges: a press and release on the same link follows
+  it unless text was selected on the way. Hover and pressed looks are unchanged.
+- Catalog: `select-none` and `select-text` class utilities, for a subtree.
+- Screenshots: a `<name>.drag` file beside a corpus view holds a pointer drag made before
+  the shot. New corpus view `selected-text`. The table moved to `table.rs`.
+
+Deviations from the brief in #34:
+- Selection is turned off with a class, as on a page, not with a `selectable` prop.
+- `Markdown` was selectable on its own before and is not now. The library numbers its text
+  by paint order and ours by the renderer's count, and the two cannot be mixed from outside
+  the library, so copied text came out in the wrong order. A request is with the library.
+- A press on a button or another control clears the selection.
+- Cells of one table row are copied on separate lines, not separated by tabs.
+- `Callout` text and the language label of `Code` are not selectable.
+
 ## 2026-11-29 · Images (#32)
 
 Parity step 1b. A view can show pictures: `<Image asset="cover" alt="..." />`. The host

@@ -1,0 +1,228 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Headless UI tests for selecting and copying the text of a view.
+//!
+//! Like `live.rs`, this file has its own `main`: the UI platform must be created on the main
+//! thread.
+
+use std::sync::Arc;
+
+use ui::{
+    AnyWindowHandle, AppContext, Bounds, Entity, HeadlessAppContext, Pixels, Point, WindowBounds,
+    WindowOptions,
+    assets::AllAssets,
+    base::{TextSelection, input::Copy},
+    point, px, size,
+    test::TestWindowExt,
+};
+use views_expr::Value;
+use views_gpui::ViewPane;
+
+const SRC: &str = r#"<View version="0.1" local={{ n: 0 }}>
+  <Heading>Release notes</Heading>
+  <Text>Seats cost <Strong>forty nine</Strong> dollars, see <Link onClick={set(local.n, local.n + 1)}>the terms</Link>.</Text>
+  <Code>let x = 1;</Code>
+  <Button>Save</Button>
+  <Text class="select-none">Not for copying</Text>
+  <Col class="select-none"><Text class="select-text">Copy me again</Text></Col>
+</View>"#;
+
+const ALL: &str = "Release notes\nSeats cost forty nine dollars, see the terms.\nlet x = 1;\n\
+                   Copy me again";
+
+struct Shown {
+    cx: HeadlessAppContext,
+    h: AnyWindowHandle,
+    pane: Entity<ViewPane>,
+}
+
+impl Shown {
+    fn new() -> Self {
+        Self::with(SRC)
+    }
+
+    fn with(src: &'static str) -> Self {
+        let mut cx = HeadlessAppContext::with_platform(
+            ui::platform::current_platform(true).text_system(),
+            Arc::new(AllAssets),
+            ui::platform::current_headless_renderer,
+        );
+        cx.update(ui::init);
+        let (h, pane) = cx
+            .update(|cx| {
+                ui::open_window(
+                    WindowOptions {
+                        window_bounds: Some(WindowBounds::Windowed(Bounds {
+                            origin: Default::default(),
+                            size: size(px(720.), px(900.)),
+                        })),
+                        focus: false,
+                        show: false,
+                        ..Default::default()
+                    },
+                    cx,
+                    |_, cx| cx.new(|_| ViewPane::new(src)),
+                )
+            })
+            .expect("window");
+        let mut s = Self { cx, h, pane };
+        s.frame();
+        s
+    }
+
+    fn frame(&mut self) {
+        self.cx
+            .update_window(self.h, |_, window, cx| window.render_frame(cx))
+            .expect("frame");
+    }
+
+    /// Press at `from`, move to `to`, release; then the selected text.
+    fn drag(&mut self, from: Point<Pixels>, to: Point<Pixels>) -> String {
+        self.cx
+            .update_window(self.h, |_, window, cx| window.drag(from, to, cx))
+            .expect("drag");
+        self.frame();
+        self.cx
+            .update_window(self.h, |_, window, cx| {
+                TextSelection::selected_text(window, cx)
+            })
+            .expect("selection")
+    }
+
+    fn clicks(&mut self) -> Value {
+        let pane = self.pane.clone();
+        self.cx
+            .update(|cx| pane.read(cx).runtime().get(&["local".into(), "n".into()]))
+    }
+
+    fn link_under(&mut self, at: Point<Pixels>) -> bool {
+        let pane = self.pane.clone();
+        self.cx.update(|cx| pane.read(cx).hovered_link().is_some()) && self.drag(at, at).is_empty()
+    }
+}
+
+/// The vertical middle of the paragraph: the view's padding, the heading and the gap above.
+const TEXT_Y: f32 = 66.;
+
+fn one_drag_runs_across_blocks_and_skips_controls() {
+    let mut s = Shown::new();
+    let all = s.drag(point(px(4.), px(4.)), point(px(716.), px(896.)));
+    assert_eq!(all, ALL);
+    assert_eq!(s.clicks(), Value::Num(0.0), "the drag crossed a link");
+    // Copy puts the same text on the clipboard.
+    s.cx.update(|cx| cx.write_to_clipboard(ui::ClipboardItem::new_string("before".into())));
+    s.cx.update_window(s.h, |_, window, cx| {
+        window.dispatch_action(Box::new(Copy), cx)
+    })
+    .expect("copy");
+    s.cx.run_until_parked();
+    let copied =
+        s.cx.update(|cx| cx.read_from_clipboard().and_then(|c| c.text()));
+    assert_eq!(copied.as_deref(), Some(ALL));
+    // A press on blank space clears it.
+    let blank = point(px(700.), px(880.));
+    assert_eq!(s.drag(blank, blank), "");
+}
+
+fn a_drag_inside_a_paragraph_selects_part_of_it() {
+    let mut s = Shown::new();
+    let part = s.drag(point(px(40.), px(TEXT_Y)), point(px(120.), px(TEXT_Y)));
+    assert!(!part.is_empty() && part.len() < 20, "selected {part:?}");
+    assert!(
+        "Seats cost forty nine dollars".contains(&part),
+        "selected {part:?}"
+    );
+}
+
+fn a_click_follows_a_link_and_a_drag_on_it_selects() {
+    let mut s = Shown::new();
+    // Walk right along the paragraph until the pointer is over the link.
+    let mut x = 100.;
+    loop {
+        x += 6.;
+        assert!(x < 500., "the link was never under the pointer");
+        let at = point(px(x), px(TEXT_Y));
+        let before = s.clicks();
+        s.drag(at, at);
+        if s.clicks() != before {
+            break;
+        }
+    }
+    assert_eq!(s.clicks(), Value::Num(1.0), "the click followed the link");
+    let at = point(px(x + 2.), px(TEXT_Y));
+    assert!(s.link_under(at));
+    let n = s.clicks();
+    let part = s.drag(at, point(px(x + 40.), px(TEXT_Y)));
+    assert!(
+        !part.is_empty() && "the terms.".contains(&part),
+        "selected {part:?}"
+    );
+    assert_eq!(
+        s.clicks(),
+        n,
+        "a drag that selects does not follow the link"
+    );
+}
+
+/// Markdown is drawn by the library's own text view, which numbers its text by paint order;
+/// text here is numbered by the renderer. Until the two can share one order, Markdown stays
+/// out of the selection instead of landing in the wrong place in the copied text.
+fn markdown_stays_out_of_a_selection_for_now() {
+    let mut s = Shown::with(
+        r#"<View version="0.1">
+  <Text>Before the note</Text>
+  <Markdown>A **bold** claim.</Markdown>
+  <Text>After the note</Text>
+</View>"#,
+    );
+    s.cx.run_until_parked();
+    s.frame();
+    let all = s.drag(point(px(20.), px(20.)), point(px(716.), px(200.)));
+    assert_eq!(all, "Before the note\nAfter the note");
+}
+
+const TESTS: &[(&str, fn())] = &[
+    (
+        "markdown_stays_out_of_a_selection_for_now",
+        markdown_stays_out_of_a_selection_for_now,
+    ),
+    (
+        "one_drag_runs_across_blocks_and_skips_controls",
+        one_drag_runs_across_blocks_and_skips_controls,
+    ),
+    (
+        "a_drag_inside_a_paragraph_selects_part_of_it",
+        a_drag_inside_a_paragraph_selects_part_of_it,
+    ),
+    (
+        "a_click_follows_a_link_and_a_drag_on_it_selects",
+        a_click_follows_a_link_and_a_drag_on_it_selects,
+    ),
+];
+
+fn main() {
+    let filter = std::env::args().skip(1).find(|a| !a.starts_with('-'));
+    let mut failed = Vec::new();
+    let mut ran = 0;
+    for (name, test) in TESTS {
+        if filter.as_deref().is_some_and(|f| !name.contains(f)) {
+            continue;
+        }
+        ran += 1;
+        let ok = std::panic::catch_unwind(test).is_ok();
+        println!("test {name} ... {}", if ok { "ok" } else { "FAILED" });
+        if !ok {
+            failed.push(*name);
+        }
+    }
+    let verdict = if failed.is_empty() { "ok" } else { "FAILED" };
+    println!(
+        "\ntest result: {verdict}. {} passed; {} failed",
+        ran - failed.len(),
+        failed.len()
+    );
+    if !failed.is_empty() {
+        std::process::exit(1);
+    }
+}

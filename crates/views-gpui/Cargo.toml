@@ -38,5 +38,9 @@ required-features = ["headless"]
 name = "live"
 harness = false
 
+[[test]]
+name = "select"
+harness = false
+
 [lints]
 workspace = true

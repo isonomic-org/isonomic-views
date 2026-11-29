@@ -158,10 +158,32 @@ impl ViewPane {
                 Kind::Expr => self.rt.eval(id, "value", frame).to_text(),
                 _ => n.text.trim().to_string(),
             };
-            return div().child(t).into_any_element();
+            return div()
+                .child(self.text_el(id, frame, 0, t, cx))
+                .into_any_element();
         }
         let class = self.class(id);
         let theme = style::tokens(cx);
+        // `select-none` and `select-text` hold for the whole subtree.
+        let outer = self.no_select;
+        if let Some(on) = style::selectable(class.as_deref()) {
+            self.no_select = !on;
+        }
+        let el = self.tagged(&n, class, &theme, frame, window, cx);
+        self.no_select = outer;
+        el
+    }
+
+    fn tagged(
+        &mut self,
+        n: &views_ir::Node,
+        class: Option<String>,
+        theme: &style::Tokens,
+        frame: &Frame,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let id = n.id;
         let el: AnyElement = match n.tag.as_str() {
             "View" => {
                 let kids = self.kids(id, frame, window, cx);
@@ -221,12 +243,18 @@ impl ViewPane {
                     .rounded(theme.radius_lg)
                     .bg(theme.background);
                 if let Some(t) = self.s(id, "title", frame) {
-                    let mut head = v_flex()
-                        .gap_0p5()
-                        .child(div().font_weight(FontWeight::SEMIBOLD).child(t));
+                    let mut head = v_flex().gap_0p5().child(
+                        div()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(self.text_el(id, frame, 0, t, cx)),
+                    );
                     if let Some(d) = self.s(id, "description", frame) {
-                        head =
-                            head.child(div().text_sm().text_color(theme.muted_foreground).child(d));
+                        head = head.child(
+                            div()
+                                .text_sm()
+                                .text_color(theme.muted_foreground)
+                                .child(self.text_el(id, frame, 1, d, cx)),
+                        );
                     }
                     e = e.child(head);
                 }
@@ -276,7 +304,7 @@ impl ViewPane {
                 self.note(id, frame, &t);
                 let mut e = div().child(body);
                 if let Some(tn) = self.s(id, "tone", frame).filter(|t| t != "default") {
-                    e = e.text_color(style::tone(&theme, &tn));
+                    e = e.text_color(style::tone(theme, &tn));
                 }
                 if let Some(sz) = self.s(id, "size", frame) {
                     e = style::text_size(e, &sz);
@@ -292,7 +320,7 @@ impl ViewPane {
                 style::apply(
                     div()
                         .w_full()
-                        .child(TextView::markdown(self.eid(id, frame), t)),
+                        .child(TextView::markdown(self.eid(id, frame), t).selectable(false)),
                     class.as_deref(),
                     cx,
                 )
@@ -312,10 +340,11 @@ impl ViewPane {
                 if let Some(l) = self.s(id, "lang", frame) {
                     e = e.child(div().text_xs().text_color(theme.muted_foreground).child(l));
                 }
-                style::apply(e.child(t), class.as_deref(), cx).into_any_element()
+                let body = self.text_el(id, frame, 0, t, cx);
+                style::apply(e.child(body), class.as_deref(), cx).into_any_element()
             }
             "Slot" => self.slot_el(id, frame, window, cx),
-            _ => self.widget(&n, frame, window, cx),
+            _ => self.widget(n, frame, window, cx),
         };
         el
     }

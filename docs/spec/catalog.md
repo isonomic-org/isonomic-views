@@ -33,8 +33,8 @@ is `url-not-allowed` (`views_runtime::is_location`). `Avatar` takes the same `as
 
 Tones (`neutral info success warning danger accent`), a named palette, spacing steps
 (0 1 2 3 4 5 6 8 10 12 × 4 px), size steps for width and height, height words
-(`xs sm md lg xl`), and the icon list. The class subset covers layout and spacing only;
-anything else, including bracketed arbitrary values, is a `bad-class` error.
+(`xs sm md lg xl`), and the icon list. The class subset covers layout, spacing and whether
+text can be selected (`select-none`, `select-text`); anything else, including bracketed arbitrary values, is a `bad-class` error.
 
 Icons: `icons()` is the component library's icon set (2,380 names, kept one per line in
 `src/icons/*.txt`), without brand and product marks and without icons whose drawing does not

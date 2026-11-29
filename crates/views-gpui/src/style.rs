@@ -44,6 +44,8 @@ pub struct Tokens {
     pub link_hover: Hsla,
     pub link_pressed: Hsla,
     pub link_rule: Hsla,
+    /// The background of selected text.
+    pub selection: Hsla,
     pub table_head: Hsla,
     pub table_head_foreground: Hsla,
     pub table_row_border: Hsla,
@@ -82,6 +84,7 @@ pub fn tokens(cx: &App) -> Tokens {
         link_hover: t.link.opacity(0.8),
         link_pressed: t.link.opacity(0.6),
         link_rule: t.link.opacity(0.5),
+        selection: t.selection,
         table_head: t.table_head,
         table_head_foreground: t.table_head_foreground,
         table_row_border: t.table_row_border,
@@ -175,6 +178,16 @@ fn file_name(path: &str) -> Option<&str> {
     path.rsplit('/').next()?.strip_suffix(".svg")
 }
 
+/// What a class attribute says about selecting text: `Some(false)` for `select-none`,
+/// `Some(true)` for `select-text`, `None` when it says nothing. The last word wins.
+pub fn selectable(class: Option<&str>) -> Option<bool> {
+    parse_class(class?).0.iter().rev().find_map(|u| match u {
+        Utility::SelectNone => Some(false),
+        Utility::SelectText => Some(true),
+        _ => None,
+    })
+}
+
 /// Apply a class attribute to an element. Unknown words were reported by the validator and
 /// are ignored here.
 pub fn apply<E: Styled>(mut e: E, class: Option<&str>, cx: &App) -> E {
@@ -232,6 +245,8 @@ pub fn apply<E: Styled>(mut e: E, class: Option<&str>, cx: &App) -> E {
                 _ => e.rounded(theme.radius),
             },
             Utility::MinW0 => e.min_w_0(),
+            // Read by the renderer as it walks the tree; nothing to style.
+            Utility::SelectNone | Utility::SelectText => e,
         };
     }
     e

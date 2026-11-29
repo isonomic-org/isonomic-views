@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Render views offscreen to PNG files: `views-shots <out-dir> <file.view>...`.
-//! Writes `<name>-light.png` and `<name>-dark.png` and prints one line per file.
+//! Writes `<name>-light.png` and `<name>-dark.png` and prints one line per file. A file
+//! `<name>.drag` beside a view holds four numbers, `x0 y0 x1 y1`: the shot is taken after
+//! the pointer drags from the first point to the second, which is how it shows a selection.
 
 use std::rc::Rc;
 
@@ -18,14 +20,24 @@ fn main() {
             .file_stem()
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_default();
+        let drag = std::fs::read_to_string(std::path::Path::new(&path).with_extension("drag"))
+            .ok()
+            .and_then(|s| {
+                let n: Vec<f32> = s
+                    .split_whitespace()
+                    .filter_map(|w| w.parse().ok())
+                    .collect();
+                <[f32; 4]>::try_from(n).ok()
+            });
         for dark in [false, true] {
             let mode = if dark { "dark" } else { "light" };
-            match views_gpui::headless::render(
+            match views_gpui::headless::render_after(
                 &mut cx,
                 &src,
                 dark,
                 720.0,
                 Rc::new(views_gpui::fixtures::host()),
+                drag,
             ) {
                 Ok(s) => {
                     let file = format!("{out}/{name}-{mode}.png");

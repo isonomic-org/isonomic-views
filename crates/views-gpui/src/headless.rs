@@ -9,7 +9,7 @@ use ui::{
     AppContext, Bounds, HeadlessAppContext, WindowBounds, WindowOptions,
     assets::AllAssets,
     component::{Theme, ThemeMode},
-    px, size,
+    point, px, size,
     test::TestWindowExt,
 };
 use views_ir::Limits;
@@ -46,6 +46,21 @@ pub fn render(
     dark: bool,
     width: f32,
     host: Rc<dyn Host>,
+) -> Result<Shot, String> {
+    render_after(cx, source, dark, width, host, None)
+}
+
+/// A pointer drag from one window point to another: `[x0, y0, x1, y1]`.
+pub type Drag = [f32; 4];
+
+/// As [`render`], after an optional pointer drag: how a shot shows selected text.
+pub fn render_after(
+    cx: &mut HeadlessAppContext,
+    source: &str,
+    dark: bool,
+    width: f32,
+    host: Rc<dyn Host>,
+    drag: Option<Drag>,
 ) -> Result<Shot, String> {
     cx.update(|cx| {
         Theme::change(
@@ -98,6 +113,12 @@ pub fn render(
     cx.update_window(handle, |_, window, cx| window.render_frame(cx))
         .map_err(|e| e.to_string())?;
     cx.run_until_parked();
+    if let Some([x0, y0, x1, y1]) = drag {
+        cx.update_window(handle, |_, window, cx| {
+            window.drag(point(px(x0), px(y0)), point(px(x1), px(y1)), cx)
+        })
+        .map_err(|e| e.to_string())?;
+    }
     let t = Instant::now();
     cx.update_window(handle, |_, window, cx| {
         window.refresh();

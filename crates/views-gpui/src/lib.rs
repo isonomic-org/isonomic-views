@@ -15,8 +15,10 @@ mod image;
 mod inline;
 mod pane;
 mod render;
+mod select;
 mod slot;
 pub mod style;
+mod table;
 mod widgets;
 
 #[cfg(feature = "headless")]
