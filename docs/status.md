@@ -17,6 +17,18 @@ draws only the granted slot and receives the same request after an edit elsewher
 
 Deviations: the slot's `label` is not yet exposed to assistive technology, because the
 renderer has no accessibility layer yet; it is kept in the node for when it does.
+## 2026-11-29 · Isonomic UI moved to current main
+
+`UI_REF` moves from `5cdf134` (14 November) to `881f9dc`. Isonomic UI now ships IBM Plex
+fonts and IBM Carbon icons; the component `IconName` keeps its earlier variant names, so the
+catalog's 64-name icon table in `style.rs` and the theme reads behind `Tokens` compile
+unchanged, and `Cargo.lock` needs no change. fmt, clippy, every test, `xtask deps` and
+`xtask screenshots` pass on Linux; all 98 screenshots were checked by eye, light and dark.
+The `ci` workflow, run by hand on `main` before this change, was green on macOS as well.
+
+Not done here: widening the catalog's icon list to the library's full Carbon set (a catalog
+change, one table line per name).
+
 ## 2026-11-29 · Records the 25 and 26 November changes
 
 These changes were made outside the build log and are recorded here after the fact.
