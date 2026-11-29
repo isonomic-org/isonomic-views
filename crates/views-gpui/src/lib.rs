@@ -15,6 +15,7 @@ mod display;
 pub mod fixtures;
 mod image;
 mod inline;
+mod menu;
 mod overlay;
 mod pane;
 mod render;

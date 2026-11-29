@@ -23,7 +23,8 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 1d: clamp text to a number of lines | #36 | merged (#37) |
 | Parity 2a: notify and confirm actions | #38 | merged (#39) |
 | Markdown joins the text selection; library pin moved | | merged (#40) |
-| Parity 2b: Dialog bound to state | #41 | this pull request |
+| Parity 2b: Dialog bound to state | #41 | merged (#42) |
+| Parity 2c: Popover and Menu | #43 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

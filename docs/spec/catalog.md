@@ -7,7 +7,7 @@ A static registry: tag → category, description, typed props (required, literal
 Every element also accepts `class` and `key`. A view declares `<View version="0.1">`.
 
 Components: layout (View, Row, Col, Grid, Card, Tabs + Tab, Accordion + Section, Divider,
-Spacer, ScrollArea, Dialog); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
+Spacer, ScrollArea, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
 Strike, Mono, Link); input (Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
 DatePicker); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
@@ -20,6 +20,14 @@ and never a URL.
 true/false state path) is true, and takes no room in the view. It has a `title`, a
 `description`, a `size` (sm, md, lg), `dismissible` (default true) and `onClose`. A `Dialog`
 inside another `Dialog`, at any depth, is `misplaced`.
+
+`Menu` is a button (`label`, `icon`, `variant`, `size`, `disabled`, `align`) that opens a
+menu. Its children are `MenuItem` (`label`, `icon`, `tone` default or danger, `checked`,
+`disabled`, `onClick`) and `Divider`, directly or inside `If` and `For`; anything else is an
+`invalid-child`, and a `MenuItem` anywhere else is `misplaced`. `Popover` is the same button
+opening a panel of any content, with a `width` (sm, md, lg) and an optional `bind` (a
+true/false state path) to open and close it from actions. A `Popover` or a `Dialog` inside
+a `Popover` is `misplaced`.
 
 Inline tags: `Strong`, `Em`, `Underline`, `Strike`, `Mono` and `Link` style part of a sentence.
 The children policy `Inline` (Text, Heading and the inline tags themselves) takes text,

@@ -1,0 +1,25 @@
+<View version="0.1" title="Orders" local={{ status: "All", min: 0, open_only: false, orders: [{id: "A-1041", who: "Amina", total: 240, status: "Paid"}, {id: "A-1042", who: "Jonas", total: 75, status: "Open"}, {id: "A-1043", who: "Mei", total: 512, status: "Open"}] }}>
+  <Row>
+    <Heading>Orders</Heading>
+    <Spacer />
+    <Popover label="Filters" icon="filter" variant="outline" align="end">
+      <Text weight="medium">Show orders</Text>
+      <Select bind={local.status} label="Status" options={["All", "Paid", "Open"]} />
+      <NumberInput bind={local.min} label="At least" min={0} step={50} />
+      <Row justify="end">
+        <Button variant="ghost" size="sm" onClick={set(local.status, "All"); set(local.min, 0)}>Clear</Button>
+      </Row>
+    </Popover>
+  </Row>
+  <Card>
+    <For each={filter(local.orders, o => (local.status == "All" || o.status == local.status) && o.total >= local.min)} as="o">
+      <Row>
+        <Text weight="medium">{o.id}</Text>
+        <Text tone="muted">{o.who}</Text>
+        <Spacer />
+        <Text>{o.total}</Text>
+        <Badge>{o.status}</Badge>
+      </Row>
+    </For>
+  </Card>
+</View>

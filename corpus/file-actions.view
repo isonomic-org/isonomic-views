@@ -1,0 +1,28 @@
+<View version="0.1" title="Files" local={{ starred: ["Roadmap.md"], files: [{name: "Roadmap.md", size: "12 KB"}, {name: "Budget.csv", size: "48 KB"}, {name: "Notes.txt", size: "3 KB"}] }}>
+  <Row>
+    <Heading>Files</Heading>
+    <Spacer />
+    <Menu label="New" icon="plus" variant="primary" align="end">
+      <MenuItem label="Document" icon="file" onClick={append(local.files, {name: "Untitled.md", size: "0 KB"})} />
+      <MenuItem label="Folder" icon="folder" disabled />
+    </Menu>
+  </Row>
+  <Card>
+    <For each={local.files} as="f">
+      <Row>
+        <Text weight="medium">{f.name}</Text>
+        <Text tone="muted" size="sm">{f.size}</Text>
+        <Spacer />
+        <Menu label="Actions" variant="ghost" size="sm" align="end">
+          <MenuItem label="Open" icon="external-link" onClick={open(f.name)} />
+          <MenuItem label="Starred" checked={contains(local.starred, f.name)} onClick={append(local.starred, f.name)} />
+          <If when={f.size != "0 KB"}>
+            <MenuItem label="Download" icon="download" onClick={call("download", {name: f.name})} />
+          </If>
+          <Divider />
+          <MenuItem label="Delete" icon="trash-can" tone="danger" onClick={confirm({title: "Delete the file?", text: f.name, ok: "Delete", tone: "danger"}); remove(local.files, x => x.name == f.name); notify("File deleted")} />
+        </Menu>
+      </Row>
+    </For>
+  </Card>
+</View>
