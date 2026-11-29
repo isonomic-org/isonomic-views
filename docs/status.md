@@ -28,6 +28,10 @@ Deviations: 334 library icons are left out on purpose: brand and product marks (
 repository names no other product), and two icons whose drawing does not match their name.
 Embedding the whole set adds about 11 MB of SVG to a host's binary. This replaces the 92-name
 branch `feat/icons`, which was never merged.
+## 2026-11-29 · Licence stated in the README
+
+The README now states the licence, GPL-3.0-or-later. LICENSE, every Cargo.toml and every
+source header already said so. No code changes.
 
 ## 2026-11-29 · Slot: content the host draws (issue #23)
 
