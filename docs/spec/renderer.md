@@ -29,6 +29,12 @@ when it differs); user changes flow out through `Runtime::write_bind` and the no
 `onChange` actions, then the pane redraws. Moving a slider updates every dependent binding in
 the same frame; only bindings that read the changed path are re-evaluated.
 
+A field is drawn by `field.rs`: the label with a danger mark when `required`, the control,
+then the error in the danger color or else the description in the muted color. The text
+fields also take the library's invalid ring while there is an error. The pane keeps what it
+drew per node (`ViewPane::field`) for tests. A `NumberInput` leaves the text alone while it
+has the focus and the text is not a number, so a lone minus sign can be typed.
+
 Enter in a `TextField` or a `NumberInput` stores what the field holds and runs `onSubmit`
 with it as `event`; a number is first held to `min` and `max`. A `TextArea` does the same on
 Ctrl+Enter or Cmd+Enter, and a plain Enter stays a line break. A disabled field submits

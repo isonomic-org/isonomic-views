@@ -4,7 +4,8 @@
 //! Input, display and control components.
 
 use super::layout_text::{
-    DISABLED, HEIGHT, LABEL, ON_CHANGE, ON_SUBMIT, PLACEHOLDER, SIZE3, TONE, p,
+    DESCRIPTION, DISABLED, ERROR, HEIGHT, LABEL, ON_CHANGE, ON_SUBMIT, PLACEHOLDER, REQUIRED,
+    SIZE3, TONE, p,
 };
 use crate::{Category as C, Children, Component, Type::*};
 
@@ -39,6 +40,9 @@ pub const TEXT_FIELD: Component = Component {
     props: &[
         p("bind", Bind("text"), "Where the text is stored."),
         LABEL,
+        DESCRIPTION,
+        REQUIRED,
+        ERROR,
         PLACEHOLDER,
         DISABLED,
         ON_CHANGE,
@@ -57,6 +61,9 @@ pub const TEXT_AREA: Component = Component {
     props: &[
         p("bind", Bind("text"), "Where the text is stored."),
         LABEL,
+        DESCRIPTION,
+        REQUIRED,
+        ERROR,
         PLACEHOLDER,
         p("rows", Number, "Visible lines (default 3)."),
         DISABLED,
@@ -80,6 +87,9 @@ pub const NUMBER_INPUT: Component = Component {
     props: &[
         p("bind", Bind("number"), "Where the number is stored."),
         LABEL,
+        DESCRIPTION,
+        REQUIRED,
+        ERROR,
         p("min", Number, "Smallest value."),
         p("max", Number, "Largest value."),
         p("step", Number, "Step for the buttons (default 1)."),
@@ -138,6 +148,7 @@ pub const SLIDER: Component = Component {
     props: &[
         p("bind", Bind("number"), "Where the number is stored."),
         LABEL,
+        DESCRIPTION,
         p("min", Number, "Lowest value (default 0)."),
         p("max", Number, "Highest value (default 100)."),
         p("step", Number, "Step (default 1)."),
@@ -158,6 +169,9 @@ pub const SELECT: Component = Component {
         p("bind", Bind("text"), "Where the chosen value is stored."),
         p("options", List, "Texts, or records {label, value}.").required(),
         LABEL,
+        DESCRIPTION,
+        REQUIRED,
+        ERROR,
         PLACEHOLDER,
         DISABLED,
         ON_CHANGE,
@@ -191,6 +205,9 @@ pub const DATE_PICKER: Component = Component {
     props: &[
         p("bind", Bind("date"), "Where the date is stored."),
         LABEL,
+        DESCRIPTION,
+        REQUIRED,
+        ERROR,
         PLACEHOLDER,
         DISABLED,
         ON_CHANGE,

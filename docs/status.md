@@ -2,6 +2,27 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · Help text, required mark and error text on fields (#53)
+
+Parity step 4a.
+
+- `TextField`, `TextArea`, `NumberInput`, `Select` and `DatePicker` take `description`,
+  `required` and `error`. `Slider` takes `description`.
+- A field draws its label with a danger mark when required, and under the control the
+  error in the danger color, or else the description. Text fields show the invalid ring.
+- `error` is a formula: the view decides when to show it, for example only after a first
+  try (`local.tried && local.name == "" ? "Enter a name." : null`).
+- `NumberInput` no longer wipes text that is not yet a number while it is being typed (a
+  lone minus sign, a trailing point). The bound value stays the last number.
+- Corpus: new view `workspace-form`. No other screenshot changed.
+
+Deviations from the brief in #53:
+- `required` only draws the mark. Nothing is checked for the author until `Form` (4b).
+- `NumberInput`, `Select` and `DatePicker` show the error text but no ring: the library's
+  controls have no invalid state yet. Asked of the library.
+- `Checkbox`, `Switch` and `SegmentedControl` take none of the three props yet.
+- An error is not announced to assistive technology; the renderer has no such channel yet.
+
 ## 2026-11-29 · today(), now() and timers (#51)
 
 Parity step 3b.

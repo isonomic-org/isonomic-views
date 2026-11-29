@@ -102,6 +102,8 @@ pub struct ViewPane {
     pub(crate) popovers_met: HashSet<StateKey>,
     pub(crate) slot_content: Option<Box<dyn crate::SlotContent>>,
     pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
+    /// What each field showed around its control in the last frame.
+    pub(crate) field_notes: crate::field::FieldNotes,
     /// Asks for a frame when the next timer of the view is due.
     pub(crate) wake: Option<ui::Task<()>>,
     frames: u64,
@@ -157,6 +159,7 @@ impl ViewPane {
             slot_content: None,
             slots_shown: Vec::new(),
             wake: None,
+            field_notes: Default::default(),
             frames: 0,
             build_us: 0,
         }
@@ -301,6 +304,7 @@ impl Render for ViewPane {
         self.rt.sync();
         self.seen.clear();
         self.shown.clear();
+        self.field_notes.clear();
         self.slots_shown.clear();
         self.truncated = false;
         self.no_select = false;

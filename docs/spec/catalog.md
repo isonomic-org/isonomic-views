@@ -23,6 +23,11 @@ inside another `Dialog`, at any depth, is `misplaced`.
 
 `View` takes `onLoad`, run once when the view is first shown; a `call` or an `open` in it
 with no `confirm` before it is a `bad-action`, because the runtime refuses both there.
+`TextField`, `TextArea`, `NumberInput`, `Select` and `DatePicker` take `description` (help
+under the field), `required` (a mark after the label; it checks nothing) and `error` (text
+shown in place of the help while it is not empty or null). `Slider` takes `description` only.
+A view decides when a field is wrong with a formula in `error`.
+
 `TextField`, `TextArea` and `NumberInput` take `onSubmit` (Enter; Ctrl+Enter or Cmd+Enter
 in a `TextArea`), with the value as `event`.
 

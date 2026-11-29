@@ -1,8 +1,8 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Headless UI tests for the events that need no press on a button: `onLoad` on the root and
-//! `onSubmit` on the text inputs, driven with the keyboard as a reader would.
+//! Headless UI tests for fields and for the events that need no press on a button: `onLoad` on
+//! the root, `onSubmit` on the text inputs and `Timer`, driven with the keyboard as a reader would.
 //!
 //! Like `live.rs`, this file has its own `main`: the UI platform must be created on the main
 //! thread.
@@ -18,12 +18,13 @@ use views_gpui::ViewPane;
 use views_ir::Limits;
 use views_runtime::{FixtureHost, MemoryStore};
 
-const SRC: &str = r#"<View version="0.1" local={{ rows: null, loads: 0, q: "", sent: [], note: "", notes: 0, n: 2, sum: 0, off: "", timing: false, ticks: 0 }} onLoad={query("orders", local.rows); set(local.loads, local.loads + 1); notify("Loaded")}>
+const SRC: &str = r#"<View version="0.1" local={{ rows: null, loads: 0, q: "", sent: [], note: "", notes: 0, n: 2, sum: 0, off: "", timing: false, ticks: 0, name: "", tried: false }} onLoad={query("orders", local.rows); set(local.loads, local.loads + 1); notify("Loaded")}>
   <TextField bind={local.q} onSubmit={append(local.sent, event); set(local.q, "")} />
   <TextArea bind={local.note} onSubmit={set(local.notes, local.notes + 1)} />
   <NumberInput bind={local.n} max={50} onSubmit={set(local.sum, local.sum + event)} />
   <TextField bind={local.off} disabled onSubmit={append(local.sent, "never")} />
   <Text>{len(local.rows ?? [])} rows</Text>
+  <TextField bind={local.name} label="Name" required description="Shown to others." error={local.tried && local.name == "" ? "Enter a name." : null} />
   <Checkbox bind={local.timing} label="Time it" />
   <If when={local.timing}><Timer every={2} onTick={set(local.ticks, event)} /></If>
   <Text>{formatTime(now(), "HH:mm:ss")}</Text>
@@ -267,9 +268,81 @@ fn a_timer_follows_the_hosts_clock_while_it_is_shown() {
     assert_eq!(clock(&mut s), "09:42:32");
 }
 
+fn a_field_shows_its_help_until_the_view_reports_an_error() {
+    let mut s = Shown::new();
+    let pane = s.pane.clone();
+    let note = |s: &mut Shown| {
+        let pane = pane.clone();
+        s.cx.update(|cx| {
+            let p = pane.read(cx);
+            let doc = p.runtime().doc();
+            let field = doc
+                .preorder()
+                .into_iter()
+                .filter(|id| doc.nodes[id].tag == "TextField")
+                .nth(2)
+                .expect("field");
+            p.field(field).cloned().expect("note")
+        })
+    };
+    let set = |s: &mut Shown, field: &str, v: Value| {
+        let pane = pane.clone();
+        let path = ["local".to_string(), field.to_string()];
+        s.cx.update(|cx| {
+            pane.update(cx, |p, cx| {
+                p.runtime().set(&path, v).expect("set");
+                cx.notify();
+            })
+        });
+        s.frames();
+    };
+    let first = note(&mut s);
+    assert!(first.required && first.error.is_none());
+    assert_eq!(first.description.as_deref(), Some("Shown to others."));
+    set(&mut s, "tried", Value::Bool(true));
+    assert_eq!(note(&mut s).error.as_deref(), Some("Enter a name."));
+    set(&mut s, "name", Value::str("Ada"));
+    assert_eq!(note(&mut s).error, None);
+    // A field with none of the three has nothing around it.
+    let plain = s.cx.update(|cx| {
+        let p = pane.read(cx);
+        p.field(p.find("TextField").expect("field")).cloned()
+    });
+    assert_eq!(plain, None);
+}
+
+fn a_number_field_keeps_a_minus_sign_while_it_is_typed() {
+    let mut s = Shown::new();
+    s.write("NumberInput", 0, "-");
+    let pane = s.pane.clone();
+    let text = |s: &mut Shown| {
+        let pane = pane.clone();
+        s.cx.update(|cx| {
+            let p = pane.read(cx);
+            let input = p.input(p.find("NumberInput").expect("n")).expect("input");
+            input.read(cx).value().to_string()
+        })
+    };
+    assert_eq!(text(&mut s), "-");
+    assert_eq!(s.local("n"), Value::Num(2.0));
+    s.write("NumberInput", 0, "-4");
+    assert_eq!(
+        (text(&mut s), s.local("n")),
+        ("-4".to_string(), Value::Num(-4.0))
+    );
+}
+
 type Test = (&'static str, fn());
 
 const TESTS: &[Test] = &[
+    (
+        "a_field_shows_its_help_until_the_view_reports_an_error",
+        a_field_shows_its_help_until_the_view_reports_an_error,
+    ),
+    (
+        "a_number_field_keeps_a_minus_sign_while_it_is_typed",
+        a_number_field_keeps_a_minus_sign_while_it_is_typed,
+    ),
     (
         "a_timer_follows_the_hosts_clock_while_it_is_shown",
         a_timer_follows_the_hosts_clock_while_it_is_shown,

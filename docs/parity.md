@@ -56,9 +56,9 @@ actions and the host. It does not mean running arbitrary code.
 | Password, email, search field types | | no | `type` on `TextField` |
 | Time, date and time, date range, month | Date only | part | `TimePicker`, range on `DatePicker` |
 | Color, rating, one-time code, file | | no | `ColorPicker` (palette), `Rating`, `CodeInput`, file through the host |
-| Validation and error text | | no | `required`, `min`, `max`, `pattern`-free rules, `error` text, invalid state |
+| Validation and error text | `error` (a formula that gives the text) on text, number, select and date fields; a danger ring on text fields | part | rules run for the author (`min`, `max`, length) in `Form`; the ring on number, select and date fields |
 | Submit on Enter, submit and reset a group | `onSubmit` on `TextField`, `NumberInput` and `TextArea` (Ctrl or Cmd+Enter); buttons with actions | part | `Form` with one `onSubmit` and a reset |
-| Help text, required mark, field layout | `label` only | part | `description`, `required`, `Field` wrapper |
+| Help text, required mark, field layout | `label`, `description` and `required` on fields | part | `Field` wrapper around any control |
 
 ## 4. Layout
 
@@ -134,7 +134,7 @@ actions and the host. It does not mean running arbitrary code.
    `Menu` (done, #43); pending and error state for `query` and `call` (done, #47).
 3. **Time and events**: `onLoad`, `onSubmit` and Enter (done, #49); `today()`, `now()` and
    `Timer` (done, #51); `onKey`, focus and hover events.
-4. **Forms**: validation and error text; `Form`; `RadioGroup`; field types; multi-select and
+4. **Forms**: help, required mark and error text (done, #53); `Form` with rules; `RadioGroup`; field types; multi-select and
    combobox; time and range pickers; rating.
 5. **Tables and charts**: sorting, paging, row actions and cells with components; several
    series, stacked, donut, scatter, sparkline, legend and formats.

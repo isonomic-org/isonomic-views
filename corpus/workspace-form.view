@@ -1,0 +1,17 @@
+<View version="0.1" title="New workspace" local={{ name: "", email: "ada@example", seats: 0, plan: null, start: null, notes: "", tried: true }}>
+  <Card title="Create a workspace">
+    <TextField bind={local.name} label="Workspace name" required description="Shown to everyone you invite." error={local.tried && trim(local.name) == "" ? "Enter a name." : null} />
+    <TextField bind={local.email} label="Billing email" required description="Invoices go here." error={local.tried && !contains(local.email, ".") ? "This does not look like an email address." : null} />
+    <Row class="gap-3 items-start">
+      <NumberInput bind={local.seats} label="Seats" min={0} max={500} required error={local.tried && local.seats < 1 ? "Add at least one seat." : null} />
+      <Select bind={local.plan} label="Plan" options={["Starter", "Team", "Business"]} placeholder="Choose a plan" required error={local.tried && local.plan == null ? "Choose a plan." : null} />
+    </Row>
+    <DatePicker bind={local.start} label="Start date" description="Billing starts on this day. Leave it empty to start today." />
+    <TextArea bind={local.notes} label="Notes" rows={2} description={len(local.notes) + " of 200 characters"} error={len(local.notes) > 200 ? "Keep it under 200 characters." : null} />
+    <Row class="gap-2 items-center">
+      <Button variant="primary" onClick={set(local.tried, true); notify(trim(local.name) != "" && contains(local.email, ".") && local.seats > 0 && local.plan != null ? "Workspace created" : "Some fields need another look", "info")}>Create workspace</Button>
+      <Button variant="ghost" onClick={reset()}>Start over</Button>
+      <Text tone="muted" size="sm">Fields with a mark are required.</Text>
+    </Row>
+  </Card>
+</View>
