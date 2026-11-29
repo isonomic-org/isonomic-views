@@ -17,6 +17,22 @@ draws only the granted slot and receives the same request after an edit elsewher
 
 Deviations: the slot's `label` is not yet exposed to assistive technology, because the
 renderer has no accessibility layer yet; it is kept in the node for when it does.
+## 2026-11-29 · Records the 25 and 26 November changes
+
+These changes were made outside the build log and are recorded here after the fact.
+
+- #13 (shared CI) merged with two more commits: the macOS job runs only when the `ci`
+  workflow is started by hand (`workflow_dispatch`), to stay within the Actions budget, and
+  the toolchain is pinned to 1.98 in `rust-toolchain.toml`, the version isonomic-ui is
+  formatted with (`cargo fmt --all` also checks the sibling path dependency). Pull requests and
+  pushes run Linux only.
+- #17 merged: the UI tests that create a platform run on the main thread (entry of 15
+  November below). #18 is closed.
+- #20: licence GPL-3.0-or-later, copyright and SPDX lines on every Rust file, `SECURITY.md`.
+- The repository and isonomic-ui are public.
+- #21: `ci.yml` calls this repository's own copy of `rust-ci.yml`, because a public repository
+  cannot call a workflow kept in a private one. The copy is kept identical to the SDK's.
+- #22 (a third-party security review workflow) was closed unmerged.
 
 ## 2026-11-15 · CI runs the shared workflow
 
