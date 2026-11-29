@@ -5,7 +5,7 @@
 
 use std::fmt::Write as _;
 
-use crate::{COMPONENTS, Category, Children, UNIVERSAL, VERSION, classes::PATTERNS, tokens};
+use crate::{COMPONENTS, Category, Children, UNIVERSAL, VERSION, classes::PATTERNS, icons, tokens};
 
 /// Build the guide. `examples` are complete views (name, source) appended at the end.
 pub fn authoring_guide(examples: &[(&str, &str)]) -> String {
@@ -71,7 +71,14 @@ pub fn authoring_guide(examples: &[(&str, &str)]) -> String {
     let _ = writeln!(g, "\nTONES   {}", tokens::TONES.join(" "));
     let _ = writeln!(g, "PALETTE {}", tokens::PALETTE.join(" "));
     let _ = writeln!(g, "HEIGHTS xs sm md lg xl");
-    let _ = writeln!(g, "ICONS   {}", tokens::ICONS.join(" "));
+    let _ = writeln!(g, "ICONS   {}", icons::COMMON_ICONS.join(" "));
+    let _ = writeln!(
+        g,
+        "        These are the common ones. All {} names of the icon set are accepted \
+         (lower case, words joined by hyphens, such as chart-line or trash-can); a wrong name \
+         comes back with the nearest names.",
+        icons::icons().len()
+    );
     g.push_str(LIMITS);
     if !examples.is_empty() {
         g.push_str("\nEXAMPLES\n");

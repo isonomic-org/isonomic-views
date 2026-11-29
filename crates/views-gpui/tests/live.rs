@@ -11,7 +11,7 @@ use std::{cell::Cell, rc::Rc, sync::Arc};
 
 use ui::{
     AnyWindowHandle, AppContext, Bounds, Entity, HeadlessAppContext, WindowBounds, WindowOptions,
-    assets::Assets,
+    assets::AllAssets,
     component::{
         input::InputEvent,
         slider::{SliderEvent, SliderValue},
@@ -38,7 +38,7 @@ const CALC: &str = r#"<View version="0.1" shared={{ seats: 25, price: 49 }} loca
 fn context() -> HeadlessAppContext {
     let mut cx = HeadlessAppContext::with_platform(
         ui::platform::current_platform(true).text_system(),
-        Arc::new(Assets),
+        Arc::new(AllAssets),
         ui::platform::current_headless_renderer,
     );
     cx.update(ui::init);

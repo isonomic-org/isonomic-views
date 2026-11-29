@@ -9,7 +9,7 @@
 
 use serde_json::{Map, Value, json};
 
-use crate::{COMPONENTS, Children, Type, UNIVERSAL, VERSION, tokens};
+use crate::{COMPONENTS, Children, Type, UNIVERSAL, VERSION, icons, tokens};
 
 pub fn json_schema() -> Value {
     let mut defs = Map::new();
@@ -18,6 +18,8 @@ pub fn json_schema() -> Value {
         "properties": {"$expr": {"type": "string", "description": "Expression source, as written between braces."}}
     }));
     defs.insert("text".into(), json!({"type": "string"}));
+    // One shared list: the icon set is large, and several props take an icon.
+    defs.insert("icon".into(), json!({"enum": icons::icons()}));
     let mut any_node = Vec::new();
     for c in COMPONENTS {
         let mut props = Map::new();
@@ -76,7 +78,7 @@ fn prop_schema(ty: Type, literal_only: bool, doc: &str) -> Value {
         Type::Enum(v) => json!({"enum": v}),
         Type::Tone => json!({"enum": tokens::TONES}),
         Type::Color => json!({"enum": tokens::PALETTE}),
-        Type::Icon => json!({"enum": tokens::ICONS}),
+        Type::Icon => json!({"$ref": "#/$defs/icon"}),
         Type::Date => json!({"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}),
         Type::List | Type::Record | Type::Any | Type::Bind(_) | Type::Action => Value::Null,
     };

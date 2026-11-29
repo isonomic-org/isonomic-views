@@ -9,7 +9,7 @@ use views_expr::{Expr, FUNCTIONS};
 use views_ir::{Diagnostic, Doc, Kind, Limits, Node, Severity};
 
 use crate::{
-    Children, Component, Prop, Type, UNIVERSAL, VERSION, classes, closest, component, tokens,
+    Children, Component, Prop, Type, UNIVERSAL, VERSION, classes, closest, component, icons, tokens,
 };
 
 /// Result of checking a source document.
@@ -266,11 +266,13 @@ fn check_literal(n: &Node, p: &Prop, v: &str, out: &mut Vec<Diagnostic>) {
             format!("'{v}' is not a palette color; raw colors are not allowed"),
             format!("use one of: {}", tokens::PALETTE.join(", ")),
         ),
-        Type::Icon if !tokens::ICONS.contains(&v) => {
-            let hint = closest(v, tokens::ICONS.iter().copied())
-                .map_or("see the icon list".into(), |s| {
-                    format!("did you mean '{s}'?")
-                });
+        Type::Icon if !icons::is_icon(v) => {
+            let near = icons::suggest_icons(v);
+            let hint = match near.as_slice() {
+                [] => "see the icon list".into(),
+                [one] => format!("did you mean '{one}'?"),
+                many => format!("did you mean one of: {}?", many.join(", ")),
+            };
             bad(out, format!("'{v}' is not a known icon"), hint)
         }
         Type::Date if views_expr::parse_date(v).is_none() => bad(

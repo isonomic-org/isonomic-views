@@ -8,11 +8,9 @@
 //! the renderer draws with [`Tokens`], so a theme rename in the library changes [`tokens`]
 //! and nothing else.
 
-use ui::{
-    App, Hsla, Pixels, SharedString, Styled,
-    component::{ActiveTheme, IconName},
-    px,
-};
+use std::{collections::HashMap, sync::OnceLock};
+
+use ui::{App, Hsla, Pixels, SharedString, Styled, assets::IconName, component::ActiveTheme, px};
 use views_catalog::{Utility, parse_class};
 
 /// One spacing step in pixels.
@@ -129,76 +127,32 @@ pub fn series(t: &Tokens, i: usize) -> Hsla {
 }
 
 /// The library icon that draws a catalog icon name, or None for a name outside the catalog.
-/// This table is the only place catalog icon names meet the library's icon set.
+/// This is the only place catalog icon names meet the library's icon set: a catalog name is
+/// the library's file name for the icon.
 pub fn icon(name: &str) -> Option<IconName> {
-    use IconName as I;
-    Some(match name {
-        "arrow-down" => I::ArrowDown,
-        "arrow-left" => I::ArrowLeft,
-        "arrow-right" => I::ArrowRight,
-        "arrow-up" => I::ArrowUp,
-        "asterisk" => I::Asterisk,
-        "ban" => I::Ban,
-        "battery" => I::Battery,
-        "bell" => I::Bell,
-        "book-open" => I::BookOpen,
-        "bot" => I::Bot,
-        "building-2" => I::Building2,
-        "calendar" => I::Calendar,
-        "chart-pie" => I::ChartPie,
-        "check" => I::Check,
-        "chevron-down" => I::ChevronDown,
-        "chevron-left" => I::ChevronLeft,
-        "chevron-right" => I::ChevronRight,
-        "chevron-up" => I::ChevronUp,
-        "circle-alert" => I::CircleAlert,
-        "circle-check" => I::CircleCheck,
-        "circle-user" => I::CircleUser,
-        "circle-x" => I::CircleX,
-        "copy" => I::Copy,
-        "cpu" => I::Cpu,
-        "ellipsis" => I::Ellipsis,
-        "external-link" => I::ExternalLink,
-        "eye" => I::Eye,
-        "eye-off" => I::EyeOff,
-        "file" => I::File,
-        "file-text" => I::FileText,
-        "folder" => I::Folder,
-        "folder-open" => I::FolderOpen,
-        "globe" => I::Globe,
-        "hard-drive" => I::HardDrive,
-        "heart" => I::Heart,
-        "inbox" => I::Inbox,
-        "info" => I::Info,
-        "layout-dashboard" => I::LayoutDashboard,
-        "loader" => I::Loader,
-        "map" => I::Map,
-        "maximize" => I::Maximize,
-        "mic" => I::Mic,
-        "minimize" => I::Minimize,
-        "minus" => I::Minus,
-        "moon" => I::Moon,
-        "network" => I::Network,
-        "palette" => I::Palette,
-        "pause" => I::Pause,
-        "play" => I::Play,
-        "plus" => I::Plus,
-        "refresh-cw" => I::RefreshCw,
-        "rotate-cw" => I::RotateCw,
-        "search" => I::Search,
-        "settings" => I::Settings,
-        "square" => I::Square,
-        "square-terminal" => I::SquareTerminal,
-        "star" => I::Star,
-        "star-fill" => I::StarFill,
-        "sun" => I::Sun,
-        "thumbs-down" => I::ThumbsDown,
-        "thumbs-up" => I::ThumbsUp,
-        "triangle-alert" => I::TriangleAlert,
-        "undo" => I::Undo,
-        "user" => I::User,
-        _ => return None,
-    })
+    static BY_NAME: OnceLock<HashMap<String, IconName>> = OnceLock::new();
+    if !views_catalog::is_icon(name) {
+        return None;
+    }
+    BY_NAME
+        .get_or_init(|| {
+            IconName::ALL
+                .iter()
+                .filter_map(|i| Some((file_name(&i.path())?.to_owned(), *i)))
+                .collect()
+        })
+        .get(name)
+        .copied()
+}
+
+/// The icon drawn in place of a name outside the catalog.
+pub fn fallback_icon() -> IconName {
+    IconName::Square
+}
+
+/// `search` from `icons/search.svg`.
+fn file_name(path: &str) -> Option<&str> {
+    path.rsplit('/').next()?.strip_suffix(".svg")
 }
 
 /// Apply a class attribute to an element. Unknown words were reported by the validator and
@@ -285,13 +239,29 @@ pub fn weight<E: Styled>(e: E, w: &str) -> E {
 
 #[cfg(test)]
 mod tests {
+    use ui::assets::IconName;
+
     #[test]
     fn every_catalog_icon_has_a_library_icon() {
-        let missing: Vec<&str> = views_catalog::ICONS
+        let missing: Vec<&str> = views_catalog::icons()
             .iter()
             .copied()
             .filter(|n| super::icon(n).is_none())
             .collect();
         assert!(missing.is_empty(), "no library icon for {missing:?}");
+        assert!(super::icon("no-such-icon").is_none());
+    }
+
+    /// The catalog leaves out the library's brand and product marks and two icons whose
+    /// drawing does not match their name. When the library's icon set changes, this count
+    /// changes: bring the lists in `views-catalog/src/icons/` up to date with it.
+    #[test]
+    fn the_catalog_follows_the_library_icon_set() {
+        const LEFT_OUT: usize = 334;
+        assert_eq!(
+            IconName::ALL.len(),
+            views_catalog::icons().len() + LEFT_OUT,
+            "the library's icon set changed"
+        );
     }
 }
