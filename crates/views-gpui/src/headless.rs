@@ -93,6 +93,11 @@ pub fn render(
         .map_err(|e| e.to_string())?;
     let first_frame_us = start.elapsed().as_micros();
     let first_build = cx.update(|cx| pane.read(cx).build_us());
+    // Pictures decode off the frame; let that finish and draw them before the capture.
+    cx.run_until_parked();
+    cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+        .map_err(|e| e.to_string())?;
+    cx.run_until_parked();
     let t = Instant::now();
     cx.update_window(handle, |_, window, cx| {
         window.refresh();

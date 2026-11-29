@@ -85,7 +85,11 @@ pub struct Runtime {
     seen_version: Cell<u64>,
     evals: Cell<u64>,
     pub(crate) errors: RefCell<BTreeMap<(NodeId, String), Diagnostic>>,
+    /// What the host answered for each image name.
+    pub(crate) images: RefCell<BTreeMap<String, Result<ImageBytes, crate::HostError>>>,
 }
+
+type ImageBytes = std::sync::Arc<[u8]>;
 
 pub(crate) const STATE_ROOTS: [&str; 3] = ["local", "shared", "data"];
 
@@ -105,6 +109,7 @@ impl Runtime {
             seen_version: Cell::new(0),
             evals: Cell::new(0),
             errors: RefCell::new(BTreeMap::new()),
+            images: RefCell::new(BTreeMap::new()),
         };
         let mut rt = rt;
         rt.set_doc(doc);

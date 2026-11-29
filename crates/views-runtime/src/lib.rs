@@ -11,12 +11,14 @@
 
 mod actions;
 mod host;
+mod image;
 mod runtime;
 mod slot;
 mod store;
 
 pub use actions::{ACTIONS, Effect};
 pub use host::{DenyAll, FixtureHost, Host, HostError};
+pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};
 pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime};
 pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};

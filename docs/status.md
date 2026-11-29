@@ -2,6 +2,30 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · Images (#32)
+
+Parity step 1b. A view can show pictures: `<Image asset="cover" alt="..." />`. The host
+resolves the name; a view still cannot name a URL or a file.
+
+- Catalog: `Image` with `asset`, `alt` (required), `fit`, `ratio`, `height`, `rounded` and
+  `caption`. `Avatar`'s `asset`, which was accepted and ignored, is now drawn and may be an
+  expression.
+- Runtime: `Runtime::image` asks `Host::image` once per name and keeps the answer. A URL, a
+  data URL or a path as a name is refused before the host is asked, also when it is computed.
+  Bytes over 8 MB are refused.
+- Renderer (`image.rs`): the format is read from the bytes; decoding runs off the frame. A
+  placeholder with the alt text stands in for a picture that is denied, missing, not an image
+  or broken.
+- The screenshot and playground host carries six sample images, generated as SVG text.
+  New corpus view `image-gallery`. Headless rendering waits for decoding before it captures.
+
+Deviations from the brief in #32:
+- Without `ratio` or `height` a picture is as wide as its container; a small picture is
+  scaled up. A width of its own is on the gap list.
+- The alt text is shown in the placeholder but not yet exposed to assistive technology; that
+  comes with the accessibility step.
+- TIFF and ICO are not recognised.
+
 ## 2026-11-29 · Bold, italic, code and links inside a sentence (#30)
 
 Parity step 1a. `Text` and `Heading` now take inline tags next to text and `{expressions}`:

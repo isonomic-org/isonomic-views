@@ -11,7 +11,7 @@ Spacer, ScrollArea); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em
 Strike, Mono, Link); input (Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
 DatePicker); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
-Callout, Tooltip, Skeleton, Spinner, Slot); control (If, For). `Tab` and `Section` are child tags of
+Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, For). `Tab` and `Section` are child tags of
 Tabs and Accordion (a deviation recorded in status.md). `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal
 and never a URL.
@@ -23,6 +23,11 @@ directly inside a container is `misplaced` with a hint to wrap it in `<Text>`; `
 stands alone. A `Link` inside another `Link`, at any depth, is `invalid-child`. The list of
 inline tags is the runtime's (`INLINE_TAGS`), so the two cannot drift; the schema has it as
 `$defs/inline`.
+
+`Image` shows a picture the host provides by name (`asset`, a literal or an expression) with a
+required `alt`, a `fit` (cover, contain, fill), a box from `ratio` (a fixed list) or `height`
+(a height token), `rounded` and a `caption`. An asset name that is a URL, a data URL or a path
+is `url-not-allowed` (`views_runtime::is_location`). `Avatar` takes the same `asset`.
 
 ## Tokens
 

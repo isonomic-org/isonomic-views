@@ -69,6 +69,8 @@ pub struct ViewPane {
     /// The link inside a paragraph that the pointer is over, and the one it is pressing.
     pub(crate) link_hover: Option<crate::inline::LinkAt>,
     pub(crate) link_down: Option<crate::inline::LinkAt>,
+    /// Images by asset name: the host's bytes and the picture made from them, if they are one.
+    pub(crate) pictures: HashMap<String, crate::image::Picture>,
     /// Text each node showed in the last frame (first instance). For tests and the report.
     pub(crate) shown: HashMap<NodeId, String>,
     pub(crate) clock: Box<dyn FrameClock>,
@@ -107,6 +109,7 @@ impl ViewPane {
             open: HashMap::new(),
             link_hover: None,
             link_down: None,
+            pictures: HashMap::new(),
             shown: HashMap::new(),
             clock: Box::new(RealClock(None)),
             truncated: false,

@@ -304,13 +304,57 @@ pub const AVATAR: Component = Component {
         p(
             "asset",
             Asset,
-            "Image the host knows by this name. Never a URL.",
-        )
-        .literal(),
+            "Image the host knows by this name. Never a URL. Initials show without it.",
+        ),
         p("size", SIZE3, "Size."),
     ],
     example: "<Avatar name=\"Ada Lovelace\" />",
 };
+
+pub const IMAGE: Component = Component {
+    tag: "Image",
+    category: C::Display,
+    role: "img",
+    children: Children::None,
+    parent: None,
+    doc: "A picture the host provides by name. A view cannot name a URL or a file. When the \
+          host does not provide it, a placeholder shows the alt text.",
+    props: &[
+        p(
+            "asset",
+            Asset,
+            "Image the host knows by this name. Never a URL.",
+        )
+        .required(),
+        p(
+            "alt",
+            Text,
+            "What the picture shows, for people who cannot see it.",
+        )
+        .required(),
+        p(
+            "fit",
+            Enum(&["cover", "contain", "fill"]),
+            "How the picture fills its box (default cover).",
+        ),
+        p(
+            "ratio",
+            Enum(RATIOS),
+            "Width to height of the box. Without it the picture keeps its own proportions.",
+        ),
+        p("height", HEIGHT, "Height token, instead of a ratio."),
+        p(
+            "rounded",
+            Enum(&["none", "md", "lg", "full"]),
+            "Corner rounding (default md).",
+        ),
+        p("caption", Text, "A short line under the picture."),
+    ],
+    example: "<Image asset=\"cover\" alt=\"A lighthouse at dusk\" ratio=\"16/9\" />",
+};
+
+/// The box proportions an Image may ask for, width to height.
+pub const RATIOS: &[&str] = &["1/1", "4/3", "3/2", "16/9", "21/9", "3/4", "2/3", "9/16"];
 
 pub const CALLOUT: Component = Component {
     tag: "Callout",

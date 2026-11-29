@@ -47,6 +47,14 @@ Paths must name `local.*` or `shared.*` state (or a loop item standing for one).
 is the default host. Views have no network, files, data or images of their own. `FixtureHost`
 is an in-memory host for tests, screenshots and the playground.
 
+## Images
+
+`Runtime::image(node, prop, frame)` evaluates the asset name and asks `Host::image` for its
+bytes, once per name; the answer is kept until `forget_images`. A denial or failure is a
+`host-denied` diagnostic on the node. A name that is a location (`is_location`: a URL, a data
+URL, a path) is `url-not-allowed` and never reaches the host. Bytes over `MAX_IMAGE_BYTES`
+(8 MB) are refused. `FixtureHost::with_image` grants an image in tests.
+
 ## Slots
 
 `<Slot name="...">` is a place whose content the host draws, for things the engine cannot

@@ -1,0 +1,25 @@
+<View version="0.1" title="Images" local={{ fit: "cover", shots: [{ asset: "harbour", title: "Harbour at dawn" }, { asset: "dunes", title: "Dunes" }, { asset: "forest", title: "Pine forest" }] }}>
+  <Heading>Trip report</Heading>
+  <Image asset="lighthouse" alt="A lighthouse on a green headland under a low sun" ratio="21/9" caption="The headland on the first evening." />
+  <Row>
+    <Text tone="muted" size="sm">Fit</Text>
+    <SegmentedControl bind={local.fit} options={["cover", "contain", "fill"]} />
+  </Row>
+  <Grid cols={3}>
+    <For each={local.shots} as="s" key={s.asset}>
+      <Image asset={s.asset} alt={s.title} ratio="4/3" fit={local.fit} caption={s.title} />
+    </For>
+  </Grid>
+  <Grid cols={4}>
+    <Image asset="dunes" alt="Dunes, round" ratio="1/1" rounded="full" />
+    <Image asset="forest" alt="Forest at a fixed height" height="sm" rounded="none" />
+    <Image asset="private-map" alt="Map of the route (not shared with this view)" ratio="1/1" />
+    <Image asset="not-a-picture" alt="A file that is not a picture" ratio="1/1" rounded="lg" />
+  </Grid>
+  <Row>
+    <Avatar name="Ada Lovelace" asset="portrait-ada" />
+    <Avatar name="Grace Hopper" asset="portrait-grace" />
+    <Text tone="muted" size="sm">Photos by <Strong>Ada</Strong> and <Strong>Grace</Strong>.</Text>
+  </Row>
+  <Image asset="harbour" alt="The harbour in its own proportions" />
+</View>
