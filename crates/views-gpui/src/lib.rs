@@ -14,6 +14,7 @@ mod dialog;
 mod display;
 mod field;
 pub mod fixtures;
+mod form;
 mod image;
 mod inline;
 mod menu;

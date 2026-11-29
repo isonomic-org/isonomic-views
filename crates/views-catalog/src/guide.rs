@@ -119,9 +119,12 @@ A view is markup. Tags are components, attributes are props.
 - bind={local.x} or bind={shared.x} connects an input to state both ways. Inside <For>,
   bind={item.done} edits that item in its stored list.
 - Fields (TextField, TextArea, NumberInput, Select, DatePicker) take description="help text",
-  required (a mark after the label) and error. The view checks its own values: write the rule
-  as a formula, error={local.tried && local.name == "" ? "Enter a name." : null}, and set
-  local.tried in the button that submits. Null or "" means nothing is wrong.
+  required (a mark after the label) and error={formula that gives the text}. Null or ""
+  means nothing is wrong.
+- Put fields in a <Form onSubmit={...}> with a <Button type="submit">. A submit is stopped
+  while a required field is empty or a field has an error, and the empty required fields
+  then say so. Write other rules as formulas: error={local.age < 18 ? "Too young." : null}.
+  <Button type="reset"> puts fields bound to local state back to their declared values.
 - Event props (onClick, onChange, onSubmit) take actions: onClick={set(local.n, local.n + 1); toggle(local.open)}.
   In onChange and onSubmit the value is `event`. onSubmit runs on Enter in a TextField or
   NumberInput, and on Ctrl+Enter or Cmd+Enter in a TextArea.

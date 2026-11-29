@@ -2,6 +2,30 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · Form with one submit, a reset and required fields (#55)
+
+Parity step 4b.
+
+- `Form` (`onSubmit`, `onReset`) lays fields out in a column. `Button` takes `type`: inside
+  a form, submit and reset act on it after `onClick`. Enter in a field without its own
+  `onSubmit` submits the form (Ctrl+Enter or Cmd+Enter in a `TextArea`).
+- A submit is stopped while a `required` field shown in the form is empty or a field's
+  `error` is not empty. After a stopped submit each empty required field says "This field
+  is required." until it is filled. The check is in the runtime (`form.rs`), with no window.
+- A reset puts fields bound to `local` state back to the declared values.
+- The validator reports a form inside a form, and a submit or reset button outside one.
+- Corpus: new view `invite-teammate`, shot after a press on its submit button.
+
+Deviations from the brief in #55:
+- The screenshots show the form after a stopped submit only; before it a form looks like
+  any column of fields.
+- `onSubmit` gets no `event`: actions read the fields' state.
+- A reset leaves fields bound to shared state alone, and a list row added after the view
+  loaded resets to null.
+- The standard error text is English and cannot be changed; a view that wants its own
+  words writes them in `error`.
+- A field with its own `onSubmit` does not submit the form on Enter.
+
 ## 2026-11-29 · Help text, required mark and error text on fields (#53)
 
 Parity step 4a.

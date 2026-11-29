@@ -1,0 +1,255 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Headless UI tests for `Form`: its buttons, Enter in its fields, and what a stopped submit
+//! shows.
+//!
+//! Like `live.rs`, this file has its own `main`: the UI platform must be created on the main
+//! thread.
+
+use std::{rc::Rc, sync::Arc};
+
+use ui::{
+    AnyWindowHandle, AppContext, Bounds, Entity, HeadlessAppContext, WindowBounds, WindowOptions,
+    assets::AllAssets, component::input::InputEvent, px, size, test::TestWindowExt,
+};
+use views_expr::Value;
+use views_gpui::ViewPane;
+use views_ir::{Limits, NodeId};
+use views_runtime::{DenyAll, MemoryStore, REQUIRED_TEXT};
+
+const SRC: &str = r#"<View version="0.1" local={{ name: "", seats: 3, code: "", sent: 0, codes: 0, cleared: 0, out: 0 }}>
+  <Form onSubmit={set(local.sent, local.sent + 1)} onReset={set(local.cleared, local.cleared + 1)}>
+    <TextField bind={local.name} label="Name" required description="Shown to others." />
+    <NumberInput bind={local.seats} label="Seats" />
+    <TextField bind={local.code} onSubmit={set(local.codes, local.codes + 1)} />
+    <Row>
+      <Button type="submit">Create</Button>
+      <Button type="reset">Start over</Button>
+    </Row>
+  </Form>
+  <Button type="submit" onClick={set(local.out, local.out + 1)}>Outside</Button>
+</View>"#;
+
+struct Shown {
+    cx: HeadlessAppContext,
+    h: AnyWindowHandle,
+    pane: Entity<ViewPane>,
+}
+
+impl Shown {
+    fn new() -> Self {
+        let mut cx = HeadlessAppContext::with_platform(
+            ui::platform::current_platform(true).text_system(),
+            Arc::new(AllAssets),
+            ui::platform::current_headless_renderer,
+        );
+        cx.update(ui::init);
+        let (h, pane) = cx
+            .update(|cx| {
+                cx.set_reduce_motion(true);
+                ui::open_window(
+                    WindowOptions {
+                        window_bounds: Some(WindowBounds::Windowed(Bounds {
+                            origin: Default::default(),
+                            size: size(px(720.), px(600.)),
+                        })),
+                        focus: false,
+                        show: false,
+                        ..Default::default()
+                    },
+                    cx,
+                    |_, cx| {
+                        cx.new(|_| {
+                            ViewPane::with_host(
+                                SRC,
+                                Rc::new(DenyAll),
+                                MemoryStore::handle(),
+                                Limits::default(),
+                            )
+                        })
+                    },
+                )
+            })
+            .expect("window");
+        let mut s = Self { cx, h, pane };
+        s.frames();
+        s
+    }
+
+    fn frames(&mut self) {
+        for _ in 0..4 {
+            self.cx
+                .update_window(self.h, |_, window, cx| window.render_frame(cx))
+                .expect("frame");
+            self.cx.run_until_parked();
+        }
+    }
+
+    fn window(&mut self, act: impl FnOnce(&mut ui::Window, &mut ui::App)) {
+        self.cx
+            .update_window(self.h, |_, window, cx| act(window, cx))
+            .expect("window");
+        self.frames();
+    }
+
+    fn key(&mut self, key: &'static str) {
+        self.window(|window, cx| window.press(key, cx));
+    }
+
+    fn local(&mut self, field: &str) -> Value {
+        let pane = self.pane.clone();
+        self.cx
+            .update(|cx| pane.read(cx).runtime().get(&["local".into(), field.into()]))
+    }
+
+    fn node(&mut self, tag: &'static str, nth: usize) -> NodeId {
+        let pane = self.pane.clone();
+        self.cx.update(|cx| {
+            let doc = pane.read(cx).runtime().doc();
+            doc.preorder()
+                .into_iter()
+                .filter(|id| doc.nodes[id].tag == tag)
+                .nth(nth)
+                .expect("node")
+        })
+    }
+
+    /// Press the `nth` button as the reader does.
+    fn press(&mut self, nth: usize) {
+        let (pane, id) = (self.pane.clone(), self.node("Button", nth));
+        self.cx
+            .update(|cx| pane.update(cx, |p, cx| p.press(id, cx)));
+        self.frames();
+    }
+
+    /// Put the caret in the `nth` field of this tag and replace what it holds, as typing does.
+    fn write(&mut self, tag: &'static str, nth: usize, text: &'static str) {
+        let (pane, id) = (self.pane.clone(), self.node(tag, nth));
+        self.window(move |window, cx| {
+            let input = pane.read(cx).input(id).expect("input");
+            input.update(cx, |s, cx| {
+                s.focus(window, cx);
+                s.set_value(text, window, cx);
+                cx.emit(InputEvent::Change);
+            });
+        });
+    }
+
+    /// The error under the `nth` text field, and the text the field holds.
+    fn field(&mut self, nth: usize) -> (Option<String>, String) {
+        let (pane, id) = (self.pane.clone(), self.node("TextField", nth));
+        self.cx.update(|cx| {
+            let p = pane.read(cx);
+            let error = p.field(id).and_then(|n| n.error.clone());
+            let held = p.input(id).expect("input").read(cx).value().to_string();
+            (error, held)
+        })
+    }
+}
+
+fn a_submit_button_is_stopped_until_the_required_field_is_filled() {
+    let mut s = Shown::new();
+    assert_eq!(s.field(0).0, None);
+    s.press(0);
+    assert_eq!(s.local("sent"), Value::Num(0.0));
+    assert_eq!(s.field(0).0.as_deref(), Some(REQUIRED_TEXT));
+    // Typing takes the error away at once; the next submit goes through.
+    s.write("TextField", 0, "Ada");
+    assert_eq!(s.field(0).0, None);
+    s.press(0);
+    assert_eq!(s.local("sent"), Value::Num(1.0));
+}
+
+fn enter_in_a_field_submits_the_form_around_it() {
+    let mut s = Shown::new();
+    s.write("NumberInput", 0, "5");
+    s.key("enter");
+    assert_eq!(s.local("sent"), Value::Num(0.0));
+    assert_eq!(s.field(0).0.as_deref(), Some(REQUIRED_TEXT));
+    s.write("TextField", 0, "Ada");
+    s.key("enter");
+    assert_eq!(
+        (s.local("sent"), s.local("seats")),
+        (Value::Num(1.0), Value::Num(5.0))
+    );
+    // A field with its own onSubmit runs that and leaves the form alone.
+    s.write("TextField", 1, "x1");
+    s.key("enter");
+    assert_eq!(
+        (s.local("codes"), s.local("sent")),
+        (Value::Num(1.0), Value::Num(1.0))
+    );
+}
+
+fn a_reset_button_puts_the_fields_back() {
+    let mut s = Shown::new();
+    s.press(0);
+    s.write("TextField", 1, "x1");
+    s.write("NumberInput", 0, "9");
+    s.press(1);
+    assert_eq!(
+        (s.local("code"), s.local("seats"), s.local("cleared")),
+        (Value::str(""), Value::Num(3.0), Value::Num(1.0))
+    );
+    // The fields follow, and the stopped submit is forgotten.
+    assert_eq!(s.field(1), (None, String::new()));
+    assert_eq!(s.field(0).0, None);
+}
+
+fn a_submit_button_outside_a_form_only_runs_its_own_actions() {
+    let mut s = Shown::new();
+    s.press(2);
+    assert_eq!(
+        (s.local("out"), s.local("sent")),
+        (Value::Num(1.0), Value::Num(0.0))
+    );
+    assert_eq!(s.field(0).0, None);
+}
+
+type Test = (&'static str, fn());
+
+const TESTS: &[Test] = &[
+    (
+        "a_submit_button_is_stopped_until_the_required_field_is_filled",
+        a_submit_button_is_stopped_until_the_required_field_is_filled,
+    ),
+    (
+        "enter_in_a_field_submits_the_form_around_it",
+        enter_in_a_field_submits_the_form_around_it,
+    ),
+    (
+        "a_reset_button_puts_the_fields_back",
+        a_reset_button_puts_the_fields_back,
+    ),
+    (
+        "a_submit_button_outside_a_form_only_runs_its_own_actions",
+        a_submit_button_outside_a_form_only_runs_its_own_actions,
+    ),
+];
+
+fn main() {
+    let filter = std::env::args().skip(1).find(|a| !a.starts_with('-'));
+    let mut failed = Vec::new();
+    let mut ran = 0;
+    for (name, test) in TESTS {
+        if filter.as_deref().is_some_and(|f| !name.contains(f)) {
+            continue;
+        }
+        ran += 1;
+        let ok = std::panic::catch_unwind(test).is_ok();
+        println!("test {name} ... {}", if ok { "ok" } else { "FAILED" });
+        if !ok {
+            failed.push(*name);
+        }
+    }
+    let verdict = if failed.is_empty() { "ok" } else { "FAILED" };
+    println!(
+        "\ntest result: {verdict}. {} passed; {} failed",
+        ran - failed.len(),
+        failed.len()
+    );
+    if !failed.is_empty() {
+        std::process::exit(1);
+    }
+}

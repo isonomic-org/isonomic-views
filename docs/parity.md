@@ -56,8 +56,8 @@ actions and the host. It does not mean running arbitrary code.
 | Password, email, search field types | | no | `type` on `TextField` |
 | Time, date and time, date range, month | Date only | part | `TimePicker`, range on `DatePicker` |
 | Color, rating, one-time code, file | | no | `ColorPicker` (palette), `Rating`, `CodeInput`, file through the host |
-| Validation and error text | `error` (a formula that gives the text) on text, number, select and date fields; a danger ring on text fields | part | rules run for the author (`min`, `max`, length) in `Form`; the ring on number, select and date fields |
-| Submit on Enter, submit and reset a group | `onSubmit` on `TextField`, `NumberInput` and `TextArea` (Ctrl or Cmd+Enter); buttons with actions | part | `Form` with one `onSubmit` and a reset |
+| Validation and error text | `error` (a formula that gives the text) on text, number, select and date fields; a `Form` stops a submit while a `required` field is empty or a field has an error; a danger ring on text fields | part | length and range rules without a formula; the ring on number, select and date fields |
+| Submit on Enter, submit and reset a group | `Form` (`onSubmit`, `onReset`), `Button type` submit and reset, Enter in a field; `onSubmit` on single fields | yes | the fields' values as one `event`; reset of shared state |
 | Help text, required mark, field layout | `label`, `description` and `required` on fields | part | `Field` wrapper around any control |
 
 ## 4. Layout
@@ -134,7 +134,7 @@ actions and the host. It does not mean running arbitrary code.
    `Menu` (done, #43); pending and error state for `query` and `call` (done, #47).
 3. **Time and events**: `onLoad`, `onSubmit` and Enter (done, #49); `today()`, `now()` and
    `Timer` (done, #51); `onKey`, focus and hover events.
-4. **Forms**: help, required mark and error text (done, #53); `Form` with rules; `RadioGroup`; field types; multi-select and
+4. **Forms**: help, required mark and error text (done, #53); `Form` (done, #55); `RadioGroup`; field types; multi-select and
    combobox; time and range pickers; rating.
 5. **Tables and charts**: sorting, paging, row actions and cells with components; several
    series, stacked, donut, scatter, sparkline, legend and formats.

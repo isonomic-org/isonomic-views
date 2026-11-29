@@ -24,6 +24,11 @@ pub const BUTTON: Component = Component {
         ),
         p("size", SIZE3, "Size."),
         p("icon", Icon, "Leading icon."),
+        p(
+            "type",
+            Enum(&["button", "submit", "reset"]),
+            "Inside a Form: submit or reset it after onClick (default button).",
+        ),
         DISABLED,
         p("onClick", Action, "Actions to run."),
     ],

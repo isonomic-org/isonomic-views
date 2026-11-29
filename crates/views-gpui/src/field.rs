@@ -33,9 +33,11 @@ impl ViewPane {
             .filter(|t| !t.is_empty())
     }
 
-    /// The error a view gives the field `id`, if any. The control is drawn as wrong with it.
+    /// The error the view gives the field `id`, or else its form's, if any. The control is
+    /// drawn as wrong with it.
     pub(crate) fn field_error(&self, id: NodeId, frame: &Frame) -> Option<String> {
         self.words(id, "error", frame)
+            .or_else(|| self.form_error(id, frame))
     }
 
     /// Put the label, the required mark and the help or error text around the control of
