@@ -77,9 +77,14 @@ impl ViewPane {
 
     /// A unique element ID for one instance of a node.
     pub(crate) fn eid(&self, id: NodeId, frame: &Frame) -> ElementId {
+        self.eid_as("v", id, frame)
+    }
+
+    /// A second element ID for the same instance, for a part of it that needs its own.
+    pub(crate) fn eid_as(&self, part: &str, id: NodeId, frame: &Frame) -> ElementId {
         let mut h = DefaultHasher::new();
         frame.inst.hash(&mut h);
-        ElementId::Name(SharedString::from(format!("v{id}-{:x}", h.finish())))
+        ElementId::Name(SharedString::from(format!("{part}{id}-{:x}", h.finish())))
     }
 
     pub(crate) fn key(&self, id: NodeId, frame: &Frame) -> crate::pane::StateKey {
@@ -350,6 +355,8 @@ impl ViewPane {
                 style::apply(e.child(body), class.as_deref(), cx).into_any_element()
             }
             "Slot" => self.slot_el(id, frame, window, cx),
+            "Menu" => self.menu_el(id, frame, cx),
+            "Popover" => self.popover_el(id, frame, cx),
             _ => self.widget(n, frame, window, cx),
         };
         el

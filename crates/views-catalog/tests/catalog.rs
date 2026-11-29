@@ -425,3 +425,50 @@ fn a_dialog_is_bound_to_state_and_not_nested() {
     }
     assert!(views_catalog::authoring_guide(&[]).contains("Dialog"));
 }
+
+#[test]
+fn menus_and_popovers_are_checked() {
+    let view = |body: &str| {
+        format!(r#"<View version="0.1" local={{{{ open: false, n: 0, rows: [1] }}}}>{body}</View>"#)
+    };
+    for ok in [
+        r#"<Menu label="Actions" align="end"><MenuItem label="Add" icon="plus" onClick={set(local.n, 1)} /><Divider /><MenuItem label="Delete" tone="danger" disabled /></Menu>"#,
+        r#"<Menu label="Rows"><For each={local.rows} as="r"><If when={r > 0}><MenuItem label={r} checked={r == local.n} /></If></For></Menu>"#,
+        r#"<Popover label="Filters" width="lg" bind={local.open}><Checkbox bind={local.open} label="Open" /></Popover>"#,
+        r#"<Dialog bind={local.open}><Popover label="More"><Text>Hi</Text></Popover></Dialog>"#,
+    ] {
+        assert!(codes(&view(ok)).is_empty(), "{ok}: {:?}", codes(&view(ok)));
+    }
+    for (bad, code) in [
+        (r#"<Menu><MenuItem label="Add" /></Menu>"#, "missing-prop"),
+        (
+            r#"<Menu label="Actions"><Button>Add</Button></Menu>"#,
+            "invalid-child",
+        ),
+        (r#"<Row><MenuItem label="Add" /></Row>"#, "misplaced"),
+        (
+            r#"<If when={local.open}><MenuItem label="Add" /></If>"#,
+            "misplaced",
+        ),
+        (
+            r#"<Menu label="Actions"><MenuItem label="Add" tone="loud" /></Menu>"#,
+            "bad-value",
+        ),
+        (
+            r#"<Popover label="A"><Popover label="B"><Text>Hi</Text></Popover></Popover>"#,
+            "misplaced",
+        ),
+        (
+            r#"<Popover label="A"><Dialog bind={local.open}><Text>Hi</Text></Dialog></Popover>"#,
+            "misplaced",
+        ),
+        (
+            r#"<Popover label="A" bind={local.n > 1}><Text>Hi</Text></Popover>"#,
+            "bad-bind",
+        ),
+    ] {
+        assert_eq!(codes(&view(bad)), [code], "{bad}");
+    }
+    let guide = views_catalog::authoring_guide(&[]);
+    assert!(guide.contains("MenuItem") && guide.contains("Popover"));
+}

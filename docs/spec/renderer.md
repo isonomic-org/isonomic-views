@@ -122,6 +122,23 @@ The pane keeps its open dialogs as a stack, oldest first. The window can only cl
 newest dialog, so closing one closes those the pane opened above it, and their values are set
 to false. While a `confirm` question is open above, closing waits for the answer.
 
+## Menus and popovers
+
+`menu.rs`. Both draw the library's button with the node's label, icon, look and size; a
+disabled one, and a menu with no items, draw the button disabled and open nothing. Neither
+asks the host.
+
+A `Menu` reads its items when the button is drawn, expanding `If` and `For`, and hands them
+to the library's dropdown menu: icon, check mark, disabled and the destructive look for
+`tone="danger"`. Choosing an item runs its `onClick` with the loop variables it was read
+with, and the menu closes. `align="end"` lines the menu up with the button's far edge.
+
+A `Popover` is open while its `bind` is true or, without one, while the pane remembers the
+reader opened it; the reader opening or closing it (the button, Escape, a press outside)
+writes the value back. Its content is built by the pane each time the popup is drawn, like a
+dialog's, and the component state it uses is kept while it is open. A `Dialog` inside is not
+looked at.
+
 ## Slots
 
 A granted `Slot` is drawn by the pane's `SlotContent` (`ViewPane::set_slot_content`), which
