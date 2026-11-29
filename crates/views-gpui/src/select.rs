@@ -24,7 +24,6 @@ pub(crate) struct Selectable {
     id: ElementId,
     text: SharedString,
     styled: StyledText,
-    order: u64,
     color: Hsla,
     links: Vec<Range<usize>>,
     focus: Option<FocusHandle>,
@@ -36,12 +35,11 @@ pub(crate) struct Selectable {
 pub(crate) type OnCut = Rc<dyn Fn(bool, &mut App)>;
 
 impl Selectable {
-    pub fn new(id: ElementId, text: SharedString, styled: StyledText, order: u64) -> Self {
+    pub fn new(id: ElementId, text: SharedString, styled: StyledText) -> Self {
         Self {
             id,
             text,
             styled,
-            order,
             color: Hsla::default(),
             links: Vec::new(),
             focus: None,
@@ -144,13 +142,7 @@ impl Element for Selectable {
     ) -> Hitbox {
         self.styled.prepaint(gid, iid, bounds, &mut (), window, cx);
         let hitbox = window.insert_hitbox(bounds, HitboxBehavior::Normal);
-        if let Some(handle) = handle {
-            let reg = TextSelectionRegistration::new(hitbox.clone(), bounds)
-                .with_document_order(self.order)
-                .with_text_bounds(vec![bounds])
-                .with_rendered_element(handle, window, cx);
-            handle.register(reg, window, cx);
-        }
+        let _ = handle;
         hitbox
     }
 
@@ -172,9 +164,15 @@ impl Element for Selectable {
             on_cut(laid != self.text, cx);
         }
         if let Some(handle) = handle {
+            // Numbered by where it paints, like the library's own text, so a selection runs
+            // through both in the order they are read.
+            let reg = TextSelectionRegistration::new(hitbox.clone(), bounds)
+                .in_paint_order()
+                .with_text_bounds(vec![bounds])
+                .with_rendered_element(handle, window, cx);
+            handle.register(reg, window, cx);
             handle.set_fallback_copy_text(laid.to_string(), cx);
-            let run =
-                TextSelectionRun::new(laid, layout.clone(), bounds).with_document_order(self.order);
+            let run = TextSelectionRun::new(laid, layout.clone(), bounds);
             let shown = handle.update_runs(&[run], cx);
             for range in shown.ranges().iter().flatten() {
                 for quad in quads(&layout, range, bounds) {
@@ -232,16 +230,12 @@ fn quads(
 }
 
 impl ViewPane {
-    /// The next place in reading order, and the element ID for the `slot`-th text of a node.
-    pub(crate) fn text_id(&mut self, id: NodeId, frame: &Frame, slot: usize) -> (ElementId, u64) {
-        self.reading += 1;
+    /// The element ID for the `slot`-th text of a node.
+    pub(crate) fn text_id(&mut self, id: NodeId, frame: &Frame, slot: usize) -> ElementId {
         let ElementId::Name(base) = self.eid(id, frame) else {
             unreachable!("eid is a name")
         };
-        (
-            ElementId::Name(format!("{base}-t{slot}").into()),
-            self.reading,
-        )
+        ElementId::Name(format!("{base}-t{slot}").into())
     }
 
     /// Plain text of a node as an element: selectable unless the subtree opted out.
@@ -281,8 +275,8 @@ impl ViewPane {
         if text.is_empty() || (self.no_select && on_cut.is_none() && links.is_empty()) {
             return styled.into_any_element();
         }
-        let (eid, order) = self.text_id(id, frame, slot);
-        Selectable::new(eid, text, styled, order)
+        let eid = self.text_id(id, frame, slot);
+        Selectable::new(eid, text, styled)
             .color(style::tokens(cx).selection)
             .links(links)
             .focus(self.focus.clone())

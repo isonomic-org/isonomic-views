@@ -42,15 +42,15 @@ placeholder is empty. Headless rendering lets decoding finish before it captures
 
 Text drawn from `Text`, `Heading`, inline paragraphs, `Code`, `Stat`, `List`, `Card` titles and
 `Table` cells is a `Selectable` (`select.rs`): styled text that registers with the window's
-text selection, which the library's window root draws and copies from. Each one carries its
-place in reading order, counted as the frame is built, so one drag runs across blocks and copy
-gives the text top to bottom with a line break between blocks. The selection colour is the
+text selection, which the library's window root draws and copies from. Each one registers from
+paint and is numbered by where it paints, as the library's own text is, so one drag runs
+across blocks and copy gives the text top to bottom with a line break between blocks. The selection colour is the
 `selection` token. A drag over text gives the view the focus, so the copy shortcut reaches the
 window. The pointer is a text cursor over selectable text and a hand over a link; a press and
 release on a link follows it only when no text was selected on the way. `select-none` on any
 element turns selection off for its subtree and `select-text` turns it back on. Labels of
-controls are not selectable. `Markdown` is drawn with selection off until the library lets its
-text share one reading order with the rest.
+controls are not selectable. `Markdown` is the library's text view, selectable by default, and
+takes its place in the same order; a copy has an empty line after a Markdown block.
 
 ## Clamped text
 

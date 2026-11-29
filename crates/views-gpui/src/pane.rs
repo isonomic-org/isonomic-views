@@ -70,8 +70,6 @@ pub struct ViewPane {
     /// The link inside a paragraph that the pointer is over, and the one it is pressing.
     pub(crate) link_hover: Option<crate::inline::LinkAt>,
     pub(crate) link_down: Option<crate::inline::LinkAt>,
-    /// How many selectable texts this frame has drawn so far: their reading order.
-    pub(crate) reading: u64,
     /// Whether the subtree being drawn opted out of text selection.
     pub(crate) no_select: bool,
     /// Focus for the view as a whole: a drag over its text takes it, so copy reaches the view.
@@ -126,7 +124,6 @@ impl ViewPane {
             open: HashMap::new(),
             link_hover: None,
             link_down: None,
-            reading: 0,
             no_select: false,
             focus: None,
             expanded: HashSet::new(),
@@ -272,7 +269,6 @@ impl Render for ViewPane {
         self.shown.clear();
         self.slots_shown.clear();
         self.truncated = false;
-        self.reading = 0;
         self.no_select = false;
         let focus = self.focus.get_or_insert_with(|| cx.focus_handle()).clone();
         self.clock.start();
