@@ -34,6 +34,14 @@ Paths must name `local.*` or `shared.*` state (or a loop item standing for one).
 
 ## The host
 
-`trait Host { data, query, call, open, image }`. Every method denies by default; `DenyAll`
+`trait Host { data, query, call, open, image, slot }`. Every method denies by default; `DenyAll`
 is the default host. Views have no network, files, data or images of their own. `FixtureHost`
 is an in-memory host for tests, screenshots and the playground.
+
+## Slots
+
+`<Slot name="...">` is a place whose content the host draws, for things the engine cannot
+render (an editor's rich text with its own undo and sync). `Runtime::slot(node, frame)` asks
+`Host::slot(name)`; a denial (the default) is a `host-denied` diagnostic. A grant returns a
+`SlotRequest { node, inst, name }`. The node ID and loop instance are stable while the view
+streams and when unrelated source is edited, so the host can key its own state on them.

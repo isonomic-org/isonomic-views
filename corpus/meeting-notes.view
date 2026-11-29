@@ -1,0 +1,13 @@
+<View version="0.1" title="Meeting notes" local={{ reviewed: false }}>
+  <Card title="Weekly sync" description="Thursday, 10:00">
+    <Text weight="medium">Notes</Text>
+    <Slot name="notes" label="Meeting notes" height="md" />
+    <Text weight="medium">Private draft</Text>
+    <Slot name="private-draft" label="Private draft" />
+    <Row>
+      <Checkbox bind={local.reviewed} label="Notes reviewed" />
+      <Spacer />
+      <Badge tone={local.reviewed ? "success" : "neutral"}>{local.reviewed ? "Reviewed" : "Open"}</Badge>
+    </Row>
+  </Card>
+</View>

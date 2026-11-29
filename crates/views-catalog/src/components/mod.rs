@@ -50,6 +50,7 @@ pub static COMPONENTS: &[Component] = &[
     AVATAR,
     CALLOUT,
     TOOLTIP,
+    SLOT,
     SKELETON,
     SPINNER,
     IF,

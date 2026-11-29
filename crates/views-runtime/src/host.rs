@@ -51,6 +51,12 @@ pub trait Host {
     fn image(&self, asset: &str) -> Result<Arc<[u8]>, HostError> {
         Err(HostError::Denied(format!("image '{asset}'")))
     }
+
+    /// May the host draw the content it knows by `name` into a `<Slot>`? The host draws it
+    /// through the renderer; this only decides whether the slot is shown at all.
+    fn slot(&self, name: &str) -> Result<(), HostError> {
+        Err(HostError::Denied(format!("slot '{name}'")))
+    }
 }
 
 /// The default host: denies everything.
@@ -60,17 +66,24 @@ pub struct DenyAll;
 impl Host for DenyAll {}
 
 /// An in-memory host with fixed data, used by tests, screenshots and the playground.
-/// Queries and calls named in `results` return that value; `open` records the target.
+/// Queries and calls named in `results` return that value; `open` records the target; slots
+/// named in `slots` are granted.
 #[derive(Debug, Default)]
 pub struct FixtureHost {
     pub data: BTreeMap<String, Value>,
     pub results: BTreeMap<String, Value>,
     pub opened: std::cell::RefCell<Vec<String>>,
+    pub slots: std::collections::BTreeSet<String>,
 }
 
 impl FixtureHost {
     pub fn with_data(mut self, name: &str, v: Value) -> Self {
         self.data.insert(name.into(), v);
+        self
+    }
+
+    pub fn with_slot(mut self, name: &str) -> Self {
+        self.slots.insert(name.into());
         self
     }
 
@@ -105,5 +118,13 @@ impl Host for FixtureHost {
     fn open(&self, target: &str) -> Result<(), HostError> {
         self.opened.borrow_mut().push(target.to_string());
         Ok(())
+    }
+
+    fn slot(&self, name: &str) -> Result<(), HostError> {
+        if self.slots.contains(name) {
+            Ok(())
+        } else {
+            Err(HostError::Denied(format!("slot '{name}'")))
+        }
     }
 }

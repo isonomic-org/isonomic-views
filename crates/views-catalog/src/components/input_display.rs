@@ -327,6 +327,32 @@ pub const CALLOUT: Component = Component {
     example: "<Callout tone=\"warning\" title=\"Heads up\">Prices change in May.</Callout>",
 };
 
+pub const SLOT: Component = Component {
+    tag: "Slot",
+    category: C::Display,
+    role: "group",
+    children: Children::None,
+    parent: None,
+    doc: "Content the host draws and edits itself, such as rich text. Shown only when the host \
+          grants it; otherwise a notice takes its place.",
+    props: &[
+        p(
+            "name",
+            Asset,
+            "What the host knows this content by. Never a URL.",
+        )
+        .required()
+        .literal(),
+        p(
+            "height",
+            HEIGHT,
+            "Space to keep while the host has nothing to show (default sm).",
+        ),
+        p("label", Text, "Accessible name of the content."),
+    ],
+    example: "<Slot name=\"notes\" label=\"Meeting notes\" />",
+};
+
 pub const TOOLTIP: Component = Component {
     tag: "Tooltip",
     category: C::Display,

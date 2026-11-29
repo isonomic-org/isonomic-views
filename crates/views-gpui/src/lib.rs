@@ -13,6 +13,7 @@ mod display;
 pub mod fixtures;
 mod pane;
 mod render;
+mod slot;
 pub mod style;
 mod widgets;
 
@@ -20,3 +21,5 @@ mod widgets;
 pub mod headless;
 
 pub use pane::{FrameClock, ViewPane};
+pub use slot::SlotContent;
+pub use views_runtime::SlotRequest;

@@ -49,12 +49,14 @@ impl Playground {
         let src = EXAMPLES[0].1;
         let editor = cx.new(|cx| TextareaState::new(window, cx).rows(36).default_value(src));
         let pane = cx.new(|_| {
-            ViewPane::with_host(
+            let mut pane = ViewPane::with_host(
                 src,
                 Rc::new(views_gpui::fixtures::host()),
                 MemoryStore::handle(),
                 Limits::default(),
-            )
+            );
+            pane.set_slot_content(Box::new(views_gpui::fixtures::SampleSlots));
+            pane
         });
         let sub = cx.subscribe_in(&editor, window, |this, editor, ev: &InputEvent, _, cx| {
             if let InputEvent::Change = ev {

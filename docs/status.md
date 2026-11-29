@@ -2,6 +2,22 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-11-29 · Slot: content the host draws (issue #23)
+
+Built: a catalog component `Slot` (display; props `name` (literal, required, never a URL),
+`height`, `label`; no children). `Host` gains `slot(name)`, denied by default; `FixtureHost`
+grants names added with `with_slot`. `Runtime::slot` returns a `SlotRequest` (node ID, loop
+instance, name) or records `host-denied`. In the renderer, a `SlotContent` set on the pane draws
+granted slots; until it returns an element a skeleton keeps the space, and a denied slot shows a
+notice. `ViewPane::slots_shown` lists the slots drawn in the last frame. New corpus view
+`meeting-notes` (one granted slot, one denied).
+
+Tests: the runtime denies by default and grants only named slots; a live test checks the host
+draws only the granted slot and receives the same request after an edit elsewhere.
+
+Deviations: the slot's `label` is not yet exposed to assistive technology, because the
+renderer has no accessibility layer yet; it is kept in the node for when it does.
+
 ## 2026-11-15 · CI runs the shared workflow
 
 `.github/workflows/ci.yml` calls `isonomic-org/.github`'s `rust-ci.yml` (the master session's

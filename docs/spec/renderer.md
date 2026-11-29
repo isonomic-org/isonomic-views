@@ -47,6 +47,15 @@ with `Tokens`; a theme rename in the library changes that one function. `style::
 one table from catalog icon names to the library's `IconName`; a test checks that every name in
 the catalog's icon list has an entry. A name outside the catalog renders as `square`.
 
+## Slots
+
+A granted `Slot` is drawn by the pane's `SlotContent` (`ViewPane::set_slot_content`), which
+gets the `SlotRequest` and returns an element, or None while it has nothing to show; then a
+skeleton of the slot's `height` (default `sm`) holds the space. A denied slot shows a muted
+notice and is never handed to the host. `ViewPane::slots_shown` lists the slots drawn in the
+last frame so the host can drop state for slots that left the view. Screenshots and the
+playground grant `notes` and draw sample text (`fixtures::SampleSlots`).
+
 ## Limits
 
 The pane checks a `FrameClock` before each node. Past `Limits::max_render_us` the rest of the

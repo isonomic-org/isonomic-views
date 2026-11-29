@@ -76,7 +76,14 @@ pub fn render(
                 cx,
                 |_, cx| {
                     cx.new(|_| {
-                        ViewPane::with_host(&src, host, MemoryStore::handle(), Limits::default())
+                        let mut pane = ViewPane::with_host(
+                            &src,
+                            host,
+                            MemoryStore::handle(),
+                            Limits::default(),
+                        );
+                        pane.set_slot_content(Box::new(crate::fixtures::SampleSlots));
+                        pane
                     })
                 },
             )

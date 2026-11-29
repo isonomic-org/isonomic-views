@@ -296,6 +296,53 @@ fn an_unknown_tag_is_a_visible_placeholder() {
     assert!(codes.contains(&"unknown-component".to_string()));
 }
 
+struct Recorder(Rc<std::cell::RefCell<Vec<views_gpui::SlotRequest>>>);
+
+impl views_gpui::SlotContent for Recorder {
+    fn element(
+        &mut self,
+        req: &views_gpui::SlotRequest,
+        _: &mut ui::Window,
+        _: &mut ui::App,
+    ) -> Option<ui::AnyElement> {
+        use ui::IntoElement;
+        self.0.borrow_mut().push(req.clone());
+        Some(ui::div().child("host content").into_any_element())
+    }
+}
+
+fn the_host_draws_granted_slots_and_keeps_them_across_edits() {
+    let src = r#"<View version="0.1"><Text>Title</Text><Slot name="notes" /><Slot name="secret" /></View>"#;
+    let mut cx = context();
+    let host = Rc::new(views_runtime::FixtureHost::default().with_slot("notes"));
+    let mut pane = ViewPane::with_host(src, host, MemoryStore::handle(), Limits::default());
+    let calls = Rc::new(std::cell::RefCell::new(Vec::new()));
+    pane.set_slot_content(Box::new(Recorder(calls.clone())));
+    let (h, pane) = open(&mut cx, pane);
+    let first = calls.borrow().last().cloned().expect("the host drew the slot");
+    assert_eq!(first.name, "notes");
+    assert_eq!(calls.borrow().len(), 1, "a denied slot is never handed to the host");
+    let shown_slots = cx.update(|cx| pane.read(cx).slots_shown().to_vec());
+    assert_eq!(shown_slots, vec![first.clone()]);
+    let codes: Vec<String> = cx.update(|cx| {
+        pane.read(cx).diagnostics().into_iter().map(|d| d.code).collect()
+    });
+    assert!(codes.contains(&"host-denied".to_string()));
+    cx.update(|cx| {
+        pane.update(cx, |p, cx| {
+            let edit = Edit {
+                find: "<Text>Title</Text>".into(),
+                replace: "<Text>Renamed</Text>".into(),
+            };
+            p.apply_edits(&[edit], cx)
+                .expect("edit");
+        })
+    });
+    frame(&mut cx, h);
+    let after = calls.borrow().last().cloned().expect("drawn again");
+    assert_eq!(after, first, "the slot keeps its identity across an edit elsewhere");
+}
+
 /// The tests, in the order they run.
 const TESTS: &[(&str, fn())] = &[
     (
@@ -321,6 +368,10 @@ const TESTS: &[(&str, fn())] = &[
     (
         "an_unknown_tag_is_a_visible_placeholder",
         an_unknown_tag_is_a_visible_placeholder,
+    ),
+    (
+        "the_host_draws_granted_slots_and_keeps_them_across_edits",
+        the_host_draws_granted_slots_and_keeps_them_across_edits,
     ),
 ];
 
