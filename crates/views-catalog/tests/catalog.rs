@@ -71,6 +71,7 @@ fn catalog_covers_the_brief() {
         "Skeleton",
         "Spinner",
         "If",
+        "Else",
         "For",
     ] {
         assert!(component(tag).is_some(), "{tag}");

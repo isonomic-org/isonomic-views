@@ -12,6 +12,7 @@
 
 mod actions;
 mod ask;
+mod branch;
 mod clock;
 mod host;
 mod image;
@@ -23,6 +24,7 @@ mod store;
 
 pub use actions::{ACTIONS, Effect};
 pub use ask::{Ask, MAX_LABEL_CHARS, MAX_NOTICE_CHARS, MAX_NOTICES, Tone};
+pub use branch::Chain;
 pub use clock::{MAX_TIMERS, MIN_TIMER_SECONDS, Time};
 pub use host::{DenyAll, FixtureHost, Host, HostError};
 pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};

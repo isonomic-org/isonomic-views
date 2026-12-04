@@ -2,7 +2,7 @@
 
 A successor session can resume from this file alone.
 
-## Where things stand (29 November 2026)
+## Where things stand (4 December 2026)
 
 Milestones 0 and 1 are merged. The build log, with every deviation, is docs/status.md
 (Milestone 0 in docs/status-milestone-0.md, Milestone 1 in docs/status-milestone-1.md).
@@ -31,6 +31,7 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 3b: today(), now() and timers | #51 | merged (#52) |
 | Parity 4a: help text, required mark and error text on fields | #53 | merged (#54) |
 | Parity 4c: `RadioGroup`, `Rating`, `TextField type`, help on every control | | branch feat/feature-complete-push-1, not pushed |
+| Cursor audit, `Else`, `indexOf`/`padStart`/`padEnd`/`repeat` (FEATURES.md 93, 81, 88) | | same branch, not pushed |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -55,7 +56,8 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
    (#43), pending and error state of `query` and `call` (#47). Step 3 has `onLoad`, Enter
    and timers (#49, #51); `onKey`, focus and hover events remain. Step 4: 4a (#53) and
    `RadioGroup`, `Rating` and field types are done; next is `Form` with rules (4b), then
-   multi-select and combobox. FEATURES.md is the checklist of all of it.
+   multi-select and combobox. FEATURES.md is the checklist of all of it. Step 7's interaction-state
+   audit is done (`tests/cursors.rs`) and step 8's `else` is done (`Else`).
 
 ## Working rules from Omar
 

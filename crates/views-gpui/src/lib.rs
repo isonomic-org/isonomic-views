@@ -30,6 +30,7 @@ mod widgets;
 #[cfg(feature = "headless")]
 pub mod headless;
 
+pub use inline::LinkLook;
 pub use pane::{FrameClock, ViewPane};
 pub use slot::SlotContent;
 pub use views_runtime::SlotRequest;

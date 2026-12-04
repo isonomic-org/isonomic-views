@@ -253,3 +253,42 @@ fn text_ends_and_email_shapes() {
     // Null in, null out, as for the other text functions; null is falsy in a rule.
     assert!(!ev("isEmail(null)").truthy());
 }
+
+#[test]
+fn text_positions_padding_and_repeats() {
+    assert_eq!(text("indexOf('banana', 'nan')"), "2");
+    assert_eq!(text("indexOf('café au lait', 'au')"), "5");
+    assert_eq!(text("indexOf('banana', 'x')"), "-1");
+    assert_eq!(text("indexOf(['a', 'b', 'c'], 'c')"), "2");
+    assert_eq!(
+        text("indexOf(map(shared.items, i => i.name), 'Bread')"),
+        "2"
+    );
+    assert_eq!(text("indexOf([1, 2], 3)"), "-1");
+    assert_eq!(text("padStart(7, 3, '0')"), "007");
+    assert_eq!(text("padStart('ab', 5, 'xy')"), "xyxab");
+    assert_eq!(text("padEnd('ab', 4)"), "ab  ");
+    assert_eq!(text("padStart('long', 2)"), "long");
+    assert_eq!(text("padStart('é', 3, '·')"), "··é");
+    assert_eq!(text("padEnd('x', 3, '')"), "x");
+    assert_eq!(text("repeat('ab', 3)"), "ababab");
+    assert_eq!(text("repeat('ab', -2)"), "");
+    // Missing input gives a missing result, so a view still draws.
+    assert_eq!(ev("padStart(null, 3)"), Value::Null);
+    assert_eq!(ev("indexOf(null, 'a')"), Value::Null);
+    // Huge results stop at the text limit instead of allocating.
+    for src in [
+        "repeat('ab', 1000000000000)",
+        "padStart('a', 1000000000000)",
+        "padEnd('a', 1000000000000, 'xyz')",
+    ] {
+        let e = parse(src).unwrap();
+        let r = evaluate(&e, &scope(), Limits::default());
+        assert_eq!(r.unwrap_err().kind, ErrorKind::Size, "{src}");
+    }
+    let e = parse("padStart('a')").unwrap();
+    assert_eq!(
+        evaluate(&e, &scope(), Limits::default()).unwrap_err().kind,
+        ErrorKind::Function
+    );
+}

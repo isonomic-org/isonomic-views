@@ -15,6 +15,7 @@ mod functions;
 mod lexer;
 mod parser;
 mod stdlib;
+mod text;
 mod time;
 mod value;
 

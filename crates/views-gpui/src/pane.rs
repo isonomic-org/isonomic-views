@@ -270,6 +270,12 @@ impl ViewPane {
         self.link_hover.as_ref().map(|l| l.1)
     }
 
+    /// How the link node `link` inside a paragraph is drawn now.
+    pub fn link_look(&self, link: NodeId) -> crate::LinkLook {
+        let on = |at: &Option<crate::inline::LinkAt>| at.as_ref().is_some_and(|a| a.1 == link);
+        crate::LinkLook::of(on(&self.link_hover), on(&self.link_down))
+    }
+
     /// How many clamped texts were cut to fit in the last paint, and how many the reader has
     /// opened.
     pub fn clamp_counts(&self) -> (usize, usize) {

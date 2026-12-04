@@ -520,6 +520,10 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
                 _ => Value::Null,
             }
         }
+        _ if crate::text::NAMES.contains(&n) => {
+            one(2, if n.starts_with("pad") { 3 } else { 2 })?;
+            crate::text::call(ev, n, v)?
+        }
         _ => {
             return Err(EvalError::new(
                 ErrorKind::Function,

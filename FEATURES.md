@@ -6,7 +6,7 @@ list against HTML blocks (docs/parity.md) and the build log (docs/status.md). Or
 limit is named), **missing**. Things a view deliberately never does (scripts, URLs, raw
 colors) are not features here; see docs/parity.md.
 
-Updated 4 December 2026: 58 done, 12 partial, 30 missing.
+Updated 4 December 2026, second batch: 60 done, 11 partial, 29 missing.
 
 ## Engine
 
@@ -127,14 +127,14 @@ Updated 4 December 2026: 58 done, 12 partial, 30 missing.
 | 78 | `onLoad`, once when shown | done | #49 |
 | 79 | `Timer` | done | #51 |
 | 80 | `If`, `For` | done | |
-| 81 | `else`, `Switch`/`Case` | missing | step 8 |
+| 81 | `else`, `Switch`/`Case` | done | this branch: `Else`, with `when` for else-if; a chain stands in for `Switch` |
 | 82 | `onKey`, focus, blur, hover events | missing | step 3, last part |
 | 83 | Drag and drop, reorder | missing | |
 | 84 | `Define`: reusable templates | missing | step 8 |
 | 85 | `Pages` with history | partial | tabs or state with `If` |
 | 86 | `copy()`, `download()`, print through the host | missing | |
 | 87 | Transitions from motion tokens | missing | step 10 |
-| 88 | Text functions | partial | 60 functions; `indexOf`, `padStart` and others missing |
+| 88 | Text functions | partial | 64 functions; `indexOf`, `padStart`, `padEnd`, `repeat` added on this branch; `title`, `match` missing |
 | 89 | Dates, times and durations | done | `formatDate`, `formatTime`, `duration` |
 | 90 | Locale formats, time zones by name, relative time | partial | English; reader's offset only |
 
@@ -144,7 +144,7 @@ Updated 4 December 2026: 58 done, 12 partial, 30 missing.
 | --- | --- | --- | --- |
 | 91 | Tokens only, no raw colors or sizes | done | enforced by the validator and `style.rs` |
 | 92 | Light and dark | done | screenshots of both |
-| 93 | Cursors, hover and pressed states | partial | library controls have them; the renderer's own links and clamp toggle need an audit |
+| 93 | Cursors, hover and pressed states | done | this branch: `tests/cursors.rs` checks the hand, the disabled arrow and a sentence link's hover and pressed look |
 | 94 | Accessibility tree, focus order, keyboard for every control | partial | roles in the catalog; not exposed; `Rating` lacks keys |
 | 95 | Right to left, zoom, reduced motion | missing | |
 | 96 | Export as image or PDF for the host | partial | offscreen PNG in tools only |

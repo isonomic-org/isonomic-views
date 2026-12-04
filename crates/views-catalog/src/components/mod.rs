@@ -75,5 +75,6 @@ pub static COMPONENTS: &[Component] = &[
     SPINNER,
     TIMER,
     IF,
+    ELSE,
     FOR,
 ];

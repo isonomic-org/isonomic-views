@@ -95,7 +95,18 @@ element, so the sentence wraps as a whole: bold, italic, underline, strike-throu
 monospaced family are styles on ranges of it. Text without inline tags is a plain string. Link
 ranges take clicks (`onClick`, else `Host::open(to)`), show the pointer cursor, and have a
 hover and a pressed look from the link tokens in `style.rs`. Which link the pointer is over or
-pressing is pane state keyed by `(node ID, loop instance)` and the `Link` node.
+pressing is pane state keyed by `(node ID, loop instance)` and the `Link` node;
+`ViewPane::link_look(link)` reads it as `LinkLook::Rest`, `Hover` or `Pressed`. The text asks
+for the hand as it paints, and the paragraph's own element asks for it too while one of its
+links is under the pointer, so the hand holds over the gaps inside a link and a test can read
+it from the element's snapshot.
+
+Cursors: every control a reader presses is the library's and shows the pointing hand, and the
+arrow when disabled; text fields show the text cursor. `tests/cursors.rs` checks each one by
+its element ID (button, link, checkbox, switch, segmented control, radio, tab, accordion
+header, menu and popover buttons, the link that opens clamped text). The library does not
+register a rating's stars or a date picker's field for lookup, so those two are not checked
+there; both are `pressable` in the library's source.
 
 ## Mapping
 

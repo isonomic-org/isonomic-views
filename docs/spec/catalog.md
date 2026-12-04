@@ -11,10 +11,16 @@ Spacer, ScrollArea, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge
 Strike, Mono, Link); input (Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
 RadioGroup, Rating, DatePicker); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
-Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, For, Timer). `Tab` and `Section` are child tags of
+Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, Else, For, Timer). `Tab` and `Section` are child tags of
 Tabs and Accordion (a deviation recorded in status.md). `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal
 and never a URL.
+
+`Else` shows its children when the `If` right before it among its siblings is hidden. With a
+`when` it is an else-if: it shows when its own condition holds and nothing earlier in the chain
+showed, and a further `Else` may follow it. Text between the branches does not break the chain;
+any other element does. An `Else` that does not follow an `If` or an `Else when=...` is an
+`else-without-if` error and draws nothing.
 
 `Dialog` shows its children in a modal dialog over the window while its required `bind` (a
 true/false state path) is true, and takes no room in the view. It has a `title`, a
@@ -46,7 +52,7 @@ no `confirm` before it is a `bad-action`.
 
 `Menu` is a button (`label`, `icon`, `variant`, `size`, `disabled`, `align`) that opens a
 menu. Its children are `MenuItem` (`label`, `icon`, `tone` default or danger, `checked`,
-`disabled`, `onClick`) and `Divider`, directly or inside `If` and `For`; anything else is an
+`disabled`, `onClick`) and `Divider`, directly or inside `If`, `Else` and `For`; anything else is an
 `invalid-child`, and a `MenuItem` anywhere else is `misplaced`. `Popover` is the same button
 opening a panel of any content, with a `width` (sm, md, lg) and an optional `bind` (a
 true/false state path) to open and close it from actions. A `Popover` or a `Dialog` inside

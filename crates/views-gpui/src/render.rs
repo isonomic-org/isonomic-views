@@ -21,12 +21,12 @@ use ui::{
 };
 use views_expr::Value;
 use views_ir::{Kind, NodeId};
-use views_runtime::Frame;
+use views_runtime::{Chain, Frame};
 
 use crate::{ViewPane, style};
 
 impl ViewPane {
-    /// Elements for a list of sibling nodes. `If` and `For` expand in place.
+    /// Elements for a list of sibling nodes. `If`, `Else` and `For` expand in place.
     pub(crate) fn children_of_list(
         &mut self,
         ids: &[NodeId],
@@ -35,17 +35,19 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let mut out = Vec::new();
+        let mut chain = Chain::default();
         for &id in ids {
             let Some(n) = self.rt.doc().node(id) else {
                 continue;
             };
-            match (n.kind, n.tag.as_str()) {
-                (Kind::Element, "If") => {
-                    if self.rt.eval(id, "when", frame).truthy() {
-                        let kids = n.children.clone();
-                        out.extend(self.children_of_list(&kids, frame, window, cx));
-                    }
+            if let Some(shown) = self.rt.branch(id, frame, &mut chain) {
+                if shown {
+                    let kids = n.children.clone();
+                    out.extend(self.children_of_list(&kids, frame, window, cx));
                 }
+                continue;
+            }
+            match (n.kind, n.tag.as_str()) {
                 (Kind::Element, "For") => {
                     let kids = n.children.clone();
                     for f in self.rt.for_frames(id, frame) {

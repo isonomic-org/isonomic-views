@@ -35,6 +35,10 @@ Math, text, lists and aggregates, dates, formatting and logic. The authoritative
 signatures is `views_expr::FUNCTIONS`, which also generates the function section of the
 authoring guide.
 
+`indexOf`, `padStart`, `padEnd` and `repeat` count in characters. `indexOf` gives -1 when
+nothing is found, as a position a view can compare. A pad or a repeat longer than
+`max_text` is a size error, checked before the text is built.
+
 `today()`, `now()` and `formatTime()` read the scope name `$clock` (`views_expr::CLOCK`,
 built with `clock_value(seconds, offset_minutes)`), which no view can write. A formula is
 still a pure function of its scope: without that name the first two are null. `now()` is

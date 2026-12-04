@@ -2,6 +2,40 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-12-04 · Cursor audit, `Else` and four text functions
+
+The second batch from `FEATURES.md`: items 93 (cursors, hover and pressed states), 81 (`else`)
+and part of 88 (text functions). The checklist now reads 60 done, 11 partial, 29 missing.
+
+- Cursors: the new headless test `tests/cursors.rs` reads each element's cursor from the
+  library's snapshots. Every control a reader presses shows the pointing hand: button, link,
+  checkbox, switch, each segment, radio and tab, the accordion header, the menu and popover
+  buttons, and the link that opens clamped text. Disabled button, checkbox, switch and radios
+  show the arrow.
+- A link inside a sentence: the paragraph's element is now registered for lookup and asks for
+  the hand while one of its links is under the pointer. `ViewPane::link_look(link)` gives
+  `LinkLook::Rest`, `Hover` or `Pressed`, the same three steps the drawing uses. The test
+  walks the pointer onto the link, presses, releases (the link runs), and drags off a pressed
+  link (it goes back to rest and the release runs nothing).
+- `Else`: shows its children when the `If` right before it is hidden; with `when` it is an
+  else-if and a further `Else` may follow. Works in the page and among a menu's items. The
+  validator reports an `Else` that follows nothing as `else-without-if`. The runtime gives the
+  chain (`Runtime::branch`, `Chain`), so the renderer and the menu share it.
+- Formulas: `indexOf(text_or_list, x)` (-1 when absent), `padStart` and `padEnd(text, length,
+  fill?)`, `repeat(text, n)`. All count in characters, and a result longer than the text limit
+  is a size error, raised before the text is built.
+- Corpus: new view `invoice-status` (an `If`/`Else when`/`Else` chain, invoice numbers padded
+  with `padStart`, leader dots with `padEnd`). No other screenshot changed.
+
+Deviations:
+- No `Switch`/`Case`: an `Else when` chain does the same job with one fewer tag.
+- A rating's stars and a date picker's field are not registered for lookup by the library, so
+  the cursor test cannot check them; the library's source makes both `pressable`.
+- The I-beam over selectable text is set while the text paints and is not in any snapshot, so
+  it is not checked.
+- Local builds again used an export of the library at `UI_REF` inside `target/`, with a
+  temporary path and a temporary workspace `exclude`; the committed manifests are unchanged.
+
 ## 2026-12-04 · Radio groups, ratings, field types and help on every control
 
 Parity step 4, the next parts after 4a: `RadioGroup`, field types and rating. `Form` with

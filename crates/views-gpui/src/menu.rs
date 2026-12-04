@@ -21,7 +21,7 @@ use ui::{
 };
 use views_expr::Value;
 use views_ir::NodeId;
-use views_runtime::Frame;
+use views_runtime::{Chain, Frame};
 
 use crate::{ViewPane, pane::StateKey, style};
 
@@ -71,19 +71,21 @@ impl ViewPane {
         }
     }
 
-    /// The lines of a menu: its items and dividers, with `If` and `For` expanded in place.
+    /// The lines of a menu: its items and dividers, with `If`, `Else` and `For` expanded in place.
     fn lines(&mut self, ids: &[NodeId], frame: &Frame, out: &mut Vec<Line>) {
+        let mut chain = Chain::default();
         for &id in ids {
             let Some(n) = self.rt.doc().node(id) else {
                 continue;
             };
             let kids = n.children.clone();
-            match n.tag.as_str() {
-                "If" => {
-                    if self.rt.eval(id, "when", frame).truthy() {
-                        self.lines(&kids, frame, out);
-                    }
+            if let Some(shown) = self.rt.branch(id, frame, &mut chain) {
+                if shown {
+                    self.lines(&kids, frame, out);
                 }
+                continue;
+            }
+            match n.tag.as_str() {
                 "For" => {
                     for f in self.rt.for_frames(id, frame) {
                         self.lines(&kids, &f, out);

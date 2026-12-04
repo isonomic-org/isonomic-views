@@ -106,13 +106,13 @@ actions and the host. It does not mean running arbitrary code.
 | State kept per viewer between sessions | `local` is not saved | no | a saved per-viewer scope |
 | Time: clocks, countdowns, polling, delays | `today()`, `now()`, `formatTime`, `duration`; `Timer` (`every`, `repeat`, `running`); the host gives the time | yes | `after(ms, action)` (use `Timer repeat={false}`) |
 | Random numbers | | no | `random()` with a host seed |
-| Conditions and loops | `If`, `For` | yes | `else`, `Switch`/`Case` |
+| Conditions and loops | `If`, `Else` (with `when` for else-if), `For` | yes | `Switch`/`Case` (an `Else when` chain does the same) |
 | Reusable pieces | | no | `Define` a template with parameters, use it as a tag |
 | Navigation between pages | `Tabs` or state with `If` | part | `Pages` with history and back |
 | Copy to clipboard, download, print | | no | `copy(text)`, `download(name, text)` and print through the host |
 | Animation and transitions | Spinner and skeleton only | no | enter, leave and value transitions from motion tokens |
 | Undo | | no | undo of state changes per view |
-| Text functions | 60 functions in all, with `endsWith` and `isEmail` | part | `indexOf`, `padStart`, `repeat`, `title`, `match` (bounded) |
+| Text functions | 64 functions in all, with `indexOf`, `padStart`, `padEnd` and `repeat` | part | `title`, `match` (bounded) |
 | Locale and time | English; dates; time of day at the reader's offset | part | locale formats, zones by name, relative time |
 
 ## 8. Quality
@@ -120,7 +120,7 @@ actions and the host. It does not mean running arbitrary code.
 | Feature | Today | Mark | Missing |
 | --- | --- | --- | --- |
 | Accessibility | Roles and labels in the catalog; not exposed | no | accessibility tree, focus order, keyboard for every control |
-| Cursors, hover and pressed states | The library's controls | part | audit every interactive element the renderer draws itself |
+| Cursors, hover and pressed states | Every pressable control shows the hand, disabled ones the arrow; links in a sentence light and press; checked by `tests/cursors.rs` | yes | rating stars and date field are not observable for a test |
 | Right to left, zoom, reduced motion | | no | follow the host's settings |
 | Streaming, state kept across edits, limits, sandbox | Yes | yes | (ahead of HTML blocks) |
 | Export as image or PDF | Offscreen PNG in tools only | part | `ViewPane` export for the host |
@@ -142,7 +142,7 @@ actions and the host. It does not mean running arbitrary code.
 6. **Layout**: responsive utilities; grid tracks; `Stack`; horizontal scroll; sticky header;
    aspect ratio.
 7. **Accessibility** and the interaction-state audit.
-8. **Reuse and structure**: `Define`; `else`; `Pages`; reorderable lists; saved per-viewer
+8. **Reuse and structure**: `Define`; `else` (done); `Pages`; reorderable lists; saved per-viewer
    state.
 9. **Drawing**: `Drawing`, `Diagram`; math; syntax highlighting.
 10. **Motion and polish**: transitions; locale and time zones; export; undo; right to left.
