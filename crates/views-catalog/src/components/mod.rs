@@ -3,6 +3,7 @@
 
 //! The catalog table. Version 0.1.
 
+mod choice;
 mod control;
 mod inline;
 mod input_display;
@@ -10,6 +11,7 @@ mod layout_text;
 mod overlay;
 
 use crate::Component;
+use choice::*;
 use control::*;
 use inline::*;
 use input_display::*;
@@ -55,6 +57,8 @@ pub static COMPONENTS: &[Component] = &[
     SLIDER,
     SELECT,
     SEGMENTED_CONTROL,
+    RADIO_GROUP,
+    RATING,
     DATE_PICKER,
     STAT,
     TABLE,

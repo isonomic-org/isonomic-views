@@ -52,7 +52,13 @@ impl ViewPane {
             error: self.field_error(id, frame),
             description: self.words(id, "description", frame),
         };
-        let label = self.words(id, "label", frame);
+        // A checkbox or a switch draws its own label beside the box.
+        let beside = self
+            .rt
+            .doc()
+            .node(id)
+            .is_some_and(|n| n.is("Checkbox") || n.is("Switch"));
+        let label = self.words(id, "label", frame).filter(|_| !beside);
         if label.is_none() && note == FieldNote::default() {
             return control;
         }

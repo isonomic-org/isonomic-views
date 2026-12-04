@@ -223,3 +223,33 @@ fn fuzz_parser_and_evaluator() {
         }
     }
 }
+
+#[test]
+fn text_ends_and_email_shapes() {
+    assert_eq!(ev("endsWith('report.pdf', '.pdf')"), Value::Bool(true));
+    assert_eq!(ev("endsWith('report.pdf', 'report')"), Value::Bool(false));
+    for ok in ["ada@example.org", " a.b+c@mail.example.co ", "x@y.io"] {
+        assert_eq!(ev(&format!("isEmail('{ok}')")), Value::Bool(true), "{ok}");
+    }
+    for bad in [
+        "",
+        "ada",
+        "@example.org",
+        "ada@",
+        "ada@example",
+        "ada@example.",
+        "ada@.org",
+        "ada@ex..org",
+        "a da@example.org",
+        "a@b@example.org",
+        "ada@example.o",
+    ] {
+        assert_eq!(
+            ev(&format!("isEmail('{bad}')")),
+            Value::Bool(false),
+            "{bad}"
+        );
+    }
+    // Null in, null out, as for the other text functions; null is falsy in a rule.
+    assert!(!ev("isEmail(null)").truthy());
+}

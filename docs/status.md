@@ -2,6 +2,41 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-12-04 · Radio groups, ratings, field types and help on every control
+
+Parity step 4, the next parts after 4a: `RadioGroup`, field types and rating. `Form` with
+rules (4b) is not in this batch.
+
+- `RadioGroup`: one value from `options` (texts, or records with `label`, `value` and
+  `description`), `direction` vertical or horizontal, with `label`, `description`,
+  `required`, `error`, `disabled` and `onChange`. Pressing a radio or the arrow keys choose.
+- `Rating`: a row of `max` stars (1 to 10, default 5) storing a whole number; pressing the
+  last lit star lowers it by one.
+- `TextField type`: `password` (masked, with a show/hide button), `email` (an address for
+  autofill and assistive technology), `search` (a search icon, Escape clears).
+- `SegmentedControl` takes `label`, `description`, `required` and `error`; `Checkbox` and
+  `Switch` take `description` and `error`, drawn under the box.
+- Formulas: `isEmail(text)` (a shape check, no lookup) and `endsWith(text, suffix)`.
+- Every new control is the library's own, with the pointing hand, a hover and a pressed look
+  and the focus ring.
+- Corpus: new view `account-signup`. No other screenshot changed: a field with no help or
+  error is drawn as before.
+- `FEATURES.md`: a checklist of 100 features, each marked done, partial or missing.
+
+Deviations:
+- No `Form` yet, so `required` still only draws the mark and `type="email"` checks nothing;
+  a view writes `error={!isEmail(local.mail) ? "..." : null}`.
+- `Checkbox` and `Switch` take no `required`: the mark would have to sit inside the library's
+  label. Asked of nobody yet; noted here.
+- `Rating` has no keyboard control: the library's stars take the pointer only. The rating
+  color is the library's.
+- The rating test presses the stars by position, because the library does not register them
+  for lookup by ID. Radios are found by ID.
+- A plain Tab press did not move the focus in the headless window; the test moves it with the
+  window's focus-next instead.
+- Local builds here used an export of the library at `UI_REF` inside `target/`, with a
+  temporary path; the committed manifests are unchanged.
+
 ## 2026-11-29 · Help text, required mark and error text on fields (#53)
 
 Parity step 4a.

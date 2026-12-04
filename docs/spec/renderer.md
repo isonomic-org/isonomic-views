@@ -34,6 +34,13 @@ then the error in the danger color or else the description in the muted color. T
 fields also take the library's invalid ring while there is an error. The pane keeps what it
 drew per node (`ViewPane::field`) for tests. A `NumberInput` leaves the text alone while it
 has the focus and the text is not a number, so a lone minus sign can be typed.
+`Checkbox` and `Switch` keep their label beside the box and take only the line under it.
+
+`RadioGroup` and `Rating` are the library's controls (`widgets/pick.rs`), so they bring the
+pointing hand, the hover and pressed look and the focus ring; the arrow keys move a radio
+group's choice. Each radio's element ID is its index inside the group's. A password field is
+masked when its `type` becomes `password` and unmasked when it stops being one; the pane only
+moves the mask on such a change, so the reader's show/hide button holds between frames.
 
 Enter in a `TextField` or a `NumberInput` stores what the field holds and runs `onSubmit`
 with it as `event`; a number is first held to `min` and `max`. A `TextArea` does the same on

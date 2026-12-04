@@ -29,7 +29,8 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 2d: pending and error state of requests | #47 | merged (#48) |
 | Parity 3a: actions when a view is first shown, Enter to submit | #49 | merged (#50) |
 | Parity 3b: today(), now() and timers | #51 | merged (#52) |
-| Parity 4a: help text, required mark and error text on fields | #53 | this pull request |
+| Parity 4a: help text, required mark and error text on fields | #53 | merged (#54) |
+| Parity 4c: `RadioGroup`, `Rating`, `TextField type`, help on every control | | branch feat/feature-complete-push-1, not pushed |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -51,8 +52,10 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
    or part of a step, written as a brief. Step 1 is everyday content (inline spans in `Text`,
    `Image`, text selection, line clamp). All four parts are done (#30, #32, #34, #36). Step 2, overlays and
    feedback, is done too: `notify` and `confirm` (#38), `Dialog` (#41), `Popover` and `Menu`
-   (#43), pending and error state of `query` and `call` (#47). Next is step 3, time and
-   events.
+   (#43), pending and error state of `query` and `call` (#47). Step 3 has `onLoad`, Enter
+   and timers (#49, #51); `onKey`, focus and hover events remain. Step 4: 4a (#53) and
+   `RadioGroup`, `Rating` and field types are done; next is `Form` with rules (4b), then
+   multi-select and combobox. FEATURES.md is the checklist of all of it.
 
 ## Working rules from Omar
 

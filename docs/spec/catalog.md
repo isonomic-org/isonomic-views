@@ -10,7 +10,7 @@ Components: layout (View, Row, Col, Grid, Card, Tabs + Tab, Accordion + Section,
 Spacer, ScrollArea, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
 Strike, Mono, Link); input (Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
-DatePicker); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
+RadioGroup, Rating, DatePicker); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
 Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, For, Timer). `Tab` and `Section` are child tags of
 Tabs and Accordion (a deviation recorded in status.md). `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal
@@ -26,7 +26,16 @@ with no `confirm` before it is a `bad-action`, because the runtime refuses both 
 `TextField`, `TextArea`, `NumberInput`, `Select` and `DatePicker` take `description` (help
 under the field), `required` (a mark after the label; it checks nothing) and `error` (text
 shown in place of the help while it is not empty or null). `Slider` takes `description` only.
-A view decides when a field is wrong with a formula in `error`.
+A view decides when a field is wrong with a formula in `error`. `SegmentedControl`,
+`RadioGroup` and `Rating` take `label`, `description`, `required` and `error` too; `Checkbox`
+and `Switch` take `description` and `error` (their label stands beside the box).
+
+`RadioGroup` stores one value from `options` (texts, or records `{label, value,
+description}`; the description is a line of help under that radio) and lays them out by
+`direction` (vertical by default, or horizontal). `Rating` stores a whole number from 0 to
+`max` (1 to 10, default 5). `TextField` takes `type`: `text` (default), `password` (hidden,
+with a button that shows it), `email` (an address, for autofill and assistive technology; it
+checks nothing, `isEmail()` does) or `search` (a leading icon, Escape clears).
 
 `TextField`, `TextArea` and `NumberInput` take `onSubmit` (Enter; Ctrl+Enter or Cmd+Enter
 in a `TextArea`), with the value as `event`.

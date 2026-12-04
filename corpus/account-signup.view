@@ -1,0 +1,15 @@
+<View version="0.1" title="Create an account" local={{ email: "ada@example", password: "", plan: "team", stars: 4, terms: false, news: true, billing: "Monthly", tried: true }}>
+  <Card title="Create an account">
+    <TextField bind={local.email} type="email" label="Email" required placeholder="you@example.org" error={local.tried && !isEmail(local.email) ? "Enter an address like name@example.org." : null} />
+    <TextField bind={local.password} type="password" label="Password" required description="At least 8 characters." error={local.tried && len(local.password) < 8 ? "Use at least 8 characters." : null} />
+    <RadioGroup bind={local.plan} label="Plan" required options={[{label: "Starter", value: "starter", description: "One person, three views."}, {label: "Team", value: "team", description: "Up to 20 people, shared state."}, {label: "Business", value: "business", description: "Single sign-on and audit logs."}]} />
+    <SegmentedControl bind={local.billing} label="Billing" options={["Monthly", "Yearly"]} description="Yearly saves two months." />
+    <Rating bind={local.stars} label="How did you find the sign-up?" description="Press a lit star again to lower it." />
+    <Checkbox bind={local.terms} label="I agree to the terms" error={local.tried && !local.terms ? "Agree to the terms to go on." : null} />
+    <Switch bind={local.news} label="Product news" description="About once a month, by email." />
+    <Row class="gap-2 items-center">
+      <Button variant="primary" onClick={set(local.tried, true); notify(isEmail(local.email) && len(local.password) >= 8 && local.terms ? "Account created" : "Some fields need another look", "info")}>Create account</Button>
+      <Button variant="ghost" onClick={reset()}>Start over</Button>
+    </Row>
+  </Card>
+</View>

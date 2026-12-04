@@ -51,6 +51,16 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
         "Whether text starts with prefix.",
     ),
     (
+        "endsWith",
+        "endsWith(text, suffix)",
+        "Whether text ends with suffix.",
+    ),
+    (
+        "isEmail",
+        "isEmail(text)",
+        "Whether text looks like an email address: name@domain.tld, no spaces.",
+    ),
+    (
         "replace",
         "replace(text, find, with)",
         "Replace every occurrence.",

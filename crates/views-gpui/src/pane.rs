@@ -104,6 +104,8 @@ pub struct ViewPane {
     pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
     /// What each field showed around its control in the last frame.
     pub(crate) field_notes: crate::field::FieldNotes,
+    /// Text fields drawn as passwords, so a change of `type` masks or unmasks them once.
+    pub(crate) masked: HashSet<StateKey>,
     /// Asks for a frame when the next timer of the view is due.
     pub(crate) wake: Option<ui::Task<()>>,
     frames: u64,
@@ -160,6 +162,7 @@ impl ViewPane {
             slots_shown: Vec::new(),
             wake: None,
             field_notes: Default::default(),
+            masked: HashSet::new(),
             frames: 0,
             build_us: 0,
         }
