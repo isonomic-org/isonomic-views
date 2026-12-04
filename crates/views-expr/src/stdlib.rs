@@ -272,6 +272,14 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
             one(2, 2)?;
             Value::Bool(text(&v[0]).starts_with(&text(&v[1])))
         }
+        "endsWith" => {
+            one(2, 2)?;
+            Value::Bool(text(&v[0]).ends_with(&text(&v[1])))
+        }
+        "isEmail" => {
+            one(1, 1)?;
+            Value::Bool(crate::stdlib::is_email(text(&v[0]).trim()))
+        }
         "replace" => {
             one(3, 3)?;
             let find = text(&v[1]);
@@ -512,6 +520,10 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
                 _ => Value::Null,
             }
         }
+        _ if crate::text::NAMES.contains(&n) => {
+            one(2, if n.starts_with("pad") { 3 } else { 2 })?;
+            crate::text::call(ev, n, v)?
+        }
         _ => {
             return Err(EvalError::new(
                 ErrorKind::Function,
@@ -519,4 +531,19 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
             ));
         }
     })
+}
+
+/// A plain shape check for an address: one `@`, a name before it, and a domain after it of
+/// dot-separated parts with a last part of two letters or more. No spaces anywhere.
+pub(crate) fn is_email(s: &str) -> bool {
+    let Some((name, domain)) = s.split_once('@') else {
+        return false;
+    };
+    let parts: Vec<&str> = domain.split('.').collect();
+    !name.is_empty()
+        && !s.chars().any(char::is_whitespace)
+        && !domain.contains('@')
+        && parts.len() >= 2
+        && parts.iter().all(|p| !p.is_empty())
+        && parts.last().is_some_and(|t| t.chars().count() >= 2)
 }

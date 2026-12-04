@@ -51,14 +51,14 @@ actions and the host. It does not mean running arbitrary code.
 | Feature | Today | Mark | Missing |
 | --- | --- | --- | --- |
 | Text, multi-line, number, checkbox, switch, slider, select, segmented, date | Ten inputs with `bind` and `onChange` | yes | |
-| Radio group (vertical, with descriptions) | `SegmentedControl` only | part | `RadioGroup` |
+| Radio group (vertical, with descriptions) | `RadioGroup` (vertical or horizontal, a line of help per option) | yes | |
 | Multi-select, searchable select, tags | | no | `Select multiple`, `Combobox`, `TagInput` |
-| Password, email, search field types | | no | `type` on `TextField` |
+| Password, email, search field types | `type` on `TextField`: password (with show/hide), email, search; `isEmail()` | yes | url and phone types |
 | Time, date and time, date range, month | Date only | part | `TimePicker`, range on `DatePicker` |
-| Color, rating, one-time code, file | | no | `ColorPicker` (palette), `Rating`, `CodeInput`, file through the host |
+| Color, rating, one-time code, file | `Rating` | part | `ColorPicker` (palette), `CodeInput`, file through the host; keys on `Rating` |
 | Validation and error text | `error` (a formula that gives the text) on text, number, select and date fields; a danger ring on text fields | part | rules run for the author (`min`, `max`, length) in `Form`; the ring on number, select and date fields |
 | Submit on Enter, submit and reset a group | `onSubmit` on `TextField`, `NumberInput` and `TextArea` (Ctrl or Cmd+Enter); buttons with actions | part | `Form` with one `onSubmit` and a reset |
-| Help text, required mark, field layout | `label`, `description` and `required` on fields | part | `Field` wrapper around any control |
+| Help text, required mark, field layout | `label`, `description`, `required` and `error` on fields, `SegmentedControl`, `RadioGroup` and `Rating`; `description` and `error` on `Checkbox` and `Switch` | part | `Field` wrapper around any control; `required` on `Checkbox` and `Switch` |
 
 ## 4. Layout
 
@@ -106,13 +106,13 @@ actions and the host. It does not mean running arbitrary code.
 | State kept per viewer between sessions | `local` is not saved | no | a saved per-viewer scope |
 | Time: clocks, countdowns, polling, delays | `today()`, `now()`, `formatTime`, `duration`; `Timer` (`every`, `repeat`, `running`); the host gives the time | yes | `after(ms, action)` (use `Timer repeat={false}`) |
 | Random numbers | | no | `random()` with a host seed |
-| Conditions and loops | `If`, `For` | yes | `else`, `Switch`/`Case` |
+| Conditions and loops | `If`, `Else` (with `when` for else-if), `For` | yes | `Switch`/`Case` (an `Else when` chain does the same) |
 | Reusable pieces | | no | `Define` a template with parameters, use it as a tag |
 | Navigation between pages | `Tabs` or state with `If` | part | `Pages` with history and back |
 | Copy to clipboard, download, print | | no | `copy(text)`, `download(name, text)` and print through the host |
 | Animation and transitions | Spinner and skeleton only | no | enter, leave and value transitions from motion tokens |
 | Undo | | no | undo of state changes per view |
-| Text functions | 50 functions | part | `endsWith`, `indexOf`, `padStart`, `repeat`, `title`, `match` (bounded) |
+| Text functions | 64 functions in all, with `indexOf`, `padStart`, `padEnd` and `repeat` | part | `title`, `match` (bounded) |
 | Locale and time | English; dates; time of day at the reader's offset | part | locale formats, zones by name, relative time |
 
 ## 8. Quality
@@ -120,7 +120,7 @@ actions and the host. It does not mean running arbitrary code.
 | Feature | Today | Mark | Missing |
 | --- | --- | --- | --- |
 | Accessibility | Roles and labels in the catalog; not exposed | no | accessibility tree, focus order, keyboard for every control |
-| Cursors, hover and pressed states | The library's controls | part | audit every interactive element the renderer draws itself |
+| Cursors, hover and pressed states | Every pressable control shows the hand, disabled ones the arrow; links in a sentence light and press; checked by `tests/cursors.rs` | yes | rating stars and date field are not observable for a test |
 | Right to left, zoom, reduced motion | | no | follow the host's settings |
 | Streaming, state kept across edits, limits, sandbox | Yes | yes | (ahead of HTML blocks) |
 | Export as image or PDF | Offscreen PNG in tools only | part | `ViewPane` export for the host |
@@ -134,14 +134,15 @@ actions and the host. It does not mean running arbitrary code.
    `Menu` (done, #43); pending and error state for `query` and `call` (done, #47).
 3. **Time and events**: `onLoad`, `onSubmit` and Enter (done, #49); `today()`, `now()` and
    `Timer` (done, #51); `onKey`, focus and hover events.
-4. **Forms**: help, required mark and error text (done, #53); `Form` with rules; `RadioGroup`; field types; multi-select and
-   combobox; time and range pickers; rating.
+4. **Forms**: help, required mark and error text (done, #53); `RadioGroup`, field types and
+   `Rating` (done, this branch); `Form` with rules; multi-select and combobox; time and range
+   pickers.
 5. **Tables and charts**: sorting, paging, row actions and cells with components; several
    series, stacked, donut, scatter, sparkline, legend and formats.
 6. **Layout**: responsive utilities; grid tracks; `Stack`; horizontal scroll; sticky header;
    aspect ratio.
 7. **Accessibility** and the interaction-state audit.
-8. **Reuse and structure**: `Define`; `else`; `Pages`; reorderable lists; saved per-viewer
+8. **Reuse and structure**: `Define`; `else` (done); `Pages`; reorderable lists; saved per-viewer
    state.
 9. **Drawing**: `Drawing`, `Diagram`; math; syntax highlighting.
 10. **Motion and polish**: transitions; locale and time zones; export; undo; right to left.

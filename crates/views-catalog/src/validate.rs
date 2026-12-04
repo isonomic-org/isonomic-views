@@ -112,7 +112,7 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
         // A menu's items may stand inside `If` and `For` in the menu.
         let mut parent = n.parent.and_then(|p| doc.nodes.get(&p));
         while let Some(p) =
-            parent.filter(|p| c.tag == "MenuItem" && matches!(&*p.tag, "If" | "For"))
+            parent.filter(|p| c.tag == "MenuItem" && matches!(&*p.tag, "If" | "Else" | "For"))
         {
             parent = p.parent.and_then(|p| doc.nodes.get(&p));
         }
@@ -127,6 +127,17 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
                     format!("<{}> must be directly inside <{want}>", c.tag),
                 )
                 .on(n),
+            );
+        }
+        if c.tag == "Else" && !after_branch(doc, n) {
+            out.push(
+                Diagnostic::new(
+                    "else-without-if",
+                    Severity::Error,
+                    "<Else> must come right after an <If> or an <Else when=...>",
+                )
+                .on(n)
+                .hint("put it directly after the If it belongs to, with nothing in between"),
             );
         }
         if c.tag == "Dialog"
@@ -224,7 +235,7 @@ fn check_inline(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
     };
     if let Some(c) = component(&parent.tag)
         && matches!(c.children, Children::Any)
-        && !matches!(c.tag, "If" | "For" | "Tab" | "Section" | "Tooltip")
+        && !matches!(c.tag, "If" | "Else" | "For" | "Tab" | "Section" | "Tooltip")
     {
         out.push(
             Diagnostic::new(
@@ -551,4 +562,20 @@ fn inside(doc: &Doc, n: &Node, tag: &str) -> bool {
         at = p.parent;
     }
     false
+}
+
+/// Whether the element before `n` among its siblings (text does not count) is an `If`, or an
+/// `Else` with a `when`.
+fn after_branch(doc: &Doc, n: &Node) -> bool {
+    let Some(parent) = n.parent.and_then(|p| doc.nodes.get(&p)) else {
+        return false;
+    };
+    let before = parent
+        .children
+        .iter()
+        .take_while(|c| **c != n.id)
+        .filter_map(|c| doc.nodes.get(c))
+        .filter(|c| c.kind == Kind::Element)
+        .last();
+    before.is_some_and(|b| b.tag == "If" || (b.tag == "Else" && b.has("when")))
 }

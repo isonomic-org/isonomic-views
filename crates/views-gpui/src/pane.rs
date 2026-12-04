@@ -104,6 +104,8 @@ pub struct ViewPane {
     pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
     /// What each field showed around its control in the last frame.
     pub(crate) field_notes: crate::field::FieldNotes,
+    /// Text fields drawn as passwords, so a change of `type` masks or unmasks them once.
+    pub(crate) masked: HashSet<StateKey>,
     /// Asks for a frame when the next timer of the view is due.
     pub(crate) wake: Option<ui::Task<()>>,
     frames: u64,
@@ -160,6 +162,7 @@ impl ViewPane {
             slots_shown: Vec::new(),
             wake: None,
             field_notes: Default::default(),
+            masked: HashSet::new(),
             frames: 0,
             build_us: 0,
         }
@@ -267,6 +270,12 @@ impl ViewPane {
         self.link_hover.as_ref().map(|l| l.1)
     }
 
+    /// How the link node `link` inside a paragraph is drawn now.
+    pub fn link_look(&self, link: NodeId) -> crate::LinkLook {
+        let on = |at: &Option<crate::inline::LinkAt>| at.as_ref().is_some_and(|a| a.1 == link);
+        crate::LinkLook::of(on(&self.link_hover), on(&self.link_down))
+    }
+
     /// How many clamped texts were cut to fit in the last paint, and how many the reader has
     /// opened.
     pub fn clamp_counts(&self) -> (usize, usize) {
@@ -328,6 +337,9 @@ impl Render for ViewPane {
                     || dialogs.iter().any(|d| d.seen.contains(k))
                     || popovers.values().any(|p| p.contains(k)))
         });
+        // A dropped input comes back unmasked, so forget that it was masked.
+        let held = &self.held;
+        self.masked.retain(|k| held.contains_key(k));
         self.tabs.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.open.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.expanded.retain(|k| doc.nodes.contains_key(&k.0));

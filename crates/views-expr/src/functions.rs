@@ -51,11 +51,37 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
         "Whether text starts with prefix.",
     ),
     (
+        "endsWith",
+        "endsWith(text, suffix)",
+        "Whether text ends with suffix.",
+    ),
+    (
+        "isEmail",
+        "isEmail(text)",
+        "Whether text looks like an email address: name@domain.tld, no spaces.",
+    ),
+    (
         "replace",
         "replace(text, find, with)",
         "Replace every occurrence.",
     ),
     ("split", "split(text, sep)", "Split text into a list."),
+    (
+        "indexOf",
+        "indexOf(text_or_list, x)",
+        "Position of the first x, counting from 0 (characters in a text); -1 when absent.",
+    ),
+    (
+        "padStart",
+        "padStart(text, length, fill?)",
+        "Text widened to length characters by fill (default a space) in front: padStart(7, 3, \"0\") is \"007\".",
+    ),
+    (
+        "padEnd",
+        "padEnd(text, length, fill?)",
+        "Text widened to length characters by fill (default a space) after it.",
+    ),
+    ("repeat", "repeat(text, n)", "The text n times over."),
     (
         "join",
         "join(list, sep?)",

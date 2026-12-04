@@ -58,5 +58,17 @@ harness = false
 name = "events"
 harness = false
 
+[[test]]
+name = "forms"
+harness = false
+
 [lints]
 workspace = true
+
+[[test]]
+name = "cursors"
+harness = false
+
+[[test]]
+name = "branch"
+harness = false

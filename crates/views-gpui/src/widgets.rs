@@ -11,8 +11,8 @@ use ui::{
         button::{Button, ButtonVariants},
         checkbox::Checkbox,
         input::{
-            Input, InputEvent, InputState, NumberInput, NumberInputEvent, StepAction, Textarea,
-            TextareaState,
+            Input, InputContentType, InputEvent, InputState, NumberInput, NumberInputEvent,
+            StepAction, Textarea, TextareaState,
         },
         link::Link,
         searchable_list::SearchableVec,
@@ -27,6 +27,7 @@ use views_ir::{Node, NodeId};
 use views_runtime::Frame;
 
 mod choice;
+mod pick;
 
 pub(crate) use choice::options;
 
@@ -127,13 +128,27 @@ impl ViewPane {
                     .into_any_element()
             }
             "DatePicker" => self.date_el(id, frame, window, cx),
+            "RadioGroup" => self.radio_el(id, frame, cx),
+            "Rating" => self.rating_el(id, frame, cx),
             _ => return self.display(n, frame, window, cx),
         };
         let field = matches!(
             n.tag.as_str(),
-            "TextField" | "TextArea" | "NumberInput" | "Select" | "DatePicker" | "Slider"
+            "TextField"
+                | "TextArea"
+                | "NumberInput"
+                | "Select"
+                | "DatePicker"
+                | "Slider"
+                | "RadioGroup"
         );
-        let el = if field {
+        // These keep their natural width but still take a label, help or error around them.
+        let framed = field
+            || matches!(
+                n.tag.as_str(),
+                "Checkbox" | "Switch" | "SegmentedControl" | "Rating"
+            );
+        let el = if framed {
             self.framed(id, frame, el, cx)
         } else {
             el
@@ -276,10 +291,42 @@ impl ViewPane {
             state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
         }
         let invalid = self.field_error(id, frame).is_some();
-        Input::new(&state)
-            .disabled(disabled)
-            .invalid(invalid)
-            .into_any_element()
+        let kind = self.s(id, "type", frame);
+        self.mask(
+            &key,
+            &state,
+            kind.as_deref() == Some("password"),
+            window,
+            cx,
+        );
+        let e = Input::new(&state).disabled(disabled).invalid(invalid);
+        match kind.as_deref() {
+            Some("password") => e.mask_toggle().content_type(InputContentType::Password),
+            Some("email") => e.content_type(InputContentType::EmailAddress),
+            Some("search") => e.search(true),
+            _ => e,
+        }
+        .into_any_element()
+    }
+
+    /// Hide what a password field holds, and show it again when the field stops being one.
+    /// Only a change of `type` moves the mask, so the reader's own show/hide button holds.
+    fn mask(
+        &mut self,
+        key: &crate::pane::StateKey,
+        state: &ui::Entity<InputState>,
+        password: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if password != self.masked.contains(key) {
+            state.update(cx, |s, cx| s.set_masked(password, window, cx));
+            if password {
+                self.masked.insert(key.clone());
+            } else {
+                self.masked.remove(key);
+            }
+        }
     }
 
     /// Enter in a field: store what it holds, then run `onSubmit` with it.

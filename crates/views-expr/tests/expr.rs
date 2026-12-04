@@ -223,3 +223,80 @@ fn fuzz_parser_and_evaluator() {
         }
     }
 }
+
+#[test]
+fn text_ends_and_email_shapes() {
+    assert_eq!(ev("endsWith('report.pdf', '.pdf')"), Value::Bool(true));
+    assert_eq!(ev("endsWith('report.pdf', 'report')"), Value::Bool(false));
+    for ok in ["ada@example.org", " a.b+c@mail.example.co ", "x@y.io"] {
+        assert_eq!(ev(&format!("isEmail('{ok}')")), Value::Bool(true), "{ok}");
+    }
+    for bad in [
+        "",
+        "ada",
+        "@example.org",
+        "ada@",
+        "ada@example",
+        "ada@example.",
+        "ada@.org",
+        "ada@ex..org",
+        "a da@example.org",
+        "a@b@example.org",
+        "ada@example.o",
+    ] {
+        assert_eq!(
+            ev(&format!("isEmail('{bad}')")),
+            Value::Bool(false),
+            "{bad}"
+        );
+    }
+    // Null in, null out, as for the other text functions; null is falsy in a rule.
+    assert!(!ev("isEmail(null)").truthy());
+}
+
+#[test]
+fn text_positions_padding_and_repeats() {
+    assert_eq!(text("indexOf('banana', 'nan')"), "2");
+    assert_eq!(text("indexOf('café au lait', 'au')"), "5");
+    assert_eq!(text("indexOf('banana', 'x')"), "-1");
+    assert_eq!(text("indexOf(['a', 'b', 'c'], 'c')"), "2");
+    assert_eq!(
+        text("indexOf(map(shared.items, i => i.name), 'Bread')"),
+        "2"
+    );
+    assert_eq!(text("indexOf([1, 2], 3)"), "-1");
+    assert_eq!(text("padStart(7, 3, '0')"), "007");
+    assert_eq!(text("padStart('ab', 5, 'xy')"), "xyxab");
+    assert_eq!(text("padEnd('ab', 4)"), "ab  ");
+    assert_eq!(text("padStart('long', 2)"), "long");
+    assert_eq!(text("padStart('é', 3, '·')"), "··é");
+    assert_eq!(text("padEnd('x', 3, '')"), "x");
+    assert_eq!(text("repeat('ab', 3)"), "ababab");
+    assert_eq!(text("repeat('ab', -2)"), "");
+    // Missing input gives a missing result, so a view still draws.
+    assert_eq!(ev("padStart(null, 3)"), Value::Null);
+    assert_eq!(ev("indexOf(null, 'a')"), Value::Null);
+    // Huge results stop at the text limit instead of allocating.
+    for src in [
+        "repeat('ab', 1000000000000)",
+        "padStart('a', 1000000000000)",
+        "padEnd('a', 1000000000000, 'xyz')",
+        // A length past every integer must not overflow the size estimate.
+        "padStart('x', 10000000000000000000, 'ab')",
+        "padEnd('x', 10000000000000000000 * 10000000000000000000, 'é·')",
+    ] {
+        let e = parse(src).unwrap();
+        let r = evaluate(&e, &scope(), Limits::default());
+        assert_eq!(r.unwrap_err().kind, ErrorKind::Size, "{src}");
+    }
+    // The fill is counted by the characters taken from it, not its length times the need.
+    let wide = text("padStart('a', 40000, 'xyz')");
+    assert_eq!(wide.chars().count(), 40000);
+    assert!(wide.starts_with("xyzxyz") && wide.ends_with("za"));
+    assert_eq!(text("padEnd('a', 5, 'é·')"), "aé·é·");
+    let e = parse("padStart('a')").unwrap();
+    assert_eq!(
+        evaluate(&e, &scope(), Limits::default()).unwrap_err().kind,
+        ErrorKind::Function
+    );
+}

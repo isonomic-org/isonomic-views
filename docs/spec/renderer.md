@@ -34,6 +34,16 @@ then the error in the danger color or else the description in the muted color. T
 fields also take the library's invalid ring while there is an error. The pane keeps what it
 drew per node (`ViewPane::field`) for tests. A `NumberInput` leaves the text alone while it
 has the focus and the text is not a number, so a lone minus sign can be typed.
+`Checkbox` and `Switch` keep their label beside the box and take only the line under it.
+
+`RadioGroup` and `Rating` are the library's controls (`widgets/pick.rs`), so they bring the
+pointing hand, the hover and pressed look and the focus ring; the arrow keys move a radio
+group's choice. Each radio's element ID is its index inside the group's, and its help line is
+`help` inside the radio's. A `Rating` whose `max` is not a finite number draws five stars. A
+password field is masked when its `type` becomes `password` and unmasked when it stops being
+one; the pane only moves the mask on such a change, so the reader's show/hide button holds
+between frames. A field whose input is dropped (its row left the page) is masked afresh when
+it returns.
 
 Enter in a `TextField` or a `NumberInput` stores what the field holds and runs `onSubmit`
 with it as `event`; a number is first held to `min` and `max`. A `TextArea` does the same on
@@ -88,7 +98,18 @@ element, so the sentence wraps as a whole: bold, italic, underline, strike-throu
 monospaced family are styles on ranges of it. Text without inline tags is a plain string. Link
 ranges take clicks (`onClick`, else `Host::open(to)`), show the pointer cursor, and have a
 hover and a pressed look from the link tokens in `style.rs`. Which link the pointer is over or
-pressing is pane state keyed by `(node ID, loop instance)` and the `Link` node.
+pressing is pane state keyed by `(node ID, loop instance)` and the `Link` node;
+`ViewPane::link_look(link)` reads it as `LinkLook::Rest`, `Hover` or `Pressed`. The text asks
+for the hand as it paints, and the paragraph's own element asks for it too while one of its
+links is under the pointer, so the hand holds over the gaps inside a link and a test can read
+it from the element's snapshot.
+
+Cursors: every control a reader presses is the library's and shows the pointing hand, and the
+arrow when disabled; text fields show the text cursor. `tests/cursors.rs` checks each one by
+its element ID (button, link, checkbox, switch, segmented control, radio, tab, accordion
+header, menu and popover buttons, the link that opens clamped text). The library does not
+register a rating's stars or a date picker's field for lookup, so those two are not checked
+there; both are `pressable` in the library's source.
 
 ## Mapping
 

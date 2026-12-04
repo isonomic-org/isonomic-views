@@ -82,7 +82,7 @@ pub const MENU: Component = Component {
     tag: "Menu",
     category: C::Input,
     role: "menu",
-    children: Children::Only(&["MenuItem", "Divider", "If", "For"]),
+    children: Children::Only(&["MenuItem", "Divider", "If", "Else", "For"]),
     parent: None,
     doc: "A button that opens a menu of actions. Choosing an item runs its actions and \
           closes the menu. A Divider between items draws a line.",

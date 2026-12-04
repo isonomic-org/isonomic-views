@@ -32,3 +32,22 @@ pub const TIMER: Component = Component {
     ],
     example: "<Timer every={30} onTick={query(\"orders\", local.rows)} />",
 };
+
+pub const ELSE: Component = Component {
+    tag: "Else",
+    category: C::Control,
+    role: "none",
+    children: Children::Any,
+    parent: None,
+    doc: "Shows its children when the If right before it is hidden. With `when` it is an else-if: \
+          it shows when its own condition is true and nothing before it in the chain showed, \
+          and a further Else may follow it.",
+    props: &[p(
+        "when",
+        Any,
+        "Condition, for an else-if. Leave it out for the last branch.",
+    )],
+    example: "<If when={local.n == 0}><Text>Empty.</Text></If>\
+              <Else when={local.n == 1}><Text>One item.</Text></Else>\
+              <Else><Text>{local.n} items.</Text></Else>",
+};

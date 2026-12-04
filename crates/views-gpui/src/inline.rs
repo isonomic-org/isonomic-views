@@ -10,8 +10,8 @@ use std::ops::Range;
 use ui::{
     AnyElement, Context, FontStyle, FontWeight, HighlightStyle, InteractiveElement, IntoElement,
     MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Point,
-    SharedString, StatefulInteractiveElement, StrikethroughStyle, StyledText, TextLayout,
-    UnderlineStyle, base::TextSelection, div,
+    SharedString, StatefulInteractiveElement, StrikethroughStyle, Styled, StyledText,
+    TestSupportExt, TextLayout, UnderlineStyle, base::TextSelection, div,
 };
 use views_expr::Value;
 use views_ir::NodeId;
@@ -21,6 +21,26 @@ use crate::{ViewPane, pane::StateKey, style};
 
 /// A link inside one rendered paragraph: the paragraph's instance and the `Link` node.
 pub(crate) type LinkAt = (StateKey, NodeId);
+
+/// How a link inside a paragraph is drawn: the library's own three steps of a link.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinkLook {
+    Rest,
+    /// The pointer is over it: lighter text, a solid underline, the pointing hand.
+    Hover,
+    /// Pressed and the pointer still over it: lighter still.
+    Pressed,
+}
+
+impl LinkLook {
+    pub(crate) fn of(hover: bool, down: bool) -> Self {
+        match (hover, down) {
+            (true, true) => Self::Pressed,
+            (true, false) => Self::Hover,
+            _ => Self::Rest,
+        }
+    }
+}
 
 impl ViewPane {
     /// The text content of a node as an element, and the same content as plain text. Text
@@ -77,10 +97,10 @@ impl ViewPane {
                 mono.push((range.clone(), theme.mono_font_family.clone()));
             }
             if let Some(l) = link {
-                let (color, rule) = match (hover == Some(l), down == Some(l)) {
-                    (true, true) => (theme.link_pressed, theme.link),
-                    (true, false) => (theme.link_hover, theme.link),
-                    _ => (theme.link, theme.link_rule),
+                let (color, rule) = match LinkLook::of(hover == Some(l), down == Some(l)) {
+                    LinkLook::Pressed => (theme.link_pressed, theme.link),
+                    LinkLook::Hover => (theme.link_hover, theme.link),
+                    LinkLook::Rest => (theme.link, theme.link_rule),
                 };
                 h.color = Some(color);
                 h.underline = Some(line(Some(rule)));
@@ -125,46 +145,51 @@ impl ViewPane {
             let ix = layout.index_for_position(p).ok()?;
             links.iter().find(|l| l.0.contains(&ix)).map(|l| l.1)
         };
+        // The text asks for the hand over a link as it paints; the paragraph asks too while
+        // one of its links is under the pointer, so the hand holds over the gaps in a link.
+        let over = self.link_hover.as_ref().is_some_and(|h| h.0 == key);
         let (k_move, k_leave, k_down, k_up) = (key.clone(), key.clone(), key.clone(), key);
         let (l_move, l_down, l_up) = (layout.clone(), layout.clone(), layout);
         let (at_move, at_down, at_up) = (at.clone(), at.clone(), at);
         let f = frame.clone();
-        div()
-            .id(self.eid(id, frame))
-            .on_mouse_move(cx.listener(move |this, ev: &MouseMoveEvent, _, cx| {
-                let now = at_move(&l_move, ev.position).map(|l| (k_move.clone(), l));
-                this.set_link_hover(&k_move, now, cx);
-            }))
-            .on_hover(cx.listener(move |this, inside: &bool, _, cx| {
-                if !*inside {
-                    this.set_link_hover(&k_leave, None, cx);
-                }
-            }))
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
-                    if let Some(l) = at_down(&l_down, ev.position) {
-                        this.link_down = Some((k_down.clone(), l));
-                        cx.notify();
-                    }
-                }),
-            )
-            .on_mouse_up(
-                MouseButton::Left,
-                cx.listener(move |this, ev: &MouseUpEvent, window, cx| {
-                    let Some(down) = this.link_down.take() else {
-                        return;
-                    };
+        let mut el = div().id(self.eid(id, frame)).test_support();
+        if over {
+            el = el.cursor_pointer();
+        }
+        el.on_mouse_move(cx.listener(move |this, ev: &MouseMoveEvent, _, cx| {
+            let now = at_move(&l_move, ev.position).map(|l| (k_move.clone(), l));
+            this.set_link_hover(&k_move, now, cx);
+        }))
+        .on_hover(cx.listener(move |this, inside: &bool, _, cx| {
+            if !*inside {
+                this.set_link_hover(&k_leave, None, cx);
+            }
+        }))
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
+                if let Some(l) = at_down(&l_down, ev.position) {
+                    this.link_down = Some((k_down.clone(), l));
                     cx.notify();
-                    let same = at_up(&l_up, ev.position).is_some_and(|l| down == (k_up.clone(), l));
-                    if same && TextSelection::selected_text(window, cx).is_empty() {
-                        this.follow(down.1, &f, cx);
-                    }
-                }),
-            )
-            .on_mouse_up_out(MouseButton::Left, cx.listener(Self::release_link))
-            .child(body)
-            .into_any_element()
+                }
+            }),
+        )
+        .on_mouse_up(
+            MouseButton::Left,
+            cx.listener(move |this, ev: &MouseUpEvent, window, cx| {
+                let Some(down) = this.link_down.take() else {
+                    return;
+                };
+                cx.notify();
+                let same = at_up(&l_up, ev.position).is_some_and(|l| down == (k_up.clone(), l));
+                if same && TextSelection::selected_text(window, cx).is_empty() {
+                    this.follow(down.1, &f, cx);
+                }
+            }),
+        )
+        .on_mouse_up_out(MouseButton::Left, cx.listener(Self::release_link))
+        .child(body)
+        .into_any_element()
     }
 
     fn set_link_hover(&mut self, key: &StateKey, now: Option<LinkAt>, cx: &mut Context<Self>) {

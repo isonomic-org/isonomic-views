@@ -121,7 +121,13 @@ A view is markup. Tags are components, attributes are props.
 - Fields (TextField, TextArea, NumberInput, Select, DatePicker) take description="help text",
   required (a mark after the label) and error. The view checks its own values: write the rule
   as a formula, error={local.tried && local.name == "" ? "Enter a name." : null}, and set
-  local.tried in the button that submits. Null or "" means nothing is wrong.
+  local.tried in the button that submits. Null or "" means nothing is wrong. RadioGroup,
+  Rating and SegmentedControl take the same three; Checkbox and Switch take description and
+  error. Use isEmail(text) in an error rule for an address.
+- Pick one of a few options with <RadioGroup bind={local.plan} options={[{label: "Monthly",
+  value: "m", description: "Cancel any time."}]} />; a row of stars with <Rating bind={local.stars} />.
+  TextField type="password" hides what is typed, type="email" asks for an address, and
+  type="search" leads with a search icon.
 - Event props (onClick, onChange, onSubmit) take actions: onClick={set(local.n, local.n + 1); toggle(local.open)}.
   In onChange and onSubmit the value is `event`. onSubmit runs on Enter in a TextField or
   NumberInput, and on Ctrl+Enter or Cmd+Enter in a TextArea.

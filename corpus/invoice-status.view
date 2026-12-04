@@ -1,0 +1,25 @@
+<View version="0.1" title="Invoices" local={{ status: "overdue", paid: 0, invoices: [{n: 7, client: "Harbor Bakery", total: 1240, due: "2026-11-20"}, {n: 42, client: "Lumen Studio", total: 380, due: "2026-12-02"}, {n: 108, client: "Redwood Clinic", total: 2975, due: "2026-12-15"}] }}>
+  <Card title="Invoices">
+    <SegmentedControl bind={local.status} label="Show" options={[{label: "Draft", value: "draft"}, {label: "Sent", value: "sent"}, {label: "Overdue", value: "overdue"}, {label: "Paid", value: "paid"}]} />
+    <If when={local.status == "draft"}>
+      <Callout tone="info" title="Nothing sent yet">Drafts stay private until you send them.</Callout>
+    </If>
+    <Else when={local.status == "overdue"}>
+      <Callout tone="danger" title="Past due">{plural(count(local.invoices, i => i.due < "2026-12-04"), "invoice is", "invoices are")} past the due date.</Callout>
+    </Else>
+    <Else when={local.status == "paid" && local.paid == 0}>
+      <Text tone="muted">No invoice is paid yet.</Text>
+    </Else>
+    <Else>
+      <Text tone="muted">Showing every invoice.</Text>
+    </Else>
+    <For each={local.invoices} as="inv">
+      <Row class="gap-3 items-center">
+        <Text><Mono>{"INV-" + padStart(inv.n, 5, "0") + "  " + padEnd(inv.client + " ", 17, ".")}</Mono></Text>
+        <Text tone="muted">{"due " + formatDate(inv.due, "MMM d")}</Text>
+        <Text weight="semibold">{currency(inv.total, "USD")}</Text>
+      </Row>
+    </For>
+    <Text size="sm" tone="muted">{repeat("★", 3) + " Harbor Bakery is client " + (indexOf(map(local.invoices, i => i.client), "Harbor Bakery") + 1) + " of " + len(local.invoices)}</Text>
+  </Card>
+</View>
