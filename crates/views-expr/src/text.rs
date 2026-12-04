@@ -34,7 +34,7 @@ pub(crate) fn call(ev: &mut Evaluator<'_>, name: &str, v: &[Value]) -> EvalResul
                 return Ok(Value::str(s));
             }
             let need = want - have;
-            ev.check_text(s.len() + need * fill.len().max(1))?;
+            ev.check_text(s.len().saturating_add(pad_bytes(&fill, need)))?;
             ev.tick(need as u64 / 64)?;
             let pad: String = fill.chars().cycle().take(need).collect();
             Value::str(if name == "padStart" {
@@ -62,6 +62,15 @@ fn count(name: &str, v: &Value) -> Result<usize, crate::EvalError> {
     } else {
         0
     })
+}
+
+/// The bytes in `need` characters taken from `fill` over and over; saturates, never overflows.
+fn pad_bytes(fill: &str, need: usize) -> usize {
+    let chars = fill.chars().count().max(1);
+    let rest: usize = fill.chars().take(need % chars).map(char::len_utf8).sum();
+    (need / chars)
+        .saturating_mul(fill.len())
+        .saturating_add(rest)
 }
 
 /// A found position, or -1 when nothing was found.

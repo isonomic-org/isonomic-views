@@ -32,6 +32,7 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 4a: help text, required mark and error text on fields | #53 | merged (#54) |
 | Parity 4c: `RadioGroup`, `Rating`, `TextField type`, help on every control | | branch feat/feature-complete-push-1, not pushed |
 | Cursor audit, `Else`, `indexOf`/`padStart`/`padEnd`/`repeat` (FEATURES.md 93, 81, 88) | | same branch, not pushed |
+| Review fixes: password mask after a row returns, `Rating max="NaN"`, pad sizes, radio IDs | | same branch, not pushed |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

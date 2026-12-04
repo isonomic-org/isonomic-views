@@ -337,6 +337,9 @@ impl Render for ViewPane {
                     || dialogs.iter().any(|d| d.seen.contains(k))
                     || popovers.values().any(|p| p.contains(k)))
         });
+        // A dropped input comes back unmasked, so forget that it was masked.
+        let held = &self.held;
+        self.masked.retain(|k| held.contains_key(k));
         self.tabs.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.open.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.expanded.retain(|k| doc.nodes.contains_key(&k.0));

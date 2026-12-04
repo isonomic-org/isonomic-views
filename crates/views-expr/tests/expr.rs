@@ -281,11 +281,19 @@ fn text_positions_padding_and_repeats() {
         "repeat('ab', 1000000000000)",
         "padStart('a', 1000000000000)",
         "padEnd('a', 1000000000000, 'xyz')",
+        // A length past every integer must not overflow the size estimate.
+        "padStart('x', 10000000000000000000, 'ab')",
+        "padEnd('x', 10000000000000000000 * 10000000000000000000, 'é·')",
     ] {
         let e = parse(src).unwrap();
         let r = evaluate(&e, &scope(), Limits::default());
         assert_eq!(r.unwrap_err().kind, ErrorKind::Size, "{src}");
     }
+    // The fill is counted by the characters taken from it, not its length times the need.
+    let wide = text("padStart('a', 40000, 'xyz')");
+    assert_eq!(wide.chars().count(), 40000);
+    assert!(wide.starts_with("xyzxyz") && wide.ends_with("za"));
+    assert_eq!(text("padEnd('a', 5, 'é·')"), "aé·é·");
     let e = parse("padStart('a')").unwrap();
     assert_eq!(
         evaluate(&e, &scope(), Limits::default()).unwrap_err().kind,

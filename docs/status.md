@@ -2,6 +2,19 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-12-04 · Review fixes: masks, star counts, padding sizes, radio IDs
+
+- A password field in a row that is hidden and shown again stays masked: the pane now forgets
+  a field's mask when it drops the field's input, so the new input is masked afresh.
+- `Rating` ignores a `max` or a value that is not a finite number (`max="NaN"` panicked in
+  `clamp`); it falls back to five stars and zero.
+- `padStart` and `padEnd` count the bytes of the pad they would build, from the characters
+  taken from `fill`, with saturating arithmetic: `padStart("x", 10000000000000000000, "ab")`
+  is a size error instead of an overflow, and a long fill no longer counts as `need` copies of
+  itself, so `padStart("a", 40000, "xyz")` fits the text limit.
+- Each radio's help line has the element ID `help` under its radio, which the group numbers
+  by index, so every part of a radio group has its own ID.
+
 ## 2026-12-04 · Cursor audit, `Else` and four text functions
 
 The second batch from `FEATURES.md`: items 93 (cursors, hover and pressed states), 81 (`else`)

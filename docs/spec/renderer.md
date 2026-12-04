@@ -38,9 +38,12 @@ has the focus and the text is not a number, so a lone minus sign can be typed.
 
 `RadioGroup` and `Rating` are the library's controls (`widgets/pick.rs`), so they bring the
 pointing hand, the hover and pressed look and the focus ring; the arrow keys move a radio
-group's choice. Each radio's element ID is its index inside the group's. A password field is
-masked when its `type` becomes `password` and unmasked when it stops being one; the pane only
-moves the mask on such a change, so the reader's show/hide button holds between frames.
+group's choice. Each radio's element ID is its index inside the group's, and its help line is
+`help` inside the radio's. A `Rating` whose `max` is not a finite number draws five stars. A
+password field is masked when its `type` becomes `password` and unmasked when it stops being
+one; the pane only moves the mask on such a change, so the reader's show/hide button holds
+between frames. A field whose input is dropped (its row left the page) is masked afresh when
+it returns.
 
 Enter in a `TextField` or a `NumberInput` stores what the field holds and runs `onSubmit`
 with it as `event`; a number is first held to `min` and `max`. A `TextArea` does the same on

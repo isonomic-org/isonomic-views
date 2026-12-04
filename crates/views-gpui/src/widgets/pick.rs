@@ -5,7 +5,8 @@
 //! pointing hand, the hover and the pressed look, the focus ring and the arrow keys.
 
 use ui::{
-    AnyElement, Axis, Context, IntoElement, ParentElement, Styled,
+    AnyElement, Axis, Context, InteractiveElement, IntoElement, ParentElement, Styled,
+    TestSupportExt,
     component::{
         radio::{Radio, RadioGroup},
         rating::Rating,
@@ -55,10 +56,18 @@ impl ViewPane {
         };
         let muted = crate::style::tokens(cx).muted_foreground;
         let radios = labels.into_iter().enumerate().map(|(i, l)| {
-            // Inside the group, so its index is unique enough.
+            // The group scopes each radio's ID under its own and numbers them by index; the
+            // help sits under its radio, so `help` is unique within the group.
             let r = Radio::new(ui::ElementId::from(i)).label(l);
             match helps.get(i).cloned().flatten() {
-                Some(h) => r.child(div().text_sm().text_color(muted).child(h)),
+                Some(h) => r.child(
+                    div()
+                        .id(ui::ElementId::Name("help".into()))
+                        .test_support()
+                        .text_sm()
+                        .text_color(muted)
+                        .child(h),
+                ),
                 None => r,
             }
         });
@@ -90,6 +99,7 @@ impl ViewPane {
     ) -> AnyElement {
         let max = self
             .num(id, "max", frame)
+            .filter(|n| n.is_finite())
             .unwrap_or(5.0)
             .round()
             .clamp(1.0, MOST_STARS);
@@ -97,6 +107,7 @@ impl ViewPane {
             .rt
             .eval(id, "bind", frame)
             .as_num()
+            .filter(|n| n.is_finite())
             .unwrap_or(0.0)
             .round()
             .clamp(0.0, max);

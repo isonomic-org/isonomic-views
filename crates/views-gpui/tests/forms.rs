@@ -214,6 +214,74 @@ fn a_password_field_hides_its_text_until_its_type_changes() {
     assert!(s.masked(0), "and hides it again as a password");
 }
 
+fn a_password_field_that_leaves_and_returns_is_still_hidden() {
+    const LOOP: &str = r#"<View version="0.1" local={{ show: true, rows: [{pw: "hunter22"}] }}>
+  <For each={local.show ? local.rows : []} as="r"><TextField bind={r.pw} type="password" /></For>
+</View>"#;
+    let mut s = Shown::of(LOOP);
+    assert!(s.masked(0), "a password is hidden");
+    let id = s.node("TextField", 0);
+    let pane = s.pane.clone();
+    let show = |s: &mut Shown, on: bool| {
+        let pane = pane.clone();
+        let path = ["local".to_string(), "show".to_string()];
+        s.cx.update(|cx| {
+            pane.update(cx, |p, cx| {
+                p.runtime().set(&path, Value::Bool(on)).expect("set");
+                cx.notify();
+            })
+        });
+        s.frames();
+    };
+    show(&mut s, false);
+    let gone = s.cx.update(|cx| pane.read(cx).input(id).is_none());
+    assert!(gone, "the field's input is dropped with its row");
+    show(&mut s, true);
+    assert!(s.masked(0), "and is hidden again when it comes back");
+}
+
+fn a_rating_with_a_max_that_is_not_a_number_draws_five_stars() {
+    for max in ["NaN", "inf", "-Infinity"] {
+        let src = format!(
+            r#"<View version="0.1" local={{{{ stars: 2 }}}}><Rating bind={{local.stars}} max="{max}" /></View>"#
+        );
+        let mut s = Shown::of(Box::leak(src.into_boxed_str()));
+        assert_eq!(s.shown("Rating", 0), "2", "{max}");
+        let press = |s: &mut Shown, x: f32| {
+            let at = ui::point(px(x), px(26.));
+            s.window(move |window, cx| window.drag(at, at, cx));
+            s.local("stars").as_num().unwrap_or(-1.0)
+        };
+        // The fifth star is there; where a sixth would be, nothing happens.
+        assert_eq!(press(&mut s, 16. + 20. * 4. + 10.), 5.0, "{max}");
+        assert_eq!(press(&mut s, 16. + 20. * 5. + 10.), 5.0, "{max}");
+    }
+}
+
+fn each_radio_and_its_help_have_their_own_id_in_the_group() {
+    let mut s = Shown::new();
+    let eid = s.eid("RadioGroup", 0);
+    s.window(move |window, _| {
+        let mut group = window.within(eid);
+        for i in 0..3usize {
+            group.find(ElementId::from(i));
+        }
+        assert_eq!(group.find_all(ElementId::Name("help".into())).len(), 1);
+        assert!(
+            group
+                .within(ElementId::from(0usize))
+                .try_find(ElementId::Name("help".into()))
+                .is_some()
+        );
+        assert!(
+            group
+                .within(ElementId::from(1usize))
+                .try_find(ElementId::Name("help".into()))
+                .is_none()
+        );
+    });
+}
+
 fn a_checkbox_shows_its_error_then_its_help() {
     let mut s = Shown::new();
     let id = s.node("Checkbox", 0);
@@ -256,6 +324,18 @@ const TESTS: &[Test] = &[
     (
         "a_password_field_hides_its_text_until_its_type_changes",
         a_password_field_hides_its_text_until_its_type_changes,
+    ),
+    (
+        "a_password_field_that_leaves_and_returns_is_still_hidden",
+        a_password_field_that_leaves_and_returns_is_still_hidden,
+    ),
+    (
+        "a_rating_with_a_max_that_is_not_a_number_draws_five_stars",
+        a_rating_with_a_max_that_is_not_a_number_draws_five_stars,
+    ),
+    (
+        "each_radio_and_its_help_have_their_own_id_in_the_group",
+        each_radio_and_its_help_have_their_own_id_in_the_group,
     ),
     (
         "a_checkbox_shows_its_error_then_its_help",
