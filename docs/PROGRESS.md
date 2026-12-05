@@ -33,6 +33,7 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 4c: `RadioGroup`, `Rating`, `TextField type`, help on every control | | branch feat/feature-complete-push-1, not pushed |
 | Cursor audit, `Else`, `indexOf`/`padStart`/`padEnd`/`repeat` (FEATURES.md 93, 81, 88) | | same branch, not pushed |
 | Review fixes: password mask after a row returns, `Rating max="NaN"`, pad sizes, radio IDs | | same branch, not pushed |
+| Architecture review (docs/architecture.md): risks and an ordered plan, no code change | | branch docs/architecture-review, not pushed |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -59,6 +60,9 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
    `RadioGroup`, `Rating` and field types are done; next is `Form` with rules (4b), then
    multi-select and combobox. FEATURES.md is the checklist of all of it. Step 7's interaction-state
    audit is done (`tests/cursors.rs`) and step 8's `else` is done (`Else`).
+7. docs/architecture.md, section 6, orders the engine's own repairs: six small correctness
+   fixes first (formula chain depth, size of stored values, duplicate loop keys, shared
+   writes, truncated frames, source growth), then the per-chunk and per-frame cost.
 
 ## Working rules from Omar
 

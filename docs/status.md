@@ -2,6 +2,15 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-12-05 · Architecture review
+
+[architecture.md](architecture.md): the crates and their boundaries, the path of a chunk, a
+frame and an event, nine correctness risks, nine performance risks and an ordered plan of 18
+steps. No code changed. Four risks were reproduced with throwaway tests: a 16 KB formula
+chain overflows the stack, nested `set` makes state exponentially large, two loop rows with
+one `key` share values, and a viewer can miss another viewer's write. Measured: streaming
+2,000 nodes costs 7.9 ms in the IR and 732 ms with the pane's map clone and `set_doc`.
+
 ## 2026-12-04 · Review fixes: masks, star counts, padding sizes, radio IDs
 
 - A password field in a row that is hidden and shown again stays masked: the pane now forgets
