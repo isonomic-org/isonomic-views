@@ -1,13 +1,14 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! What a view shows outside its own box: notifications in the window's corner and the
-//! question of a `confirm` action in a dialog over the window. The host allowed each one.
+//! What a view shows outside its own box: notifications in the window's corner, the
+//! question of a `confirm` action in a dialog over the window, and text a `copy` action puts
+//! on the clipboard. The host allowed each one.
 
 use std::{cell::Cell, rc::Rc};
 
 use ui::{
-    App, Context, WeakEntity, Window,
+    App, ClipboardItem, Context, WeakEntity, Window,
     component::{
         WindowExt,
         button::ButtonVariant,
@@ -37,16 +38,22 @@ impl ViewPane {
 
     /// Keep the effects that need the window; the next frame shows them.
     pub(crate) fn took(&mut self, effects: Vec<Effect>) {
-        self.outbox.extend(
-            effects
-                .into_iter()
-                .filter(|e| matches!(e, Effect::Notify { .. } | Effect::Confirm(_))),
-        );
+        self.outbox.extend(effects.into_iter().filter(|e| {
+            matches!(
+                e,
+                Effect::Notify { .. } | Effect::Confirm(_) | Effect::Copy(_)
+            )
+        }));
     }
 
     /// Notifications shown and questions asked so far. For tests and the report.
     pub fn overlay_counts(&self) -> (u64, u64) {
         self.overlays
+    }
+
+    /// The text the view last put on the clipboard. For tests and the report.
+    pub fn last_copied(&self) -> Option<&str> {
+        self.copied.as_deref()
     }
 
     /// Show what the last actions asked for. Runs after the frame, when the window is free.
@@ -83,6 +90,10 @@ impl ViewPane {
                         };
                         window.push_notification(note.with_type(kind), cx);
                     });
+                }
+                Effect::Copy(text) => {
+                    cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+                    self.copied = Some(text);
                 }
                 Effect::Confirm(ask) => {
                     self.overlays.1 += 1;

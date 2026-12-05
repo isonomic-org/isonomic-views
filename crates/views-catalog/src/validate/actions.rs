@@ -13,7 +13,7 @@ use super::{closest, names_in};
 fn arity(name: &str) -> (usize, usize) {
     match name {
         "set" | "append" | "remove" => (2, 2),
-        "toggle" | "open" | "confirm" => (1, 1),
+        "toggle" | "open" | "confirm" | "copy" => (1, 1),
         "reset" => (0, 1),
         "query" => (2, 3),
         "call" => (1, 3),

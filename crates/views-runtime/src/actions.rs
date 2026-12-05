@@ -33,6 +33,8 @@ pub enum Effect {
         request: String,
         ticket: u64,
     },
+    /// Put text on the reader's clipboard. The host allowed it.
+    Copy(String),
     /// Ask the reader; the rest of the list waits for [`Runtime::answer`].
     Confirm(Ask),
     Error(String),
@@ -76,6 +78,11 @@ pub const ACTIONS: &[(&str, &str, &str)] = &[
         "notify",
         "notify(text, tone?)",
         "Show a short notification. Tones: info, success, warning, danger.",
+    ),
+    (
+        "copy",
+        "copy(text)",
+        "Put the text on the reader's clipboard, if the host allows it.",
     ),
     (
         "confirm",
@@ -334,6 +341,20 @@ impl Runtime {
                     Ok(()) => Effect::Notify { text, tone },
                     Err(e) => Effect::Host {
                         request: "notify".into(),
+                        ok: false,
+                        message: Some(e.to_string()),
+                    },
+                })
+            }
+            "copy" => {
+                let text = val(0)?.to_text();
+                if text.is_empty() {
+                    return Err("there is nothing to copy".into());
+                }
+                Ok(match self.host.copy(&text) {
+                    Ok(()) => Effect::Copy(text),
+                    Err(e) => Effect::Host {
+                        request: "copy".into(),
                         ok: false,
                         message: Some(e.to_string()),
                     },

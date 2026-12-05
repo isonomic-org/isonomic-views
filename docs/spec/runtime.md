@@ -38,7 +38,7 @@ bounded by the text limit. `Runtime::text` is the runs joined.
 
 `set(path, value)`, `toggle(path)`, `append(path, item)`, `remove(path, index | x => cond)`,
 `reset(path?)`, `query(name, args?, into)`, `call(name, args?, into?)`, `open(target)`,
-`notify(text, tone?)`, `confirm(text | {title, text, ok, cancel, tone})`.
+`notify(text, tone?)`, `confirm(text | {title, text, ok, cancel, tone})`, `copy(text)`.
 Several actions are separated by `;`. `event` holds the new value in `onChange`.
 Paths must name `local.*` or `shared.*` state (or a loop item standing for one).
 
@@ -52,6 +52,10 @@ declining drops it. `Runtime::asking()` is the open question. A view has one ope
 a time: a list that asks while one is open is an error and runs nothing further. A refused
 `confirm` runs none of the later actions. Both ask the host first (`Host::notify`,
 `Host::confirm`) because they draw outside the view's own box.
+
+`copy` asks `Host::copy(text)` and gives `Effect::Copy(text)`; the renderer puts the text on
+the reader's clipboard. The default host denies it, which records a diagnostic and lets the
+rest of the list run. Copying empty text is an error.
 
 `query` and `call` go to `Host::query_begin` and `Host::call_begin` with a `Request { ticket,
 name, args }`. `Reply::Now(value)` stores the value and the list goes on. `Reply::Later` gives

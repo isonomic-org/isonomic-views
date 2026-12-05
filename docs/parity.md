@@ -109,10 +109,10 @@ actions and the host. It does not mean running arbitrary code.
 | Conditions and loops | `If`, `Else` (with `when` for else-if), `For` | yes | `Switch`/`Case` (an `Else when` chain does the same) |
 | Reusable pieces | | no | `Define` a template with parameters, use it as a tag |
 | Navigation between pages | `Tabs` or state with `If` | part | `Pages` with history and back |
-| Copy to clipboard, download, print | | no | `copy(text)`, `download(name, text)` and print through the host |
+| Copy to clipboard, download, print | `copy(text)` through `Host::copy` | part | `download(name, text)` and print through the host |
 | Animation and transitions | Spinner and skeleton only | no | enter, leave and value transitions from motion tokens |
 | Undo | | no | undo of state changes per view |
-| Text functions | 64 functions in all, with `indexOf`, `padStart`, `padEnd` and `repeat` | part | `title`, `match` (bounded) |
+| Text functions | 66 functions in all, with `indexOf`, `padStart`, `padEnd`, `repeat`, `title` and a bounded `match` | yes | |
 | Locale and time | English; dates; time of day at the reader's offset | part | locale formats, zones by name, relative time |
 
 ## 8. Quality

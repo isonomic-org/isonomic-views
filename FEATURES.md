@@ -6,7 +6,7 @@ list against HTML blocks (docs/parity.md) and the build log (docs/status.md). Or
 limit is named), **missing**. Things a view deliberately never does (scripts, URLs, raw
 colors) are not features here; see docs/parity.md.
 
-Updated 4 December 2026, second batch: 60 done, 11 partial, 29 missing.
+Updated 5 December 2026, third batch: 61 done, 11 partial, 28 missing.
 
 ## Engine
 
@@ -127,14 +127,14 @@ Updated 4 December 2026, second batch: 60 done, 11 partial, 29 missing.
 | 78 | `onLoad`, once when shown | done | #49 |
 | 79 | `Timer` | done | #51 |
 | 80 | `If`, `For` | done | |
-| 81 | `else`, `Switch`/`Case` | done | this branch: `Else`, with `when` for else-if; a chain stands in for `Switch` |
+| 81 | `else`, `Switch`/`Case` | done | `Else`, with `when` for else-if, in the page and in a menu; a chain stands in for `Switch` |
 | 82 | `onKey`, focus, blur, hover events | missing | step 3, last part |
 | 83 | Drag and drop, reorder | missing | |
 | 84 | `Define`: reusable templates | missing | step 8 |
 | 85 | `Pages` with history | partial | tabs or state with `If` |
-| 86 | `copy()`, `download()`, print through the host | missing | |
+| 86 | `copy()`, `download()`, print through the host | partial | this branch: `copy(text)` through `Host::copy`; no download or print |
 | 87 | Transitions from motion tokens | missing | step 10 |
-| 88 | Text functions | partial | 64 functions; `indexOf`, `padStart`, `padEnd`, `repeat` added on this branch; `title`, `match` missing |
+| 88 | Text functions | done | 66 functions; this branch: `title`, and `match` with a pattern language that cannot backtrack |
 | 89 | Dates, times and durations | done | `formatDate`, `formatTime`, `duration` |
 | 90 | Locale formats, time zones by name, relative time | partial | English; reader's offset only |
 

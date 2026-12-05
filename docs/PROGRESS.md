@@ -2,7 +2,7 @@
 
 A successor session can resume from this file alone.
 
-## Where things stand (4 December 2026)
+## Where things stand (5 December 2026)
 
 Milestones 0 and 1 are merged. The build log, with every deviation, is docs/status.md
 (Milestone 0 in docs/status-milestone-0.md, Milestone 1 in docs/status-milestone-1.md).
@@ -33,6 +33,7 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 4c: `RadioGroup`, `Rating`, `TextField type`, help on every control | | branch feat/feature-complete-push-1, not pushed |
 | Cursor audit, `Else`, `indexOf`/`padStart`/`padEnd`/`repeat` (FEATURES.md 93, 81, 88) | | same branch, not pushed |
 | Review fixes: password mask after a row returns, `Rating max="NaN"`, pad sizes, radio IDs | | same branch, not pushed |
+| `title`, `match`, `copy`, menu `Else` test (FEATURES.md 88, 86) | | branch feat/feature-complete-push-2, not pushed |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -58,7 +59,8 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
    and timers (#49, #51); `onKey`, focus and hover events remain. Step 4: 4a (#53) and
    `RadioGroup`, `Rating` and field types are done; next is `Form` with rules (4b), then
    multi-select and combobox. FEATURES.md is the checklist of all of it. Step 7's interaction-state
-   audit is done (`tests/cursors.rs`) and step 8's `else` is done (`Else`).
+   audit is done (`tests/cursors.rs`) and step 8's `else` is done (`Else`). Text functions
+   are complete (`title`, `match`); `copy` is done, `download` and print remain.
 
 ## Working rules from Omar
 

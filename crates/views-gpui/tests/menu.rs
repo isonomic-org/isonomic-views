@@ -41,6 +41,11 @@ const SRC: &str = r#"<View version="0.1" local={{ picked: "", n: 0, shown: false
   </Popover>
   <Popover label="Off" disabled={local.off}><Text>Hidden</Text></Popover>
   <Menu label="Empty"></Menu>
+  <Menu label="Mode">
+    <If when={local.n == 0}><MenuItem label="Start" onClick={set(local.picked, "start")} /></If>
+    <Else when={local.n == 1}><MenuItem label="Next" onClick={set(local.picked, "next")} /></Else>
+    <Else><MenuItem label="Done" onClick={set(local.picked, "done")} /></Else>
+  </Menu>
 </View>"#;
 
 struct Shown {
@@ -146,6 +151,19 @@ impl Shown {
             .update(|cx| pane.read(cx).runtime().get(&["local".into(), field.into()]))
     }
 
+    fn set_local(&mut self, field: &str, v: Value) {
+        let pane = self.pane.clone();
+        self.cx.update(|cx| {
+            pane.update(cx, |p, cx| {
+                p.runtime()
+                    .set(&["local".into(), field.into()], v)
+                    .expect("set");
+                cx.notify();
+            })
+        });
+        self.frames();
+    }
+
     fn popovers(&mut self) -> usize {
         let pane = self.pane.clone();
         self.cx.update(|cx| pane.read(cx).open_popovers())
@@ -194,6 +212,21 @@ fn a_menu_in_a_loop_acts_on_its_own_row() {
     s.key("down");
     s.key("enter");
     assert_eq!(s.local("picked"), Value::str("a"));
+}
+
+fn a_menu_shows_one_branch_of_an_if_else_chain() {
+    let mut s = Shown::new();
+    for (n, want) in [(0.0, "start"), (1.0, "next"), (7.0, "done")] {
+        s.set_local("n", Value::Num(n));
+        // One item only: the first and the last item are the same one.
+        for key in ["down", "up"] {
+            s.set_local("picked", Value::str(""));
+            s.press_opener("Menu", 3, None);
+            s.key(key);
+            s.key("enter");
+            assert_eq!(s.local("picked"), Value::str(want), "n = {n}, {key}");
+        }
+    }
 }
 
 fn a_popover_opens_beside_its_button_and_keeps_the_state_inside() {
@@ -272,6 +305,10 @@ const TESTS: &[Test] = &[
     (
         "a_bound_popover_follows_its_value_both_ways",
         a_bound_popover_follows_its_value_both_ways,
+    ),
+    (
+        "a_menu_shows_one_branch_of_an_if_else_chain",
+        a_menu_shows_one_branch_of_an_if_else_chain,
     ),
     (
         "a_disabled_popover_and_an_empty_menu_do_not_open",

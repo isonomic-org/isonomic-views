@@ -1,15 +1,26 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Text functions that count in characters: finding, padding and repeating.
+//! Text functions that count in characters: finding, matching, padding, repeating and title
+//! case.
 
 use crate::{
-    Value,
-    eval::{EvalResult, Evaluator, type_err},
+    EvalError, Value,
+    eval::{ErrorKind, EvalResult, Evaluator, type_err},
+    pattern::Pattern,
 };
 
 /// The functions this module answers.
-pub(crate) const NAMES: &[&str] = &["indexOf", "padStart", "padEnd", "repeat"];
+pub(crate) const NAMES: &[&str] = &["indexOf", "padStart", "padEnd", "repeat", "title", "match"];
+
+/// The fewest and most arguments each function here takes.
+pub(crate) fn arity(name: &str) -> (usize, usize) {
+    match name {
+        "title" => (1, 1),
+        "padStart" | "padEnd" => (2, 3),
+        _ => (2, 2),
+    }
+}
 
 /// Call `name` with evaluated arguments `v`; the caller has checked the arity.
 pub(crate) fn call(ev: &mut Evaluator<'_>, name: &str, v: &[Value]) -> EvalResult {
@@ -50,8 +61,47 @@ pub(crate) fn call(ev: &mut Evaluator<'_>, name: &str, v: &[Value]) -> EvalResul
             ev.tick(n as u64 / 64)?;
             Value::str(s.repeat(n))
         }
+        "title" => {
+            let s = v[0].to_text();
+            ev.tick(s.len() as u64 / 64)?;
+            let t = title(&s);
+            ev.check_text(t.len())?;
+            Value::str(t)
+        }
+        "match" => {
+            let src = v[1].to_text();
+            let pat = Pattern::new(&src)
+                .map_err(|e| EvalError::new(ErrorKind::Function, format!("match: {e}")))?;
+            let s: Vec<char> = v[0].to_text().chars().collect();
+            let mut spent = 0usize;
+            let found = pat.find(&s, |threads| {
+                spent += threads;
+                let whole = spent / 64;
+                spent %= 64;
+                ev.tick(whole as u64)
+            })?;
+            found.map_or(Value::Null, |(a, b)| {
+                Value::str(s[a..b].iter().collect::<String>())
+            })
+        }
         _ => Value::Null,
     })
+}
+
+/// Each word's first letter in upper case and the rest in lower case. A word is a run of
+/// letters, digits and apostrophes, so "o'neil-smith" becomes "O'neil-Smith".
+fn title(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut inside = false;
+    for c in s.chars() {
+        if inside {
+            out.extend(c.to_lowercase());
+        } else {
+            out.extend(c.to_uppercase());
+        }
+        inside = c.is_alphanumeric() || c == '\'' || c == '\u{2019}';
+    }
+    out
 }
 
 /// A count from a number: whole, and never below zero.

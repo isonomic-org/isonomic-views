@@ -521,7 +521,8 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
             }
         }
         _ if crate::text::NAMES.contains(&n) => {
-            one(2, if n.starts_with("pad") { 3 } else { 2 })?;
+            let (lo, hi) = crate::text::arity(n);
+            one(lo, hi)?;
             crate::text::call(ev, n, v)?
         }
         _ => {

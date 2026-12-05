@@ -131,7 +131,7 @@ fn the_corpus_covers_the_catalog_scopes_and_actions() {
         assert!(text.contains(scope), "scope {scope}");
     }
     for action in [
-        "set(", "toggle(", "append(", "remove(", "reset(", "query(", "call(", "open(",
+        "set(", "toggle(", "append(", "remove(", "reset(", "query(", "call(", "open(", "copy(",
     ] {
         assert!(text.contains(action), "action {action}");
     }

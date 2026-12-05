@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Headless UI tests for what a view shows outside its own box: notifications and the
-//! question of a `confirm` action.
+//! question of a `confirm` action, and text a `copy` action puts on the clipboard.
 //!
 //! Like `live.rs`, this file has its own `main`: the UI platform must be created on the main
 //! thread.
@@ -22,6 +22,7 @@ const SRC: &str = r#"<View version="0.1" local={{ rows: 3, said: 0 }}>
   <Button onClick={confirm({title: "Remove a row?", text: "This cannot be undone.", ok: "Remove", tone: "danger"}); set(local.rows, local.rows - 1); notify("Row removed", "success")}>Remove</Button>
   <Text>{local.rows} rows</Text>
   <Button onClick={call("save"); set(local.rows, 9); notify("Saved")}>Save</Button>
+  <Button onClick={copy("INV-" + padStart(local.rows, 4, "0"))}>Copy</Button>
 </View>"#;
 
 struct Shown {
@@ -208,9 +209,59 @@ fn an_answer_that_comes_later_runs_the_rest_and_shows_its_notification() {
     assert_eq!((s.rows(), s.state().2), (Value::Num(9.0), 1));
 }
 
+/// Click the `nth` button with the pointer, and draw.
+fn click_button(s: &mut Shown, nth: usize) {
+    let pane = s.pane.clone();
+    let eid = s.cx.update(|cx| {
+        let p = pane.read(cx);
+        let doc = p.runtime().doc();
+        let id = doc
+            .preorder()
+            .into_iter()
+            .filter(|id| doc.nodes[id].tag == "Button")
+            .nth(nth)
+            .expect("button");
+        p.opener_id(id, &views_runtime::Frame::root())
+    });
+    s.dialog(|window, cx| window.click(eid, cx));
+}
+
+fn copy_puts_the_text_on_the_clipboard() {
+    let host = Rc::new(FixtureHost::default());
+    let mut s = Shown::with(host.clone());
+    click_button(&mut s, 2);
+    let pane = s.pane.clone();
+    let last =
+        s.cx.update(|cx| pane.read(cx).last_copied().map(String::from));
+    assert_eq!(last.as_deref(), Some("INV-0003"));
+    assert_eq!(*host.copied.borrow(), ["INV-0003"]);
+    let board =
+        s.cx.update(|cx| cx.read_from_clipboard().and_then(|c| c.text()));
+    assert_eq!(board.as_deref(), Some("INV-0003"));
+}
+
+fn a_host_that_says_no_copies_nothing() {
+    let mut s = Shown::with(Rc::new(DenyAll));
+    click_button(&mut s, 2);
+    let pane = s.pane.clone();
+    let last =
+        s.cx.update(|cx| pane.read(cx).last_copied().map(String::from));
+    assert_eq!(last, None);
+    let diags = s.cx.update(|cx| pane.read(cx).diagnostics());
+    assert!(diags.iter().any(|d| d.code == "action"), "{diags:?}");
+}
+
 type Test = (&'static str, fn());
 
 const TESTS: &[Test] = &[
+    (
+        "copy_puts_the_text_on_the_clipboard",
+        copy_puts_the_text_on_the_clipboard,
+    ),
+    (
+        "a_host_that_says_no_copies_nothing",
+        a_host_that_says_no_copies_nothing,
+    ),
     (
         "an_answer_that_comes_later_runs_the_rest_and_shows_its_notification",
         an_answer_that_comes_later_runs_the_rest_and_shows_its_notification,

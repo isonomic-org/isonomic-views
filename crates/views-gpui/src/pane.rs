@@ -85,11 +85,13 @@ pub struct ViewPane {
     pub(crate) shown: HashMap<NodeId, String>,
     pub(crate) clock: Box<dyn FrameClock>,
     pub(crate) truncated: bool,
-    /// Notifications and questions the last actions asked for, not yet shown.
+    /// Notifications, questions and copies the last actions asked for, not yet done.
     pub(crate) outbox: Vec<views_runtime::Effect>,
     /// Whether a question's dialog is open, and how many of each were shown.
     pub(crate) asked: bool,
     pub(crate) overlays: (u64, u64),
+    /// The text the view last put on the clipboard.
+    pub(crate) copied: Option<String>,
     /// The dialogs the pane has open, oldest first; the `Dialog` nodes this frame found with
     /// a true value; and whether the content of a dialog is being built.
     pub(crate) dialogs: Vec<crate::dialog::OpenDialog>,
@@ -152,6 +154,7 @@ impl ViewPane {
             outbox: Vec::new(),
             asked: false,
             overlays: (0, 0),
+            copied: None,
             dialogs: Vec::new(),
             dialogs_wanted: Vec::new(),
             in_dialog: false,

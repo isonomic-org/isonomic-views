@@ -109,7 +109,7 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
                 .on(n),
             );
         }
-        // A menu's items may stand inside `If` and `For` in the menu.
+        // A menu's items may stand inside `If`, `Else` and `For` in the menu.
         let mut parent = n.parent.and_then(|p| doc.nodes.get(&p));
         while let Some(p) =
             parent.filter(|p| c.tag == "MenuItem" && matches!(&*p.tag, "If" | "Else" | "For"))

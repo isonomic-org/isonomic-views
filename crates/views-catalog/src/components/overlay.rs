@@ -103,7 +103,7 @@ pub const MENU_ITEM: Component = Component {
     role: "menuitem",
     children: Children::None,
     parent: Some("Menu"),
-    doc: "One action in a Menu. It may stand inside If or For in the Menu.",
+    doc: "One action in a Menu. It may stand inside If, Else or For in the Menu.",
     props: &[
         p("label", Text, "Text of the item.").required(),
         p("icon", Icon, "Leading icon."),

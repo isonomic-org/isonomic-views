@@ -39,6 +39,17 @@ authoring guide.
 nothing is found, as a position a view can compare. A pad or a repeat longer than
 `max_text` is a size error, checked before the text is built.
 
+`title(text)` puts each word's first letter in upper case and the rest in lower case; a word
+is a run of letters, digits and apostrophes. `match(text, pattern)` gives the first part of
+the text the pattern matches, or null. Patterns have literal characters, `.` (any character
+but a line break), classes `[a-z]` and `[^0-9]`, `\d \w \s` and their capitals, `\` before
+any other character for that character, `^` and `$`, groups `( )`, `|`, and the repeats
+`* + ? {n} {n,} {n,m}`, lazy with a following `?`. There are no captures or look-around. The leftmost match wins, and among
+those the one the pattern prefers. A pattern is at most 256 characters, a count at most 100,
+and the compiled pattern at most 2,048 steps; a bad pattern is a function error. It runs with
+every position of the pattern at once (no backtracking), so the cost is the text times the
+pattern, charged to the step budget.
+
 `today()`, `now()` and `formatTime()` read the scope name `$clock` (`views_expr::CLOCK`,
 built with `clock_value(seconds, offset_minutes)`), which no view can write. A formula is
 still a pure function of its scope: without that name the first two are null. `now()` is

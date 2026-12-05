@@ -83,6 +83,16 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
     ),
     ("repeat", "repeat(text, n)", "The text n times over."),
     (
+        "title",
+        "title(text)",
+        "Each word's first letter in upper case, the rest in lower case: title(\"ADA lovelace\") is \"Ada Lovelace\".",
+    ),
+    (
+        "match",
+        "match(text, pattern)",
+        "The first part of text the pattern matches, or null. Patterns: . [a-z] [^0-9] \\d \\w \\s ^ $ ( | ) * + ? {n,m}; match(\"Order 42\", \"\\\\d+\") is \"42\".",
+    ),
+    (
         "join",
         "join(list, sep?)",
         "Join a list into text (default separator \", \").",

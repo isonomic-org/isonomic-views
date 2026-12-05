@@ -1,0 +1,22 @@
+<View version="0.1" title="Contacts" local={{ contacts: [{name: "ADA LOVELACE", line: "Call +44 20 7946 0018 after 10", note: "ref A-1043"}, {name: "grace hopper", line: "office: (703) 555-0142", note: "no ref"}, {name: "katherine o'neil-johnson", line: "ext 221 only", note: "ref B-77"}] }}>
+  <Card title="Contacts, tidied">
+    <Text tone="muted">Names in title case, the phone number and reference picked out of free text.</Text>
+    <For each={local.contacts} as="c">
+      <Row class="gap-3 items-center">
+        <Avatar name={title(c.name)} size="sm" />
+        <Col class="gap-1">
+          <Text weight="semibold">{title(c.name)}</Text>
+          <Text size="sm" tone="muted">{match(c.line, "\\+?[\\d (]{3,}[\\d) -]{6,}\\d") ?? "no number"}</Text>
+        </Col>
+        <Spacer />
+        <If when={match(c.note, "[A-Z]-\\d+") != null}>
+          <Badge>{match(c.note, "[A-Z]-\\d+")}</Badge>
+        </If>
+        <Else>
+          <Badge tone="warning">No ref</Badge>
+        </Else>
+        <Button variant="ghost" size="sm" icon="copy" onClick={copy(title(c.name) + ", " + (match(c.line, "\\+?[\\d (]{3,}[\\d) -]{6,}\\d") ?? "")); notify("Copied " + title(c.name))}>Copy</Button>
+      </Row>
+    </For>
+  </Card>
+</View>

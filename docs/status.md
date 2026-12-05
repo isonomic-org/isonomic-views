@@ -2,6 +2,38 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-12-05 · `title`, `match`, `copy` and a menu test for `Else`
+
+The third batch from `FEATURES.md`: items 88 (text functions, now done) and 86 (`copy`, now
+partial), and two follow-ups from the last batch. The checklist now reads 61 done, 11
+partial, 28 missing.
+
+- `title(text)`: each word's first letter in upper case and the rest in lower case; a word is
+  a run of letters, digits and apostrophes, so "o'neil-smith" is "O'neil-Smith".
+- `match(text, pattern)`: the first part of the text a pattern matches, or null. The pattern
+  language (`views-expr/src/pattern.rs`) has classes, `\d \w \s`, anchors, groups, `|` and
+  greedy or lazy repeats with counts. It compiles to a list of steps and runs every position
+  of the pattern at once, so `(a|aa)*(a|aa)*b` is linear; the work is charged to the step
+  budget. A pattern over 256 characters, a count over 100 or a compiled pattern over 2,048
+  steps is a function error, and so is any pattern that does not parse.
+- `copy(text)`: a new action. It asks `Host::copy`, which denies by default, and gives
+  `Effect::Copy`; the renderer writes the text to the clipboard. `FixtureHost` allows it and
+  records the text in `copied`. A denial is a diagnostic and the rest of the list runs; empty
+  text is an error. The validator knows the action's arity.
+- Menu: `tests/menu.rs` opens a menu whose only item comes from an `If`/`Else when`/`Else`
+  chain and checks, for each branch, that the first and last item are the branch's item.
+- Docs: `MenuItem`'s catalog doc and a comment in the validator now name `Else` beside `If`
+  and `For`.
+- Corpus: new view `contact-cleanup` (names in title case, a phone number and a reference
+  picked out of free text with `match`, a copy button per row). No other screenshot changed.
+
+Deviations:
+- `match` gives the matched text only: no captures, look-around or back-references, and no
+  case-insensitive flag. `[A-Za-z]` covers what a flag would.
+- `download` and print are not in this batch, so item 86 stays partial.
+- Local builds again used an export of the library at `UI_REF` inside `target/`, with a
+  temporary path and a temporary workspace `exclude`; the committed manifests are unchanged.
+
 ## 2026-12-04 · Review fixes: masks, star counts, padding sizes, radio IDs
 
 - A password field in a row that is hidden and shown again stays masked: the pane now forgets

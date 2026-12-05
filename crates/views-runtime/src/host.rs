@@ -90,6 +90,12 @@ pub trait Host {
         Err(HostError::Denied("a dialog".into()))
     }
 
+    /// May the view put this text on the reader's clipboard? The `copy(text)` action; the
+    /// renderer writes it.
+    fn copy(&self, _text: &str) -> Result<(), HostError> {
+        Err(HostError::Denied("the clipboard".into()))
+    }
+
     /// The time, for `today()`, `now()` and `Timer`. The runtime asks once per frame. A host
     /// that gives none (the default) leaves those formulas null and timers still.
     fn time(&self) -> Option<crate::Time> {
@@ -106,7 +112,8 @@ impl Host for DenyAll {}
 /// An in-memory host with fixed data, used by tests, screenshots and the playground.
 /// Queries and calls named in `results` return that value; `open` records the target; slots
 /// named in `slots` are granted, and so are the images in `images`. Notifications and
-/// questions are allowed and recorded in `said`; dialogs are allowed. Requests named in
+/// questions are allowed and recorded in `said`; dialogs are allowed; copied text is recorded
+/// in `copied`. Requests named in
 /// `later` are taken for later and listed in `asked`, for the test to settle.
 #[derive(Debug, Default)]
 pub struct FixtureHost {
@@ -116,6 +123,7 @@ pub struct FixtureHost {
     pub slots: std::collections::BTreeSet<String>,
     pub images: BTreeMap<String, Arc<[u8]>>,
     pub said: std::cell::RefCell<Vec<String>>,
+    pub copied: std::cell::RefCell<Vec<String>>,
     pub later: std::collections::BTreeSet<String>,
     pub asked: std::cell::RefCell<Vec<(u64, String)>>,
     /// The time this host gives; a test moves it with [`FixtureHost::advance`].
@@ -234,6 +242,11 @@ impl Host for FixtureHost {
 
     fn confirm(&self, text: &str) -> Result<(), HostError> {
         self.said.borrow_mut().push(text.to_string());
+        Ok(())
+    }
+
+    fn copy(&self, text: &str) -> Result<(), HostError> {
+        self.copied.borrow_mut().push(text.to_string());
         Ok(())
     }
 
