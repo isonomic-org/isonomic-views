@@ -1,13 +1,13 @@
 # Videos
 
 Two sets: clips of the reference behaviour, which were recorded on 6 December 2026, and
-clips of the engine itself, which could not be recorded on the job machine and are listed
-with exact capture scripts.
+clips of the engine itself, which were not recorded (the renderer was not built for this
+sweep) and are listed with exact capture scripts.
 
 Video files are not committed (rule 9 keeps every file under 20 KB). Recorded clips are in
 the research media store; each row gives the object name under
-`s3://isonomic-devbox-ops-812132984916/research-media/views/`. Fetch one with
-`aws s3 cp <store>/<object> .`. All clips are H.264 mp4, 1280 by 720, 15 frames a second,
+`<research-media-store>/views/`. The store's location is not written in this repository:
+ask Omar for it. All clips are H.264 mp4, 1280 by 720, 15 frames a second,
 6 to 15 seconds, 46 KB to 224 KB.
 
 ## A. Reference clips (recorded)
@@ -41,9 +41,8 @@ B) and compare key by key. Differences are either a finding against the componen
 
 ## B. Engine clips (not recorded: capture scripts)
 
-**Why not recorded**: the playground needs the renderer crates, which were not built on the
-job machine (1.6 GB of free disk, no GPU; only the headless crates are in the build cache).
-Record these on a machine that can run `cargo run -p views-playground` (Linux with Vulkan or
+**Why not recorded**: the playground needs the renderer crates, which were not built for
+this sweep. Record these on a machine that can run `cargo run -p views-playground` (Linux with Vulkan or
 the software driver, or macOS).
 
 **Common script** (Linux, virtual display). The playground window is 1280 by 820: a toolbar
@@ -51,7 +50,7 @@ on top with the example buttons on the left and "Replay as a stream" at the righ
 source in the left 42 percent, the view on the right, 140 px of diagnostics at the bottom.
 
 ```sh
-record-screen display 1280x900
+Xvfb :99 -screen 0 1280x900x24 & sleep 1
 cargo build -p views-playground
 DISPLAY=:99 target/debug/views-playground & sleep 4
 win=$(DISPLAY=:99 xdotool search --name "" | tail -1)
@@ -64,8 +63,9 @@ load() {   # load a corpus view into the source editor
 }
 replay() { DISPLAY=:99 xdotool mousemove 1190 22 click 1; }   # "Replay as a stream"
 pane()   { DISPLAY=:99 xdotool mousemove $((540 + $1)) $((44 + $2)); }  # pane-relative point
-clip()   { record-screen start "$1.mp4" 1280x900; }
-done_()  { sleep 1; record-screen stop; record-screen upload "$1.mp4"; }
+clip()   { ffmpeg -nostdin -loglevel error -y -f x11grab -video_size 1280x900 -framerate 15 \
+             -i :99 -c:v libx264 -pix_fmt yuv420p "$1.mp4" & rec=$!; }
+done_()  { sleep 1; kill -INT "$rec"; wait "$rec"; }   # then copy "$1.mp4" to the media store
 ```
 
 Positions inside the view (`pane x y`) depend on the view's layout and the pane's width.

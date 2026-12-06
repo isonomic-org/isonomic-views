@@ -47,8 +47,6 @@ folders point there by reference number (`R-...`).
 
 ## Coverage
 
-Filled in as each group lands; see the end of this file.
-
 Batch 1 covers every row of `FEATURES.md` and fourteen further features the sweep found.
 Counts: 114 features in the inventory; 292 reference rows over 99 repositories with 549
 paths, each checked against the repository's tree; 9 strategy files; 12 QA files with about
@@ -89,7 +87,7 @@ paths, each checked against the repository's tree; 9 strategy files; 12 QA files
 | V-104 Maps, audio, video, embeds | by design a host `Slot`; nothing to research in the engine beyond V-031 |
 | V-107 Unknown-tag placeholder, V-108 sticky header, V-110 circular progress, V-112 security posture, V-113 CI hygiene | inventory entry only; touched in passing by other features' strategy |
 | V-109 Large tables through the grid engine | belongs to the grid engine's research |
-| Engine clips (qa/videos.md section B) | not recorded: the renderer could not be built on the job machine; exact capture scripts are listed |
+| Engine clips (qa/videos.md section B) | not recorded: the renderer was not built for this sweep; exact capture scripts are listed |
 | Reference clips for 12 further pages (qa/videos.md section D) | pages checked to load; step lists given, not yet recorded |
 | "Decisions needed" lists at the end of each QA file | about 70 behaviours the spec does not define; each needs a decision before its case can pass or fail |
 | The research repository's own layout | this folder follows the layout named in the brief; the research repository had no `views/` folder to copy from on 6 December 2026 |
