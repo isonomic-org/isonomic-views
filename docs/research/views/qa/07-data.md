@@ -97,7 +97,49 @@ Conventions: [README.md](README.md). Fixtures: `TIX` is `corpus/open-tickets.vie
 | Q-075-02 | UI | `Carousel` of three slides: next, next, next; arrow keys. | Wanted: stops or wraps as documented; dots follow; the index binding follows. |
 | Q-075-03 | UI | A board from two reorderable loops with one `group`: drag a card across. | Wanted: removed from one list and inserted in the other in one undo step. |
 
+## V-109 Large tables through the grid engine
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-109-01 | UI | `Table rows` with 500 and with 501 records. | 500 rows; 500 rows and `limit-list` "only the first 500 items are shown". Wanted: a hint naming paging or a grid. |
+| Q-109-02 | UI | A 500-row, 20-column table: frame time; scroll inside a `ScrollArea`. | Recorded against the 16 ms budget (V-097); no frame over the render limit without a diagnostic. |
+| Q-109-03 | UI | `<Slot name="orders-grid" kind="grid" args={{ source: "orders" }}>` on a host without the grid engine. | Wanted: the slot's notice; the rest of the view whole; `host-denied`. |
+| Q-109-04 | UI | The same on a fixture host that grants it and draws a stand-in element. | Wanted: drawn at the slot's box; the request carries kind and args; one `Host::slot` call. |
+| Q-109-05 | UI | The stand-in writes the bound path `local.picked`; a `Stat` reads it. | Wanted: the stat follows in the same frame; no other path can be written. |
+| Q-109-06 | U | `cargo xtask deps` after the work. | The headless crates and views-gpui name no grid crate. |
+| Q-109-07 | UI | Tab into the granted slot and out again; switch the theme. | Focus enters and leaves in document order; the view's own tokens re-colour (the grid's look is the host's). |
+
+## V-110 Circular progress (missing): acceptance cases
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-110-01 | UI | `ProgressRing value` of 0, 40, 100, -5, 250, null, `"40"`. | Wanted: empty, 40 percent, closed, clamped, clamped, empty, as the bar does (Q-073-05). |
+| Q-110-02 | UI | Sizes sm, md, lg; each tone. | Wanted: by token. |
+| Q-110-03 | UI | A `Text` child "40%"; a child wider than the ring; two children. | Wanted: centred; cut inside the ring; `invalid-child`. |
+| Q-110-04 | UI | A `Timer` raises the value by one every 0.1 s for ten seconds. | Wanted: every step drawn; one binding evaluated per tick; no animation backlog. |
+| Q-110-05 | U | The spoken text with `label="Upload"` at 40. | Wanted: role progress bar, name "Upload", value 40 (once V-094 exposes it). |
+| Q-110-06 | UI | Stream the tag with `value={local.` cut. | Wanted: nothing drawn until the attribute is complete; no ring at 0 that then jumps. |
+| Q-110-07 | S | Rings at three values in both themes. | Wanted: track and fill from tokens; looked at. |
+
+## V-111 Virtualized long lists (missing): acceptance cases
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-111-01 | UI | A `For` over 500 rows in a `ScrollArea height="md"`. | Today: 500 instances built. Wanted: only the rows in view plus an overscan are built (read `Runtime::evals` and the built-node count). |
+| Q-111-02 | UI | Type in the field of row 3, scroll to row 400, scroll back. | Wanted: the text and caret position are as left. |
+| Q-111-03 | UI | Focus a button in row 3; scroll it away with the wheel; press Tab. | Wanted: the focused row stays built; Tab goes to row 4. |
+| Q-111-04 | UI | Rows of one, two and five lines; drag the scroll bar to the middle and the end. | Wanted: no jump of the visible rows while heights are corrected; the end is the end. |
+| Q-111-05 | UI | A row's clamp opens (it grows) above the visible rows; an image decodes above. | Wanted: the rows in view do not move. |
+| Q-111-06 | UI | Stream 300 rows with the reader at the bottom; again with the reader at row 10. | Wanted: follows the end; stays on row 10. |
+| Q-111-07 | UI | Delete row 5 of a stored list; insert at the top; reverse the list. | Wanted: row state follows the key, not the position. |
+| Q-111-08 | UI | A `Timer` in every row. | Wanted: only built rows tick, as documented; `timers()` equals the built count. |
+| Q-111-09 | UI | Select from row 2 to row 200 by drag with auto-scroll; copy. | Wanted: all 199 rows of text in order, or the documented limit. |
+| Q-111-10 | UI | An `If` around the loop turns false and true again. | Wanted: scroll position and row state as documented (dropped by default). |
+| Q-111-11 | UI | 2,000 nodes in rows: frame time while scrolling. | Wanted: under 16 ms on the software renderer; recorded in `docs/status.md`. |
+| Q-111-12 | UI | 49 rows; a `For` not directly inside a `ScrollArea`. | Wanted: built as today (no virtualization), same result. |
+
 ## Decisions needed
 
+- Q-111-08 (work in unbuilt rows), Q-111-09 (selection over unbuilt rows), Q-111-10.
 - Q-069-03 to Q-069-07, Q-069-10; Q-071-03, Q-071-04, Q-071-06, Q-071-09; Q-073-01,
   Q-073-02, Q-073-05.

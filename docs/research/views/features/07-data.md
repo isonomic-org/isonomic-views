@@ -114,6 +114,52 @@ Renderer: `views-gpui/src/{table,display}.rs`; catalog: `components/input_displa
 | V-110 | Circular progress | missing | parity 6 |
 | V-111 | Virtualized long lists (`For` over hundreds of rows) | missing | PROGRESS item 5 |
 
+### V-109 Large tables through the grid engine
+
+- **Wanted**: data too large for `Table` (thousands of rows, editing, frozen columns,
+  formulas per cell) shown by the separate grid engine inside a view, "through an adapter
+  where both engines are linked" (`docs/parity.md`, section 6).
+- **Where `Table` stops today**: `rows` is cut at the list limit (500) with `limit-list`
+  ("only the first 500 items are shown"); every row is drawn, none virtualized; there is no
+  sort, paging or editing (V-070). The source limit (256 KB) bounds literal data, so large
+  data can only come from `data` or `query`.
+- **What this repository can decide alone**: how a view names such a block, what the host
+  is asked, what the reader sees when the grid engine is not linked, and how a `Table`
+  that hits its limit tells the author. The grid itself is the other engine's research.
+- **Edge cases**: the same view opened on a host with and without the grid engine; a grid
+  inside a `For`; a grid whose data name is denied; selection in the grid driving a chart
+  in the view (state has to cross the boundary); export (V-096); focus entering and
+  leaving the grid by Tab; themes and tokens across two engines.
+
+### V-110 Circular progress
+
+- **Wanted**: a ring filled to a percentage, with an optional value or label inside, for
+  dashboards and timers where a bar is the wrong shape. Today `Progress` is a bar only
+  (`value` 0 to 100, `label`, `tone`); `Spinner` is the only round indicator and has no
+  value.
+- **Edge cases**: 0 and 100 (an empty and a closed ring); values outside the range and
+  null (as the bar: clamped); a value that changes every 0.1 s (no animation backlog); a
+  label wider than the ring; sizes; tone; a ring with no known value (that is `Spinner`);
+  reduced motion (V-095); right to left (the fill direction).
+- **Source today**: `Progress` in `views-catalog/src/components/input_display.rs`; the
+  library has a ring (R-07-33).
+
+### V-111 Virtualized long lists
+
+- **Wanted**: a `For` over hundreds of rows inside a `ScrollArea` builds and draws only
+  the rows in view, with every row's state kept.
+- **Today**: a `For` builds every instance; a list over 500 is cut with `limit-list`; a
+  2,000-node view takes 24.2 ms a frame on the software renderer (V-097). Lists of a few
+  hundred rich rows are therefore the practical ceiling.
+- **Edge cases**: rows of different heights; a row whose height changes (a clamp opens, an
+  image decodes); typed text, focus or an open popover in a row that scrolls away;
+  `Timer`s and requests inside unbuilt rows (do they run?); find-by-typing and "select
+  all" over unbuilt rows; Tab from the last built row; rows appended while streaming with
+  the reader at the bottom, and with the reader in the middle; a jump to the end; the
+  scroll bar's size when heights are estimates; text selection across unbuilt rows; an
+  `If` around the loop toggling.
+- **Depends on**: keyed loop instances (strategy V-002, V-080).
+
 ## Interactions in this group
 
 | Interaction | Trigger | Result | Feature |

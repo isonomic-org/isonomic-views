@@ -112,10 +112,54 @@ identity.
 - `Carousel` children as slides, `bind` to the index, arrows, dots, swipe; no auto-play
   prop (a `Timer` does it, visibly).
 
-## V-109, V-111
+## V-109 Large tables through the grid engine
 
-- Large tables: an adapter block to the grid engine where both are linked; out of scope for
-  this repository alone. Virtualized rows: strategy V-080.
+- **This repository's part** is the boundary, not the grid:
+  1. **Tell the author at the limit**: `limit-list` on a `Table` gains a hint ("page the
+     data with `pageSize`, or ask the host for a grid"). No new behaviour.
+  2. **The middle step**: `Table` on the library's delegate table (R-07-36) with paging
+     and virtual rows covers a few thousand rows from `query` with `pageIndex` and
+     `pageSize` as arguments (strategy V-070). Most "large table" needs end here.
+  3. **The block**: a grid is host content, so it is a `Slot` with `kind="grid"` and
+     `args={{ source: "orders" }}` (strategy V-104): the host, which links both engines,
+     draws the grid and feeds it. Nothing in the headless crates learns about the grid
+     engine (rule 3), and a host without it shows the slot's notice.
+  4. **State across the boundary**: only through the slot's one bound path (strategy
+     V-104), for example the selected row's key.
+- **Do not** add a `Grid` component that this repository cannot render alone, or a
+  dependency on the grid engine from views-gpui.
+- **Open**: who owns the adapter crate. It needs both engines, so it belongs to the host
+  or to a crate outside both; decide with the grid engine's owners.
+
+## V-110 Circular progress
+
+- `<ProgressRing value label size tone>` mapped to the library's ring (R-07-33); or
+  `Progress shape="ring"`. A separate tag is clearer for a model and keeps `Progress`'s
+  props meaningful; decide once in the catalog.
+- `value` 0 to 100, clamped like the bar; null draws an empty ring, never the unknown-value
+  animation (that is `Spinner`). `label` is the spoken name; children (one `Text` or
+  `Stat`) draw in the centre and are cut to the ring's inner width. Sizes sm, md, lg from
+  the size tokens; `tone` as the bar.
+- No animation between values in the first step (charts have none either, V-071);
+  transitions arrive for both with V-087 and respect reduced motion.
+- Small: one catalog entry, one match arm in `display.rs`, tests, one corpus view. P2,
+  with the other parity 6 items.
+
+## V-111 Virtualized long lists
+
+- As in strategy V-080: a `For` directly inside a `ScrollArea` with more than about 50
+  instances renders through the library's virtual list (R-07-30), keyed by instance.
+- **Heights** are measured, with an estimate (the mean of measured rows) for unbuilt ones;
+  the scroll position is anchored to the first visible row so a height correction above
+  never moves what the reader is looking at.
+- **State of unbuilt rows**: `local` state is in the store and is untouched. Renderer
+  state (typed drafts, caret, open sections) is kept by instance key for rows that leave,
+  up to a cap, and dropped oldest first beyond it. A focused row is never unbuilt.
+- **Work in unbuilt rows**: `Timer`s and `Load` blocks in unbuilt rows do not run; say so
+  in the guide. Bindings are evaluated only for built rows, which is the point.
+- **Streaming**: with the reader at the end, follow (the pinned scrolling of R-05-13);
+  otherwise hold the anchor.
+- **Tests first**: the row-state cases of the QA table, before the speed cases.
 
 ## Risks
 

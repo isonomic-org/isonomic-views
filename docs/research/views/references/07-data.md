@@ -35,6 +35,12 @@ paths are in the sibling checkout at `UI_REF`.
 | R-07-28 | V-075 | isonomic-ui | `crates/base/src/calendar.rs`, `crates/extra/src/assignment_board.rs`, `crates/component/src/carousel` | The library's calendar, a board and a carousel. |
 | R-07-29 | V-111 | TanStack/virtual | `packages/virtual-core/src/index.ts` | Row virtualization for long tables. |
 | R-07-30 | V-111 | isonomic-ui | `crates/base/src/virtual_list.rs`, `crates/component/src/virtual_list.rs` | The library's virtual list. |
+| R-07-31 | V-109 | glideapps/glide-data-grid | `packages/core/src/data-editor/data-editor.tsx` | A grid that owns no data: it asks for a cell by column and row when the cell comes into view, so a million rows cost nothing until seen. The contract an adapter needs. |
+| R-07-32 | V-109 | ag-grid/ag-grid | `packages/ag-grid-community/src/interfaces/iRowModel.ts`, `packages/ag-grid-community/src/rendering/rowRenderer.ts` | Row models (all rows in memory, or blocks fetched as the reader scrolls) behind one interface, and a renderer that only knows a range of row indexes. |
+| R-07-33 | V-110 | isonomic-ui | `crates/component/src/progress/progress_circle.rs` | The library's ring: a value, a colour, a size, an unknown-value mode, a spoken label, and child content drawn in the middle. `ProgressRing` is a mapping. |
+| R-07-34 | V-110 | mui/material-ui | `packages/mui-material/src/CircularProgress/CircularProgress.js` | One component for a known and an unknown value; the role and current value assistive technology reads. |
+| R-07-35 | V-110 | ant-design/ant-design | `components/progress/Circle.tsx` | A ring with a gap (a gauge), steps, and a formatted value in the centre. |
+| R-07-36 | V-109 | isonomic-ui | `crates/component/src/table/delegate.rs` | The library's own data table asks a delegate for counts and cells: a middle step for tables of a few thousand rows before another engine is needed. |
 
 ## Reading notes
 
@@ -50,3 +56,8 @@ paths are in the sibling checkout at `UI_REF`.
 - **Chart descriptions** (R-07-15): a generated sentence per chart ("Bar chart of revenue by
   month, 12 values, highest June") is the accessible fallback and is cheap to produce from
   the same data.
+- **Large tables pull, small tables are given** (R-07-31, R-07-32, R-07-36): past a few
+  hundred rows every reference stops taking a list and starts asking for a range. `Table`
+  takes a list; a grid block must instead name a host data source and let the grid ask.
+- **A ring is the bar in another shape** (R-07-33 to R-07-35): same value, range, tone and
+  spoken text; the only new parts are the size and the centre content.
