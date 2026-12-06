@@ -28,6 +28,14 @@ paths are in the sibling checkout at `UI_REF`.
 | R-05-21 | V-059 | iced-rs/iced | `widget/src/pane_grid.rs` | Split panes in a native Rust UI with drag to resize. |
 | R-05-22 | V-059 | isonomic-ui | `crates/base/src/resizable/panel.rs`, `crates/base/src/resizable/resize_handle.rs` | The library's resizable panels and handle. |
 | R-05-23 | V-055 | isonomic-ui | `crates/component/src/separator.rs`, `crates/extra/src/labelled_divider.rs` | Divider variants, including one with a label. |
+| R-05-24 | V-107 | vuejs/core | `packages/runtime-core/src/helpers/resolveAssets.ts` | An unresolved component warns with its name and still renders as a plain element with its children: the same "never blank" choice. |
+| R-05-25 | V-107 | mdx-js/mdx | `packages/mdx/lib/plugin/recma-jsx-rewrite.js` | The opposite choice: a missing component stops the render with an error that names it and where it was used. Right for a build step, wrong for a stream. |
+| R-05-26 | V-107 | remarkjs/react-markdown | `lib/index.js` | Allowed and refused element lists with a choice to drop a refused element or unwrap it and keep its children. |
+| R-05-27 | V-107 | microsoft/AdaptiveCards | `source/nodejs/adaptivecards/src/card-elements.ts` | A per-element fallback the author writes (another element, or drop), used when the host does not know the element or its version. |
+| R-05-28 | V-108 | isonomic-ui | `crates/component/src/table/data_table.rs`, `crates/component/src/table/state.rs` | The library's data table keeps a header band of a fixed height above its scrolled rows. |
+| R-05-29 | V-108 | emilk/egui | `crates/egui_extras/src/table.rs` | A header laid out outside the scrolled body with the column widths shared between the two. |
+| R-05-30 | V-108 | mui/material-ui | `packages/mui-material/src/Table/Table.js`, `packages/mui-material/src/TableCell/TableCell.js` | A sticky header as one switch on the table; the header cells need an opaque background of their own. |
+| R-05-31 | V-108 | TanStack/table | `examples/react/virtualized-rows/src/main.tsx` | A sticky header together with virtualized rows: the header is outside the measured list. |
 
 ## Reading notes
 
@@ -40,3 +48,10 @@ paths are in the sibling checkout at `UI_REF`.
   component already; `ScrollArea` needs a `follow` prop to reach it.
 - **Virtualization** (R-05-14, R-05-15): both need a stable key per row to keep row state
   while rows are unmounted. That is the same requirement as keyed `For` instances.
+- **Unknown elements** (R-05-24 to R-05-27): three policies exist: stop, drop, or show
+  something and keep the children. A streamed view can only use the third. The idea worth
+  taking is R-05-27's author-written fallback, and R-05-26's rule that some elements'
+  children are dropped, not shown.
+- **A sticky header is two boxes** (R-05-28 to R-05-31): every native reference draws the
+  header outside the scrolled region and shares the column widths, and does not try to
+  pin a row inside the scroll. That also keeps it out of the virtual list.

@@ -86,6 +86,38 @@ snapshot; "px" below are logical pixels at scale 1.
 | Q-059-01 | UI | `Split` with two panes: drag the divider; arrow keys on it; double click. | Wanted: sizes follow within `min` and `max`; keys resize by a step; reset. |
 | Q-059-02 | UI | `sizes` bound; an edit elsewhere. | Wanted: sizes kept. |
 
+## V-107 Unknown-tag placeholder
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-107-01 | UI | `<Hologram>hi</Hologram>` between two `Text`s. | A dashed box reading "`<Hologram>` is not available" with "hi" under it; both siblings drawn; `unknown-component`; the result's `ok` is false. |
+| Q-107-02 | U | `<Buton>`, `<button>`, `<TEXT>`, `<X>`, `<Zzzzzz>`. | A hint to `<Button>` for the first; wanted for the second and third; no misleading hint for the last two. |
+| Q-107-03 | UI | An unknown tag holding a `TextField` bound to `local.a` and a `Button onClick`. | The field and button work; state is kept across an unrelated edit. |
+| Q-107-04 | UI | An unknown tag with `bind`, `onClick` and `class`. | No effect and no panic; no `unknown-prop` noise for its props. |
+| Q-107-05 | UI | An unknown tag inside `Text`; inside `Tabs`; inside `Select`. | `invalid-child` or `unknown-component` as documented; the parent still draws. |
+| Q-107-06 | UI | Stream `<View><Butt`, then `on>x</Button>`. | No placeholder at any prefix: a partial name is held back. |
+| Q-107-07 | UI | `<script>alert(1)</script>`, `<style>p{}</style>`, `<iframe src="https://x">`. | Nothing runs or loads. Today: children are drawn like any others, so the body text can show. Wanted: the notice only. |
+| Q-107-08 | U | `<div>`, `<img src="a.png">`, `<a href="x">`, `<input>`, `<Video>`. | Wanted: hints to `Col` or `Row`, `Image`, `Link`, `TextField`, `Slot`. |
+| Q-107-09 | UI | 500 unknown tags from a `For`. | 500 placeholders or the node limit's cut; frame time inside the budget. Wanted: 20 diagnostics and "and N more". |
+| Q-107-10 | UI | The reader-mode switch off. | Wanted: no notice; children drawn in a column; the diagnostic still reported. |
+| Q-107-11 | S | A placeholder in both themes at pane widths 300 and 900. | Border and text from tokens; the line wraps; looked at. |
+
+## V-108 Sticky header (missing): acceptance cases
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-108-01 | UI | A 100-row `Table` in a `ScrollArea height="md"`; scroll to the end. | Today: the header scrolls away. Wanted: the header stays; the last row is fully visible. |
+| Q-108-02 | UI | The same while rows stream in; a cell wider than any before arrives. | Wanted: header and body columns stay aligned at every prefix. |
+| Q-108-03 | UI | Three rows in a tall area. | Wanted: no scroll, no divider under the header. |
+| Q-108-04 | UI | Scroll by one row; scroll back to the top. | Wanted: the divider appears, then goes. |
+| Q-108-05 | UI | Tab to a button in row 40, then Shift+Tab back up to row 1. | Wanted: each focused row is fully visible below the header. |
+| Q-108-06 | UI | `<ScrollArea><Sticky>...</Sticky>...`; two `Sticky`; a `Sticky` that is not first. | Wanted: stays; `invalid-child`; `invalid-child`. |
+| Q-108-07 | UI | A sticky header taller than the area. | Wanted: as documented (the header is cut, the body keeps a minimum height). |
+| Q-108-08 | UI | Press in the header, drag to row 3, copy. | Wanted: one selection in document order. |
+| Q-108-09 | UI | A `Popover` opened from a header cell; scroll the body. | Wanted: the popover stays with its trigger. |
+| Q-108-10 | S | A scrolled table in both themes (needs a scroll step in `.drag` files). | Wanted: the header is opaque over the rows; looked at. |
+
 ## Decisions needed
 
+- Q-107-05: what an unknown tag is inside a parent with a fixed child list. Q-108-07.
 - Q-053-05, Q-053-06, Q-053-12; Q-055-12, Q-055-14, Q-055-16; Q-056-03.

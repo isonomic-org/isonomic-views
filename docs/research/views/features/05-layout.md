@@ -105,6 +105,43 @@ How children are placed: flex rows and columns, the grid, containers with their 
 | V-107 | Unknown tag renders a visible placeholder | done | renderer "Mapping" |
 | V-108 | Sticky header in scroll areas and tables | missing | parity 4 and 6 |
 
+### V-107 Unknown-tag placeholder
+
+- **What**: a tag that is not in the catalog never blanks the view. The validator reports
+  `unknown-component` (an error, with "did you mean `<X>`?" when a catalog name is close)
+  and the renderer draws a dashed box with the muted line "`<Tag>` is not available" and
+  then the tag's children, laid out as a column. Siblings are unaffected.
+- **What it means for the contract**: the result returned to the model has `ok: false`,
+  so the model is told; the reader meanwhile sees everything that could be drawn.
+- **Edge cases**: an unknown tag inside `Text` (inline position); as a child of a
+  component with a fixed child list (`Tabs`, `Table`, `Select`); an unknown tag with
+  `bind` or `onClick` (ignored: its props are not checked); a known tag in the wrong case
+  (`<button>`, `<TEXT>`); an HTML tag (`<div>`, `<script>`, `<img src>`); a tag that
+  exists in a newer catalog version; 500 unknown tags from a loop; a half-streamed name
+  (`<Butt` is held back and must never flash a placeholder for `Butt`); the placeholder
+  in dark theme and at narrow widths; text selection across it.
+- **Source and tests**: `views-gpui/src/display.rs` (the last match arm),
+  `views-catalog/src/validate.rs`; `views-gpui/tests/live.rs`
+  (`an_unknown_tag_is_a_visible_placeholder`), `views-catalog/tests/catalog.rs`.
+- **Gaps**: the placeholder shows to readers what is an authoring error (no host switch
+  to hide it); no fallback content the author can give; the children of a `<script>` or
+  `<style>` tag are drawn like any others; nothing says which catalog version would know the tag.
+
+### V-108 Sticky header
+
+- **Wanted**: a header that stays at the top while its content scrolls: the header row
+  of a `Table`, and a first child of a `ScrollArea` marked to stay.
+- **Today**: `ScrollArea` scrolls everything inside a fixed height token; `Table` has no
+  scrolling of its own, so a long table either makes the view long or scrolls away with
+  its header inside a `ScrollArea`.
+- **Edge cases**: a header taller than the scroll area; two sticky children; a sticky
+  header and content shorter than the area (no scroll, no shadow); column widths of the
+  header and the body when rows stream in (they must stay aligned); horizontal scroll
+  (the header moves sideways with the body, stays vertically); keyboard focus moving to
+  a row hidden under the header (must scroll into the visible part); text selection that
+  starts in the header and ends in a row; a dialog or popover opened from a header cell;
+  nested scroll areas.
+
 ## Interactions in this group
 
 | Interaction | Trigger | Result | Feature |

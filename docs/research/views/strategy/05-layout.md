@@ -88,6 +88,43 @@ sticky header, aspect ratio. Then split panes with step 11.
   library's handle (R-05-22) with arrow keys, Home and End (R-05-20); double click resets.
 - Below the `sm` breakpoint a `Split` stacks its panes (no divider).
 
+## V-107 Unknown-tag placeholder
+
+- **Keep**: rule 1 in spirit (a view never fails to draw) and the error to the model.
+- **Drop dangerous children**: for a fixed list of tags whose content is not prose
+  (`script`, `style`, `iframe`, `object`, `svg`, in any case) draw the notice and no
+  children (R-05-26). Their text is code, and showing it helps no reader.
+- **Point to the right component**: a second hint table beside the nearest-name hint, for
+  names that are far from any catalog name but have an obvious answer: `div` and `span`
+  to `Col`, `Row` and `Text`; `img` to `Image`; `a` to `Link`; `input` to `TextField`;
+  `Video`, `Audio`, `Map`, `Iframe` to `Slot` (strategy V-104).
+- **Wrong case**: `<button>` hints `<Button>` (the nearest-name match should ignore case
+  first).
+- **Reader mode**: `ViewPane` takes a switch, default off in a chat host and on in the
+  playground, for the visible notice. With it off the children still draw, in a plain
+  column, and the diagnostic still goes to the model. The author's error is not the
+  reader's problem.
+- **Cap**: with V-102's cap of 20 per code, 500 unknown tags from a loop cost 20
+  diagnostics; the placeholders are still drawn per instance.
+- **Not now**: an author-written fallback (R-05-27). It asks a model to write two versions
+  of a part; the repair loop of the contract already does this better.
+
+## V-108 Sticky header
+
+- **Table first**: `Table stickyHeader` (default on when the table is inside a
+  `ScrollArea` or has its own `height`) draws the header row outside the scrolled body,
+  sharing column widths (R-05-29); with the library's data table this is its normal shape
+  (R-05-28). `Table height` (a height token) gives a table its own scroll without a
+  wrapping `ScrollArea`.
+- **Scroll area second**: `<ScrollArea>` with a first child `<Sticky>` (one only, checked
+  by the validator) draws that child above the scrolled region, inside the same border.
+  This is the two-box layout again, not a pinned child, so it costs nothing while
+  scrolling.
+- **Shadow**: a divider token under the header only while the content is scrolled.
+- **Focus**: scrolling a focused row into view measures against the body, not the area,
+  so a row never hides under the header.
+- **Order**: after keyed loop instances and table paging (strategy V-070), with V-111.
+
 ## Risks
 
 - Prefixes multiply the class subset by four; keep the validator table-driven so the guide
