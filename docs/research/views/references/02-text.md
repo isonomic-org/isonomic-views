@@ -33,6 +33,14 @@ paths are in the sibling checkout at `UI_REF`.
 | R-02-26 | V-027 | isonomic-ui | `crates/component/src/badge.rs`, `crates/component/src/kbd.rs`, `crates/component/src/tag.rs` | The library's badge, key cap and tag; `Kbd` is drawn by us only because the library's takes compile-time keys. |
 | R-02-27 | V-027 | zed-industries/zed | `crates/ui/src/components/keybinding.rs` | Key caps from a runtime keystroke with platform symbols. |
 | R-02-28 | V-022 | shadcn-ui/ui | `apps/v4/registry/new-york-v4/ui/card.tsx` | A content block with header, body and footer parts: the shape for `Figure` and `Quote` with a caption or attribution part. |
+| R-02-29 | V-019 | isonomic-ui | `crates/component/src/alert.rs`, `crates/component/src/label.rs` | The library's alert takes rich text as its message, not a string: runs in a `Callout` need no library change. Its label takes only a string with highlights. |
+| R-02-30 | V-019 | radix-ui/themes | `packages/radix-ui-themes/src/components/callout.tsx` | A callout whose text part is the ordinary text component, so emphasis and links inside it work as anywhere. |
+| R-02-31 | V-019 | adobe/react-spectrum | `packages/@react-spectrum/s2/src/Badge.tsx` | A badge with a restricted child set (text and an icon), kept to one line: the limit to copy for `Badge`. |
+| R-02-32 | V-019 | ianstormtaylor/slate | `packages/slate-react/src/components/leaf.tsx` | Marks are drawn per leaf with no knowledge of the block around them: one run renderer for every container. |
+| R-02-33 | V-022 | radix-ui/themes | `packages/radix-ui-themes/src/components/blockquote.tsx` | A quote as a text block with a side rule that takes the theme's size and colour steps. |
+| R-02-34 | V-022 | tailwindlabs/tailwindcss-typography | `src/styles.js` | The measured defaults for quotes, figures and captions: rule width, indent, spacing above and below, caption size. |
+| R-02-35 | V-022 | mdn/content | `files/en-us/web/html/reference/elements/figure/index.md`, `files/en-us/web/html/reference/elements/blockquote/index.md` | The content rules: a figure holds any content and at most one caption, first or last; a quote's attribution sits outside the quoted text. |
+| R-02-36 | V-022 | zed-industries/zed | `crates/markdown/src/markdown.rs` | A native block quote in the same framework: a rule and an indent around child blocks, nested. |
 
 ## Reading notes
 
@@ -47,3 +55,9 @@ paths are in the sibling checkout at `UI_REF`.
   cheap and stable: settled lines keep their colours.
 - **Copy format** (R-02-23): blocks become lines and cells become tabs. That is the missing
   "tab between the cells of a row" in V-025.
+- **Inline content is a child policy, not a component** (R-02-29 to R-02-32): where a
+  reference lets styled text into a callout or a badge it does so by accepting the same
+  text children, with a narrower allowed set for small parts. `Children::Inline` on more
+  components, plus a "no links" variant for `Badge` and button labels, is the whole change.
+- **Quote and figure are layout around existing content** (R-02-33 to R-02-36): neither
+  needs new text machinery; the decisions are the caption's place and how nesting looks.

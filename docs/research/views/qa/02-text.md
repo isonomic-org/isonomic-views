@@ -43,6 +43,20 @@ Conventions: [README.md](README.md). Fixtures: `INL` is `corpus/inline-text.view
 | Q-018-17 | UI | Tab to a link in a sentence; Enter. | Wanted: focus ring on the link; Enter follows. Today: not focusable (gap). |
 | Q-018-18 | UI | An unrelated edit while a link is pressed. | No stuck pressed state. |
 
+## V-019 Inline tags in more places (missing): acceptance cases
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-019-01 | U | `<Strong>` inside `Callout`, `Badge`, a `Card` title, a `List` item, a table cell. | Today: `invalid-child` or `misplaced` each. Wanted: accepted in each. |
+| Q-019-02 | UI | A `Callout` with bold, italic, monospaced text and a link. | Wanted: the same runs `Text` draws (compare `Runtime::runs`); the link has the hand cursor and its three looks. |
+| Q-019-03 | UI | A `Badge` with `<Strong>`; with a `Link`; with a run longer than the badge. | Wanted: bold; `invalid-child` (no links in a badge); one line, cut with an ellipsis. |
+| Q-019-04 | U | `<Button><Link to="x">go</Link></Button>`; `<Strong>` inside a `title="..."` prop value. | `invalid-child`; the prop is literal text and shows the characters. |
+| Q-019-05 | UI | Press in a `Text`, drag into a `Callout` with runs, copy. | Wanted: one selection across both; the copied text has no markup and single spaces at the joins. |
+| Q-019-06 | UI | A table cell template with a link, 500 rows; Tab through. | Wanted: every link works; frame time inside the budget; focus order by row. |
+| Q-019-07 | UI | Stream `<Callout>a <Strong>b` and stop. | Wanted: "a b" with b bold at every prefix; no raw markup. |
+| Q-019-08 | UI | A clamp of two lines over a `Callout` with runs. | Wanted: cut on a line break, styles intact, "Show more" works. |
+| Q-019-09 | S | A corpus view with runs in each container, both themes. | Wanted: looked at. |
+
 ## V-020 Markdown
 
 | Case | Level | Steps | Expected |
@@ -73,6 +87,19 @@ Conventions: [README.md](README.md). Fixtures: `INL` is `corpus/inline-text.view
 | Q-023-05 | UI | Stream a block line by line. | Wanted: colours of settled lines never change. Today: no colours. |
 | Q-023-06 | UI | Copy button. | Wanted: asks `Host::copy`; hidden when denied. |
 | Q-024-01 | UI | `<Math>\frac{a}{b} + \sqrt{x^2}</Math>`. | Wanted: typeset; copy gives the source. Today: `unknown-component`. |
+
+## V-022 Quote and figure (missing): acceptance cases
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-022-02 | UI | A `Quote` with inline runs and a link; with `by` as text; with no `by`. | Wanted: runs as in `Text`; the attribution on its own line in the muted colour; no empty line. |
+| Q-022-03 | UI | A `Quote` inside a `Quote`; a quote of three paragraphs; an empty quote. | Wanted: two rules, two indents; one rule down all three; draws nothing and warns. |
+| Q-022-04 | UI | A `Figure` with no child; with two children; with a `Table` wider than the pane. | Wanted: a diagnostic and nothing drawn; `invalid-child`; the table scrolls inside the figure and the caption stays in view. |
+| Q-022-05 | UI | A `Figure` around an `Image` that has its own `caption`. | Wanted: as documented (one caption wins, with a warning). |
+| Q-022-06 | UI | A caption of 300 characters at a 300 px pane. | Wanted: wraps under the content; never wider than it. |
+| Q-022-07 | UI | Select from the paragraph above, through a quote and a caption, to the paragraph below; copy. | Wanted: one selection in document order; the attribution and the caption on their own lines. |
+| Q-022-08 | UI | Stream a `Figure` whose child arrives after its opening tag. | Wanted: the caption does not jump when the child appears (space is held by the child's box). |
+| Q-022-09 | S | A quote and a figure in both themes. | Wanted: rule and indent from tokens; looked at. |
 
 ## V-025 Select and copy
 
@@ -113,5 +140,6 @@ Conventions: [README.md](README.md). Fixtures: `INL` is `corpus/inline-text.view
 
 ## Decisions needed
 
+- Q-022-05: which caption wins when a `Figure` holds an `Image` with a `caption`.
 - Q-017-03 (height of empty text), Q-020-02 to Q-020-04 (the Markdown policy),
   Q-023-02 (wrap or scroll), Q-026-08 (open state across resize).

@@ -53,6 +53,16 @@ display}.rs`; runtime: `Runtime::runs`. Spec: `docs/spec/renderer.md` ("Selectin
 
 - **Wanted**: `Callout`, `Badge`, `Table` cells, `List` items, `Card` titles, `Stat` labels,
   button labels take the same runs. Today they take plain text.
+- **Today**: only `Text`, `Heading`, `Link` and the inline tags themselves take inline
+  children; `<Strong>` anywhere else is `invalid-child` or `misplaced`. Text in those other
+  places comes from a prop (`title`, `label`, `items`) or from plain children.
+- **Edge cases**: a link inside a `Callout` (focus order, cursor); a link inside a `Button`
+  or a `Link` (must stay an error); inline tags in a prop value (a prop is text, never
+  markup); a `Badge` with a long styled run (one line, cut); a table cell with a link in
+  every row (500 rows); selection that starts in a `Text` and ends in a `Callout`; clamp
+  (V-026) over styled runs.
+- **While streaming**: a half-written inline tag inside a `Callout` behaves as inside
+  `Text`: the complete runs show and the open tag is closed.
 
 ## V-020 Markdown
 
@@ -79,6 +89,12 @@ display}.rs`; runtime: `Runtime::runs`. Spec: `docs/spec/renderer.md` ("Selectin
 
 - **Wanted**: `Quote` (text, attribution) and `Figure` (any content plus a caption). `Image`
   has `caption` already.
+- **Today**: a quote exists only inside `Markdown` (`>` lines); `Quote` and `Figure` are
+  `unknown-component` and draw the placeholder (V-107).
+- **Edge cases**: a quote in a quote; a quote of several paragraphs; an attribution with a
+  link; an empty quote; a `Figure` with no child, with two children, with a `Table` wider
+  than the pane, with an `Image` that has its own `caption`; a caption of 300 characters; a
+  figure number that must stay stable when another figure streams in above it.
 
 ## V-023 Code block (partial)
 
