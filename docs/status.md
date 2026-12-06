@@ -2,6 +2,21 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-12-06 · Research sweep, second pass (documents only)
+
+- The fourteen features the sweep found (V-101 to V-114) now have an inventory entry,
+  references, a strategy and QA cases each, and the rows the first pass left in part are
+  complete: 357 reference rows with 631 checked paths, 915 QA cases.
+- The media store's location and the details of the machine the first pass ran on are out
+  of `qa/videos.md`; the store is named by a placeholder.
+- Corrected from the first pass: the corpus has 66 views (seven with a `.drag` file), not
+  73.
+- Findings added to `docs/research/views/index.md`: the hygiene check knows one name and no
+  account numbers or addresses; `cargo xtask deps` does not hold rule 4; the guide does not
+  say that media is a `Slot`.
+- Not done: no clips for the second pass's features; the engine clips are still scripts.
+  Third-party names under `references/` wait for the owner's decision on rule 10.
+
 ## 2026-12-06 · Research sweep, batch 1 (documents only)
 
 `docs/research/views/` holds a feature inventory (the 100 rows of `FEATURES.md` and 14 more),

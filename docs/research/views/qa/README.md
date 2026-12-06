@@ -1,6 +1,6 @@
 # QA plans: conventions
 
-One file per group (the engine has two). Each feature has a table of cases
+One file per group (the engine and forms have two each). Each feature has a table of cases
 `Q-<feature>-<case>`. A case is written so that someone who has never seen the engine can
 run it: what to set up, what to do, and what must be true afterwards.
 
