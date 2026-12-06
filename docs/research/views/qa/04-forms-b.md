@@ -67,6 +67,8 @@ to `RadioGroup` and `Rating`. Conventions: [README.md](README.md).
 | Q-045-02 | U | False for `a@b`, `a b@c.de`, `@b.co`, `a@.co`, `a@b..co`, `a@b.co.`, `a@@b.co`, empty text, text with a line break. | false. |
 | Q-045-03 | U | `isEmail(null)`, `isEmail(5)`. | null or false as documented. |
 | Q-045-04 | U | `endsWith("report.pdf", ".pdf")`, `endsWith("a", "")`, `endsWith("", "a")`, `endsWith(null, "a")`, a suffix longer than the text, a multi-byte suffix. | true, true, false, null, false, correct by characters. |
+| Q-045-05 | U | `" a@b.co "` (spaces around); a 65-character name; a 255-character address; `a@-b.co`. | Today: true, true, true, true. Wanted: true (trimmed), false, false, as documented. |
+| Q-045-06 | U | The rule list in `docs/spec/expressions.md` against the test table. | Wanted: one test row per rule; the test fails when a rule has none. |
 
 ## V-046 Submit on Enter
 
@@ -101,6 +103,12 @@ to `RadioGroup` and `Rating`. Conventions: [README.md](README.md).
 | Case | Level | Steps | Expected |
 | --- | --- | --- | --- |
 | Q-048-01 | UI | `NumberInput`, `Select`, `DatePicker` with an error. | Wanted: the danger ring, same token as text fields. |
+| Q-048-02 | UI | The same three with the error cleared by the next keystroke or choice. | Wanted: the ring goes in the same frame as the error text. |
+| Q-048-03 | UI | An invalid `NumberInput`, focused; then blurred; then disabled. | Wanted: focus ring; danger ring; no ring. |
+| Q-048-04 | UI | An invalid `Select` and `DatePicker` with the popup open. | Wanted: the ring is on the trigger only; the popup has none; choosing a valid value clears it. |
+| Q-048-05 | UI | `Checkbox`, `Switch`, `Slider`, `RadioGroup`, `Rating` with an error. | Error text under the control; a ring or none as documented. |
+| Q-048-06 | UI | Set whole, streamed, and after an unrelated edit, each with one invalid field of each kind. | Wanted: the same rings in all three. |
+| Q-048-07 | S | A form with every control invalid, both themes. | Wanted: one danger colour throughout; looked at. |
 | Q-049-01 | UI | `Select multiple`: choose three, then remove one from its chip with the pointer and with Backspace. | Wanted: state is a list in choice order; the popup stays open while choosing. |
 | Q-049-02 | UI | `Combobox`: type `be`. | Wanted: options filter; arrows move; Enter picks; Escape restores the old value. |
 | Q-049-03 | UI | `Combobox onSearch` with a held answer. | Wanted: a spinner in the list; a newer keystroke replaces the pending request; results for an old text never show. |
@@ -113,4 +121,5 @@ to `RadioGroup` and `Rating`. Conventions: [README.md](README.md).
 
 ## Decisions needed
 
-- Q-042-07, Q-043-03, Q-046-02, Q-046-07, Q-045-03.
+- Q-042-07, Q-043-03, Q-046-02, Q-046-07, Q-045-03, Q-045-05 (a hyphen at the start of a
+  domain label), Q-048-05 (a ring on controls that are not boxes).

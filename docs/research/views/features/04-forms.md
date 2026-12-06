@@ -148,8 +148,19 @@ pieces that do not exist yet. Renderer: `views-gpui/src/{field,widgets,dates}.rs
 ## V-045 `isEmail()`, `endsWith()`
 
 - **What**: `isEmail(text)`: `name@domain.tld`, no spaces. Used in `error` rules.
+- **The rule today** (`views-expr/src/stdlib.rs`): the text is trimmed; it must have no
+  whitespace, exactly one `@`, a non-empty part before it, and after it at least two
+  dot-separated labels, none empty, the last at least two characters. So `a@b.co` passes,
+  `a@b.c` and `a@b` fail, and `" a@b.co "` passes because of the trim.
+- **`endsWith(text, suffix)`**: plain suffix test on the text form of both values; listed
+  with `startsWith` and `contains` in the functions table.
 - **Edge cases**: `a@b`, `a@b.c`, `a b@c.de`, `a@b..c`, trailing dot, international
-  domains, a plus tag, null (null or false?).
+  domains, a plus tag, null (null or false?); a name longer than 64 characters; quotes and
+  brackets in the name; a domain label that starts with a hyphen; a number or a list passed
+  in (its text form is tested); an empty suffix.
+- **Source and tests**: `stdlib.rs`, `functions.rs`; `views-expr/tests/expr.rs`.
+- **Gaps**: no length limits; null is tested as empty text rather than passed through; the
+  rule is not written in `docs/spec/expressions.md`.
 
 ## V-046 Submit on Enter
 
@@ -171,6 +182,16 @@ pieces that do not exist yet. Renderer: `views-gpui/src/{field,widgets,dates}.rs
 
 - **Wanted**: the same danger ring text fields show. The library has no invalid state on
   those three controls; this is a library change first.
+- **Today**: `TextField` and `TextArea` pass `invalid` to the library's input when the
+  field's `error` formula gives text; `NumberInput`, `Select` and `DatePicker` show the
+  error text under the control (V-041) and no ring, so the control itself looks valid.
+- **In the library at `UI_REF`**: the text input, the text area and the date field have an
+  invalid state; the number input is built on the text input but does not expose it; the
+  select, the combobox and the date picker have none (R-04-52).
+- **Edge cases**: the ring and the focus ring at once (which wins); the ring on a disabled
+  control; an error that appears while the popup of a `Select` or `DatePicker` is open; the
+  ring on the stepper buttons of a number input; `Checkbox`, `Switch`, `Slider`,
+  `RadioGroup` and `Rating` with an error (text only today: is a ring wanted there?).
 
 ## V-049 Multi-select, combobox, tag input (missing)
 

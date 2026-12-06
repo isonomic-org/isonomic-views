@@ -121,10 +121,27 @@ library types only through `ui`.
   later localised (V-090).
 - **Keep**: `error` as a formula keeps working outside and inside a `Form`.
 
+## V-045 `isEmail()`, `endsWith()`
+
+- **Keep** rule 4: both stay in views-expr with no new dependency.
+- Write the rule in `docs/spec/expressions.md` as a list a test mirrors row for row; add
+  the two limits every reference has (R-04-50): 64 characters before the `@`, 254 in all.
+- Null in gives null out for both functions, like the other text functions (strategy
+  V-004 decides the table); a non-text value is tested by its text form, as today.
+- Do not add options. A stricter check is the host's job after submit (`call`).
+
 ## V-048 Invalid ring
 
 - Library change first: an invalid state on the number input, select and date picker, as
   text fields have. Then pass it from `field.rs`. Record it as a finding for the library.
+- The change there is small (R-04-52): the number input forwards to the input it wraps;
+  the date picker forwards to its date field; only the select needs a new look, which is
+  the input's border and ring colours on its trigger.
+- Here: one `invalid` flag computed once per field in `field.rs` (as `field_error` does
+  now) and handed to whichever control the field wraps, so a new control cannot forget it
+  (R-04-54). Order of rings: focus wins while focused, danger otherwise, none when disabled.
+- Until the library changes, nothing in this repository should fake a ring with its own
+  border (rule 6 and rule 5).
 
 ## V-049 Multi-select, combobox, tag input
 

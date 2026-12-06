@@ -54,6 +54,12 @@ paths are in the sibling checkout at `UI_REF`.
 | R-04-47 | V-051 | isonomic-ui | `crates/base/src/otp_input.rs`, `crates/base/src/color_picker.rs` | The library's code input and colour picker. |
 | R-04-48 | V-052 | react-dropzone/react-dropzone | `src/index.tsx` | A drop target with accept rules, rejections and keyboard access; the file dialog is the browser's, as ours is the host's. |
 | R-04-49 | V-052 | isonomic-ui | `crates/extra/src/file_dropzone.rs`, `crates/component/src/attachment.rs` | The library's drop zone and attachment row. |
+| R-04-50 | V-045 | validatorjs/validator.js | `src/lib/isEmail.js` | Every question an email rule must answer, as options: display names, a required top-level label, addresses by number, length limits, a list of refused hosts. |
+| R-04-51 | V-045 | colinhacks/zod | `packages/zod/src/v4/core/regexes.ts` | Several named email patterns side by side (a practical default, the one browsers use, a strict one, one for other scripts): the default is deliberately not the standard's grammar. |
+| R-04-52 | V-048 | isonomic-ui | `crates/component/src/input/input.rs`, `crates/component/src/input/number_input.rs`, `crates/component/src/time/date_field.rs`, `crates/component/src/select.rs` | Where the invalid state exists (input, date field), where it is one line away (the number input wraps the input) and where it is absent (select). |
+| R-04-53 | V-048 | radix-ui/primitives | `packages/react/form/src/form.tsx` | Validity lives on the field; the label, the control and the message each get an invalid mark from it, and the control gets the state assistive technology reads. |
+| R-04-54 | V-048 | mui/base-ui | `packages/react/src/field/root/FieldRoot.tsx`, `packages/react/src/field/control/FieldControl.tsx` | Any control placed in a field takes the field's invalid, touched and dirty states with no code per control. |
+| R-04-55 | V-048 | adobe/react-spectrum | `packages/react-aria-components/src/FieldError.tsx` | The error text is tied to the control as its described-by text and appears with the invalid state, never one without the other. |
 
 ## Reading notes
 
@@ -69,3 +75,9 @@ paths are in the sibling checkout at `UI_REF`.
 - **Library coverage**: R-04-41, R-04-43, R-04-47 and R-04-49 show the component library
   already holds combobox, time, code input, colour and file drop. The missing work in this
   group is catalog entries, bindings and tests.
+- **An email rule is a product choice** (R-04-50, R-04-51): no reference checks the
+  standard's grammar by default. Ours should be written down as the rule it is (one `@`,
+  a dotted domain, no spaces) with the length limits added, not grown towards the standard.
+- **Invalid belongs to the field** (R-04-53 to R-04-55): the references set it once on the
+  wrapper and every control inside shows it. `field.rs` already knows the error; the
+  missing piece is three controls in the library that can show a ring (R-04-52).
