@@ -29,6 +29,7 @@ pub use eval::{
 pub use format::{compact, currency, grouped, percent};
 pub use functions::FUNCTIONS;
 pub use parser::{BinOp, Expr, MAX_DEPTH, UnOp, parse, parse_seq};
+pub use stdlib::is_email;
 pub use time::{CLOCK, clock_value};
 pub use value::{Value, fmt_num};
 

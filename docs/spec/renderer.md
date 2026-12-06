@@ -48,7 +48,12 @@ it returns.
 Enter in a `TextField` or a `NumberInput` stores what the field holds and runs `onSubmit`
 with it as `event`; a number is first held to `min` and `max`. A `TextArea` does the same on
 Ctrl+Enter or Cmd+Enter, and a plain Enter stays a line break. A disabled field submits
-nothing. The pane calls `Runtime::load` at the start of every frame, so `onLoad` runs in
+nothing. Inside a `Form` (`form.rs`) a field without `onSubmit` submits the form instead, and a
+`Button` runs `onClick` and then submits or resets the form its `type` names; the pane
+notes the form around each field and button as it draws them. A field of a stopped
+form that breaks a rule shows the runtime's line for that rule as its error, unless the
+view's own `error` speaks or the field is disabled. A required `Checkbox` or `Switch` has
+its mark after its own label. The pane calls `Runtime::load` at the start of every frame, so `onLoad` runs in
 the first frame in which the root's opening tag is whole, and what it shows (a
 notification, a question) appears with that frame.
 

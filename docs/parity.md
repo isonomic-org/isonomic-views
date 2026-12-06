@@ -56,9 +56,9 @@ actions and the host. It does not mean running arbitrary code.
 | Password, email, search field types | `type` on `TextField`: password (with show/hide), email, search; `isEmail()` | yes | url and phone types |
 | Time, date and time, date range, month | Date only | part | `TimePicker`, range on `DatePicker` |
 | Color, rating, one-time code, file | `Rating` | part | `ColorPicker` (palette), `CodeInput`, file through the host; keys on `Rating` |
-| Validation and error text | `error` (a formula that gives the text) on text, number, select and date fields; a danger ring on text fields | part | rules run for the author (`min`, `max`, length) in `Form`; the ring on number, select and date fields |
-| Submit on Enter, submit and reset a group | `onSubmit` on `TextField`, `NumberInput` and `TextArea` (Ctrl or Cmd+Enter); buttons with actions | part | `Form` with one `onSubmit` and a reset |
-| Help text, required mark, field layout | `label`, `description`, `required` and `error` on fields, `SegmentedControl`, `RadioGroup` and `Rating`; `description` and `error` on `Checkbox` and `Switch` | part | `Field` wrapper around any control; `required` on `Checkbox` and `Switch` |
+| Validation and error text | `Form` checks `required`, `minLength`, `maxLength`, `min`, `max` and `type="email"` before it submits and shows a line under each field that breaks one; `error` (a formula that gives the text) for any other rule; a danger ring on text fields | part | a pattern rule; the author's own words for a standard line; the ring on number, select and date fields |
+| Submit on Enter, submit and reset a group | `Form` (`onSubmit`, `onReset`), `Button type` submit and reset, Enter in a field; `onSubmit` on single fields | yes | the fields' values as one `event`; reset of shared state |
+| Help text, required mark, field layout | `label`, `description`, `required` and `error` on fields, `SegmentedControl`, `RadioGroup` and `Rating`; `description`, `required` and `error` on `Checkbox` and `Switch` | part | `Field` wrapper around any control |
 
 ## 4. Layout
 
@@ -135,7 +135,7 @@ actions and the host. It does not mean running arbitrary code.
 3. **Time and events**: `onLoad`, `onSubmit` and Enter (done, #49); `today()`, `now()` and
    `Timer` (done, #51); `onKey`, focus and hover events.
 4. **Forms**: help, required mark and error text (done, #53); `RadioGroup`, field types and
-   `Rating` (done, this branch); `Form` with rules; multi-select and combobox; time and range
+   `Rating` (done); `Form` with rules (done, #55); multi-select and combobox; time and range
    pickers.
 5. **Tables and charts**: sorting, paging, row actions and cells with components; several
    series, stacked, donut, scatter, sparkline, legend and formats.

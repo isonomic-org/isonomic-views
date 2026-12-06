@@ -106,6 +106,9 @@ pub struct ViewPane {
     pub(crate) field_notes: crate::field::FieldNotes,
     /// Text fields drawn as passwords, so a change of `type` masks or unmasks them once.
     pub(crate) masked: HashSet<StateKey>,
+    /// The forms being drawn, innermost last, and the form of each field and button.
+    pub(crate) forms: Vec<crate::form::Met>,
+    pub(crate) form_of: crate::form::FormOf,
     /// Asks for a frame when the next timer of the view is due.
     pub(crate) wake: Option<ui::Task<()>>,
     frames: u64,
@@ -163,6 +166,8 @@ impl ViewPane {
             wake: None,
             field_notes: Default::default(),
             masked: HashSet::new(),
+            forms: Vec::new(),
+            form_of: Default::default(),
             frames: 0,
             build_us: 0,
         }
@@ -314,6 +319,8 @@ impl Render for ViewPane {
         self.seen.clear();
         self.shown.clear();
         self.field_notes.clear();
+        self.forms.clear();
+        self.form_of.clear();
         self.slots_shown.clear();
         self.truncated = false;
         self.no_select = false;

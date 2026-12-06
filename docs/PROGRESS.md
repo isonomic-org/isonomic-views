@@ -2,10 +2,11 @@
 
 A successor session can resume from this file alone.
 
-## Where things stand (4 December 2026)
+## Where things stand (6 December 2026)
 
 Milestones 0 and 1 are merged. The build log, with every deviation, is docs/status.md
-(Milestone 0 in docs/status-milestone-0.md, Milestone 1 in docs/status-milestone-1.md).
+(Milestone 0 in docs/status-milestone-0.md, Milestone 1 in docs/status-milestone-1.md, parity
+steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md).
 
 | Step | Issue | State |
 | --- | --- | --- |
@@ -33,6 +34,7 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 4c: `RadioGroup`, `Rating`, `TextField type`, help on every control | | branch feat/feature-complete-push-1, not pushed |
 | Cursor audit, `Else`, `indexOf`/`padStart`/`padEnd`/`repeat` (FEATURES.md 93, 81, 88) | | same branch, not pushed |
 | Review fixes: password mask after a row returns, `Rating max="NaN"`, pad sizes, radio IDs | | same branch, not pushed |
+| Parity 4b: `Form` with one submit, a reset and rules | #55 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -55,9 +57,9 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
    `Image`, text selection, line clamp). All four parts are done (#30, #32, #34, #36). Step 2, overlays and
    feedback, is done too: `notify` and `confirm` (#38), `Dialog` (#41), `Popover` and `Menu`
    (#43), pending and error state of `query` and `call` (#47). Step 3 has `onLoad`, Enter
-   and timers (#49, #51); `onKey`, focus and hover events remain. Step 4: 4a (#53) and
-   `RadioGroup`, `Rating` and field types are done; next is `Form` with rules (4b), then
-   multi-select and combobox. FEATURES.md is the checklist of all of it. Step 7's interaction-state
+   and timers (#49, #51); `onKey`, focus and hover events remain. Step 4: 4a (#53),
+   `RadioGroup`, `Rating` and field types, and `Form` with rules (4b, #55) are done; next is
+   multi-select and combobox (FEATURES.md 49), then time and range pickers. FEATURES.md is the checklist of all of it. Step 7's interaction-state
    audit is done (`tests/cursors.rs`) and step 8's `else` is done (`Else`).
 
 ## Working rules from Omar

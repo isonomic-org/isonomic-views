@@ -7,7 +7,7 @@ use super::layout_text::{
     DESCRIPTION, DISABLED, ERROR, HEIGHT, LABEL, ON_CHANGE, ON_SUBMIT, PLACEHOLDER, REQUIRED,
     SIZE3, TONE, p,
 };
-use crate::{Category as C, Children, Component, Type::*};
+use crate::{Category as C, Children, Component, Prop, Type::*};
 
 pub const BUTTON: Component = Component {
     tag: "Button",
@@ -24,11 +24,28 @@ pub const BUTTON: Component = Component {
         ),
         p("size", SIZE3, "Size."),
         p("icon", Icon, "Leading icon."),
+        p(
+            "type",
+            Enum(&["button", "submit", "reset"]),
+            "Inside a Form: submit or reset it after onClick (default button).",
+        ),
         DISABLED,
         p("onClick", Action, "Actions to run."),
     ],
     example: "<Button variant=\"primary\" onClick={set(local.n, local.n + 1)}>Add</Button>",
 };
+
+const MIN_LENGTH: Prop = p(
+    "minLength",
+    Number,
+    "Fewest characters a Form accepts here.",
+);
+const MAX_LENGTH: Prop = p("maxLength", Number, "Most characters a Form accepts here.");
+const MUST_BE_ON: Prop = p(
+    "required",
+    Bool,
+    "Must be on before a Form submits; a mark follows the label.",
+);
 
 pub const TEXT_FIELD: Component = Component {
     tag: "TextField",
@@ -49,6 +66,8 @@ pub const TEXT_FIELD: Component = Component {
             Enum(&["text", "password", "email", "search"]),
             "Kind of text (default text). A password is hidden, with a button that shows it; search leads with an icon and clears with Escape.",
         ),
+        MIN_LENGTH,
+        MAX_LENGTH,
         DISABLED,
         ON_CHANGE,
         ON_SUBMIT,
@@ -71,6 +90,8 @@ pub const TEXT_AREA: Component = Component {
         ERROR,
         PLACEHOLDER,
         p("rows", Number, "Visible lines (default 3)."),
+        MIN_LENGTH,
+        MAX_LENGTH,
         DISABLED,
         ON_CHANGE,
         p(
@@ -95,8 +116,8 @@ pub const NUMBER_INPUT: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
-        p("min", Number, "Smallest value."),
-        p("max", Number, "Largest value."),
+        p("min", Number, "Smallest value; a Form checks it too."),
+        p("max", Number, "Largest value; a Form checks it too."),
         p("step", Number, "Step for the buttons (default 1)."),
         p("prefix", Text, "Text before the number, like $."),
         p("suffix", Text, "Text after the number, like %."),
@@ -122,6 +143,7 @@ pub const CHECKBOX: Component = Component {
         ),
         LABEL,
         DESCRIPTION,
+        MUST_BE_ON,
         ERROR,
         DISABLED,
         ON_CHANGE,
@@ -140,6 +162,7 @@ pub const SWITCH: Component = Component {
         p("bind", Bind("boolean"), "Where the state is stored."),
         LABEL,
         DESCRIPTION,
+        MUST_BE_ON,
         ERROR,
         DISABLED,
         ON_CHANGE,

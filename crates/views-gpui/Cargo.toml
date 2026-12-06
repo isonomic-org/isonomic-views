@@ -62,6 +62,10 @@ harness = false
 name = "forms"
 harness = false
 
+[[test]]
+name = "form"
+harness = false
+
 [lints]
 workspace = true
 

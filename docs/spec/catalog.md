@@ -8,7 +8,7 @@ Every element also accepts `class` and `key`. A view declares `<View version="0.
 
 Components: layout (View, Row, Col, Grid, Card, Tabs + Tab, Accordion + Section, Divider,
 Spacer, ScrollArea, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
-Strike, Mono, Link); input (Button,
+Strike, Mono, Link); input (Form, Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
 RadioGroup, Rating, DatePicker); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
 Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, Else, For, Timer). `Tab` and `Section` are child tags of
@@ -30,18 +30,25 @@ inside another `Dialog`, at any depth, is `misplaced`.
 `View` takes `onLoad`, run once when the view is first shown; a `call` or an `open` in it
 with no `confirm` before it is a `bad-action`, because the runtime refuses both there.
 `TextField`, `TextArea`, `NumberInput`, `Select` and `DatePicker` take `description` (help
-under the field), `required` (a mark after the label; it checks nothing) and `error` (text
+under the field), `required` (a mark after the label, checked by a `Form`) and `error` (text
 shown in place of the help while it is not empty or null). `Slider` takes `description` only.
 A view decides when a field is wrong with a formula in `error`. `SegmentedControl`,
 `RadioGroup` and `Rating` take `label`, `description`, `required` and `error` too; `Checkbox`
-and `Switch` take `description` and `error` (their label stands beside the box).
+and `Switch` take `description`, `required` (it must be on) and `error` (their label stands
+beside the box, and the mark after it). `TextField` and `TextArea` take `minLength` and
+`maxLength`, in characters. A `Form` checks these rules; outside one they check nothing.
 
 `RadioGroup` stores one value from `options` (texts, or records `{label, value,
 description}`; the description is a line of help under that radio) and lays them out by
 `direction` (vertical by default, or horizontal). `Rating` stores a whole number from 0 to
 `max` (1 to 10, default 5). `TextField` takes `type`: `text` (default), `password` (hidden,
-with a button that shows it), `email` (an address, for autofill and assistive technology; it
-checks nothing, `isEmail()` does) or `search` (a leading icon, Escape clears).
+with a button that shows it), `email` (an address, for autofill and assistive technology; a
+`Form` checks its shape, and so does `isEmail()`) or `search` (a leading icon, Escape clears).
+
+`Form` groups fields in a column and takes `onSubmit` and `onReset`. `Button` takes `type`
+(button, submit, reset). A submit or reset button outside a `Form` is `misplaced` (a
+warning), and so is a `Form` inside a `Form` (an error). What a submit checks is in
+[runtime.md](runtime.md).
 
 `TextField`, `TextArea` and `NumberInput` take `onSubmit` (Enter; Ctrl+Enter or Cmd+Enter
 in a `TextArea`), with the value as `event`.

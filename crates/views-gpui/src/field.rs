@@ -33,9 +33,11 @@ impl ViewPane {
             .filter(|t| !t.is_empty())
     }
 
-    /// The error a view gives the field `id`, if any. The control is drawn as wrong with it.
+    /// The error the view gives the field `id`, or else its form's, if any. The control is
+    /// drawn as wrong with it.
     pub(crate) fn field_error(&self, id: NodeId, frame: &Frame) -> Option<String> {
         self.words(id, "error", frame)
+            .or_else(|| self.form_error(id, frame))
     }
 
     /// Put the label, the required mark and the help or error text around the control of
@@ -64,7 +66,20 @@ impl ViewPane {
         }
         let t = crate::style::tokens(cx);
         let mut el = v_flex().gap_1p5().w_full();
-        if label.is_some() || note.required {
+        let mark = || div().text_sm().text_color(t.danger).child(MARK);
+        // The mark of a required checkbox or switch stands after its own label.
+        let control = if beside && note.required {
+            div()
+                .flex()
+                .items_center()
+                .gap_1()
+                .child(control)
+                .child(mark())
+                .into_any_element()
+        } else {
+            control
+        };
+        if label.is_some() || (note.required && !beside) {
             let mut head = div()
                 .flex()
                 .gap_1()
@@ -74,7 +89,7 @@ impl ViewPane {
                 head = head.child(l);
             }
             if note.required {
-                head = head.child(div().text_color(t.danger).child(MARK));
+                head = head.child(mark());
             }
             el = el.child(head);
         }

@@ -535,7 +535,7 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
 
 /// A plain shape check for an address: one `@`, a name before it, and a domain after it of
 /// dot-separated parts with a last part of two letters or more. No spaces anywhere.
-pub(crate) fn is_email(s: &str) -> bool {
+pub fn is_email(s: &str) -> bool {
     let Some((name, domain)) = s.split_once('@') else {
         return false;
     };

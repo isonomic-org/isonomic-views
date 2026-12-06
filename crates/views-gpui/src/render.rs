@@ -233,6 +233,7 @@ impl ViewPane {
                     .children(kids)
                     .into_any_element()
             }
+            "Form" => self.form_el(id, frame, class.as_deref(), window, cx),
             "Grid" => {
                 let kids = self.kids(id, frame, window, cx);
                 let cols = self.num(id, "cols", frame).unwrap_or(2.0).clamp(1.0, 6.0) as u16;
