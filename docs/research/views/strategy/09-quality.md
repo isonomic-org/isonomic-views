@@ -128,9 +128,74 @@ Three layers, in this order, because each is useful alone.
 - **Text snapshots**: an `AccessNode` dump per corpus view checked in as text (small,
   diffable, theme-independent) once layer 3 of V-094 exists.
 
+## V-099 Headless crates
+
+- **Keep**: rules 3 and 4 exactly as they are; this entry only makes the check as strong
+  as the rule.
+- **Direction** (R-09-32): replace the one list with a list per crate. views-expr may
+  name none of the other four; views-markup none; views-ir may name views-markup;
+  views-runtime and views-catalog as their manifests say today. Rule 4 then fails in CI,
+  not in review.
+- **Patterns by syntax, cheaply**: keep the text search but normalise first (strip
+  comments and strings, join `use std::{...}` groups), and add `std::thread`,
+  `Instant::now`, `SystemTime`, `include_bytes!` and `include_str!` outside `src/icons`.
+  Search `tests/` too, for the clock and network patterns only (rule 8).
+- **A test for the test**: a unit test in `xtask` feeds the checker a fake graph with a
+  forbidden edge and a file with a grouped import, and expects both to fail.
+- Nothing to change in the crates themselves.
+
+## V-113 CI hygiene
+
+- **Say what is checked**: rule 10 names three things; the scan checks one. Either the
+  rule or the check should move. Proposal: the workflow keeps its hashed-name scan, and
+  this repository adds `cargo xtask tidy` (R-09-39) with rules it owns:
+  1. account numbers, storage addresses, keys and home-directory paths, from a small rule
+     table (R-09-40), over every tracked text file;
+  2. the framework's and the component library's names outside `crates/ui` and the
+     manifest (rule 5), and theme reads outside `style.rs`;
+  3. raw colour, size and duration literals in `views-gpui/src` outside `style.rs` (rule
+     6; the scan of strategy V-091);
+  4. the size limit for every tracked text file, not six extensions.
+- **Third-party names in research** are a decision for the owner (open on the pull
+  request of batch 1); a path policy (R-09-41) can express either answer.
+- **Pull request text and branch names** are outside any repository check; the workflow
+  rule stays a review item.
+- Run `tidy` in the existing `xtask:` input (`deps tidy screenshots`); no workflow change
+  beyond that one word, so the shared file stays the same in every repository.
+
+## V-114 Visual regression
+
+- As in "V-098 to V-100 Test estate": hashes and a tolerance in `baselines.toml`, in the
+  library's format (R-09-30), pictures outside the repository.
+- **Compare** with a threshold per pixel and a count of pixels allowed to fail (R-09-42),
+  discounting anti-aliased edges (R-09-43). Start strict on the CI machine only (one
+  renderer, one font set); a laptop run reports differences without failing.
+- **Fixed inputs**: screenshots already use the fixture host; pin its clock to one
+  instant so views with `now()` are stable, and fail the run when a font is missing
+  rather than falling back.
+- **Flow**: CI renders, compares, and uploads three folders (changed with before, after
+  and difference; new; removed). A person looks at those and approves by updating the
+  entry, with their name and the date, as the library's file does. An unchanged shot
+  needs no eyes; the workflow rule "look at every screenshot you ship" then means every
+  changed or new one, which should be written into `CLAUDE.md` when this lands.
+- **Storage**: approved pictures on a branch that is never merged, or in the media
+  store, keyed by the hash in `baselines.toml` (R-09-44).
+
 ## V-112 Security posture
 
-- Keep a short threat table in `SECURITY.md` terms: what a hostile view can try (flood
-  notices, requests, timers, questions; trick a reader into confirming; exfiltrate through
-  `open` targets or `query` arguments; hang the frame) and which limit or host rule stops
-  each. The floods are the open items: strategy V-005 and group 6.
+- **Write it down**: a "What a view cannot do" section in `SECURITY.md` (the six lines of
+  the inventory), followed by the table below, each row with the test that holds
+  it. A report can then say which line broke.
+- **Host duties**, in `docs/artifact-contract.md`: show the real target before agreeing
+  to `open`; show which view asks in every question; rate-limit per view; never let view
+  text style itself as host interface.
+
+| A hostile view tries | Stopped by | Open |
+| --- | --- | --- |
+| Run code or load a location | no such component, action or prop; `url-not-allowed` | none |
+| Act without the reader (`call`, `open` from `onLoad` or a `Timer`) | the standing of the list | none |
+| Flood notices, questions or requests | the host may refuse each | no engine limit: strategy V-005, V-010, V-065 |
+| Win a confirmation with misleading text | the host draws the question | host duty above |
+| Send data out in `query` arguments or an `open` target | the host sees every name and argument | no rule for what a host should show |
+| Hang the frame or grow without bound | node, depth, list, step and render limits | `local` state has no size limit |
+| Costly pictures | 8 MB per asset, decoding off the frame | no limit on decoded pixels (strategy V-028) |

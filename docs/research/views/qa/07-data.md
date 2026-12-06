@@ -102,7 +102,7 @@ Conventions: [README.md](README.md). Fixtures: `TIX` is `corpus/open-tickets.vie
 | Case | Level | Steps | Expected |
 | --- | --- | --- | --- |
 | Q-109-01 | UI | `Table rows` with 500 and with 501 records. | 500 rows; 500 rows and `limit-list` "only the first 500 items are shown". Wanted: a hint naming paging or a grid. |
-| Q-109-02 | UI | A 500-row, 20-column table: frame time; scroll inside a `ScrollArea`. | Recorded against the 16 ms budget (V-097); no frame over the render limit without a diagnostic. |
+| Q-109-02 | UI | A 500-row, 20-column table: frame time; scroll inside a `ScrollArea`. | Recorded against the 8 ms render budget (V-097); no frame over the render limit without a diagnostic. |
 | Q-109-03 | UI | `<Slot name="orders-grid" kind="grid" args={{ source: "orders" }}>` on a host without the grid engine. | Wanted: the slot's notice; the rest of the view whole; `host-denied`. |
 | Q-109-04 | UI | The same on a fixture host that grants it and draws a stand-in element. | Wanted: drawn at the slot's box; the request carries kind and args; one `Host::slot` call. |
 | Q-109-05 | UI | The stand-in writes the bound path `local.picked`; a `Stat` reads it. | Wanted: the stat follows in the same frame; no other path can be written. |
@@ -135,7 +135,7 @@ Conventions: [README.md](README.md). Fixtures: `TIX` is `corpus/open-tickets.vie
 | Q-111-08 | UI | A `Timer` in every row. | Wanted: only built rows tick, as documented; `timers()` equals the built count. |
 | Q-111-09 | UI | Select from row 2 to row 200 by drag with auto-scroll; copy. | Wanted: all 199 rows of text in order, or the documented limit. |
 | Q-111-10 | UI | An `If` around the loop turns false and true again. | Wanted: scroll position and row state as documented (dropped by default). |
-| Q-111-11 | UI | 2,000 nodes in rows: frame time while scrolling. | Wanted: under 16 ms on the software renderer; recorded in `docs/status.md`. |
+| Q-111-11 | UI | 2,000 nodes in rows: frame time while scrolling. | Wanted: inside the 8 ms render budget on the software renderer; recorded in `docs/status.md`. |
 | Q-111-12 | UI | 49 rows; a `For` not directly inside a `ScrollArea`. | Wanted: built as today (no virtualization), same result. |
 
 ## Decisions needed

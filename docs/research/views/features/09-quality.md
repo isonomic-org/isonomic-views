@@ -108,10 +108,22 @@ states, accessibility, international text, export, speed and the test estate. So
 - **What**: views-expr, views-markup, views-ir, views-runtime, views-catalog do not depend
   on the UI framework and hold no network, file or process access; `cargo xtask deps` checks
   their dependency closure against an allow-list; views-expr depends on no other crate here.
+- **How the check works** (`xtask/src/main.rs`): `cargo metadata --locked`; for each of
+  the five crates, the closure of normal dependencies must be inside a list of 21 names;
+  then every file under the crate's `src` is searched for ten text patterns (`std::net`,
+  `std::fs`, `std::process`, `std::env`, `File::open`, `Command::new` and others). CI runs
+  it (`xtask: deps`).
+- **Edge cases**: a grouped import (`use std::{fs, net}`) or a re-export, which the text
+  search does not see; build scripts and proc macros (build dependencies are skipped);
+  `include_str!`; a dependency added behind a feature; the real clock (`Instant::now`,
+  `SystemTime`) and threads, which rule 8 forbids in tests but no pattern covers.
+- **Gaps**: the list allows the five crates to depend on each other in any direction, so
+  rule 4 (views-expr on none of them) is true today but not checked; the pattern search is
+  text, not syntax; `tests/` directories are not searched.
 
 ## V-100 Corpus with screenshots
 
-- **What**: 73 views under `corpus/` (some with a `.drag` file: a press or drag before the
+- **What**: 66 views under `corpus/` (seven with a `.drag` file: a press or drag before the
   shot, optionally a window height), rendered in light and dark by `cargo xtask screenshots`
   and uploaded by CI. Corpus tests validate every view.
 - **Gaps**: no pixel baseline comparison (a person looks); no corpus view yet per missing
@@ -124,6 +136,59 @@ states, accessibility, international text, export, speed and the test estate. So
 | V-112 | Security posture: no script, no URLs, no ambient authority | done | `SECURITY.md`, parity "What stays different" |
 | V-113 | File size and naming hygiene in CI | done | shared workflow |
 | V-114 | Visual regression against baselines | missing | see strategy |
+
+### V-112 Security posture
+
+- **What**: a view is data. It has no script, no network, no locations, no raw styles and
+  no authority of its own (`docs/parity.md`, "What stays different").
+- **How each is held**:
+  - no code: formulas are pure and total, with a step limit; actions are a fixed list;
+  - no locations: an asset or slot name that looks like a location (`://`, a leading `/`,
+    `./`, `../`, `data:`, `www.`, a backslash) is `url-not-allowed` and never reaches the
+    host;
+  - host only: `data`, `query`, `call`, `open`, images, slots, notices, questions and time
+    all go through `Host`, which denies by default (rule 7);
+  - standing: a list the reader did not start may not `call` or `open`;
+  - bounds: 2,000 nodes, depth 32, 256 KB of source, 16 KB of text, 500 list items, a step
+    limit per formula and 8 ms of render time per frame;
+  - headless crates cannot reach the network, files or processes (V-099).
+- **Edge cases a hostile view can try**: a `Timer` that floods notices, questions or
+  requests; text that imitates the host's own interface to win a confirmation; data sent
+  out through `query` arguments or an `open` target; a link whose text names one place
+  and whose target another; growing `local` state without bound; a picture or SVG that
+  is costly to decode; a view written to make the model's repair loop run for ever.
+- **Source**: `views-runtime/src/{host,image,actions}.rs`, `views-ir/src/limits.rs`,
+  `docs/spec/runtime.md`.
+- **Gaps**: `SECURITY.md` says how to report a problem and nothing about what the engine
+  defends against; flood limits are open (V-005, V-010, V-065); no written rule for what a
+  host should show before agreeing to `open` or `call`.
+
+### V-113 CI hygiene
+
+- **What**: the required check "file sizes and names" (the shared workflow) fails a pull
+  request when a tracked `.rs`, `.md`, `.toml`, `.yml`, `.yaml` or `.json` file is over
+  20,480 bytes (rule 9), or when one older product name, matched by hash, appears in a
+  tracked file or in the commit history. A second job checks every dependency's licence
+  against an allow-list; `cargo xtask deps` and the screenshots run after the tests.
+- **Edge cases**: other file types (a `.view` or `.txt` over the limit passes); a binary
+  file; a name split across a line break or written with other letter forms; a name in a
+  branch name or a pull request text, which the scan does not read.
+- **Gaps, shown by this sweep's own first batch**: rule 10 as written ("no other product,
+  repo or account name") is far wider than the one name the scan knows; nothing looks for
+  account numbers, storage locations, keys or machine details, and one of each reached a
+  pull request; rules 5 and 6 are checked by review only.
+
+### V-114 Visual regression
+
+- **Wanted**: a changed pixel in any corpus shot is found by a machine, so a person looks
+  at what changed and not at all 132 shots every time.
+- **Today**: `cargo xtask screenshots` renders every corpus view in light and dark; CI
+  uploads the folder; the workflow rule is that a person looks at every one. Nothing
+  compares a shot with the last approved one.
+- **Edge cases**: text anti-aliasing that differs by renderer and machine; a view that
+  shows the date or time; fonts missing on one machine; a change that moves everything by
+  one pixel; a new corpus view (no baseline); a token change that rightly alters every
+  shot; where baselines live, since rule 9 keeps files under 20 KB.
 
 ## Interactions in this group
 

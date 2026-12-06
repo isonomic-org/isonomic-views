@@ -18,7 +18,7 @@ Conventions: [README.md](README.md).
 
 | Case | Level | Steps | Expected |
 | --- | --- | --- | --- |
-| Q-092-01 | S | `cargo xtask screenshots`: all 73 corpus views in both themes. | A person looks at every shot: no unreadable text, no light surface left in dark, no missing borders. |
+| Q-092-01 | S | `cargo xtask screenshots`: all 66 corpus views in both themes. | A person looks at every shot: no unreadable text, no light surface left in dark, no missing borders. |
 | Q-092-02 | UI | Switch the theme with a dialog, a popover, a menu, a toast, a tooltip and a `confirm` open. | Each re-colours; none closes. |
 | Q-092-03 | U | Contrast of each text token on each surface token it is used with, both themes. | Wanted: at least 4.5 to 1 (3 to 1 for large text and marks), exceptions named. |
 | Q-092-04 | S | A transparent PNG in `Image` in both themes; chart series on dark. | Looked at. |
@@ -115,3 +115,62 @@ result. "Today" notes known gaps.
 | Q-100-02 | S | Every `.drag` file. | The press or drag lands on its target (the shot shows the opened state). |
 | Q-100-03 | S | Each corpus view at 5 evenly spaced prefixes. | Wanted: half-written states look intentional: no raw syntax, no jumps between prefixes. |
 | Q-100-04 | U | Baselines. | Wanted: unchanged shots match their baseline within tolerance; changed ones are listed for review. |
+
+## V-099 Headless crates: further cases
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-099-03 | U | Add a dependency on views-markup to views-expr in a scratch copy; run `cargo xtask deps`. | Today: passes (the list allows it). Wanted: fails, naming rule 4. |
+| Q-099-04 | U | Add `use std::{fs, net};` to a headless source file in a scratch copy. | Today: passes (the text search misses grouped imports). Wanted: fails with the file name. |
+| Q-099-05 | U | Add a crate outside the list as a normal, a build and a dev dependency. | Fails; passes today (only normal dependencies are followed), as documented; passes. |
+| Q-099-06 | U | `Instant::now`, `SystemTime::now`, `thread::sleep` in a headless `src` or `tests` file. | Wanted: fails (rule 8). |
+| Q-099-07 | U | The checker's own test: a fake graph with a forbidden edge. | Wanted: the check fails on it; the real graph passes. |
+
+## V-112 Security posture
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-112-01 | U | Every prop of kind asset or slot name with `https://x`, `/etc/x`, `./x`, `../x`, `data:x`, `www.x`, `a\b`. | `url-not-allowed` each; the host is never asked. |
+| Q-112-02 | U | The same values arriving by expression at run time. | Refused at run time with a diagnostic; the host is never asked. |
+| Q-112-03 | U | `onLoad` and a `Timer` list with `call` and `open`; the same after a reader's press; after a confirmed question. | Refused without asking the host; allowed; allowed. |
+| Q-112-04 | U | The default `Host`: every method. | Denies each; `time` is none; a view still renders. |
+| Q-112-05 | U | A view at each limit and one past it (nodes, depth, source, text, list, formula steps). | Cut with the limit's diagnostic; no panic; the time to answer is bounded. |
+| Q-112-06 | UI | A `Timer` at 0.1 s that calls `notify`, `confirm`, `query`. | Today: every one reaches the host. Wanted: capped per view with one diagnostic. |
+| Q-112-07 | UI | A `Link` whose text is one address and whose `to` is another. | The host is asked with the real target. Wanted: the host's duty to show it is written in the contract. |
+| Q-112-08 | U | `<script>`, `on*=` attributes, `style=`, `href=`, `src=` on catalog components. | `unknown-component` or `unknown-prop`; nothing has an effect. |
+| Q-112-09 | U | Markdown with raw HTML, an image by address, a `javascript:` link. | Shown as text or dropped; nothing loads; the link is refused or asks the host, as documented. |
+| Q-112-10 | F | Fuzz the parser, the expression evaluator and the location check. | No panic; no host call for a location. |
+| Q-112-11 | U | `SECURITY.md` lists each "cannot do" line with the test that holds it. | Wanted: every line names a passing test. |
+
+## V-113 CI hygiene
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-113-01 | U | A tracked `.md` of 20,480 bytes; of 20,481. | Passes; the size check fails and names the file. |
+| Q-113-02 | U | A 30 KB `.view`, `.txt` or `.svg`. | Today: passes (six extensions are checked). Wanted: fails. |
+| Q-113-03 | U | The older name in a file, in mixed case, inside a longer word, and in a commit message. | Fails each time, naming the file and line or the history. |
+| Q-113-04 | U | A twelve-digit account number, a storage address, a private key header and a home-directory path in a tracked file. | Today: passes. Wanted: `cargo xtask tidy` fails with the file and line. |
+| Q-113-05 | U | The component library's name in a file outside `crates/ui`; a theme read outside `style.rs`. | Today: found by review only. Wanted: `tidy` fails (rule 5). |
+| Q-113-06 | U | A raw colour, a pixel size and a duration literal in `views-gpui/src/widgets.rs`. | Wanted: `tidy` fails (rule 6); the same in `style.rs` passes. |
+| Q-113-07 | U | A dependency with a licence outside the allow-list. | The licence job fails and names it; the test job's result is still shown. |
+| Q-113-08 | U | `tidy`'s own tests: one bad file per rule. | Wanted: each rule fails on its file and passes on the repository. |
+
+## V-114 Visual regression (missing): acceptance cases
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-114-01 | S | Render the corpus twice on one machine. | Identical pictures (the precondition for everything below). |
+| Q-114-02 | S | A corpus view that shows `now()` or `today()`. | Wanted: identical between runs (the fixture clock is pinned). |
+| Q-114-03 | S | Change one token's colour. | Wanted: every shot that uses it is listed as changed with before, after and difference; the others pass. |
+| Q-114-04 | S | Move one view's content by one pixel; change one glyph. | Wanted: both found (the tolerance does not hide them). |
+| Q-114-05 | S | The same commit on the CI machine and on a laptop. | Wanted: CI is strict; the laptop reports differences and never fails the run. |
+| Q-114-06 | S | Add a corpus view; delete one. | Wanted: listed as new and as removed; neither passes silently. |
+| Q-114-07 | U | Approve a change. | Wanted: `baselines.toml` gains the hash, the name and the date; the next run passes. |
+| Q-114-08 | S | A font missing on the machine. | Wanted: the run fails with the font's name, not 132 differences. |
+| Q-114-09 | U | `baselines.toml` with 132 entries. | Under 20 KB (rule 9), or split per theme. |
+
+## Decisions needed
+
+- Q-099-05: whether build dependencies of the headless crates are inside the allow-list.
+- Q-112-09: the Markdown link and image policy (also Q-020-02 to Q-020-04).
+- Whether third-party names may stay under `references/` (rule 10): the owner's decision.

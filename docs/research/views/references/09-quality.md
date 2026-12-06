@@ -35,6 +35,20 @@ paths are in the sibling checkout at `UI_REF`.
 | R-09-28 | V-100 | storybookjs/storybook | `code/addons/a11y/src/index.ts` | One story per state with automated checks on each. |
 | R-09-29 | V-114 | microsoft/playwright | `packages/utils/image_tools/compare.ts` | Perceptual image comparison with a tolerance for anti-aliasing. |
 | R-09-30 | V-100 | isonomic-ui | `qa/README.md`, `qa/baselines.toml` | The library's own QA harness with baselines: reuse its format for view baselines. |
+| R-09-31 | V-099 | rust-lang/rust | `src/tools/tidy/src/deps.rs` | A list of permitted dependency crates per part of a workspace, checked from the resolved graph, with the reason to add a name written beside the list. |
+| R-09-32 | V-099 | EmbarkStudios/cargo-deny | `src/bans.rs`, `src/bans/cfg.rs` | Allow and deny lists over the dependency graph, with a rule form for "this crate only as a dependency of that one": how to express rule 4. |
+| R-09-33 | V-099 | matklad/cargo-xtask | `README.md` | Repository checks as a workspace binary, so they run the same on a laptop and in CI. |
+| R-09-34 | V-112 | cure53/DOMPurify | `src/purify.ts` | A sanitizer by allow-list: tags, attributes and address schemes not on the list are removed. The cost of starting from a language that can do everything. |
+| R-09-35 | V-112 | syntax-tree/hast-util-sanitize | `lib/schema.js` | A schema of allowed elements, attributes and protocols as data: the allow-list can be read, compared and tested. |
+| R-09-36 | V-112 | denoland/deno | `runtime/permissions/lib.rs` | Deny by default with one named permission per capability, each grant scoped to listed targets, and a question to the person when a grant is missing. |
+| R-09-37 | V-112 | google/A2UI | `README.md` | The same posture stated for model-written interfaces: declarative data, a catalog the application controls, no executable code. |
+| R-09-38 | V-113 | rust-lang/rust | `src/tools/tidy/src/style.rs`, `src/tools/tidy/src/bins.rs` | File length, line length and whitespace limits, and a refusal of checked-in binaries, as one fast job. |
+| R-09-39 | V-113 | rust-lang/rust-analyzer | `xtask/src/tidy.rs` | Repository rules written as ordinary tests (manifests, licences, whitespace, forbidden markers), so `cargo test` fails locally before CI does. |
+| R-09-40 | V-113 | gitleaks/gitleaks | `config/gitleaks.toml` | Rules for keys, account numbers and storage addresses as data, with allow-lists for known false matches. |
+| R-09-41 | V-113 | crate-ci/typos | `crates/typos-cli/src/policy.rs` | A word policy per path: which files are read, which words are exempt where. The shape a name rule with a `references/` exception would need. |
+| R-09-42 | V-114 | emilk/egui | `crates/egui_kittest/src/snapshot.rs` | Snapshot tests for a native interface: a threshold per comparison and per operating system, a count of pixels allowed to fail, and written-out new and difference pictures. |
+| R-09-43 | V-114 | mapbox/pixelmatch | `index.js` | A small comparison that discounts anti-aliased pixels and paints a difference picture. |
+| R-09-44 | V-114 | reg-viz/reg-suit | `packages/reg-suit-core/src/processor.ts` | Baselines kept outside the repository and looked up by commit, with a report of changed, new and removed pictures. |
 
 ## Reading notes
 
@@ -49,3 +63,15 @@ paths are in the sibling checkout at `UI_REF`.
   readable and theme-independent; `ViewPane::field` and `link_look` are a start.
 - **Contrast is computable** (R-09-05): the token set is finite, so every text and surface
   pair can be checked in a unit test in both themes.
+- **Allow-lists as data** (R-09-31, R-09-32, R-09-35): each reference keeps the list
+  beside the reason for every entry and checks the resolved graph, not the manifest. Ours
+  does; what it lacks is direction between the five crates (rule 4).
+- **Start from nothing** (R-09-34 to R-09-37): a sanitizer removes what it recognises as
+  dangerous from a language that allows everything; a catalog allows only what it names.
+  The posture is the second kind and should be written down as such, with the host's
+  duties (R-09-36).
+- **Hygiene checks find what they are told to** (R-09-38 to R-09-41): the scan here knows
+  one name. Account numbers and storage addresses have well-known shapes and a rule file
+  finds them.
+- **Tolerances are per platform** (R-09-42, R-09-43): exact pixel equality does not hold
+  across machines; a threshold plus a failing-pixel count does.
