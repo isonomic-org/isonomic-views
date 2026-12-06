@@ -83,7 +83,50 @@ no file or network is touched.
 | Q-033-05 | UI | Drag to pan; zoom; double click. | Wanted: moves; scales about the pointer; fits. State survives an unrelated edit. |
 | Q-033-06 | UI | `onNodeClick`; arrow keys from a focused node. | Wanted: `event` is the node record; focus follows edges. |
 
+## V-104 Maps, audio, video, embeds
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-104-01 | U | `<Video src="https://x/a.mp4">`, `<Audio>`, `<Map>`, `<Iframe>`, `<Embed>`. | `unknown-component` each. Wanted: each with the hint "use `<Slot>`: the host draws media". |
+| Q-104-02 | U | Search the generated guide for how to show a video or a map. | Wanted: the `Slot` entry says so with an example. Today: it names rich text only. |
+| Q-104-03 | UI | `<Slot name="intro-video" label="Introduction" height="md">` on a host that denies it. | The muted notice "This content is not available here."; `host-denied`; `Host::slot` asked once; nothing fetched. Wanted: the notice names the label. |
+| Q-104-04 | UI | The same on a host that grants it and draws a fixed element. | The element in place; the skeleton of `height` before it; no layout jump when it arrives. |
+| Q-104-05 | U | `<Slot name="https://maps.example/x">`; `name="../a.mp4"`; `name={local.url}`. | `url-not-allowed`; `url-not-allowed`; `literal-required`. The host is never asked. |
+| Q-104-06 | UI | A granted slot in each of 20 `For` rows inside a `ScrollArea`; scroll row 1 away. | 20 requests with 20 instances; `slots_shown` drops and re-lists row 1 as documented, so a host can pause what it plays. |
+| Q-104-07 | UI | `kind="video" ratio="16/9" args={{ start: 30 }}`. | Wanted: the box has that ratio before and after the grant; the request carries kind and args; an unknown kind is `bad-value`. |
+| Q-104-08 | UI | A slot bound to `local.position`; the host writes 42. | Wanted: bindings that read it recompute; the host can write no other path. |
+| Q-104-09 | M | A view with a denied slot beside other content, both themes. | The rest of the view is whole; the notice reads as a notice, not as an error of the view. |
+
+## V-105 Avatar group (missing): acceptance cases
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-105-01 | UI | `AvatarGroup` with 0, 1, 4 and 5 people at `limit={4}`. | Wanted: nothing; one; four and no count; four and "+1" (or as documented). |
+| Q-105-02 | UI | `total={120}` with 6 people given. | Wanted: "+116" beside the limit's avatars. |
+| Q-105-03 | UI | 500 people, 3 distinct assets. | Wanted: three `Host::image` calls; `limit` avatars built, not 500. |
+| Q-105-04 | UI | An asset that fails in the middle of the row. | Wanted: initials in that place; the overlap unchanged. |
+| Q-105-05 | UI | Hover and focus the count. | Wanted: a tooltip with up to ten hidden names and "and N more". |
+| Q-105-06 | U | `limit={0}`, `limit={-1}`, `limit={1000}`, `people={null}`, a person with no name. | Wanted: `bad-value` or a clamp as documented; nothing; `missing-prop` at run time as a diagnostic, the rest drawn. |
+| Q-105-07 | UI | Append a person while streaming; an unrelated edit. | Wanted: the row grows without the earlier avatars moving; IDs stable. |
+| Q-105-08 | S | Sizes sm, md, lg in both themes. | Wanted: the ring between avatars is the surface colour; looked at. |
+
+## V-106 Image zoom (missing): acceptance cases
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-106-01 | UI | Press an `Image zoom`; press Escape. | Wanted: the picture opens over the view, at most its own size; closes; focus is on the image. |
+| Q-106-02 | UI | Tab to the image; Enter; Tab three times; press outside. | Wanted: a focus ring; opens; focus stays inside the layer; closes. |
+| Q-106-03 | UI | A 200 by 200 picture; a 400 by 6,000 picture. | Wanted: not enlarged past 200; scrolls inside the layer. |
+| Q-106-04 | UI | Press while the picture is decoding; a denied asset. | Wanted: nothing opens; the cursor is the default one. |
+| Q-106-05 | UI | A zoomable image inside a `Dialog`; Escape twice. | Wanted: the zoom closes first, then the dialog. |
+| Q-106-06 | UI | An edit removes the image while it is open; the asset name changes by state. | Wanted: the layer closes without a stuck scrim; the open picture follows the new asset. |
+| Q-106-07 | U | `zoom` with `onClick` on a wrapping element. | Wanted: the image takes the press; the outer action does not run (or as documented). |
+| Q-106-08 | S | Open in both themes (a `.drag` file presses the image). | Wanted: scrim and close button from tokens; looked at. |
+
 ## Decisions needed
+
+- Q-104-06: whether a slot scrolled out of view stays in `slots_shown`.
+- Q-105-01: whether the limit plus one shows the last avatar or "+1". Q-106-07.
 
 - Q-028-09 (SVG policy), Q-028-15 (animation), Q-028-16 (orientation), Q-029-03,
   Q-029-04, Q-030-02 (the initials rule).

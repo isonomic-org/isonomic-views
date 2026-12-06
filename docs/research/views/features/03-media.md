@@ -97,6 +97,49 @@ yet. Renderer: `views-gpui/src/{image,slot,display,style}.rs`; runtime:
 | V-105 | Avatar group with overflow count | missing | parity 6 |
 | V-106 | Image zoom on click (lightbox) | missing | parity 2 |
 
+### V-104 Maps, audio, video, embeds
+
+- **What**: there is no `Map`, `Audio`, `Video` or `Embed` component, on purpose
+  (`docs/parity.md`, "What stays different"). A view asks for such content with
+  `<Slot name="..." label="..." height="...">` and the host draws it, or denies it and a
+  muted notice takes its place (V-031). The name is a literal the host knows; a location is
+  `url-not-allowed`.
+- **What a model writes today**: `<Video src="...">` is `unknown-component` and draws the
+  placeholder (V-107). The generated guide says a `Slot` holds "content the host draws and
+  edits itself, such as rich text" and names no media, so nothing tells a model that a
+  slot is the way to ask for a player or a map.
+- **Edge cases**: the host has no player (denied: the notice is one fixed sentence today and
+  does not use `label`); a slot that plays sound when the view opens (the host's rule, not the
+  view's); two slots with one media name (two players or one?); a slot in a `For` row that
+  scrolls away while playing; the view wants to know the position or that playback ended
+  (no events come back); reduced motion and a moving map; export (V-096) of a view with a
+  slot; the same view on a host that grants the name and one that does not.
+- **Source and tests**: `views-runtime/src/slot.rs`, `views-gpui/src/slot.rs`;
+  `views-catalog/src/components/input_display.rs` (`Slot`); corpus `meeting-notes.view`.
+- **Gaps**: no word on media in the guide; a denial notice that does not say what was
+  asked for; no values passed to a slot beyond its name; no
+  events from a slot into view state; no ratio for a slot's box (only a height token).
+
+### V-105 Avatar group
+
+- **Wanted**: a row of overlapping avatars with a count for the ones that do not fit
+  ("+3"). Today `avatar-stack.view` overlaps `Avatar`s by layout classes and cannot count.
+- **Edge cases**: zero people; one; exactly the limit; the limit plus one (show the last
+  avatar or "+1"?); 500 people (one request per distinct asset); a failed asset in the
+  middle (initials); names with the same initials; right-to-left order (V-095); what the
+  overflow count does on hover or press (a list of the hidden names?).
+- **Source today**: `Avatar` in `input_display.rs`; corpus `avatar-stack.view`.
+
+### V-106 Image zoom
+
+- **Wanted**: a press on an `Image` marked `zoom` opens the picture large over the view;
+  Escape, a press outside or a close button returns. Today an image has no interaction.
+- **Edge cases**: an image smaller than the pane (no upscaling past its own size); a very
+  tall image (scroll or fit); an image still decoding or denied (no zoom); zoom inside a
+  `Dialog` (a second layer); several zoomable images (arrow keys to the next?); the image
+  is removed by an edit while open; focus returns to the image, which must therefore be
+  focusable; animated pictures; the alt text as the dialog's name.
+
 ## Interactions in this group
 
 | Interaction | Trigger | Result | Feature |

@@ -117,7 +117,37 @@ References: [../references/03-media.md](../references/03-media.md). Tests:
 - Check first whether a library surface can be driven by data (R-03-20); if so the engine
   supplies layout and bindings only.
 
-## V-104 to V-106
+## V-104 Maps, audio, video, embeds
 
-- Maps, audio, video and embeds stay `Slot`s; the catalog guide should say so with an
-  example so a model does not invent `<Video>`.
+- **Keep**: rule 7 (the host denies by default) and the posture of V-112: no component
+  that names a location, no player in the engine.
+- **Say it in the guide**: one paragraph and one example under `Slot` ("a map, a player or
+  an embedded document is a `Slot` the host may draw"), and an `unknown-component` hint for
+  the tags a model reaches for: `Video`, `Audio`, `Map`, `Iframe`, `Embed` point to `Slot`.
+  This is the whole of the P0 work and needs no new behaviour.
+- **A typed request, later** (R-03-22): `kind` (a fixed list: `map`, `audio`, `video`,
+  `document`), `ratio` (the list `Image` uses) and `args` (a record of plain values, such
+  as a place name or a start time) added to `SlotRequest`. The host still decides
+  everything; the view gains a box of the right shape and a notice that names the kind.
+- **Events back, later still**: a slot may write one named `local` path the view declares
+  (`bind`), under the same rules as a control. No other channel.
+- **Do not**: add `autoplay`, a source address, or a way to read what the host drew.
+
+## V-105 Avatar group
+
+- `<AvatarGroup people={list} limit={4} total={n}>` maps to the library's group
+  (R-03-07); each person is `{name, asset}`. `limit` defaults to 4 and is capped by a
+  token-sized row; `total` defaults to the list's length (R-03-25). The surplus shows
+  "+N"; on hover or focus a tooltip lists up to ten hidden names (R-03-26).
+- One image request per distinct asset, as today; a failed asset shows initials.
+- Children instead of a list (`<AvatarGroup><Avatar/>...`) is the alternative; a list is
+  simpler for a model and gives the count for free. Decide once, in the catalog.
+
+## V-106 Image zoom
+
+- As in "V-028 Images": `zoom` on `Image`, drawn by the library's dialog (R-03-21) on the
+  layer list of strategy group 6, sized to the smaller of the picture and the window less
+  a token margin. The image becomes a Tab stop with the zoom cursor; Enter and Space open
+  it; Escape, an outside press and a close button close it; focus returns (R-03-28).
+- No pan or wheel zoom in the first step; a picture larger than the window scrolls.
+  Neighbour stepping (R-03-27) waits for a real need.

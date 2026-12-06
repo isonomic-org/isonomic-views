@@ -26,6 +26,13 @@ paths are in the sibling checkout at `UI_REF`.
 | R-03-19 | V-033 | zed-industries/zed | `crates/markdown/src/mermaid.rs` | Diagrams rendered natively inside Markdown in the framework. |
 | R-03-20 | V-033 | isonomic-ui | `crates/extra/src/flow_builder.rs`, `crates/extra/src/agent_network_graph.rs` | The library's node-and-edge surfaces; check whether one can be driven by data before writing a new one. |
 | R-03-21 | V-106 | isonomic-ui | `crates/base/src/hover_card.rs`, `crates/component/src/dialog/dialog.rs` | Parts for an image zoom: a dialog sized to the picture. |
+| R-03-22 | V-104 | microsoft/AdaptiveCards | `source/nodejs/adaptivecards/src/card-elements.ts`, `source/nodejs/adaptivecards/src/host-config.ts` | A media element in a declarative card: the card names sources and a poster, the host configuration decides whether it may play in place. The split of "what" from "may it". |
+| R-03-23 | V-104 | flutter/flutter | `packages/flutter/lib/src/widgets/platform_view.dart` | A host-drawn native view inside a widget tree: who sizes it, how pointer and focus are handed over, what is shown before it is ready. |
+| R-03-24 | V-104 | zed-industries/zed | `crates/gpui/src/elements/surface.rs` | The framework's element for pixels supplied from outside (a video frame): what a host player would draw into. |
+| R-03-25 | V-105 | mui/material-ui | `packages/mui-material/src/AvatarGroup/AvatarGroup.js` | A limit, a total that may be larger than the children given, a rendered surplus, and overlap by a spacing step. |
+| R-03-26 | V-105 | ant-design/ant-design | `components/avatar/AvatarGroup.tsx` | The surplus count opens a popup that lists the hidden people. |
+| R-03-27 | V-106 | react-component/image | `src/Preview/index.tsx`, `src/hooks/useImageTransform.ts` | A preview layer with zoom, pan and keyboard, and a group that steps through neighbouring pictures. |
+| R-03-28 | V-106 | rpearce/react-medium-image-zoom | `src/controlled.tsx` | Zoom that grows from the picture's own place inside a modal dialog and never past the picture's real size; closes on Escape, a press or a scroll. |
 
 ## Reading notes
 
@@ -40,3 +47,11 @@ paths are in the sibling checkout at `UI_REF`.
   for a model to write correctly.
 - **Layout while streaming** is not solved by any reference: all re-run the layout. A layered
   layout that keeps ranks of placed nodes and only orders new ones is the gap to design.
+- **Embedded media is a host decision everywhere** (R-03-22 to R-03-24): the declarative
+  document says what it wants and gives a fallback; whether it plays is a host setting.
+  `Slot` already has that split. What the references add is a typed request (kind, poster,
+  ratio) so the fallback is useful.
+- **A group is a limit plus a count** (R-03-25, R-03-26): the count is given a total, so
+  it is right even when the list itself was cut at a limit.
+- **Zoom is a dialog** (R-03-27, R-03-28): both references open a modal layer, keep focus
+  in it and return focus to the picture.
