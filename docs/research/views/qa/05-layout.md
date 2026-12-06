@@ -54,7 +54,7 @@ snapshot; "px" below are logical pixels at scale 1.
 | Q-055-14 | UI | `open={local.o}` flips after the reader toggled. | Documented winner. |
 | Q-055-15 | UI | A field inside a closed section. | Not built or hidden; not a Tab stop. |
 | Q-055-16 | UI | `Divider` in a `Col`; `vertical` in a `Row`; `vertical` in a `Col`. | A horizontal line; a vertical line the row's height; documented. |
-| Q-055-17 | S | `corpus/faq.view` and a tabs view, both themes. | Looked at. |
+| Q-055-17 | S | `corpus/faq.view` (accordion) and `corpus/api-explainer.view` (tabs), both themes. | Looked at. |
 
 ## V-056 Scroll area
 

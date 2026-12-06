@@ -74,7 +74,7 @@ result. "Today" notes known gaps.
 | Q-094-03 | UI | Remove the focused node by an action. | Wanted: focus moves to the next focusable node. Record today. |
 | Q-094-04 | UI | Focus inside a closed accordion section, a hidden tab, an `If` that is false. | Not reachable. |
 | Q-094-05 | U | Every catalog component has a role; every input has a way to get a name. | A catalog test. |
-| Q-094-06 | U | The headless tree for `CALC`. | Wanted: a text snapshot with role, name, value and state per node; stable across streaming. |
+| Q-094-06 | U | The headless tree for `corpus/seat-cost-calculator.view`. | Wanted: a text snapshot with role, name, value and state per node; stable across streaming. |
 | Q-094-07 | U | Validator: an icon-only button with no label; a field with no label; headings 1 then 3; an image whose alt is its asset name. | Wanted: one warning each. |
 | Q-094-08 | M | Platform screen reader over `corpus/account-signup.view`: read through, fill, submit with an error. | Wanted: every control named; the error announced once; the toast announced. |
 | Q-094-09 | UI | 2,000 nodes. | Wanted: tree build within the frame budget; updates are diffs. |

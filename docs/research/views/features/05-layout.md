@@ -62,7 +62,7 @@ How children are placed: flex rows and columns, the grid, containers with their 
     state is not bindable today.
 - **Divider**: horizontal, or `vertical` inside a `Row`. **Spacer**: takes the remaining
   space.
-- **Tests**: `views-gpui/tests/{live,cursors}.rs`; corpus `faq.view`.
+- **Tests**: `views-gpui/tests/cursors.rs`; corpus `faq.view`, `api-explainer.view`.
 - **Gaps**: vertical tabs; card footer and actions; bindable accordion state.
 
 ## V-056 Scroll area (partial)

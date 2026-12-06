@@ -59,7 +59,7 @@ Part 1 is [01-engine.md](01-engine.md). Conventions: [README.md](README.md).
 | Q-011-07 | U | Start 17 different requests. | 16 wait; the 17th is refused with a diagnostic. |
 | Q-011-08 | U | `request.never.pending`. | null. |
 | Q-011-09 | U | A binding reads `request.orders.pending`; start and settle. | It recomputes exactly twice. |
-| Q-011-10 | UI | `corpus/order-search.view`: press Search with the fixture host holding the answer. | Spinner shows; the button stays pressable; settle shows rows; a failure shows the danger callout. |
+| Q-011-10 | UI | `corpus/sales-report.view`: press the build button with the fixture host holding the answer. | Spinner and skeleton show; the button is disabled while pending; settling shows the report; a failure shows the callout with the message. |
 | Q-011-11 | U | Remove the node that started a request, then settle. | The value is stored (state outlives nodes) and no action panics; documented. |
 
 ## V-012 Host clock
@@ -89,6 +89,22 @@ Part 1 is [01-engine.md](01-engine.md). Conventions: [README.md](README.md).
 | Q-016-01 | U | `set(local.a, 1); set(local.b, 2)` in one list; `undo()`. | Wanted: both restored in one step; `redo()` reapplies both. |
 | Q-016-02 | UI | Type "hello" in a field; undo with focus outside the field. | Wanted: the whole word goes in one step. |
 | Q-016-03 | U | A `query` then `set`; undo. | Wanted: state restored; no request is "undone" or re-sent. |
+
+## V-101 to V-103 Create and update, diagnostics, playground
+
+| Case | Level | Steps | Expected |
+| --- | --- | --- | --- |
+| Q-101-01 | U | `apply_edits` with one edit whose `find` occurs once. | Applied; untouched nodes keep their IDs; `local` and `shared` values kept; the version rises by one. |
+| Q-101-02 | U | A `find` that occurs zero times; twice; an empty `find`; a `replace` that takes the source past 256 KB. | `not_found`, `ambiguous` with a count, `empty`, `too_large`; each names the edit's index; nothing changed. |
+| Q-101-03 | U | Three edits where the second fails. | All or nothing: the first is not applied. |
+| Q-101-04 | U | Two edits where the second's `find` exists only after the first is applied. | Both apply (edits apply in order). |
+| Q-101-05 | U | A `find` that differs from the source only in whitespace. | `not_found` (the match is exact). |
+| Q-101-06 | U | `replace_source` with a rewritten view sharing half its nodes. | Matching nodes keep IDs; the rest are fresh. |
+| Q-101-07 | U | An edit that adds a field to `local={{...}}`; one that changes an existing starting value. | The new field has its starting value; the existing stored value is not reset. |
+| Q-102-01 | U | Every diagnostic from parser, limits, validator and runtime on one broken view. | Each has a byte span inside the source; spans of multi-byte text fall on character boundaries; sorted by span. |
+| Q-102-02 | UI | The playground's line and column for a diagnostic on line 3 after a line of multi-byte text. | Counts characters, not bytes, in the column (or as documented). |
+| Q-103-01 | M | Playground: load each example; type in the source; watch the view and the diagnostics. | The view follows every keystroke; diagnostics show line, column, code, message and hint; at most 40 listed. |
+| Q-103-02 | M | "Replay as a stream" on each example. | Six characters every 16 ms; the button reads "Streaming" and is disabled until the end; source edits made during a replay are ignored; loading an example stops it. |
 
 ## Decisions needed
 

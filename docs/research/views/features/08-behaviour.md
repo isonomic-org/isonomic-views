@@ -72,7 +72,8 @@ sees. Runtime: `views-runtime/src/{actions,branch,clock,load,request}.rs`; expre
   phase?); a timer inside `For` (one per instance, capped at 16); the window hidden or the
   machine asleep for an hour (fires once); time moving backwards; `onTick` that hides its
   own timer; a countdown reaching zero exactly; drift over 10 minutes.
-- **Tests**: `views-runtime/tests/clock.rs`; corpus `countdown.view`, `focus-timer.view`.
+- **Tests**: `views-runtime/tests/clock.rs`; corpus `focus-timer.view` (a `Timer`),
+  `countdown.view` (`today()`).
 
 ## V-080 `If`, `For`
 

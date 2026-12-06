@@ -17,7 +17,7 @@ to `RadioGroup` and `Rating`. Conventions: [README.md](README.md).
 | Q-041-08 | UI | `Slider` with `description`; with `error` (not taken). | Description shows; `error` is `unknown-prop`. |
 | Q-041-09 | U | `required` on `Checkbox`. | `unknown-prop` today (recorded as a gap). |
 | Q-041-10 | UI | `NumberInput`, `Select`, `DatePicker` with an error. | Today: error text but no ring (V-048). Wanted: the ring. |
-| Q-041-11 | S | `corpus/workspace-form.view`, `account-signup.view`, `feedback-form.view` in both themes. | Looked at: marks, help and errors line up across fields in a column and in a row. |
+| Q-041-11 | S | `corpus/workspace-form.view`, `account-signup.view`, `event-signup.view` in both themes. | Looked at: marks, help and errors line up across fields in a column and in a row. |
 | Q-041-12 | UI | Click a field's label. | Focus goes to its control (wanted; record today's behaviour). |
 
 ## V-042 RadioGroup

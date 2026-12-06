@@ -2,6 +2,14 @@
 
 What is built, newest first. Every deviation from the kickoff brief is stated here.
 
+## 2026-12-06 · Research sweep, batch 1 (documents only)
+
+`docs/research/views/` holds a feature inventory (the 100 rows of `FEATURES.md` and 14 more),
+references in other codebases with checked paths, a strategy and a QA plan per group, and
+video notes. No behaviour changed. Start at `docs/research/views/index.md`; its last section
+lists what is covered, covered in part and not covered. Third-party project names appear
+only under `references/` and in `qa/videos.md`, because the task was to name them.
+
 ## 2026-12-04 · Review fixes: masks, star counts, padding sizes, radio IDs
 
 - A password field in a row that is hidden and shown again stays masked: the pane now forgets

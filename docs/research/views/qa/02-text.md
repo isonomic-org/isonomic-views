@@ -65,6 +65,7 @@ Conventions: [README.md](README.md). Fixtures: `INL` is `corpus/inline-text.view
 | Q-021-02 | UI | `items={[]}` with and without `empty`; `items={null}`. | The empty text; nothing; nothing. |
 | Q-021-03 | UI | 12 ordered items; a wrapping item. | Numbers line up for 9 and 10; the wrap aligns with the text, not the marker. |
 | Q-021-04 | UI | Nested lists by children. | Wanted: indented levels. Today: `invalid-child`. |
+| Q-022-01 | UI | `<Quote by="Ada">text</Quote>`; `<Figure caption="Fig. 1"><Chart ... /></Figure>`. | Wanted: an indented quote with a rule and an attribution line; any one child with a caption under it. Today: `unknown-component`. |
 | Q-023-01 | UI | `Code` with tabs, leading spaces, blank lines, `{braces}`, `<tags>`, `&amp;`. | All literal except entities as the parser defines; whitespace kept. |
 | Q-023-02 | UI | A 16 KB single line. | Scrolls or wraps as documented; the pane does not widen. |
 | Q-023-03 | UI | `lang="rust"`; `lang="nope"`; none. | The label; the label, plain text; no label. |

@@ -29,7 +29,7 @@ Renderer: `views-gpui/src/{table,display}.rs`; catalog: `components/input_displa
   negative currency; a date held as text.
 - **While streaming**: `rows` from literal state streams as the starting record arrives;
   from `data` it appears whole.
-- **Source and tests**: `table.rs`; corpus `open-tickets.view`, `sales-report.view`.
+- **Source and tests**: `table.rs`; corpus `open-tickets.view`, `laptop-comparison.view`.
 
 ## V-070 Table interactions (missing)
 

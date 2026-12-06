@@ -33,6 +33,7 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 4c: `RadioGroup`, `Rating`, `TextField type`, help on every control | | branch feat/feature-complete-push-1, not pushed |
 | Cursor audit, `Else`, `indexOf`/`padStart`/`padEnd`/`repeat` (FEATURES.md 93, 81, 88) | | same branch, not pushed |
 | Review fixes: password mask after a row returns, `Rating max="NaN"`, pad sizes, radio IDs | | same branch, not pushed |
+| Research sweep, batch 1: inventory, references, strategy, QA plans (`docs/research/views/`) | | branch research/views-sweep-1 |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -59,6 +60,11 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
    `RadioGroup`, `Rating` and field types are done; next is `Form` with rules (4b), then
    multi-select and combobox. FEATURES.md is the checklist of all of it. Step 7's interaction-state
    audit is done (`tests/cursors.rs`) and step 8's `else` is done (`Else`).
+
+7. Research sweep (6 December): `docs/research/views/index.md` lists five findings to act on
+   first (library widgets already exist for most missing components; flood limits; keyed
+   loop instances; one layer list for overlays; a thin corpus for six components) and about
+   70 behaviours the spec does not define ("Decisions needed" at the end of each QA file).
 
 ## Working rules from Omar
 

@@ -1,7 +1,7 @@
 # QA plan: data display (V-069 to V-075)
 
-Conventions: [README.md](README.md). Fixtures: `TIX` is `corpus/open-tickets.view`, `REP` is
-`corpus/sales-report.view`, `DASH` is `corpus/sales-dashboard.view`, `REG` is
+Conventions: [README.md](README.md). Fixtures: `TIX` is `corpus/open-tickets.view`, `LAP` is
+`corpus/laptop-comparison.view`, `DASH` is `corpus/sales-dashboard.view`, `REG` is
 `corpus/regional-sales.view`.
 
 ## V-069 Table
@@ -21,7 +21,7 @@ Conventions: [README.md](README.md). Fixtures: `TIX` is `corpus/open-tickets.vie
 | Q-069-11 | UI | `rows={local.rows}` filled by a held `query`; settle. | Empty or skeleton state, then rows, with no leftover empty text. |
 | Q-069-12 | UI | Drag-select two cells and copy. | Cell text in reading order. |
 | Q-069-13 | UI | Append a row by an action; change one cell's value. | Only the new row and the changed cell re-evaluate. |
-| Q-069-14 | S | `TIX`, `REP` in both themes. | Header, row dividers and alignment looked at. |
+| Q-069-14 | S | `TIX`, `LAP` in both themes. | Header, row dividers and alignment looked at. |
 | Q-069-15 | UI | `columns` with a duplicate key; an unknown `format`; `align="center"`. | No panic; `bad-value` for constants. |
 
 ## V-070 Table interactions (missing): acceptance cases

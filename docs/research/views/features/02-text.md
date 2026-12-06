@@ -121,7 +121,7 @@ display}.rs`; runtime: `Runtime::runs`. Spec: `docs/spec/renderer.md` ("Selectin
   starts being cut; `lines={0}`, `lines={11}`, `lines={2.5}` (no clamp, `bad-value` for
   constants); clamp plus inline links (a link past the cut is not reachable); clamp inside a
   `For`; the last line ending short of the edge (framework cuts by total width).
-- **Source and tests**: `clamp.rs`; `views-gpui/tests/live.rs`.
+- **Source and tests**: `clamp.rs`; `views-gpui/tests/{select,cursors}.rs`.
 - **Gaps**: a fade instead of an ellipsis; clamping `Markdown`.
 
 ## V-027 Badge and Kbd

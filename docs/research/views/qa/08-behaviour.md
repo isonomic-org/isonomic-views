@@ -1,7 +1,7 @@
 # QA plan: behaviour (V-076 to V-090)
 
 Conventions: [README.md](README.md). Fixtures: `TODO` is `corpus/todo-list.view`, `CNT` is
-`corpus/shared-counter.view`, `CD` is `corpus/countdown.view`.
+`corpus/shared-counter.view`, `FT` is `corpus/focus-timer.view`.
 
 ## V-076 `onClick`, `onChange`
 
@@ -63,7 +63,7 @@ Conventions: [README.md](README.md). Fixtures: `TODO` is `corpus/todo-list.view`
 | Q-079-08 | U | No clock. | Never ticks; `next_tick()` is none. |
 | Q-079-09 | U | `onTick={call("x")}`; `onTick={confirm("?"); call("x")}`. | Refused; allowed after a yes. |
 | Q-079-10 | U | `onTick` sets the state that hides its own timer. | Stops; no panic. |
-| Q-079-11 | UI | `CD`: run 10 minutes of fixture time at 1 s steps. | The display never skips or repeats a second; reaches zero exactly; stops. |
+| Q-079-11 | UI | `FT`: start the timer and run 10 minutes of fixture time at 1 s steps. | The display never skips or repeats a second; reaches zero exactly; stops. |
 | Q-079-12 | UI | `Runtime::next_tick()` drives the only real wait. | With the fixture clock still, no frames are requested. |
 | Q-079-13 | U | A timer in each row of a 20-row `For`. | 16 run, the rest report the limit. |
 | Q-079-14 | U | The clock moves backwards 30 s. | No burst; ticks resume `every` after the new time. |
