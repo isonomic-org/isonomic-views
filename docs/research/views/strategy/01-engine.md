@@ -190,5 +190,13 @@ How to harden what exists and build what is missing, in order. Each entry names 
 
 - **V-101 create and update**: add a dry-run (`check_edits`) that reports which edits would
   not match or match more than once, so the chat runtime can retry before applying.
-- **V-103 playground**: add a speed control and a "stop at byte N" scrubber to the replay;
+- **V-102 diagnostics**: move line and column into a `LineIndex` in views-markup (R-01-56)
+  so the contract, the playground and tests agree, counting characters; cap repeats at 20
+  per code with one "and N more" entry; list every code with its meaning in the generated
+  guide and fail the guide test on a code with no entry; where a hint is a plain
+  replacement, carry it as `{find, replace}` so the model can send it back unchanged.
+- **V-101 errors**: `not_found` carries the line of the closest match and the first
+  differing character (R-01-53); a limit of 100 edits per call (`too_many`).
+- **V-103 playground**: add `--file <view>`, `--replay` and `--press x,y` arguments
+  (the idea of R-01-60, as arguments) so a clip is one command; add a speed control and a "stop at byte N" scrubber to the replay;
   it is the main tool for recording the streaming videos in `qa/videos.md`.

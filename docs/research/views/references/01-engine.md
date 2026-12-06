@@ -50,6 +50,22 @@ Read the code for the idea; copy nothing (licences differ, and this engine's rul
 | R-01-42 | V-016 | immerjs/immer | `src/core/immerClass.ts` | `produceWithPatches`: one change yields forward and inverse patches, grouped per call. |
 | R-01-43 | V-016 | isonomic-ui | `crates/base/src/undo_history.rs`, `crates/component/src/history.rs` | The library's own undo stack with grouping; use its grouping rules so undo in a view feels like undo in a field. |
 | R-01-44 | V-006 | emilk/egui | `crates/egui/src/context.rs` | Immediate-mode contrast: no dependency graph, everything recomputed each frame. The baseline our cache must beat on a 2,000-node view (V-097). |
+| R-01-45 | V-012 | tokio-rs/tokio | `tokio/src/time/clock.rs` | Time read through one handle that a test can pause and advance by hand: the shape of `Host::time` with the fixture's `advance`. |
+| R-01-46 | V-012 | sinonjs/fake-timers | `src/fake-timers-src.js` | A fake clock that also owns the timers: advancing fires due timers in order, and a jump of the clock is a defined case (QA case Q-012-05). |
+| R-01-47 | V-012 | zed-industries/zed | `crates/gpui/src/executor.rs` | The framework's test executor moves time forward explicitly, so renderer tests need no real timer (rule 8). |
+| R-01-48 | V-012 | google/cel-spec | `doc/langdef.md` | A total expression language with no ambient clock: the current time is a value the embedder passes in, as `$clock` is here. |
+| R-01-49 | V-015 | rust-random/rand | `src/rngs/small.rs`, `src/seq/slice.rs` | A small generator built from a seed, and shuffle and choose over a slice written against any generator. |
+| R-01-50 | V-015 | davidbau/seedrandom | `seedrandom.js` | A text seed gives a repeatable stream; the generator is a value, not global state. |
+| R-01-51 | V-015 | vega/vega | `packages/vega-statistics/src/lcg.js`, `packages/vega-statistics/src/random.js` | A declarative language whose random source can be replaced by a seeded one so a specification renders the same twice. |
+| R-01-52 | V-015 | d3/d3-random | `src/lcg.js` | A linear congruential source of a few lines: enough for dice and shuffles, cheap to port and to test. |
+| R-01-53 | V-101 | Aider-AI/aider | `aider/coders/editblock_coder.py` | Search and replace blocks written by a model: what goes wrong (no match, several matches, whitespace drift) and the error text sent back so the model can retry. |
+| R-01-54 | V-101 | google/diff-match-patch | `javascript/diff_match_patch_uncompressed.js` | The contrast: patches applied by approximate match. It lands edits when the text has drifted, and sometimes in the wrong place, which is why matching here stays exact. |
+| R-01-55 | V-101 | rust-lang/rust-analyzer | `crates/ide-db/src/text_edit.rs` | A list of edits as one value: ordered, checked not to overlap, applied together or not at all. |
+| R-01-56 | V-102 | rust-lang/rust-analyzer | `lib/line-index/src/lib.rs`, `crates/ide-diagnostics/src/lib.rs` | Byte offset to line and column with the column counted in more than one unit; diagnostics that carry a code, a severity, a range and fixes a tool can apply. |
+| R-01-57 | V-102 | brendanzab/codespan | `codespan-reporting/src/diagnostic.rs` | The data model: severity, code, message, labelled spans, notes. |
+| R-01-58 | V-102 | zesterer/ariadne | `src/lib.rs` | Reports with several labelled spans and a choice between byte and character indexing. |
+| R-01-59 | V-103 | vuejs/repl | `src/Repl.vue`, `src/output/Preview.vue` | Source beside a live preview that survives errors and shows them over the last good render. |
+| R-01-60 | V-103 | rust-lang/rust-playground | `ui/frontend/Playground.tsx` | A playground that takes its code and settings from the address, so a case can be shared and reopened as it was. |
 
 ## Reading notes
 
@@ -67,3 +83,12 @@ Read the code for the idea; copy nothing (licences differ, and this engine's rul
   each operator's result for null and for an error the way R-01-19 does.
 - **Catalog contracts** (R-01-34, R-01-35): both carry JSON, not markup. Markup costs fewer
   tokens and streams more naturally, which R-01-34's own compact-syntax proposal concedes.
+- **Time and chance come from the host** (R-01-45 to R-01-52): every reference that tests
+  time or randomness reads it through a handle the test controls. `$clock` does this for
+  time; a `$seed` beside it does the same for `random()`.
+- **Exact edits with good errors** (R-01-53 to R-01-55): tools that let a model write
+  search and replace text report most failures as "no match" from whitespace drift. Staying
+  exact is right for state safety; the missing half is an error that shows the nearest
+  lines so the retry succeeds.
+- **Diagnostics are data** (R-01-56 to R-01-58): spans, codes and fixes are structured;
+  line and column are derived by one index, not by each consumer.

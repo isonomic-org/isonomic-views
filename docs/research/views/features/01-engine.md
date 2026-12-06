@@ -235,6 +235,50 @@ views-runtime, views-catalog. Spec: `docs/spec/markup.md`, `expressions.md`, `ir
 | V-102 | Diagnostics with byte spans, line and column | done | shared by parser, limits, validator, runtime |
 | V-103 | Playground: live source, diagnostics, replay as a stream | done | `views-playground` |
 
+### V-101 Create and update contract
+
+- **What**: `Artifact::create`, `append` (streamed text), `replace_source` and
+  `apply_edits` (a list of `{find, replace}`). Edits apply in order; each `find` must occur
+  exactly once in the source as it stands after the earlier edits, matched exactly,
+  whitespace included. All or nothing: a failure changes nothing and names the edit's index.
+- **Errors**: `not_found`, `ambiguous` (with a count), `empty`, `too_large` (past 256 KB).
+- **What survives**: untouched nodes keep their IDs (V-002), so focus, typed text, scroll and
+  `local` values stay; a new field in `local={{...}}` gets its starting value and existing
+  values are not reset. The version rises by one per applied call.
+- **Edge cases**: a `find` that crosses a tag boundary; one that matches inside a string
+  literal and inside markup; an edit that makes the document invalid (applied, with
+  diagnostics); an edit during a stream; a `replace` equal to its `find`; multi-byte text
+  at the match boundary; 1,000 edits in one call.
+- **Source and tests**: `views-ir/src/artifact.rs`, `docs/artifact-contract.md`;
+  `views-ir/tests/ir.rs`.
+- **Gaps**: no dry run; a failed edit does not say where the nearest match is; no limit on
+  the number of edits per call.
+
+### V-102 Diagnostics
+
+- **What**: one `Diagnostic` shape for the parser, the limits, the validator and the
+  runtime: `code`, `severity` (error or warning), `message`, a byte `span`, and from the
+  validator a `node` and a `hint` when the fix is clear ("did you mean ...?"). The contract
+  returns them to the model after a create or update; `ok` is false when any is an error.
+- **Edge cases**: a span at the end of a partial stream; a span inside multi-byte text; the
+  same problem on 500 loop rows (one diagnostic or 500?); a diagnostic whose node an edit
+  removed; codes that change between catalog versions.
+- **Source and tests**: `views-markup/src/lib.rs` and `views-ir/src/lib.rs`
+  (`Diagnostic`), `views-catalog/src/validate.rs`; `views-catalog/tests/catalog.rs`.
+- **Gaps**: line and column are computed only in the playground; no cap per code; no
+  machine-applicable fix (a hint is prose); no stable list of codes in the guide.
+
+### V-103 Playground
+
+- **What**: a window with the source on the left, the live view on the right and the
+  diagnostics underneath. Example buttons load corpus views. "Replay as a stream" feeds the
+  source six bytes every 16 ms; the clock ticks every 250 ms.
+- **Edge cases**: typing while a replay runs (ignored today); a view that floods notices; a
+  source at the 256 KB limit; switching the system theme while open.
+- **Source and tests**: `views-playground/src/app.rs`; `tests/offscreen.rs`.
+- **Gaps**: no `--file`, `--replay` or `--press` arguments, no replay speed, no way to stop
+  at a byte; these make the engine clips of `qa/videos.md` hard to repeat.
+
 ## Interactions in this group
 
 | Interaction | Trigger | Result | Feature |

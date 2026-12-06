@@ -101,10 +101,20 @@ Part 1 is [01-engine.md](01-engine.md). Conventions: [README.md](README.md).
 | Q-101-05 | U | A `find` that differs from the source only in whitespace. | `not_found` (the match is exact). |
 | Q-101-06 | U | `replace_source` with a rewritten view sharing half its nodes. | Matching nodes keep IDs; the rest are fresh. |
 | Q-101-07 | U | An edit that adds a field to `local={{...}}`; one that changes an existing starting value. | The new field has its starting value; the existing stored value is not reset. |
+| Q-101-08 | U | A `find` that crosses a tag boundary; one that occurs once in markup and once inside a string literal. | Applied (text is text); `ambiguous` with a count of 2. |
+| Q-101-09 | U | An edit while a stream is half way; a `replace` equal to its `find`. | As documented; no patches and no version change. |
+| Q-101-10 | U | A `find` that differs from the source by one space. | Wanted: `not_found` with the line of the closest match and the first differing character. |
+| Q-101-11 | U | 101 edits in one call; `check_edits` with one bad edit. | Wanted: `too_many`; the same error `apply_edits` would give, with nothing changed. |
 | Q-102-01 | U | Every diagnostic from parser, limits, validator and runtime on one broken view. | Each has a byte span inside the source; spans of multi-byte text fall on character boundaries; sorted by span. |
 | Q-102-02 | UI | The playground's line and column for a diagnostic on line 3 after a line of multi-byte text. | Counts characters, not bytes, in the column (or as documented). |
+| Q-102-03 | U | The same wrong prop on 500 loop rows. | Wanted: at most 20 diagnostics for the code and one "and N more". |
+| Q-102-04 | U | Every code the engine can emit against the generated guide. | Wanted: each has an entry; the test fails on a code with none. |
+| Q-102-05 | U | A hint that is a plain replacement (`maxx` to `max`). | Wanted: carried as `{find, replace}`; applying it clears the diagnostic. |
+| Q-102-06 | U | A diagnostic at the end of a half-streamed tag; the same view complete. | The span stays inside the source at every prefix; streaming-only codes are gone at the end. |
 | Q-103-01 | M | Playground: load each example; type in the source; watch the view and the diagnostics. | The view follows every keystroke; diagnostics show line, column, code, message and hint; at most 40 listed. |
 | Q-103-02 | M | "Replay as a stream" on each example. | Six characters every 16 ms; the button reads "Streaming" and is disabled until the end; source edits made during a replay are ignored; loading an example stops it. |
+| Q-103-03 | M | Type in the source during a replay; let a view call `notify` from a `Timer` at 0.1 s. | Today: typing is ignored until the replay ends. The window stays responsive under the flood. |
+| Q-103-04 | UI | `views-playground --file corpus/todo-list.view --replay --press 200,120`. | Wanted: opens on that view, replays it, presses the point; exits non-zero on a missing file. |
 
 ## Decisions needed
 
