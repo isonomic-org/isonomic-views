@@ -32,8 +32,12 @@ pub(crate) enum Slot {
     Number(Entity<InputState>),
     Slider(Entity<SliderState>),
     Select(Entity<SelectEntity>, Vec<views_expr::Value>),
-    /// A date picker, whether it takes a first and a last day, and its earliest and latest day.
-    Date(Entity<DatePickerState>, bool, crate::dates::Bounds),
+    /// A date picker, how it takes its value, and its earliest and latest day.
+    Date(
+        Entity<DatePickerState>,
+        crate::dates::Mode,
+        crate::dates::Bounds,
+    ),
     Time(Entity<TimePickerState>, crate::widgets::Clock),
     Combo(Entity<crate::widgets::ComboEntity>, crate::widgets::Made),
 }
@@ -104,6 +108,8 @@ pub struct ViewPane {
     pub(crate) popped: HashSet<StateKey>,
     pub(crate) popovers: HashMap<StateKey, HashSet<StateKey>>,
     pub(crate) popovers_met: HashSet<StateKey>,
+    /// The month pickers whose grid is open, each with the year it shows.
+    pub(crate) months: HashMap<StateKey, i64>,
     pub(crate) slot_content: Option<Box<dyn crate::SlotContent>>,
     pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
     /// What each field showed around its control in the last frame.
@@ -167,6 +173,7 @@ impl ViewPane {
             popped: HashSet::new(),
             popovers: HashMap::new(),
             popovers_met: HashSet::new(),
+            months: HashMap::new(),
             slot_content: None,
             slots_shown: Vec::new(),
             wake: None,

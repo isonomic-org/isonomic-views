@@ -33,7 +33,10 @@ pub use host::{DenyAll, FixtureHost, Host, HostError};
 pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};
 pub use load::ON_LOAD;
 pub use request::{MAX_WAITING, Reply, Request};
-pub use rules::{Problem, REQUIRED_TEXT, day_of, format_time, parse_time, span_of};
+pub use rules::{
+    Problem, REQUIRED_TEXT, day_of, format_time, moment_of, month_name, month_of, parse_time,
+    span_of, year_month,
+};
 pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime};
 pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};

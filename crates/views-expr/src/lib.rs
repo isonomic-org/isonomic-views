@@ -21,7 +21,10 @@ mod value;
 
 use std::fmt;
 
-pub use date::{format as format_date, iso as iso_date, parse_iso as parse_date};
+pub use date::{
+    format as format_date, from_civil, iso as iso_date, month_text, parse_iso as parse_date,
+    parse_month, to_civil,
+};
 pub use deps::deps;
 pub use eval::{
     Empty, ErrorKind, EvalError, EvalResult, Evaluator, Limits, Scope, compare, evaluate,
@@ -30,7 +33,7 @@ pub use format::{compact, currency, grouped, percent};
 pub use functions::FUNCTIONS;
 pub use parser::{BinOp, Expr, MAX_DEPTH, UnOp, parse, parse_seq};
 pub use stdlib::is_email;
-pub use time::{CLOCK, clock_value};
+pub use time::{CLOCK, clock_value, parse_clock, parse_stamp, stamp};
 pub use value::{Value, fmt_num};
 
 /// A syntax error, with the byte offset where it was found.

@@ -8,6 +8,7 @@ mod actions;
 mod clamp;
 mod form;
 mod inline;
+mod limits;
 
 pub use clamp::{MAX_LINES, lines as clamp_lines};
 
@@ -175,6 +176,7 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
         }
         inline::check(doc, n, &mut out);
         form::check(doc, n, &mut out);
+        limits::check(n, &mut out);
         if c.prop("lines").is_some() {
             clamp::check(n, &mut out);
         }

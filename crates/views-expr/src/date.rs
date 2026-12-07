@@ -72,6 +72,28 @@ pub fn parse_iso(s: &str) -> Option<i64> {
     Some(from_civil(y, m, d))
 }
 
+/// Parse `YYYY-MM`: the year and the month of a month written without a day.
+pub fn parse_month(s: &str) -> Option<(i64, u32)> {
+    let (y, m) = s.trim().split_once('-')?;
+    let digits = |p: &str, n: usize| p.len() == n && p.bytes().all(|b| b.is_ascii_digit());
+    if !digits(y, 4) || !digits(m, 2) {
+        return None;
+    }
+    let (y, m) = (y.parse().ok()?, m.parse().ok()?);
+    ((1..=9999).contains(&y) && (1..=12).contains(&m)).then_some((y, m))
+}
+
+/// A month as text: `YYYY-MM`.
+pub fn month_text(y: i64, m: u32) -> String {
+    format!("{y:04}-{m:02}")
+}
+
+/// A day as a formula takes it from text: `YYYY-MM-DD`, or `YYYY-MM` for the first day of
+/// that month.
+pub fn parse_loose(s: &str) -> Option<i64> {
+    parse_iso(s).or_else(|| parse_month(s).map(|(y, m)| from_civil(y, m, 1)))
+}
+
 pub fn iso(z: i64) -> String {
     let (y, m, d) = to_civil(z);
     format!("{y:04}-{m:02}-{d:02}")

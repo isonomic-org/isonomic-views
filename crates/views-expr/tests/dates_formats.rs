@@ -85,7 +85,10 @@ fn date_text_is_checked() {
     for src in [
         "date('')",
         "date('2024')",
-        "date('2024-01')",
+        "date('2024-1')",
+        "date('2024-13')",
+        "date('2024-01-')",
+        "date('24-01')",
         "date('2024-13-01')",
         "date('2024-00-10')",
         "date('2024-01-00')",
@@ -109,6 +112,10 @@ fn date_text_is_checked() {
     assert_eq!(text("date('9999-12-31')"), "9999-12-31");
     assert_eq!(text("date(' 2024-01-05 ')"), "2024-01-05");
     assert_eq!(text("date('2024-01-05T10:00')"), "2024-01-05");
+    // A month written without a day is its first day.
+    assert_eq!(text("date('2024-01')"), "2024-01-01");
+    assert_eq!(text("formatDate('2027-03', 'MMMM yyyy')"), "March 2027");
+    assert_eq!(text("month(' 2027-12 ')"), "12");
     assert_eq!(text("date(date('2026-01-01'))"), "2026-01-01");
     assert_eq!(text("date(text(date(2026, 1, 1)))"), "2026-01-01");
     assert_eq!(parse_date("2026-11-14"), parse_date(" 2026-11-14\n"));
@@ -209,6 +216,16 @@ fn time_of_day_patterns() {
     assert_eq!(shifted("formatTime(0, 'HH:mm')", -1), "23:59");
     assert_eq!(shifted("formatTime(0, 'HH:mm')", i32::MAX), "02:07");
     assert_eq!(shifted("formatTime(0, 'HH:mm')", i32::MIN), "21:52");
+    // Text a picker stores is shown as written, whatever the reader's offset.
+    assert_eq!(shifted("formatTime('14:05', 'h:mm a')", -330), "2:05 PM");
+    assert_eq!(shifted("formatTime('2027-03-14T09:30')", 600), "09:30");
+    assert_eq!(
+        text("formatTime('2027-03-14 00:07:59', 'h:mm:ss a')"),
+        "12:07:00 AM"
+    );
+    assert_eq!(text("formatTime('9pm')"), "21:00");
+    assert!(at("formatTime('soon')", None).is_err());
+    assert!(at("formatTime('2027-03-14')", None).is_err());
 }
 
 #[test]

@@ -52,6 +52,14 @@ impl Clock {
 }
 
 impl Runtime {
+    /// The reader's day at the last frame, as days since 1970-01-01, the day `today()` gives.
+    /// Nothing while the host gives no time.
+    pub fn today(&self) -> Option<i64> {
+        let t = self.clock.borrow().time?;
+        let local = t.seconds + f64::from(t.offset_minutes) * 60.0;
+        local.is_finite().then(|| (local / 86_400.0).floor() as i64)
+    }
+
     /// Start a frame: take the time from the host, stop the timers that were not shown in
     /// the last frame, and run `onTick` of those that are due. A timer that is late by
     /// several periods fires once. Nobody pressed anything, so these lists stand as `onLoad`

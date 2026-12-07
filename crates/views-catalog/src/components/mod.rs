@@ -67,6 +67,7 @@ pub static COMPONENTS: &[Component] = &[
     COMBOBOX,
     DATE_PICKER,
     TIME_PICKER,
+    MONTH_PICKER,
     TAG_INPUT,
     STAT,
     TABLE,

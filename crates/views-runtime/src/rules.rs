@@ -3,10 +3,13 @@
 
 //! The rules a `Form` checks on its fields without a formula from the author: `required`,
 //! `minLength` and `maxLength` on text, `min` and `max` on a number, and the shape of an
-//! address in a `TextField` of type `email`, and `min` and `max` on a `TimePicker` and a
-//! `DatePicker`. An empty field that is not required breaks no rule.
+//! address in a `TextField` of type `email`, and `min` and `max` on a `TimePicker`, a
+//! `DatePicker` and a `MonthPicker`. An empty field that is not required breaks no rule.
 
-use views_expr::{Value, fmt_num, is_email, iso_date, parse_date};
+use views_expr::{
+    Value, fmt_num, format_date, from_civil, is_email, iso_date, parse_clock, parse_date,
+    parse_month, parse_stamp, to_civil,
+};
 use views_ir::NodeId;
 
 use crate::{Frame, Runtime};
@@ -35,25 +38,13 @@ pub enum Problem {
     After(String),
 }
 
-/// The minutes since midnight of a time of day written "HH:MM" on the 24-hour clock.
-/// Seconds after the minutes are read and dropped; anything else is no time.
+/// The minutes since midnight of a time of day written "HH:MM" on the 24-hour clock, as a
+/// `TimePicker` stores it. Seconds after the minutes are read and dropped; anything else,
+/// also a time with AM or PM, is no time.
 pub fn parse_time(s: &str) -> Option<u32> {
-    let mut parts = s.trim().split(':');
-    let mut part = |most: u32| {
-        let p = parts.next()?;
-        let ok = (1..=2).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_digit());
-        p.parse::<u32>().ok().filter(|n| ok && *n <= most)
-    };
-    let (h, m) = (part(23)?, part(59)?);
-    match parts.next() {
-        None => Some(h * 60 + m),
-        Some(_) if parts.next().is_some() => None,
-        Some(sec) => {
-            let ok = sec.len() == 2 && sec.bytes().all(|b| b.is_ascii_digit());
-            let sec = sec.parse::<u32>().ok().filter(|n| ok && *n <= 59);
-            sec.map(|_| h * 60 + m)
-        }
-    }
+    let s = s.trim();
+    let clock = s.bytes().all(|b| b.is_ascii_digit() || b == b':');
+    parse_clock(s).filter(|_| clock)
 }
 
 /// A time of day as the text a `TimePicker` stores.
@@ -82,6 +73,38 @@ pub fn span_of(v: &Value) -> Option<(i64, i64)> {
     (a <= b).then_some((a, b))
 }
 
+/// A value as a day and, where it names one, a time of day in minutes: a date, text that
+/// reads as a day, or text like "2027-03-14T09:30", which a `DatePicker` with `time` stores.
+pub fn moment_of(v: &Value) -> Option<(i64, Option<u32>)> {
+    let at = v.as_str().and_then(parse_stamp);
+    let day = day_of(v)?;
+    Some((day, at.map(|(_, minutes)| minutes)))
+}
+
+/// A value as a month, counted in months from year 0: text "YYYY-MM" as a `MonthPicker`
+/// stores it, or the month a day lies in.
+pub fn month_of(v: &Value) -> Option<i64> {
+    let (y, m) = match v.as_str().and_then(parse_month) {
+        Some(ym) => ym,
+        None => {
+            let (y, m, _) = to_civil(day_of(v)?);
+            (y, m)
+        }
+    };
+    Some(y * 12 + i64::from(m) - 1)
+}
+
+/// The year and the month (1 to 12) of a month counted from year 0.
+pub fn year_month(months: i64) -> (i64, u32) {
+    (months.div_euclid(12), months.rem_euclid(12) as u32 + 1)
+}
+
+/// A month counted from year 0 in words: "March 2027".
+pub fn month_name(months: i64) -> String {
+    let (y, m) = year_month(months);
+    format_date(from_civil(y, m, 1), "MMMM yyyy")
+}
+
 impl Problem {
     /// The line shown under the field.
     pub fn text(&self) -> String {
@@ -105,6 +128,7 @@ fn blank(tag: &str, v: &Value) -> bool {
         (_, Value::Null) => true,
         // Text that is no time of day.
         ("TimePicker", v) => v.as_str().and_then(parse_time).is_none(),
+        ("MonthPicker", v) => month_of(v).is_none(),
         // Neither a day nor a first and a last day.
         ("DatePicker", v) => day_of(v).is_none() && span_of(v).is_none(),
         (_, Value::Str(s)) => s.trim().is_empty(),
@@ -179,9 +203,10 @@ impl Runtime {
             }
             ("TimePicker", Value::Str(t)) => {
                 let at = parse_time(t)?;
+                // A limit is read as an author writes it: "09:00", "9am", "5:30 PM".
                 let limit = |prop| {
                     let v = self.eval(id, prop, frame);
-                    v.as_str().and_then(parse_time)
+                    v.as_str().and_then(parse_clock)
                 };
                 if let Some(min) = limit("min").filter(|m| at < *m) {
                     return Some(Problem::Before(format_time(min)));
@@ -190,15 +215,41 @@ impl Runtime {
                     .filter(|m| at > *m)
                     .map(|max| Problem::After(format_time(max)))
             }
-            ("DatePicker", v) => {
-                let (first, last) = span_of(v).or_else(|| day_of(v).map(|d| (d, d)))?;
-                let limit = |prop| day_of(&self.eval(id, prop, frame));
-                if let Some(min) = limit("min").filter(|m| first < *m) {
-                    return Some(Problem::Before(iso_date(min)));
+            ("MonthPicker", v) => {
+                let at = month_of(v)?;
+                let limit = |prop| month_of(&self.eval(id, prop, frame));
+                if let Some(min) = limit("min").filter(|m| at < *m) {
+                    return Some(Problem::Before(month_name(min)));
                 }
                 limit("max")
-                    .filter(|m| last > *m)
-                    .map(|max| Problem::After(iso_date(max)))
+                    .filter(|m| at > *m)
+                    .map(|max| Problem::After(month_name(max)))
+            }
+            ("DatePicker", v) => {
+                let limit = |prop| moment_of(&self.eval(id, prop, frame));
+                // A limit as it is written: a day, and its time of day when it has one.
+                let written = |(day, at): (i64, Option<u32>)| match at {
+                    Some(at) => format!("{} {}", iso_date(day), format_time(at)),
+                    None => iso_date(day),
+                };
+                if let Some((day, Some(at))) = moment_of(v).filter(|_| span_of(v).is_none()) {
+                    // A day with a time: a limit without one stands for that whole day.
+                    let early = |l: &(i64, Option<u32>)| (day, at) < (l.0, l.1.unwrap_or(0));
+                    let late = |l: &(i64, Option<u32>)| (day, at) > (l.0, l.1.unwrap_or(1439));
+                    if let Some(min) = limit("min").filter(early) {
+                        return Some(Problem::Before(written(min)));
+                    }
+                    return limit("max")
+                        .filter(late)
+                        .map(|m| Problem::After(written(m)));
+                }
+                let (first, last) = span_of(v).or_else(|| day_of(v).map(|d| (d, d)))?;
+                if let Some(min) = limit("min").filter(|m| first < m.0) {
+                    return Some(Problem::Before(iso_date(min.0)));
+                }
+                limit("max")
+                    .filter(|m| last > m.0)
+                    .map(|max| Problem::After(iso_date(max.0)))
             }
             _ => None,
         }
