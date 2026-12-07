@@ -23,6 +23,7 @@ fn fields_take_help_a_mark_and_an_error() {
         "Select",
         "DatePicker",
         "TimePicker",
+        "MonthPicker",
         "TagInput",
     ] {
         let c = component(tag).expect(tag);

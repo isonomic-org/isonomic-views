@@ -37,7 +37,8 @@ fn held(cur: &Value) -> Vec<String> {
         .collect()
 }
 
-/// The most tags a list takes: `max` in whole tags, or no limit.
+/// The most tags a list takes: `max` in whole tags, the part of a tag dropped (2.5 is 2).
+/// No number, a negative one or one that is not finite is no limit.
 fn most(max: Option<f64>) -> usize {
     match max {
         Some(n) if n.is_finite() && n >= 0.0 => n as usize,
@@ -218,7 +219,14 @@ mod tests {
     fn a_full_list_takes_no_more() {
         let got = with(vec![Value::str("a")], &["b", "c"], 2);
         assert_eq!(texts(&got), ["a", "b"]);
+        // A part of a tag is dropped; no number, or one below zero, is no limit.
         assert_eq!(most(Some(3.9)), 3);
+        assert_eq!(most(Some(2.5)), 2);
+        assert_eq!(most(Some(0.0)), 0);
+        assert_eq!(most(Some(0.9)), 0);
+        assert_eq!(most(Some(-0.5)), usize::MAX);
+        assert_eq!(most(Some(f64::INFINITY)), usize::MAX);
+        assert_eq!(most(Some(f64::NEG_INFINITY)), usize::MAX);
         assert_eq!(most(Some(f64::NAN)), usize::MAX);
         assert_eq!(most(Some(-1.0)), usize::MAX);
         assert_eq!(most(None), usize::MAX);
