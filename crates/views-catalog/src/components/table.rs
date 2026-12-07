@@ -56,7 +56,7 @@ pub const TABLE: Component = Component {
         p(
             "key",
             Any,
-            "An expression naming each row, so the state of components in its cells follows it when rows are added or removed (default: its position).",
+            "An expression naming each row, so the state of components in its cells follows it when rows are added or removed (default: its position; a blank key counts as none, and a repeated one is told apart by its count).",
         ),
         p("empty", Text, "Shown when there are no rows."),
     ],
@@ -69,7 +69,7 @@ pub const COLUMN: Component = Component {
     role: "columnheader",
     children: Children::Any,
     parent: Some("Table"),
-    doc: "One column of a Table. With children, they are drawn in each of its cells with the row in scope; without, the cell is the row's `key` field.",
+    doc: "One column of a Table. With children, they are drawn in each of its cells with the row in scope; without, the cell is the row's `key` field. Its own props are read once for the table, so the row is not in scope in them.",
     props: &[
         p("key", Text, "The field shown and sorted by."),
         p("label", Text, "Header text (default: the key)."),

@@ -4,7 +4,7 @@
 //! Text content, and the items of `For` and the rows of `Table`.
 
 use std::{
-    collections::hash_map::DefaultHasher,
+    collections::{HashMap, hash_map::DefaultHasher},
     hash::{Hash, Hasher},
 };
 
@@ -109,6 +109,7 @@ impl Runtime {
             .on(n);
             self.errors.borrow_mut().insert((id, prop.into()), d);
         }
+        let mut seen: HashMap<String, usize> = HashMap::new();
         items
             .iter()
             .take(self.limits.max_list)
@@ -133,13 +134,21 @@ impl Runtime {
                     value: Value::Num(i as f64),
                     source: None,
                 });
-                let key = if n.has("key") {
-                    self.eval_in(id, "key", &f).to_text()
-                } else {
-                    i.to_string()
-                };
+                // A blank key counts as none, and a key seen before gets its count, so
+                // every item has its own instance and keeps it while the rest move.
+                let key = n
+                    .has("key")
+                    .then(|| self.eval_in(id, "key", &f).to_text())
+                    .filter(|k| !k.trim().is_empty());
                 let mut h = DefaultHasher::new();
-                (id, key).hash(&mut h);
+                match key {
+                    Some(k) => {
+                        let count = seen.entry(k.clone()).or_default();
+                        (id, "key", &k, *count).hash(&mut h);
+                        *count += 1;
+                    }
+                    None => (id, i.to_string()).hash(&mut h),
+                }
                 f.inst.0.push(h.finish());
                 f
             })

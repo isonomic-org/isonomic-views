@@ -20,7 +20,7 @@ use ui::{
 use views_expr::Value;
 use views_gpui::{TablePart, TableView, ViewPane};
 use views_ir::{Limits, NodeId};
-use views_runtime::{FixtureHost, Frame, MemoryStore, Sort};
+use views_runtime::{FixtureHost, Frame, MemoryStore, SharedHandle, Sort};
 
 const SRC: &str = r#"<View version="0.1" local={{ picked: null, at: null, clicks: 0 }} shared={{ items: [
   {id: "a", name: "Pear", price: 3, done: false},
@@ -46,6 +46,10 @@ struct Shown {
 
 impl Shown {
     fn of(src: &'static str) -> Self {
+        Self::with(src, Limits::default(), MemoryStore::handle())
+    }
+
+    fn with(src: &'static str, limits: Limits, store: SharedHandle) -> Self {
         let mut cx = HeadlessAppContext::with_platform(
             ui::platform::current_platform(true).text_system(),
             Arc::new(AllAssets),
@@ -67,11 +71,7 @@ impl Shown {
                         ..Default::default()
                     },
                     cx,
-                    |_, cx| {
-                        cx.new(|_| {
-                            ViewPane::with_host(src, host, MemoryStore::handle(), Limits::default())
-                        })
-                    },
+                    |_, cx| cx.new(|_| ViewPane::with_host(src, host, store, limits)),
                 )
             })
             .expect("window");
@@ -268,6 +268,72 @@ fn the_reader_s_sort_and_page_outlast_an_update_of_rows() {
     assert_eq!((v.page, v.rows), (1, vec![4, 2]));
 }
 
+fn a_table_over_the_list_limit_shows_the_first_rows_and_says_so_once() {
+    let limits = Limits {
+        max_list: 3,
+        ..Limits::default()
+    };
+    // A list over the limit does not build in the view, so the store holds it already.
+    const SRC: &str = r#"<View version="0.1" shared={{ items: [] }}>
+  <Table rows={shared.items} sortable columns={["name"]} />
+</View>"#;
+    let store = MemoryStore::handle();
+    let rows = ["Pear", "apple", "Fig", "kiwi", "Date"]
+        .iter()
+        .map(|n| Value::map([("name".to_string(), Value::str(n))].into()))
+        .collect();
+    store
+        .borrow_mut()
+        .set(&["items".to_string()], Value::list(rows));
+    let mut s = Shown::with(SRC, limits, store);
+    let pane = s.pane.clone();
+    // Five items, three shown; the reader's sort orders the three that are kept.
+    assert_eq!(s.rows(0), vec![0, 1, 2]);
+    s.press(0, TablePart::Header(0));
+    assert_eq!(s.rows(0), vec![1, 2, 0]);
+    let t = s.node("Table", 0);
+    let limit: Vec<_> = s.cx.update(|cx| {
+        pane.read(cx)
+            .runtime()
+            .diagnostics()
+            .into_iter()
+            .filter(|d| d.code == "limit-list" && d.node == Some(t))
+            .collect()
+    });
+    assert_eq!(limit.len(), 1, "{limit:?}");
+}
+
+fn a_text_cell_s_id_follows_its_row_not_its_place() {
+    let mut s = Shown::of(SRC);
+    let (pane, t) = (s.pane.clone(), s.node("Table", 1));
+    let ids = |s: &mut Shown| -> Vec<ui::ElementId> {
+        s.cx.update(|cx| {
+            pane.update(cx, |p, _| {
+                let frames = p.runtime().row_frames(t, &Frame::root());
+                frames.iter().map(|f| p.table_text_id(t, f, 0)).collect()
+            })
+        })
+    };
+    let before = ids(&mut s);
+    let pane2 = s.pane.clone();
+    s.cx.update(|cx| {
+        pane2.update(cx, |p, cx| {
+            let items = p.runtime().get(&["shared".into(), "items".into()]);
+            let mut list = items.as_list().expect("list").to_vec();
+            list.insert(0, Value::map([("id".to_string(), Value::str("z"))].into()));
+            p.runtime()
+                .set(&["shared".into(), "items".into()], Value::list(list))
+                .expect("set");
+            cx.notify();
+        })
+    });
+    s.frames();
+    let after = ids(&mut s);
+    // Every row keeps its text IDs one place further down; the new row has its own.
+    assert_eq!(&after[1..], &before[..]);
+    assert!(!before.contains(&after[0]));
+}
+
 const TESTS: &[(&str, fn())] = &[
     (
         "a_header_press_sorts_up_then_down_then_back",
@@ -292,6 +358,14 @@ const TESTS: &[(&str, fn())] = &[
     (
         "the_reader_s_sort_and_page_outlast_an_update_of_rows",
         the_reader_s_sort_and_page_outlast_an_update_of_rows,
+    ),
+    (
+        "a_table_over_the_list_limit_shows_the_first_rows_and_says_so_once",
+        a_table_over_the_list_limit_shows_the_first_rows_and_says_so_once,
+    ),
+    (
+        "a_text_cell_s_id_follows_its_row_not_its_place",
+        a_text_cell_s_id_follows_its_row_not_its_place,
     ),
 ];
 

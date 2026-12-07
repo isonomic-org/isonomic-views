@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The loop names visible at a node: the item and position of each enclosing `For`, and the
-//! row and position of each enclosing `Table`.
+//! row and position of each enclosing `Table`. A table's row is in scope inside its `Column`
+//! cells and in its own per-row props, not in the props of a `Column`, which are read once
+//! for the whole table.
 
 use views_ir::{Doc, Node};
 
@@ -28,7 +30,11 @@ pub(super) fn sees_own(n: &Node, name: &str) -> bool {
     }
 }
 
-/// Loop names visible at a node: those of every enclosing `For` and `Table`.
+/// Loop names visible at a node: those of every enclosing `For`, and of every enclosing
+/// `Table` the node is not a direct child of.
 pub(super) fn scope_vars(doc: &Doc, n: &Node) -> Vec<String> {
-    doc.ancestors(n.id).flat_map(own_vars).collect()
+    doc.ancestors(n.id)
+        .filter(|a| !(a.tag == "Table" && n.parent == Some(a.id)))
+        .flat_map(own_vars)
+        .collect()
 }

@@ -6,7 +6,7 @@
 
 use std::cmp::Ordering;
 
-use views_expr::Value;
+use views_expr::{Value, parse_date};
 
 /// A sort a reader asked for: the column's key and the direction.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,20 +52,35 @@ pub fn order(rows: &[Value], sort: Option<&Sort>) -> Vec<usize> {
     let Some(s) = sort else {
         return ix;
     };
-    let cells: Vec<Value> = rows.iter().map(|r| r.field(&s.key)).collect();
+    let cells: Vec<(Value, Value)> = rows
+        .iter()
+        .map(|r| {
+            let v = r.field(&s.key);
+            (as_day(&v), v)
+        })
+        .collect();
     ix.sort_by(|&a, &b| {
-        let (x, y) = (&cells[a], &cells[b]);
+        let ((x, x0), (y, y0)) = (&cells[a], &cells[b]);
         match (blank(x), blank(y)) {
             (true, true) => Ordering::Equal,
             (true, false) => Ordering::Greater,
             (false, true) => Ordering::Less,
             (false, false) => {
-                let o = compare_cells(x, y);
+                let o = compare_cells(x, y).then_with(|| compare_cells(x0, y0));
                 if s.desc { o.reverse() } else { o }
             }
         }
     });
     ix
+}
+
+/// Text that starts with a `YYYY-MM-DD` day sorts as that day, next to date values; the
+/// text itself breaks ties, so a time after the day still orders rows on the same day.
+fn as_day(v: &Value) -> Value {
+    match v {
+        Value::Str(t) => parse_date(t).map_or_else(|| v.clone(), Value::Date),
+        _ => v.clone(),
+    }
 }
 
 fn blank(v: &Value) -> bool {
@@ -77,7 +92,7 @@ fn blank(v: &Value) -> bool {
     }
 }
 
-/// Numbers by size, dates by day, text without regard to case (and numbers in text by
+/// Numbers by size, dates (and text read as a day) by day, text without regard to case (and numbers in text by
 /// size, so "Item 9" comes before "Item 10"). Values of different kinds go in a fixed order.
 fn compare_cells(a: &Value, b: &Value) -> Ordering {
     match (a, b) {

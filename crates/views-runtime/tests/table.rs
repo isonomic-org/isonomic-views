@@ -83,6 +83,20 @@ fn numbers_dates_and_text_sort_by_what_they_are() {
         .collect();
     assert_eq!(order(&days, Some(&by("d", false))), vec![1, 0, 2]);
 
+    // Text that starts with a `YYYY-MM-DD` day sorts as that day among date values, and
+    // the text breaks ties on the same day. Other text stays text and comes after.
+    let mixed = [
+        Value::str("2024-12-31T09:00"),
+        Value::Date(19_000), // 2022-01-08
+        Value::str("2023-06-01"),
+        Value::str("soon"),
+        Value::str("2024-12-31T08:00"),
+        Value::Date(20_000), // 2024-10-04
+    ];
+    let mixed: Vec<Value> = mixed.iter().map(|d| rec(&[("d", d.clone())])).collect();
+    assert_eq!(order(&mixed, Some(&by("d", false))), vec![1, 2, 5, 4, 0, 3]);
+    assert_eq!(order(&mixed, Some(&by("d", true))), vec![3, 0, 4, 5, 2, 1]);
+
     // Text ignores case, and numbers inside text go by size.
     let names: Vec<Value> = ["item 10", "Item 9", "apple", "Banana", "item 9"]
         .iter()
@@ -231,4 +245,55 @@ fn a_row_keeps_its_instance_when_rows_move() {
         rt2.row_frames(node(&rt2, "Table", 0), &Frame::root())
             .is_empty()
     );
+}
+
+#[test]
+fn a_key_that_is_missing_or_repeated_still_gives_each_row_its_own_stable_instance() {
+    let src = r#"<View version="0.1" shared={{ rows: [
+  {id: "a", g: "x"}, {id: "b", g: "x"}, {id: "c", g: "y"}
+] }}>
+  <Table rows={shared.rows} key={row.nope}><Column key="id" /></Table>
+  <Table rows={shared.rows} key={row.g}><Column key="id" /></Table>
+  <Table rows={shared.rows}><Column key="id" /></Table>
+</View>"#;
+    let rt = rt(src);
+    let insts = |rt: &Runtime, nth: usize| -> Vec<_> {
+        rt.row_frames(node(rt, "Table", nth), &Frame::root())
+            .into_iter()
+            .map(|f| f.inst)
+            .collect()
+    };
+    for nth in 0..3 {
+        let a = insts(&rt, nth);
+        let mut b = a.clone();
+        b.sort();
+        b.dedup();
+        assert_eq!(b.len(), 3, "table {nth}: {a:?}");
+        // The same rows give the same instances on every evaluation.
+        assert_eq!(insts(&rt, nth), a, "table {nth}");
+    }
+    // With a repeated key, the row with the unrepeated key keeps its instance when another
+    // row with a repeated key is removed.
+    let before = insts(&rt, 1);
+    let rows = rt.get(&["shared".into(), "rows".into()]);
+    let mut list = rows.as_list().unwrap().to_vec();
+    list.remove(1);
+    rt.set(&["shared".into(), "rows".into()], Value::list(list))
+        .expect("set");
+    let after = insts(&rt, 1);
+    assert_eq!(
+        (after[0].clone(), after[1].clone()),
+        (before[0].clone(), before[2].clone())
+    );
+}
+
+#[test]
+fn a_frame_gives_its_row_whatever_it_is_called() {
+    let rt = rt(SRC);
+    let frames = rt.row_frames(node(&rt, "Table", 1), &Frame::root());
+    assert_eq!(
+        frames[0].item().map(|r| r.field("id")),
+        Some(Value::str("a"))
+    );
+    assert_eq!(Frame::root().item(), None);
 }

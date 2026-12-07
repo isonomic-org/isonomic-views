@@ -162,14 +162,13 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let theme = style::tokens(cx);
-        let rows = self.rt.eval(id, "rows", frame);
+        // `rows` is evaluated once, by the runtime, which keeps at most `max_list` of them
+        // and says so when it drops the rest.
+        let frames = self.rt.row_frames(id, frame);
         let max = self.rt.limits().max_list;
-        let rows: Vec<Value> = rows
-            .as_list()
-            .unwrap_or(&[])
+        let rows: Vec<Value> = frames
             .iter()
-            .take(max)
-            .cloned()
+            .map(|f| f.item().cloned().unwrap_or(Value::Null))
             .collect();
         let cols = self.columns(id, frame, &rows);
         let key = self.key(id, frame);
@@ -212,9 +211,7 @@ impl ViewPane {
                 ..state
             },
         );
-        let frames = self.rt.row_frames(id, frame);
         let clickable = self.rt.has(id, "onRowClick");
-        let n = cols.len();
 
         let mut header = h_flex()
             .bg(theme.table_head)
@@ -305,8 +302,9 @@ impl ViewPane {
                     }
                     None => {
                         let text = format_cell(&r.field(&c.key), &c.format);
-                        d.truncate()
-                            .child(self.text_el(id, frame, (i + 1) * n + j, text, cx))
+                        // Keyed on the row's frame (see `table_text_id`), so a selection
+                        // follows the row.
+                        d.truncate().child(self.text_el(id, &rf, j, text, cx))
                     }
                 };
                 row = row.child(d);
@@ -403,6 +401,12 @@ impl ViewPane {
     /// The element ID of a part of the `Table` node `id`. For tests.
     pub fn table_part_id(&self, id: NodeId, frame: &Frame, part: TablePart) -> ui::ElementId {
         self.eid_as(&part.tag(), id, frame)
+    }
+
+    /// The element ID of the text in column `col` of the row drawn in `row`, a frame from
+    /// `row_frames`. It follows the row's `key`, not its position. For tests.
+    pub fn table_text_id(&mut self, id: NodeId, row: &Frame, col: usize) -> ui::ElementId {
+        self.text_id(id, row, col)
     }
 
     /// The sort, page and rows the `Table` node `id` showed in the last frame (first

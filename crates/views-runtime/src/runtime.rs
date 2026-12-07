@@ -53,6 +53,13 @@ impl Frame {
             .find(|v| v.name == name)
             .map(|v| &v.value)
     }
+
+    /// The item of the innermost `For` or the row of the innermost `Table` this frame is
+    /// for, whatever name it goes by; nothing at the root.
+    pub fn item(&self) -> Option<&Value> {
+        let at = self.vars.len().checked_sub(2)?;
+        self.vars.get(at).map(|v| &v.value)
+    }
 }
 
 pub(crate) struct Parsed {

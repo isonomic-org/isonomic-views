@@ -73,3 +73,35 @@ fn table_props_are_checked() {
     let c = codes(src);
     assert_eq!(c.iter().filter(|c| *c == "bad-value").count(), 4, "{c:?}");
 }
+
+#[test]
+fn a_column_s_own_props_do_not_see_the_row_but_its_children_do() {
+    // A `Column`'s `key`, `label` and `format` are read once for the table, so the row is
+    // not in scope there; inside its cells it is.
+    let src = r#"<View version="0.1" shared={{ orders: [] }}>
+  <Table rows={shared.orders}>
+    <Column key={row.key} label={row.name} format={index} />
+    <Column label="Who"><Text>{row.name} {index}</Text></Column>
+  </Table>
+</View>"#;
+    let d = diags(src);
+    let unknown: Vec<_> = d.iter().filter(|d| d.code == "unknown-name").collect();
+    assert_eq!(unknown.len(), 3, "{d:?}");
+    assert!(
+        unknown
+            .iter()
+            .all(|d| d.message.contains("row") || d.message.contains("index")),
+        "{unknown:?}"
+    );
+}
+
+#[test]
+fn an_enclosing_for_is_still_in_scope_in_column_props() {
+    let src = r#"<View version="0.1" shared={{ groups: [] }}>
+  <For each={shared.groups}>
+    <Table rows={item.orders}><Column key="name" label={item.title} /></Table>
+  </For>
+</View>"#;
+    let d = diags(src);
+    assert!(d.is_empty(), "{d:?}");
+}
