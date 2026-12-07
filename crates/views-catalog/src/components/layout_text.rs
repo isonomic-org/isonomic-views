@@ -19,7 +19,7 @@ pub(crate) const DESCRIPTION: Prop = p("description", Text, "Help text under the
 pub(crate) const REQUIRED: Prop = p(
     "required",
     Bool,
-    "Marks the field as one that must be filled. The view checks it and says so with `error`.",
+    "Marks the field as one that must be filled. A Form stops its submit while it is empty.",
 );
 pub(crate) const ERROR: Prop = p(
     "error",

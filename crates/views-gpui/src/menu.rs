@@ -226,10 +226,13 @@ impl ViewPane {
     ) -> AnyElement {
         let outer_seen = std::mem::take(&mut self.seen);
         let outer = (self.truncated, self.no_select, self.in_dialog);
+        // Like a dialog, a popover is a surface of its own: no form around it reaches in.
+        let outer_forms = std::mem::take(&mut self.forms);
         self.in_dialog = true;
         self.no_select = false;
         self.clock.start();
         let kids: Vec<AnyElement> = self.kids(id, frame, window, cx);
+        self.forms = outer_forms;
         (self.truncated, self.no_select, self.in_dialog) = outer;
         let seen = std::mem::replace(&mut self.seen, outer_seen);
         let key = self.key(id, frame);

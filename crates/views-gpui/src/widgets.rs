@@ -73,6 +73,7 @@ impl ViewPane {
     ) -> AnyElement {
         let id = n.id;
         let class = self.class(id);
+        self.in_form(id, frame);
         let el = match n.tag.as_str() {
             "Button" => self.button(id, frame, cx),
             "Link" => self.link(id, frame, cx),
@@ -191,7 +192,7 @@ impl ViewPane {
         if let Some(icon) = self.s(id, "icon", frame).and_then(|n| style::icon(&n)) {
             b = b.icon(icon);
         }
-        b.on_click(cx.listener(move |this, _, _, cx| this.fire(id, "onClick", &f, Value::Null, cx)))
+        b.on_click(cx.listener(move |this, _, _, cx| this.pressed(id, &f, cx)))
             .into_any_element()
     }
 
@@ -329,9 +330,18 @@ impl ViewPane {
         }
     }
 
-    /// Enter in a field: store what it holds, then run `onSubmit` with it.
+    /// Enter in a field: store what it holds, then run `onSubmit` with it, or submit the
+    /// form around a field that has none.
     fn submit(&mut self, id: NodeId, f: &Frame, v: Value, cx: &mut Context<Self>) {
-        if !self.rt.has(id, "onSubmit") || self.flag(id, "disabled", f) {
+        if self.flag(id, "disabled", f) {
+            return;
+        }
+        if !self.rt.has(id, "onSubmit") {
+            // A field without its own submits the form it stands in.
+            if self.form_of.contains_key(&self.key(id, f)) {
+                self.text_changed(id, f, v, cx);
+                self.submit_form(id, f, cx);
+            }
             return;
         }
         self.text_changed(id, f, v.clone(), cx);
@@ -368,7 +378,11 @@ impl ViewPane {
                         (InputEvent::PressEnter { .. }, Some(n)) => {
                             this.set_number(id, &f, n, cx);
                             let n = this.rt.eval(id, "bind", &f);
-                            this.fire(id, "onSubmit", &f, n, cx);
+                            if this.rt.has(id, "onSubmit") {
+                                this.fire(id, "onSubmit", &f, n, cx);
+                            } else {
+                                this.submit_form(id, &f, cx);
+                            }
                         }
                         _ => {}
                     }

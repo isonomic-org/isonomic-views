@@ -119,15 +119,21 @@ A view is markup. Tags are components, attributes are props.
 - bind={local.x} or bind={shared.x} connects an input to state both ways. Inside <For>,
   bind={item.done} edits that item in its stored list.
 - Fields (TextField, TextArea, NumberInput, Select, DatePicker) take description="help text",
-  required (a mark after the label) and error. The view checks its own values: write the rule
-  as a formula, error={local.tried && local.name == "" ? "Enter a name." : null}, and set
-  local.tried in the button that submits. Null or "" means nothing is wrong. RadioGroup,
-  Rating and SegmentedControl take the same three; Checkbox and Switch take description and
-  error. Use isEmail(text) in an error rule for an address.
+  required (a mark after the label) and error={formula that gives the text}; null or ""
+  means nothing is wrong. RadioGroup, Rating and SegmentedControl take the same three;
+  Checkbox and Switch too, where required means it must be on.
 - Pick one of a few options with <RadioGroup bind={local.plan} options={[{label: "Monthly",
   value: "m", description: "Cancel any time."}]} />; a row of stars with <Rating bind={local.stars} />.
   TextField type="password" hides what is typed, type="email" asks for an address, and
   type="search" leads with a search icon.
+- Put fields in a <Form onSubmit={...}> with a <Button type="submit">. The form checks its
+  fields before it submits: required, minLength={2} and maxLength={80} on text, min and max
+  on a NumberInput, and an address in type="email". A field that breaks a rule says so under
+  it after the first try, so no flag in state is needed. Write any other rule as a formula:
+  error={local.end < local.start ? "Ends before it starts." : null} also stops the submit.
+  <Button type="reset"> puts fields bound to local state back to their declared values.
+  Outside a Form nothing is checked; use isEmail(text) in an error formula there. A Dialog
+  or Popover inside a Form is not part of it: give a dialog its own Form.
 - Event props (onClick, onChange, onSubmit) take actions: onClick={set(local.n, local.n + 1); toggle(local.open)}.
   In onChange and onSubmit the value is `event`. onSubmit runs on Enter in a TextField or
   NumberInput, and on Ctrl+Enter or Cmd+Enter in a TextArea.
