@@ -246,12 +246,22 @@ pub const DATE_PICKER: Component = Component {
     role: "combobox",
     children: Children::None,
     parent: None,
-    doc: "Pick a calendar date. Stores a date value; with `range`, a first and a last day.",
+    doc: "Pick a calendar date. Stores a date value; with `range`, a first and a last day; with `time`, a day and a time of day as text.",
     props: &[
         p(
             "bind",
             Bind("date, or a record with range"),
-            "Where the date is stored; with `range`, the record {start, end} of two dates, or null while none is picked.",
+            "Where the date is stored; with `range`, the record {start, end} of two dates, or null while none is picked; with `time`, text like \"2027-03-14T09:30\".",
+        ),
+        p(
+            "time",
+            Bool,
+            "Pick a time of day with the day: the calendar stays open and has a field for the time. Stores text like \"2027-03-14T09:30\", so two of them compare with < and >. Not with `range`.",
+        ),
+        p(
+            "hours",
+            Enum(&["24", "12"]),
+            "With `time`: show a 24-hour clock (default) or a 12-hour clock with AM and PM. The stored text is the same.",
         ),
         p(
             "range",
@@ -261,12 +271,12 @@ pub const DATE_PICKER: Component = Component {
         p(
             "min",
             Date,
-            "The earliest day that can be picked; earlier days are greyed out.",
+            "The earliest day that can be picked; earlier days are greyed out. With `time` it may carry a time (\"2027-03-14T09:00\"), which a Form checks.",
         ),
         p(
             "max",
             Date,
-            "The latest day that can be picked; later days are greyed out.",
+            "The latest day that can be picked; later days are greyed out. With `time` it may carry a time, which a Form checks.",
         ),
         LABEL,
         DESCRIPTION,

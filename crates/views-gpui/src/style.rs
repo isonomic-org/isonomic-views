@@ -178,6 +178,11 @@ pub fn remove_icon() -> IconName {
     IconName::Close
 }
 
+/// The icons on the buttons that step back and forward.
+pub fn step_icons() -> (IconName, IconName) {
+    (IconName::ChevronLeft, IconName::ChevronRight)
+}
+
 /// `search` from `icons/search.svg`.
 fn file_name(path: &str) -> Option<&str> {
     path.rsplit('/').next()?.strip_suffix(".svg")

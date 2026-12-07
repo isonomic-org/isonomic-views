@@ -76,7 +76,7 @@ Updated 7 December 2026: 63 done, 11 partial, 26 missing.
 | 47 | `Form`: one submit, reset, rules (`min`, `max`, length, required, email) | done | #55; a standard line under each field that breaks a rule |
 | 48 | Invalid ring on number, select and date fields | missing | the library has no invalid state there |
 | 49 | Multi-select, combobox, tag input | done | `Select multiple`, `Combobox` (search, one or several) and `TagInput` (typed tags, each with a remove button) |
-| 50 | Time picker, date range | done | `TimePicker` (text "HH:MM", `step`, 12- or 24-hour clock); `DatePicker range` with `min` and `max`; no date with a time, no month picker |
+| 50 | Time picker, date range, date with a time, month | done | `TimePicker` (text "HH:MM", `step`, 12- or 24-hour clock); `DatePicker range` with `min` and `max`; `DatePicker time` (text "YYYY-MM-DDTHH:MM"); `MonthPicker` (text "YYYY-MM") |
 | 51 | Color picker (palette), one-time code | missing | |
 | 52 | File through the host | missing | |
 
@@ -135,7 +135,7 @@ Updated 7 December 2026: 63 done, 11 partial, 26 missing.
 | 86 | `copy()`, `download()`, print through the host | missing | |
 | 87 | Transitions from motion tokens | missing | step 10 |
 | 88 | Text functions | partial | 64 functions; `indexOf`, `padStart`, `padEnd`, `repeat` added on this branch; `title`, `match` missing |
-| 89 | Dates, times and durations | done | `formatDate`, `formatTime`, `duration` |
+| 89 | Dates, times and durations | done | `formatDate`, `formatTime`, `duration`; both formats read the text the pickers store |
 | 90 | Locale formats, time zones by name, relative time | partial | English; reader's offset only |
 
 ## Quality

@@ -54,7 +54,7 @@ actions and the host. It does not mean running arbitrary code.
 | Radio group (vertical, with descriptions) | `RadioGroup` (vertical or horizontal, a line of help per option) | yes | |
 | Multi-select, searchable select, tags | `Select multiple` (a list of values); `Combobox` with a search box, one value or several; `TagInput` for tags the reader types, each with a remove button | yes | chips inside the trigger of a list that takes several |
 | Password, email, search field types | `type` on `TextField`: password (with show/hide), email, search; `isEmail()` | yes | url and phone types |
-| Time, date and time, date range, month | `DatePicker` (one day, or a first and a last day with `range`; `min`, `max`); `TimePicker` | part | a date with a time; a month picker |
+| Time, date and time, date range, month | `DatePicker` (one day, a first and a last day with `range`, or a day and a time of day with `time`; `min`, `max`); `TimePicker`; `MonthPicker` | yes | a range with times; a week picker; arrow keys in the month grid |
 | Color, rating, one-time code, file | `Rating` | part | `ColorPicker` (palette), `CodeInput`, file through the host; keys on `Rating` |
 | Validation and error text | `Form` checks `required`, `minLength`, `maxLength`, `min`, `max` and `type="email"` before it submits and shows a line under each field that breaks one; `error` (a formula that gives the text) for any other rule; a danger ring on text fields | part | a pattern rule; the author's own words for a standard line; the ring on number, select and date fields |
 | Submit on Enter, submit and reset a group | `Form` (`onSubmit`, `onReset`), `Button type` submit and reset, Enter in a field; `onSubmit` on single fields | yes | the fields' values as one `event`; reset of shared state |
@@ -136,7 +136,7 @@ actions and the host. It does not mean running arbitrary code.
    `Timer` (done, #51); `onKey`, focus and hover events.
 4. **Forms**: help, required mark and error text (done, #53); `RadioGroup`, field types and
    `Rating` (done); `Form` with rules (done, #55); multi-select and combobox (done); tag input (done); time and range
-   pickers (done).
+   pickers (done); a date with a time and a month picker (done).
 5. **Tables and charts**: sorting, paging, row actions and cells with components; several
    series, stacked, donut, scatter, sparkline, legend and formats.
 6. **Layout**: responsive utilities; grid tracks; `Stack`; horizontal scroll; sticky header;

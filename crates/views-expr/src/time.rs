@@ -69,6 +69,72 @@ pub(crate) fn format(seconds: f64, offset: f64, pattern: &str) -> String {
     out
 }
 
+/// Two digits at most, all digits, no more than `most`.
+fn digits(p: &str, most: u32) -> Option<u32> {
+    let ok = (1..=2).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_digit());
+    p.parse::<u32>().ok().filter(|n| ok && *n <= most)
+}
+
+/// The minutes since midnight of a time of day written on the 24-hour clock: "09:30" or
+/// "9:30". Seconds after the minutes ("09:30:15") are read and dropped.
+fn parse_24(s: &str) -> Option<u32> {
+    let mut parts = s.split(':');
+    let (h, m) = (digits(parts.next()?, 23)?, digits(parts.next()?, 59)?);
+    match (parts.next(), parts.next()) {
+        (None, _) => Some(h * 60 + m),
+        (Some(sec), None) if sec.len() == 2 => digits(sec, 59).map(|_| h * 60 + m),
+        _ => None,
+    }
+}
+
+/// The minutes since midnight of a time of day as an author writes it: on the 24-hour clock
+/// ("09:30", "17:05"), or on the 12-hour clock with AM or PM ("9am", "9:30 PM", "12 am").
+pub fn parse_clock(s: &str) -> Option<u32> {
+    let s = s.trim();
+    if let Some(t) = parse_24(s) {
+        return Some(t);
+    }
+    let low = s.to_ascii_lowercase();
+    let (rest, pm) = match (low.strip_suffix("am"), low.strip_suffix("pm")) {
+        (Some(r), _) => (r, false),
+        (_, Some(r)) => (r, true),
+        _ => return None,
+    };
+    let mut parts = rest.trim_end().split(':');
+    let h = digits(parts.next()?, 12).filter(|h| *h >= 1)?;
+    let m = match parts.next() {
+        Some(m) => digits(m, 59).filter(|_| m.len() == 2)?,
+        None => 0,
+    };
+    if parts.next().is_some() {
+        return None;
+    }
+    Some((h % 12 + if pm { 12 } else { 0 }) * 60 + m)
+}
+
+/// The day and the minutes since midnight of a day with a time of day, written
+/// "2027-03-14T09:30" (a space may stand for the T; seconds are read and dropped).
+pub fn parse_stamp(s: &str) -> Option<(i64, u32)> {
+    let s = s.trim();
+    let (day, time) = (s.get(..10)?, s.get(11..)?);
+    if !matches!(s.as_bytes()[10], b'T' | b' ') {
+        return None;
+    }
+    Some((crate::date::parse_iso(day)?, parse_24(time)?))
+}
+
+/// A day with a time of day as text: "2027-03-14T09:30".
+pub fn stamp(day: i64, minutes: u32) -> String {
+    let (h, m) = (minutes / 60 % 24, minutes % 60);
+    format!("{}T{h:02}:{m:02}", crate::date::iso(day))
+}
+
+/// The seconds since midnight that text names: a time of day, or the time of a day with one.
+pub(crate) fn seconds_of(s: &str) -> Option<f64> {
+    let minutes = parse_stamp(s).map(|(_, m)| m).or_else(|| parse_clock(s))?;
+    Some(f64::from(minutes) * 60.0)
+}
+
 /// A length of time as `m:ss`, or `h:mm:ss` from one hour. A negative length shows as zero.
 pub(crate) fn duration(seconds: f64) -> String {
     let s = if seconds.is_finite() {
@@ -107,5 +173,61 @@ mod tests {
         assert_eq!(duration(3725.0), "1:02:05");
         assert_eq!(duration(-4.0), "0:00");
         assert_eq!(duration(f64::NAN), "0:00");
+    }
+
+    #[test]
+    fn times_of_day_are_read_as_they_are_written() {
+        for (s, want) in [
+            ("09:30", Some(570)),
+            ("9:30", Some(570)),
+            (" 17:05:59 ", Some(1025)),
+            ("00:00", Some(0)),
+            ("23:59", Some(1439)),
+            ("9am", Some(540)),
+            ("9 AM", Some(540)),
+            ("9:30pm", Some(1290)),
+            ("12am", Some(0)),
+            ("12:15 am", Some(15)),
+            ("12pm", Some(720)),
+            ("24:00", None),
+            ("09:60", None),
+            ("9", None),
+            ("0am", None),
+            ("13pm", None),
+            ("9:5pm", None),
+            ("9:30:00pm", None),
+            ("nine", None),
+            ("am", None),
+            ("", None),
+            ("09:30:1", None),
+            ("09:30:00:00", None),
+            ("+9:30", None),
+            ("٩:٣٠", None),
+        ] {
+            assert_eq!(parse_clock(s), want, "{s:?}");
+        }
+    }
+
+    #[test]
+    fn a_day_with_a_time_is_read_and_written() {
+        let day = crate::date::parse_iso("2027-03-14").unwrap_or_default();
+        assert_eq!(parse_stamp("2027-03-14T09:30"), Some((day, 570)));
+        assert_eq!(parse_stamp("2027-03-14 09:30:59"), Some((day, 570)));
+        assert_eq!(stamp(day, 570), "2027-03-14T09:30");
+        for s in [
+            "2027-03-14",
+            "2027-03-14T",
+            "2027-03-14x09:30",
+            "2027-02-30T09:30",
+            "2027-03-14T24:00",
+            "2027-03-14T9am",
+            "é027-03-14T09:30",
+            "",
+        ] {
+            assert_eq!(parse_stamp(s), None, "{s:?}");
+        }
+        assert_eq!(seconds_of("2027-03-14T09:30"), Some(34_200.0));
+        assert_eq!(seconds_of("1pm"), Some(46_800.0));
+        assert_eq!(seconds_of("soon"), None);
     }
 }

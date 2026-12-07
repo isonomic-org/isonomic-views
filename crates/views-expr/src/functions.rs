@@ -137,7 +137,7 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
     (
         "date",
         "date(\"2026-03-01\") or date(y, m, d)",
-        "A calendar date.",
+        "A calendar date. Text \"2026-03\" gives the first day of that month.",
     ),
     ("year", "year(d)", "Year of a date."),
     ("month", "month(d)", "Month of a date, 1-12."),
@@ -167,7 +167,7 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
     (
         "formatTime",
         "formatTime(t, pattern?)",
-        "Time of day of now() style seconds; tokens HH H hh h mm ss a (default \"HH:mm\").",
+        "Time of day of now() style seconds, or of text like \"09:30\" or \"2027-03-14T09:30\"; tokens HH H hh h mm ss a (default \"HH:mm\").",
     ),
     (
         "duration",

@@ -252,6 +252,7 @@ impl ViewPane {
         self.popovers.retain(|k, _| met.contains(k));
         let doc = self.rt.doc();
         self.popped.retain(|k| doc.nodes.contains_key(&k.0));
+        self.months.retain(|k, _| doc.nodes.contains_key(&k.0));
     }
 
     /// The element ID of the button a `Menu` or `Popover` node draws. For tests.

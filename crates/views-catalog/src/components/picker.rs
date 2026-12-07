@@ -1,7 +1,7 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! A time of day and a list of tags the reader types.
+//! A time of day, a month, and a list of tags the reader types.
 
 use super::layout_text::{
     DESCRIPTION, DISABLED, ERROR, LABEL, ON_CHANGE, PLACEHOLDER, REQUIRED, p,
@@ -38,17 +38,51 @@ pub const TIME_PICKER: Component = Component {
         p(
             "min",
             Text,
-            "The earliest time, as \"HH:MM\". A Form stops its submit before it.",
+            "The earliest time, as \"HH:MM\" (\"9am\" is read too). A Form stops its submit before it.",
         ),
         p(
             "max",
             Text,
-            "The latest time, as \"HH:MM\". A Form stops its submit after it.",
+            "The latest time, as \"HH:MM\" (\"5:30pm\" is read too). A Form stops its submit after it.",
         ),
         DISABLED,
         ON_CHANGE,
     ],
     example: "<TimePicker bind={local.start} label=\"Starts at\" step={15} />",
+};
+
+pub const MONTH_PICKER: Component = Component {
+    tag: "MonthPicker",
+    category: C::Input,
+    role: "combobox",
+    children: Children::None,
+    parent: None,
+    doc: "Pick a month of a year from a grid of the twelve months, with buttons for the year before and after. Stores text like \"2027-03\", so two months compare with < and >; show it with formatDate(local.month, \"MMMM yyyy\").",
+    props: &[
+        p(
+            "bind",
+            Bind("text"),
+            "Where the month is stored, as \"YYYY-MM\"; null while none is picked.",
+        ),
+        LABEL,
+        DESCRIPTION,
+        REQUIRED,
+        ERROR,
+        PLACEHOLDER,
+        p(
+            "min",
+            Text,
+            "The earliest month, as \"YYYY-MM\" or a date in it; earlier months cannot be picked.",
+        ),
+        p(
+            "max",
+            Text,
+            "The latest month, as \"YYYY-MM\" or a date in it; later months cannot be picked.",
+        ),
+        DISABLED,
+        ON_CHANGE,
+    ],
+    example: "<MonthPicker bind={local.month} label=\"Billing month\" />",
 };
 
 pub const TAG_INPUT: Component = Component {
@@ -68,7 +102,7 @@ pub const TAG_INPUT: Component = Component {
         p(
             "max",
             Number,
-            "The most tags the list takes; at that number the field stops taking more.",
+            "The most tags the list takes, a whole number; at that number the field stops taking more. A part of a tag is dropped (2.5 is 2); a negative number is no limit.",
         ),
         DISABLED,
         ON_CHANGE,

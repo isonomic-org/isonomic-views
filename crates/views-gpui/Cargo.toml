@@ -96,3 +96,11 @@ harness = false
 [[test]]
 name = "range"
 harness = false
+
+[[test]]
+name = "month"
+harness = false
+
+[[test]]
+name = "datetime"
+harness = false

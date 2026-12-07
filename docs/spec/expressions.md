@@ -44,6 +44,13 @@ built with `clock_value(seconds, offset_minutes)`), which no view can write. A f
 still a pure function of its scope: without that name the first two are null. `now()` is
 seconds since 1970, so two of them subtract to a length of time, which `duration()` shows.
 
+The pickers store text that compares with `<` and `>`: a time of day (`"09:30"`), a day
+with a time (`"2027-03-14T09:30"`) and a month (`"2027-03"`). `formatTime()` takes the
+first two as well as seconds and shows them as written, in no time zone (`parse_clock`,
+`parse_stamp`); other text is a type error. The date functions read the day of a day with
+a time, and a month as its first day (`parse_month`), so `formatDate(m, "MMMM yyyy")`
+shows a month and `addMonths(date(m), 1)` is the first day of the next.
+
 ## Dependencies
 
 `deps(expr)` returns the state paths an expression reads (`shared.seats`), cut at the first

@@ -3,9 +3,20 @@
 
 //! Conversions between view dates (days since 1970-01-01) and the date picker's values.
 
-use chrono::NaiveDate;
+use chrono::{NaiveDate, NaiveTime, Timelike};
 use ui::component::{calendar::Date, date_picker::DateTime};
 use views_expr::Value;
+
+/// How a date picker takes its value. The picker is built again when this changes.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub(crate) struct Mode {
+    /// A first and a last day.
+    pub range: bool,
+    /// A time of day with the day. Never with `range`.
+    pub time: bool,
+    /// The time is shown on a 12-hour clock with AM and PM.
+    pub twelve: bool,
+}
 
 /// The earliest and the latest day a picker takes, as view dates.
 pub(crate) type Bounds = (Option<i64>, Option<i64>);
@@ -49,5 +60,28 @@ pub fn from_picker(v: &DateTime) -> Option<Value> {
                 .collect(),
         )),
         DateTime::Range(..) => None,
+    }
+}
+
+/// What a picker of a day with a time should hold for a bound value: the day and its time,
+/// midnight for a day without one. A value that is no day leaves the picker empty.
+pub fn to_picker_at(v: &Value) -> DateTime {
+    let at = views_runtime::moment_of(v).and_then(|(day, minutes)| {
+        let minutes = minutes.unwrap_or(0);
+        let time = NaiveTime::from_hms_opt(minutes / 60 % 24, minutes % 60, 0)?;
+        Some(to_naive(day)?.and_time(time))
+    });
+    DateTime::Single(at)
+}
+
+/// The value to store for a day with a time: text like "2027-03-14T09:30", or null for
+/// nothing.
+pub fn from_picker_at(v: &DateTime) -> Value {
+    match v.start() {
+        Some(at) => Value::str(views_expr::stamp(
+            from_naive(at.date()),
+            at.hour() * 60 + at.minute(),
+        )),
+        None => Value::Null,
     }
 }

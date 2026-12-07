@@ -84,7 +84,7 @@ fn text(v: &Value) -> String {
 fn date_of(name: &str, v: &Value) -> Result<i64, EvalError> {
     match v {
         Value::Date(d) => Ok(*d),
-        Value::Str(s) => date::parse_iso(s).ok_or_else(|| type_err(name, v)),
+        Value::Str(s) => date::parse_loose(s).ok_or_else(|| type_err(name, v)),
         _ => Err(type_err(name, v)),
     }
 }
@@ -432,7 +432,7 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
             } else {
                 match &v[0] {
                     Value::Date(d) => Value::Date(*d),
-                    Value::Str(s) => date::parse_iso(s).map_or(Value::Null, Value::Date),
+                    Value::Str(s) => date::parse_loose(s).map_or(Value::Null, Value::Date),
                     _ => Value::Null,
                 }
             }
@@ -495,7 +495,12 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
             one(1, 2)?;
             let pat = v.get(1).map_or("HH:mm".to_string(), text);
             let off = time::read(ev.outer(time::CLOCK)).map_or(0.0, |c| c.1);
-            Value::str(time::format(num(n, &v[0])?, off, &pat))
+            // Text is a time of day as a picker stores it: shown as written, in no zone.
+            match v[0].as_str().map(time::seconds_of) {
+                Some(Some(t)) => Value::str(time::format(t, 0.0, &pat)),
+                Some(None) => return Err(type_err(n, &v[0])),
+                None => Value::str(time::format(num(n, &v[0])?, off, &pat)),
+            }
         }
         "duration" => {
             one(1, 1)?;
