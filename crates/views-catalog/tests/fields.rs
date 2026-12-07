@@ -37,6 +37,9 @@ fn fields_take_help_a_mark_and_an_error() {
     ] {
         assert!(codes(&view(ok)).is_empty(), "{ok}: {:?}", codes(&view(ok)));
     }
+    // A form in a dialog is its own form, also when the dialog stands in another form.
+    let apart = r#"<Form><Dialog bind={local.ok} title="More"><Form><TextField bind={local.s} /><Button type="submit">Save</Button></Form></Dialog></Form>"#;
+    assert!(codes(&view(apart)).is_empty(), "{:?}", codes(&view(apart)));
     for (bad, code) in [
         (r#"<Slider bind={local.n} error="No" />"#, "unknown-prop"),
         (r#"<Slider bind={local.n} required />"#, "unknown-prop"),
@@ -114,6 +117,15 @@ fn a_form_groups_fields_and_its_buttons_belong_inside_it() {
         (r#"<Form><Card><Form></Form></Card></Form>"#, "misplaced"),
         (r#"<Button type="submit">Save</Button>"#, "misplaced"),
         (r#"<Button type="reset">Clear</Button>"#, "misplaced"),
+        // A dialog or a popover is a surface of its own: its buttons are not the form's.
+        (
+            r#"<Form><Dialog bind={local.ok} title="More"><Button type="submit">Save</Button></Dialog></Form>"#,
+            "misplaced",
+        ),
+        (
+            r#"<Form><Popover label="More"><Button type="reset">Clear</Button></Popover></Form>"#,
+            "misplaced",
+        ),
         (
             r#"<Form><Button type="send">Save</Button></Form>"#,
             "bad-value",

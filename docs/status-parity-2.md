@@ -2,7 +2,7 @@
 
 The entries of 29 November 2026 for parity step 2 (overlays and feedback), newest first,
 moved out of [status.md](status.md) to keep both files under the size limit. Every deviation
-from the brief is stated here.
+from the issues is stated here.
 
 ## 2026-11-29 · Component library pin 5c64ff5 (#45)
 
@@ -26,7 +26,7 @@ Parity step 2c.
   the pane while it is open and keeps its component state.
 - New corpus views `file-actions` and `order-filters`, shot with the popup open.
 
-Deviations from the brief in #43:
+Deviations from #43:
 - Neither asks the host: like a `Select`'s list, the popup belongs to its button. `Dialog`,
   `notify` and `confirm`, which cover the window, still do.
 - The button is described by props (`label`, `icon`, ...), not given as a child element.
@@ -48,7 +48,7 @@ Parity step 2b.
   of the tree closes its dialog.
 - New corpus view `task-dialog`.
 
-Deviations from the brief in #41:
+Deviations from #41:
 - The window can only close its newest dialog. Closing a dialog closes the ones the pane
   opened above it, and if the host opened a dialog of its own above the view's, that one is
   closed instead. Closing one by identity needs a change in the library.
@@ -87,7 +87,7 @@ Parity step 2a, the first part of overlays and feedback.
 - Screenshots can be taken after a press with the window at a fixed height
   (`<name>.drag`). New corpus views `team-members` and `profile-saved`.
 
-Deviations from the brief in #38:
+Deviations from #38:
 - The caps are constants in `views-runtime` (`MAX_NOTICES`, `MAX_NOTICE_CHARS`,
   `MAX_LABEL_CHARS`), not fields of `Limits`, so the stored form of `Limits` is unchanged.
 - The library's alert dialog does not close on a press outside it, so that way of declining

@@ -19,22 +19,28 @@ Parity step 4b, FEATURES.md item 47.
   email address.") until it is put right, so a view needs no `tried` flag in state.
 - A reset puts fields bound to `local` state back to the declared values and forgets the
   stop.
+- What stands in a `Dialog`, `Popover` or `Menu` inside a form is not the form's: its fields
+  are neither checked nor reset nor given a line, and a submit or reset button there gets
+  the validator's warning. The runtime, the renderer and the validator agree on this.
+- A form of more than 500 fields is not submitted; after the try it says so in a line under
+  its fields (`Runtime::form_note`).
 - The rules live in the runtime (`rules.rs`: `Runtime::field_problem`, `Problem`), the check
   and the reset in `form.rs`; both are tested without a window.
 - `Checkbox` and `Switch` take `required`; the mark stands after their label.
 - The validator reports a form inside a form, and a submit or reset button outside one.
 - Corpus: new view `invite-teammate`, shot after a press on its submit button.
 
-Deviations from the brief in #55:
+Deviations from #55:
 - A field in a tab that is not selected, or in a closed accordion section, is checked and
   reset with its form, though its line is seen only once that tab or section is opened.
-- The brief left rules beyond `required` and `error` out; FEATURES.md 47 asks for them, so
+- #55 left rules beyond `required` and `error` out; FEATURES.md 47 asks for them, so
   lengths, ranges and the email shape are in.
 - The screenshots show the form after a stopped submit only; before it a form looks like
   any column of fields.
 - `onSubmit` gets no `event`: actions read the fields' state.
-- A reset leaves fields bound to shared state alone, and a list row added after the view
-  loaded resets to null.
+- A reset leaves fields bound to shared state alone, and also the fields of a list row
+  added after the view loaded: the view declared no value for them, so they keep what they
+  hold. A key that a declared row or the declared state lacks resets to null.
 - The standard lines are English and cannot be changed; a view that wants its own words
   writes them in `error`, which is shown at once and not only after a try.
 - A field with its own `onSubmit` does not submit the form on Enter.

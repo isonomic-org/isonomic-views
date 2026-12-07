@@ -47,7 +47,9 @@ with a button that shows it), `email` (an address, for autofill and assistive te
 
 `Form` groups fields in a column and takes `onSubmit` and `onReset`. `Button` takes `type`
 (button, submit, reset). A submit or reset button outside a `Form` is `misplaced` (a
-warning), and so is a `Form` inside a `Form` (an error). What a submit checks is in
+warning), and so is a `Form` inside a `Form` (an error). A `Dialog`, `Popover` or `Menu`
+ends the form around it: a submit button in one is outside, and a `Form` in one is its own.
+What a submit checks is in
 [runtime.md](runtime.md).
 
 `TextField`, `TextArea` and `NumberInput` take `onSubmit` (Enter; Ctrl+Enter or Cmd+Enter

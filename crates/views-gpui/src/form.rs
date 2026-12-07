@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use ui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, component::v_flex};
+use ui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, component::v_flex, div};
 use views_ir::NodeId;
 use views_runtime::Frame;
 
@@ -30,12 +30,24 @@ impl ViewPane {
         self.forms.push((id, frame.clone()));
         let kids = self.kids(id, frame, window, cx);
         self.forms.pop();
-        style::apply(v_flex().w_full().gap_3(), class, cx)
-            .children(kids)
-            .into_any_element()
+        let mut el = style::apply(v_flex().w_full().gap_3(), class, cx).children(kids);
+        // A submit stopped by the form itself, not by a field, says why under the fields.
+        if let Some(note) = self.rt.form_note(id, frame) {
+            let t = style::tokens(cx);
+            el = el.child(div().text_sm().text_color(t.danger).child(note));
+            self.form_notes.entry(id).or_insert(note);
+        }
+        el.into_any_element()
     }
 
-    /// Remember the form around the node being drawn, if there is one.
+    /// What the form `id` says under its fields now: the first of its instances that says
+    /// something.
+    pub fn form_note(&self, id: NodeId) -> Option<&'static str> {
+        self.form_notes.get(&id).copied()
+    }
+
+    /// Remember the form around the node being drawn, if there is one. The content of a
+    /// dialog or a popover is drawn with no form around it, as the runtime sees it.
     pub(crate) fn in_form(&mut self, id: NodeId, frame: &Frame) {
         if let Some(form) = self.forms.last().cloned() {
             self.form_of.insert(self.key(id, frame), form);

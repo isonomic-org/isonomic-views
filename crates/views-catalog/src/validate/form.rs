@@ -5,10 +5,24 @@
 
 use views_ir::{Diagnostic, Doc, Node, Severity};
 
+/// Whether `n` stands in a form. A `Dialog`, `Popover` or `Menu` is a surface of its own:
+/// what is inside one does not belong to a form around it.
+fn in_form(doc: &Doc, n: &Node) -> bool {
+    let mut at = n.parent;
+    while let Some(p) = at.and_then(|id| doc.nodes.get(&id)) {
+        match p.tag.as_str() {
+            "Form" => return true,
+            "Dialog" | "Popover" | "Menu" => return false,
+            _ => at = p.parent,
+        }
+    }
+    false
+}
+
 /// A form inside a form is reported, and so is a submit or reset button outside any form,
 /// which would do nothing.
 pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
-    if n.tag == "Form" && super::inside(doc, n, "Form") {
+    if n.tag == "Form" && in_form(doc, n) {
         out.push(
             Diagnostic::new(
                 "misplaced",
@@ -19,8 +33,7 @@ pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
         );
     }
     let kind = n.prop("type").unwrap_or("button");
-    if n.tag == "Button" && (kind == "submit" || kind == "reset") && !super::inside(doc, n, "Form")
-    {
+    if n.tag == "Button" && (kind == "submit" || kind == "reset") && !in_form(doc, n) {
         out.push(
             Diagnostic::new(
                 "misplaced",

@@ -52,7 +52,10 @@ nothing. Inside a `Form` (`form.rs`) a field without `onSubmit` submits the form
 `Button` runs `onClick` and then submits or resets the form its `type` names; the pane
 notes the form around each field and button as it draws them. A field of a stopped
 form that breaks a rule shows the runtime's line for that rule as its error, unless the
-view's own `error` speaks or the field is disabled. A required `Checkbox` or `Switch` has
+view's own `error` speaks or the field is disabled. The content of a `Dialog` or a
+`Popover` is drawn with no form around it, so a form reaches no field or button in one. A
+form stopped for having too many fields shows `Runtime::form_note` as a line under its
+fields. A required `Checkbox` or `Switch` has
 its mark after its own label. The pane calls `Runtime::load` at the start of every frame, so `onLoad` runs in
 the first frame in which the root's opening tag is whole, and what it shows (a
 notification, a question) appears with that frame.

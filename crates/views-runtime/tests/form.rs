@@ -6,7 +6,9 @@
 use std::rc::Rc;
 
 use views_ir::{Doc, Limits, NodeId};
-use views_runtime::{DenyAll, Frame, MemoryStore, Runtime, Value};
+use views_runtime::{
+    DenyAll, Frame, MAX_FORM_FIELDS, MemoryStore, Runtime, TOO_MANY_FIELDS_TEXT, Value,
+};
 
 fn rt(src: &str) -> Runtime {
     Runtime::new(
@@ -167,4 +169,124 @@ fn fields_in_every_tab_and_section_belong_to_the_form() {
         rt.form_problems(form, &f),
         [node(&rt, "TextField", 1), node(&rt, "TextArea", 0)]
     );
+}
+
+#[test]
+fn what_stands_in_a_dialog_a_popover_or_a_menu_is_not_the_forms() {
+    let rt = rt(
+        r#"<View local={{ a: "x", b: "", c: "", d: "", open: true, sent: 0 }}>
+<Form onSubmit={set(local.sent, local.sent + 1)}>
+  <TextField bind={local.a} required />
+  <Dialog bind={local.open} title="More"><TextField bind={local.b} required /></Dialog>
+  <Popover label="Extra"><TextField bind={local.c} required /></Popover>
+  <Dialog bind={local.open} title="Own"><Form><TextField bind={local.d} required /></Form></Dialog>
+</Form>
+</View>"#,
+    );
+    let (form, f) = (node(&rt, "Form", 0), Frame::root());
+    // Only the field that stands in the form itself is checked: the open dialog's and the
+    // popover's are left out, so they stop nothing.
+    let fields: Vec<NodeId> = rt.form_fields(form, &f).into_iter().map(|x| x.0).collect();
+    assert_eq!(fields, [node(&rt, "TextField", 0)]);
+    assert_eq!(rt.submit(form, &f).len(), 1);
+    assert!(!rt.form_stopped(form, &f));
+
+    // A reset of the outer form leaves them alone too.
+    put(&rt, "b", Value::str("kept"));
+    put(&rt, "a", Value::str("changed"));
+    rt.reset(form, &f);
+    assert_eq!(local(&rt, "a"), Value::str("x"));
+    assert_eq!(local(&rt, "b"), Value::str("kept"));
+
+    // The form in the dialog is its own group.
+    let inner = node(&rt, "Form", 1);
+    assert_eq!(rt.form_problems(inner, &f), [node(&rt, "TextField", 3)]);
+    assert!(rt.submit(inner, &f).is_empty());
+    assert!(rt.form_stopped(inner, &f));
+    assert!(!rt.form_stopped(form, &f));
+}
+
+#[test]
+fn a_reset_leaves_rows_added_after_load_alone() {
+    let rt = rt(
+        r#"<View local={{ rows: [{ n: "a" }, { n: "b" }], extra: "" }}>
+<Form>
+  <For each={local.rows} as="row"><TextField bind={row.n} /><TextField bind={row.note} /></For>
+  <TextField bind={local.undeclared} />
+</Form></View>"#,
+    );
+    let (form, f) = (node(&rt, "Form", 0), Frame::root());
+    let at = |row: &str, key: &str| -> Vec<String> {
+        vec!["local".into(), "rows".into(), row.into(), key.into()]
+    };
+    // A third row is added, and every row is edited.
+    let mut rows = match local(&rt, "rows") {
+        Value::List(l) => l.to_vec(),
+        other => panic!("{other:?}"),
+    };
+    rows.push(rows[0].clone());
+    put(&rt, "rows", Value::list(rows));
+    rt.set(&at("0", "n"), Value::str("edited")).expect("set");
+    rt.set(&at("0", "note"), Value::str("a note")).expect("set");
+    rt.set(&at("2", "n"), Value::str("new")).expect("set");
+    rt.set(&at("2", "note"), Value::str("new note"))
+        .expect("set");
+    put(&rt, "undeclared", Value::str("typed"));
+    assert_eq!(rt.form_fields(form, &f).len(), 7);
+
+    rt.reset(form, &f);
+    // Declared rows go back; a key the declared row lacks goes back to null.
+    assert_eq!(rt.get(&at("0", "n")), Value::str("a"));
+    assert_eq!(rt.get(&at("0", "note")), Value::Null);
+    assert_eq!(rt.get(&at("1", "n")), Value::str("b"));
+    // The row the view never declared keeps what it holds, and stays in the list.
+    assert_eq!(rt.get(&at("2", "n")), Value::str("new"));
+    assert_eq!(rt.get(&at("2", "note")), Value::str("new note"));
+    // A field of plain state the view did not declare is emptied.
+    assert_eq!(local(&rt, "undeclared"), Value::Null);
+}
+
+#[test]
+fn a_form_with_too_many_fields_is_not_submitted_and_says_why() {
+    let src = |rows: usize| {
+        let list = vec![r#"{ a: "", b: "" }"#; rows].join(", ");
+        format!(
+            r#"<View local={{{{ rows: [{list}], sent: 0 }}}}>
+<Form onSubmit={{set(local.sent, local.sent + 1)}}>
+  <For each={{local.rows}} as="row"><TextField bind={{row.a}} /><TextField bind={{row.b}} /></For>
+</Form></View>"#
+        )
+    };
+    let f = Frame::root();
+
+    // Exactly the limit goes through.
+    let rt_at = rt(&src(MAX_FORM_FIELDS / 2));
+    let form = node(&rt_at, "Form", 0);
+    assert_eq!(rt_at.form_fields(form, &f).len(), MAX_FORM_FIELDS);
+    assert_eq!(rt_at.submit(form, &f).len(), 1);
+    assert_eq!(rt_at.form_note(form, &f), None);
+
+    // One row more does not, though no field breaks a rule, and the form says why.
+    let rt_over = rt(&src(MAX_FORM_FIELDS / 2 + 1));
+    let form = node(&rt_over, "Form", 0);
+    assert!(rt_over.form_fields(form, &f).len() > MAX_FORM_FIELDS);
+    assert!(rt_over.form_problems(form, &f).is_empty());
+    assert_eq!(rt_over.form_note(form, &f), None);
+    assert!(rt_over.submit(form, &f).is_empty());
+    assert!(rt_over.form_stopped(form, &f));
+    assert_eq!(rt_over.form_note(form, &f), Some(TOO_MANY_FIELDS_TEXT));
+    assert!(TOO_MANY_FIELDS_TEXT.contains(&MAX_FORM_FIELDS.to_string()));
+    assert_eq!(local(&rt_over, "sent"), Value::Num(0.0));
+
+    // A stop by a field gives no note; the fields speak for themselves.
+    let stopped = rt(SRC);
+    let form = node(&stopped, "Form", 0);
+    assert!(stopped.submit(form, &f).is_empty());
+    assert_eq!(stopped.form_note(form, &f), None);
+
+    // A reset forgets the note with the stop.
+    let form = node(&rt_over, "Form", 0);
+    rt_over.reset(form, &f);
+    assert!(!rt_over.form_stopped(form, &f));
+    assert_eq!(rt_over.form_note(form, &f), None);
 }

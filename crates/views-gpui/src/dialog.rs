@@ -114,11 +114,14 @@ impl ViewPane {
         // state it used, and leaves the frame's flags as they were.
         let outer_seen = std::mem::take(&mut self.seen);
         let outer = (self.truncated, self.no_select);
+        // A dialog is a surface of its own: its fields and buttons belong to no form around it.
+        let outer_forms = std::mem::take(&mut self.forms);
         self.in_dialog = true;
         self.no_select = false;
         self.clock.start();
         let kids: Vec<AnyElement> = self.kids(id, &frame, window, cx);
         self.in_dialog = false;
+        self.forms = outer_forms;
         (self.truncated, self.no_select) = outer;
         self.dialogs[ix].seen = std::mem::replace(&mut self.seen, outer_seen);
 

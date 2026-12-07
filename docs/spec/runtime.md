@@ -80,7 +80,8 @@ with the actions that wait for a request, so it holds across `Runtime::settle`.
 `form.rs` and `rules.rs`. The fields of a `Form` are the `TextField`, `TextArea`,
 `NumberInput`, `Select`, `DatePicker`, `RadioGroup`, `SegmentedControl`, `Rating`, `Slider`,
 `Checkbox` and `Switch` nodes it shows now: `If`, `Else` and `For` are followed, and a
-`Form`, `Dialog`, `Popover` or `Menu` inside it is not entered.
+`Form`, `Dialog`, `Popover` or `Menu` inside it is not entered: each of those is a surface
+or a group of its own, and the renderer and the validator draw the same line.
 A field in a `Tab` that is not selected or in a closed `Section` still belongs to its form: which
 tab or section is open is the renderer's state, and a form checks all of its steps.
 
@@ -103,8 +104,12 @@ not bytes. A limit that is not a finite number (or a negative length) is no rule
 it: one that breaks a rule, or one whose `error` is not blank. A stopped form is remembered
 (`form_stopped`) until a submit goes through or the form is reset; while it is, the
 renderer shows each field's broken rule. `Runtime::reset` sets every field bound to `local`
-state to the value the view declared at that path (null where it declared none), forgets
-the stop and runs `onReset`. A form of more than 500 fields is never submitted.
+state to the value the view declared at that path, forgets the stop and runs `onReset`. A
+key the declared state or a declared list row lacks resets to null; a field of a list row
+the view did not declare (one added later) is left as it is. A form of more than 500 fields
+(`MAX_FORM_FIELDS`) is never submitted: the try stops it like a field would, and
+`Runtime::form_note` then gives the line that says why ("This form has more than 500
+fields, so it cannot be submitted.") until a reset.
 
 ## Time
 

@@ -8,7 +8,7 @@
 //! the form remembers that it was stopped so that those fields can say what is wrong. A reset puts
 //! the fields bound to `local` state back to what the view declared.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 use views_expr::Value;
 use views_ir::{Kind, NodeId};
@@ -30,11 +30,40 @@ pub const FORM_FIELDS: [&str; 11] = [
     "Switch",
 ];
 
-/// The forms whose last submit was stopped.
-pub(crate) type Stopped = HashSet<(NodeId, Inst)>;
+/// The forms whose last submit was stopped, each with what stopped it.
+pub(crate) type Stopped = HashMap<(NodeId, Inst), Stop>;
+
+/// What stopped a submit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Stop {
+    /// A field that breaks a rule or carries an error.
+    Field,
+    /// More fields than [`MAX_FORM_FIELDS`].
+    TooManyFields,
+}
 
 /// At most this many fields of one form are checked; a longer form is not submitted.
 pub const MAX_FORM_FIELDS: usize = 500;
+
+/// What a form of more than [`MAX_FORM_FIELDS`] fields says after a stopped submit.
+pub const TOO_MANY_FIELDS_TEXT: &str =
+    "This form has more than 500 fields, so it cannot be submitted.";
+
+/// The value the view declared at `path`, or nothing when the path runs through a list item
+/// the declaration does not have (a row added later). A record without the key declares null.
+fn declared(init: &Value, path: &[String]) -> Option<Value> {
+    let mut cur = init.clone();
+    for seg in path {
+        if let Value::List(l) = &cur {
+            let i = seg.parse::<usize>().ok()?;
+            if i >= l.len() {
+                return None;
+            }
+        }
+        cur = cur.at_path(&[seg]);
+    }
+    Some(cur)
+}
 
 /// Whether an `error` formula gave nothing.
 fn blank(v: &Value) -> bool {
@@ -89,7 +118,18 @@ impl Runtime {
 
     /// Whether the last submit of the form was stopped by a field.
     pub fn form_stopped(&self, form: NodeId, frame: &Frame) -> bool {
-        self.stopped.borrow().contains(&(form, frame.inst.clone()))
+        self.stopped
+            .borrow()
+            .contains_key(&(form, frame.inst.clone()))
+    }
+
+    /// What the form itself says after a stopped submit: the reason when it was not one of
+    /// its fields. Nothing otherwise.
+    pub fn form_note(&self, form: NodeId, frame: &Frame) -> Option<&'static str> {
+        match self.stopped.borrow().get(&(form, frame.inst.clone())) {
+            Some(Stop::TooManyFields) => Some(TOO_MANY_FIELDS_TEXT),
+            _ => None,
+        }
     }
 
     /// The fields that stop a submit of the form now. Disabled fields are not looked at.
@@ -104,13 +144,21 @@ impl Runtime {
             .collect()
     }
 
-    /// Submit the form: run its `onSubmit` unless a field stops it. Returns no effects when
-    /// it was stopped; [`Runtime::form_stopped`] then says so.
+    /// Submit the form: run its `onSubmit` unless a field stops it or it has more than
+    /// [`MAX_FORM_FIELDS`] fields. Returns no effects when it was stopped;
+    /// [`Runtime::form_stopped`] then says so, and [`Runtime::form_note`] gives the reason
+    /// when it was not a field.
     pub fn submit(&self, form: NodeId, frame: &Frame) -> Vec<Effect> {
         let key = (form, frame.inst.clone());
-        let fields = self.form_fields(form, frame).len();
-        if fields > MAX_FORM_FIELDS || !self.form_problems(form, frame).is_empty() {
-            self.stopped.borrow_mut().insert(key);
+        let stop = if self.form_fields(form, frame).len() > MAX_FORM_FIELDS {
+            Some(Stop::TooManyFields)
+        } else if !self.form_problems(form, frame).is_empty() {
+            Some(Stop::Field)
+        } else {
+            None
+        };
+        if let Some(stop) = stop {
+            self.stopped.borrow_mut().insert(key, stop);
             return vec![];
         }
         self.stopped.borrow_mut().remove(&key);
@@ -118,7 +166,8 @@ impl Runtime {
     }
 
     /// Reset the form: every field bound to `local` state goes back to the value the view
-    /// declared for it, the form is no longer stopped, and its `onReset` runs.
+    /// declared for it, the form is no longer stopped, and its `onReset` runs. A field of a
+    /// list row the view did not declare (one added later) keeps what it holds.
     pub fn reset(&self, form: NodeId, frame: &Frame) -> Vec<Effect> {
         for (id, f) in self.form_fields(form, frame) {
             let path = self
@@ -126,8 +175,10 @@ impl Runtime {
                 .and_then(|p| p.expr.as_ref().ok().and_then(views_expr::Expr::as_path))
                 .and_then(|p| self.resolve(&p, &f));
             if let Some(path) = path.filter(|p| p.first().is_some_and(|r| r == "local")) {
-                let first = self.local_init.borrow().at_path(&path[1..]);
-                let _ = self.set(&path, first);
+                let first = declared(&self.local_init.borrow(), &path[1..]);
+                if let Some(first) = first {
+                    let _ = self.set(&path, first);
+                }
             }
         }
         self.stopped

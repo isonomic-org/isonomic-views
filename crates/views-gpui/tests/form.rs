@@ -16,7 +16,9 @@ use ui::{
 use views_expr::Value;
 use views_gpui::ViewPane;
 use views_ir::{Limits, NodeId};
-use views_runtime::{DenyAll, MemoryStore, REQUIRED_TEXT};
+use views_runtime::{
+    DenyAll, FixtureHost, Host, MAX_FORM_FIELDS, MemoryStore, REQUIRED_TEXT, TOO_MANY_FIELDS_TEXT,
+};
 
 const SRC: &str = r#"<View version="0.1" local={{ name: "", seats: 3, code: "", mail: "", ok: false, sent: 0, codes: 0, cleared: 0, out: 0 }}>
   <Form onSubmit={set(local.sent, local.sent + 1)} onReset={set(local.cleared, local.cleared + 1)}>
@@ -33,6 +35,18 @@ const SRC: &str = r#"<View version="0.1" local={{ name: "", seats: 3, code: "", 
   <Button type="submit" onClick={set(local.out, local.out + 1)}>Outside</Button>
 </View>"#;
 
+/// A form with one surface of its own in it (`{surface}`), which holds a required field.
+const SURFACE: &str = r#"<View version="0.1" local={{ a: "", b: "", open: false, sent: 0, inner: 0 }}>
+  <Form onSubmit={set(local.sent, local.sent + 1)}>
+    <TextField bind={local.a} label="Outer" required />
+    {surface}
+      <TextField bind={local.b} label="Inner" required />
+      <Button type="submit" onClick={set(local.inner, local.inner + 1)}>Inner</Button>
+    {end}
+    <Button type="submit">Send</Button>
+  </Form>
+</View>"#;
+
 struct Shown {
     cx: HeadlessAppContext,
     h: AnyWindowHandle,
@@ -41,6 +55,10 @@ struct Shown {
 
 impl Shown {
     fn new() -> Self {
+        Self::with(SRC.to_string(), Rc::new(DenyAll))
+    }
+
+    fn with(src: String, host: Rc<dyn Host>) -> Self {
         let mut cx = HeadlessAppContext::with_platform(
             ui::platform::current_platform(true).text_system(),
             Arc::new(AllAssets),
@@ -64,8 +82,8 @@ impl Shown {
                     |_, cx| {
                         cx.new(|_| {
                             ViewPane::with_host(
-                                SRC,
-                                Rc::new(DenyAll),
+                                &src,
+                                host,
                                 MemoryStore::handle(),
                                 Limits::default(),
                             )
@@ -140,11 +158,16 @@ impl Shown {
 
     /// Tick the box the form requires, as a press on it does.
     fn tick(&mut self) {
+        self.turn_on("ok");
+    }
+
+    /// Set a flag in local state, as an action of the view does.
+    fn turn_on(&mut self, field: &'static str) {
         let pane = self.pane.clone();
         self.cx.update(|cx| {
             pane.update(cx, |p, cx| {
                 p.runtime()
-                    .set(&["local".into(), "ok".into()], Value::Bool(true))
+                    .set(&["local".into(), field.into()], Value::Bool(true))
                     .expect("set");
                 cx.notify();
             })
@@ -268,6 +291,61 @@ fn a_disabled_field_neither_stops_the_submit_nor_shows_a_line() {
     assert_eq!(s.local("sent"), Value::Num(1.0));
 }
 
+fn fields_in_a_dialog_or_a_popover_are_not_the_forms() {
+    for (surface, end) in [
+        (r#"<Dialog bind={local.open} title="More">"#, "</Dialog>"),
+        (r#"<Popover bind={local.open} label="More">"#, "</Popover>"),
+    ] {
+        let src = SURFACE.replace("{surface}", surface).replace("{end}", end);
+        // The host must allow a dialog; a popover asks nothing of it.
+        let mut s = Shown::with(src, Rc::new(FixtureHost::default()));
+        // Both fields are drawn once the surface is open.
+        s.turn_on("open");
+        let (pane, inner) = (s.pane.clone(), s.node("TextField", 1));
+        assert_eq!(s.local("open"), Value::Bool(true), "{surface}");
+        assert!(
+            s.cx.update(|cx| pane.read(cx).input(inner).is_some()),
+            "{surface}"
+        );
+        // The outer field stops the submit and says so; the inner one says nothing.
+        s.press(1);
+        assert_eq!(s.local("sent"), Value::Num(0.0), "{surface}");
+        assert_eq!(s.field(0).0.as_deref(), Some(REQUIRED_TEXT), "{surface}");
+        assert_eq!(s.field(1).0, None, "{surface}");
+        // With the outer field filled the form is submitted, though the inner one is empty.
+        s.write("TextField", 0, "Ada");
+        s.press(1);
+        assert_eq!(s.local("sent"), Value::Num(1.0), "{surface}");
+        // The submit button on the surface is not the form's: only its own actions run.
+        s.press(0);
+        assert_eq!(s.local("inner"), Value::Num(1.0), "{surface}");
+        assert_eq!(s.local("sent"), Value::Num(1.0), "{surface}");
+    }
+}
+
+fn a_form_with_too_many_fields_says_why_it_is_not_submitted() {
+    let rows = vec![r#"{ on: false, off: false }"#; MAX_FORM_FIELDS / 2 + 1].join(", ");
+    let src = format!(
+        r#"<View version="0.1" local={{{{ rows: [{rows}], sent: 0 }}}}>
+  <Form onSubmit={{set(local.sent, local.sent + 1)}}>
+    <Button type="submit">Send</Button>
+    <Button type="reset">Clear</Button>
+    <For each={{local.rows}} as="row"><Switch bind={{row.on}} /><Switch bind={{row.off}} /></For>
+  </Form>
+</View>"#
+    );
+    let mut s = Shown::with(src, Rc::new(DenyAll));
+    let (pane, form) = (s.pane.clone(), s.node("Form", 0));
+    let note = |s: &mut Shown| s.cx.update(|cx| pane.read(cx).form_note(form));
+    assert_eq!(note(&mut s), None);
+    s.press(0);
+    assert_eq!(s.local("sent"), Value::Num(0.0));
+    assert_eq!(note(&mut s), Some(TOO_MANY_FIELDS_TEXT));
+    // A reset takes the line away again.
+    s.press(1);
+    assert_eq!(note(&mut s), None);
+}
+
 type Test = (&'static str, fn());
 
 const TESTS: &[Test] = &[
@@ -290,6 +368,14 @@ const TESTS: &[Test] = &[
     (
         "a_disabled_field_neither_stops_the_submit_nor_shows_a_line",
         a_disabled_field_neither_stops_the_submit_nor_shows_a_line,
+    ),
+    (
+        "fields_in_a_dialog_or_a_popover_are_not_the_forms",
+        fields_in_a_dialog_or_a_popover_are_not_the_forms,
+    ),
+    (
+        "a_form_with_too_many_fields_says_why_it_is_not_submitted",
+        a_form_with_too_many_fields_says_why_it_is_not_submitted,
     ),
     (
         "a_submit_button_outside_a_form_only_runs_its_own_actions",
