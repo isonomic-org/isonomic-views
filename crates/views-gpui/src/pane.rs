@@ -40,6 +40,8 @@ pub(crate) enum Slot {
     ),
     Time(Entity<TimePickerState>, crate::widgets::Clock),
     Combo(Entity<crate::widgets::ComboEntity>, crate::widgets::Made),
+    /// A one-time code and the number of its digits.
+    Code(Entity<ui::component::input::OtpState>, usize),
 }
 
 pub(crate) struct Held {

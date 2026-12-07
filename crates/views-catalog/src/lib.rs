@@ -19,7 +19,7 @@ mod validate;
 use serde::Serialize;
 
 pub use classes::{Utility, parse_class};
-pub use components::COMPONENTS;
+pub use components::{COMPONENTS, PICKER_COLORS};
 pub use guide::authoring_guide;
 pub use icons::{COMMON_ICONS, icons, is_icon, suggest_icons};
 pub use schema::json_schema;

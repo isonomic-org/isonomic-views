@@ -25,6 +25,8 @@ fn fields_take_help_a_mark_and_an_error() {
         "TimePicker",
         "MonthPicker",
         "TagInput",
+        "ColorPicker",
+        "CodeInput",
     ] {
         let c = component(tag).expect(tag);
         for prop in ["description", "required", "error"] {

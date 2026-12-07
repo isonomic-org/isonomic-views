@@ -20,6 +20,7 @@ use inline::*;
 use input_display::*;
 use layout_text::*;
 use overlay::*;
+pub use picker::PICKER_COLORS;
 use picker::*;
 
 /// Every component, in guide order.
@@ -69,6 +70,8 @@ pub static COMPONENTS: &[Component] = &[
     TIME_PICKER,
     MONTH_PICKER,
     TAG_INPUT,
+    COLOR_PICKER,
+    CODE_INPUT,
     STAT,
     TABLE,
     LIST,

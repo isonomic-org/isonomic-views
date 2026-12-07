@@ -145,11 +145,7 @@ impl ViewPane {
         if open {
             let (min, max) = self.month_bounds(id, frame);
             let at = month_of(&self.rt.eval(id, "bind", frame))
-                .or_else(|| {
-                    self.rt
-                        .today()
-                        .map(|d| month_of(&Value::Date(d)).unwrap_or(0))
-                })
+                .or_else(|| self.rt.today().and_then(|d| month_of(&Value::Date(d))))
                 .or(min)
                 .or(max);
             let mut year = at.map_or(*YEARS.start(), |m| year_month(m).0);

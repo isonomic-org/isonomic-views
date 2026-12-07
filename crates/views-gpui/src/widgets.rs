@@ -24,6 +24,8 @@ use views_ir::{Node, NodeId};
 use views_runtime::Frame;
 
 mod choice;
+mod code;
+mod color;
 mod combo;
 mod date;
 mod month;
@@ -143,6 +145,8 @@ impl ViewPane {
             "TimePicker" => self.time_el(id, frame, window, cx),
             "MonthPicker" => self.month_el(id, frame, cx),
             "TagInput" => self.tags_el(id, frame, window, cx),
+            "ColorPicker" => self.color_el(id, frame, cx),
+            "CodeInput" => self.code_el(id, frame, window, cx),
             "RadioGroup" => self.radio_el(id, frame, cx),
             "Rating" => self.rating_el(id, frame, cx),
             _ => return self.display(n, frame, window, cx),
@@ -165,7 +169,7 @@ impl ViewPane {
         let framed = field
             || matches!(
                 n.tag.as_str(),
-                "Checkbox" | "Switch" | "SegmentedControl" | "Rating"
+                "Checkbox" | "Switch" | "SegmentedControl" | "Rating" | "ColorPicker" | "CodeInput"
             );
         let el = if framed {
             self.framed(id, frame, el, cx)

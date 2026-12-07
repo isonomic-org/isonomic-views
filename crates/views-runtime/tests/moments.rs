@@ -97,8 +97,11 @@ fn a_moment_is_a_day_with_or_without_a_time() {
     );
     assert_eq!(moment_of(&Value::str("2027-03-14")), Some((d, None)));
     assert_eq!(moment_of(&Value::Date(d)), Some((d, None)));
-    // A time that is none leaves the day; a day that is none leaves nothing.
-    assert_eq!(moment_of(&Value::str("2027-03-14T25:00")), Some((d, None)));
+    // A time that is no time of day, or a day that is none, leaves nothing.
+    assert_eq!(moment_of(&Value::str("2027-03-14T25:00")), None);
+    assert_eq!(moment_of(&Value::str("2027-03-14 09:60")), None);
+    assert_eq!(moment_of(&Value::str("2027-03-14T")), None);
+    assert_eq!(moment_of(&Value::str(" 2027-03-14 ")), Some((d, None)));
     assert_eq!(moment_of(&Value::str("2027-02-30T09:30")), None);
     assert_eq!(moment_of(&Value::str("09:30")), None);
     assert_eq!(moment_of(&Value::Null), None);
@@ -175,6 +178,9 @@ fn a_day_with_a_time_is_checked_to_the_minute() {
     assert_eq!(at(&rt, 0), Some(Problem::Required));
     put(&rt, "a", Value::str("09:30"));
     assert_eq!(at(&rt, 0), Some(Problem::Required));
+    // A time that is no time of day leaves the field empty, not a whole day.
+    put(&rt, "a", Value::str("2027-03-14T25:00"));
+    assert_eq!(at(&rt, 0), Some(Problem::Required));
     put(&rt, "a", Value::str("2027-03-14T09:30"));
     assert_eq!(at(&rt, 0), None);
 
@@ -187,6 +193,9 @@ fn a_day_with_a_time_is_checked_to_the_minute() {
     assert_eq!(at(&rt, 1), None);
     put(&rt, "b", Value::str("2027-03-13T23:59"));
     assert_eq!(at(&rt, 1), Some(Problem::Before("2027-03-14 09:00".into())));
+    // Not required, so a broken time breaks no rule; it is not read as the day before min.
+    put(&rt, "b", Value::str("2027-03-13T24:00"));
+    assert_eq!(at(&rt, 1), None);
 
     // A latest day without a time takes the whole of that day.
     assert_eq!(at(&rt, 2), Some(Problem::After("2027-03-19".into())));
