@@ -1,0 +1,17 @@
+<View version="0.1" title="Trip request" local={{ city: null, days: ["Tue", "Wed"], guests: ["mei"], sent: 0 }}>
+  <Card title="Request a team trip" description="Pick where to meet, on which days, and who comes along.">
+    <Form onSubmit={set(local.sent, local.sent + 1); notify("Request sent for " + local.city, "success")}>
+      <Combobox bind={local.city} label="City" options={["Amsterdam", "Barcelona", "Berlin", "Copenhagen", "Dublin", "Lisbon", "Madrid", "Oslo", "Prague", "Rome", "Stockholm", "Vienna", "Warsaw", "Zurich"]} placeholder="Search for a city" empty="No city by that name." required />
+      <Row class="gap-3 items-start">
+        <Select multiple bind={local.days} label="Days" options={["Mon", "Tue", "Wed", "Thu", "Fri"]} placeholder="Choose days" required description={plural(len(local.days), "day", "days") + " chosen"} />
+        <Combobox multiple bind={local.guests} label="Guests" options={[{label: "Amina Haddad", value: "amina"}, {label: "Jonas Berg", value: "jonas"}, {label: "Mei Tanaka", value: "mei"}, {label: "Noor Rahman", value: "noor"}, {label: "Pablo Ruiz", value: "pablo"}]} placeholder="Add guests" empty="Nobody by that name." description="Optional." />
+      </Row>
+      <Row class="gap-2 items-center">
+        <Button type="submit" variant="primary" icon="send">Send request</Button>
+        <Button type="reset" variant="ghost">Start over</Button>
+        <Spacer />
+        <Text tone="muted" size="sm">{len(local.guests) == 0 ? "No guests" : plural(len(local.guests), "guest", "guests")}</Text>
+      </Row>
+    </Form>
+  </Card>
+</View>

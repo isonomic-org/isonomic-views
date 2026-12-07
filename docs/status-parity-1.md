@@ -2,7 +2,7 @@
 
 The entries of 25 to 29 November 2026 up to the end of parity step 1 (everyday content),
 newest first, moved out of [status.md](status.md) to keep both files under the size limit.
-Every deviation from the brief is stated here.
+Every deviation from the issues is stated here.
 
 ## 2026-11-29 · Text cut to a number of lines (#36)
 
@@ -15,7 +15,7 @@ Parity step 1d, the last part of step 1.
   gets a link under it that opens and closes it; a text that fits gets none.
 - New corpus view `reading-list`.
 
-Deviations from the brief in #36:
+Deviations from #36:
 - The framework cuts by the total width of N lines, not line by line, so the last line can
   end a little short of the edge.
 - The words of the link are a control's label and are not part of a selection.
@@ -37,7 +37,7 @@ Parity step 1c. A reader drags across the text of a view and copies it, as on a 
 - Screenshots: a `<name>.drag` file beside a corpus view holds a pointer drag made before
   the shot. New corpus view `selected-text`. The table moved to `table.rs`.
 
-Deviations from the brief in #34:
+Deviations from #34:
 - Selection is turned off with a class, as on a page, not with a `selectable` prop.
 - `Markdown` was selectable on its own before and is not now. The library numbers its text
   by paint order and ours by the renderer's count, and the two cannot be mixed from outside
@@ -63,7 +63,7 @@ resolves the name; a view still cannot name a URL or a file.
 - The screenshot and playground host carries six sample images, generated as SVG text.
   New corpus view `image-gallery`. Headless rendering waits for decoding before it captures.
 
-Deviations from the brief in #32:
+Deviations from #32:
 - Without `ratio` or `height` a picture is as wide as its container; a small picture is
   scaled up. A width of its own is on the gap list.
 - The alt text is shown in the placeholder but not yet exposed to assistive technology; that
@@ -94,7 +94,7 @@ Behaviour changes, both towards what HTML does:
 - Whitespace alone between two children separates them: `{first} {last}` on two lines and
   `<Strong>a</Strong> <Em>b</Em>` keep their space.
 
-Deviations from the brief in #30:
+Deviations from #30:
 - `Callout` still takes plain text only: the library's alert accepts a string, not an
   element. Inline tags in `Callout`, `Badge` and table cells stay on the gap list.
 - `Mono` changes the font and draws no background, because a background on a run of wrapped

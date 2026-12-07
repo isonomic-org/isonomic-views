@@ -62,6 +62,7 @@ pub static COMPONENTS: &[Component] = &[
     SEGMENTED_CONTROL,
     RADIO_GROUP,
     RATING,
+    COMBOBOX,
     DATE_PICKER,
     STAT,
     TABLE,

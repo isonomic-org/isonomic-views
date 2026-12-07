@@ -95,7 +95,7 @@ pub struct Runtime {
     pub(crate) unasked: Cell<bool>,
     /// The time of this frame and the timers that are shown.
     pub(crate) clock: RefCell<crate::clock::Clock>,
-    /// The forms whose last submit a field stopped.
+    /// The forms whose last submit was stopped, by a field or by having too many fields.
     pub(crate) stopped: RefCell<crate::form::Stopped>,
     /// What the host answered for each image name.
     pub(crate) images: RefCell<BTreeMap<String, Result<ImageBytes, crate::HostError>>>,

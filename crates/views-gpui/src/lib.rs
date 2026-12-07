@@ -35,3 +35,4 @@ pub use inline::LinkLook;
 pub use pane::{FrameClock, ViewPane};
 pub use slot::SlotContent;
 pub use views_runtime::SlotRequest;
+pub use widgets::ComboEntity;

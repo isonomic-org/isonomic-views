@@ -1,0 +1,214 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! A `Select` that takes several values, and `Combobox`. Both are the library's dropdown
+//! whose options carry a tick; the combobox has a search box above them. The bound value is
+//! one value, or with `multiple` the list of chosen values in the order they were chosen.
+
+use ui::{
+    AnyElement, AppContext, Context, IntoElement, ParentElement, Styled, Window,
+    component::{
+        IndexPath,
+        combobox::{Combobox, ComboboxEvent, ComboboxState},
+        searchable_list::{SearchableVec, SelectOption},
+    },
+    div,
+};
+use views_expr::Value;
+use views_ir::NodeId;
+use views_runtime::Frame;
+
+use super::options;
+use crate::{
+    ViewPane,
+    pane::{Held, Slot},
+    style,
+};
+
+/// The options of a dropdown: each knows its place in `options`.
+type Items = SearchableVec<SelectOption<usize>>;
+
+/// The state of a `Select multiple` or a `Combobox`.
+pub type ComboEntity = ComboboxState<Items>;
+
+/// What a dropdown was built from. It is built again when one of these changes.
+#[derive(Clone, PartialEq)]
+pub(crate) struct Made {
+    labels: Vec<String>,
+    values: Vec<Value>,
+    multiple: bool,
+    searchable: bool,
+}
+
+/// What the trigger says while nothing is chosen and the view gave no placeholder.
+const NO_CHOICE: &str = "Please select";
+
+/// Whether a stored value is this option. Text and numbers that read alike are the same,
+/// as in a `Select`; nothing stored is no option.
+fn same(option: &Value, stored: &Value) -> bool {
+    option == stored || (!stored.is_null() && option.to_text() == stored.to_text())
+}
+
+/// The values a bound value holds: the items of a list, nothing for null, else itself.
+fn held(cur: &Value) -> Vec<Value> {
+    match cur {
+        Value::Null => Vec::new(),
+        Value::List(l) => l.to_vec(),
+        one => vec![one.clone()],
+    }
+}
+
+/// The places in `values` of what `cur` holds, in the order `cur` holds them.
+fn chosen(values: &[Value], cur: &Value, multiple: bool) -> Vec<usize> {
+    let mut out = Vec::new();
+    for v in held(cur) {
+        if let Some(i) = values.iter().position(|o| same(o, &v))
+            && !out.contains(&i)
+        {
+            out.push(i);
+        }
+        if !multiple {
+            break;
+        }
+    }
+    out
+}
+
+/// The list to store after the reader's change: what was held keeps its order, without
+/// the options that were cleared; newly ticked options follow. A held value that is not
+/// among the options stays.
+fn after(values: &[Value], cur: &Value, picked: &[usize]) -> Value {
+    let picked: Vec<&Value> = picked.iter().filter_map(|i| values.get(*i)).collect();
+    let mut out: Vec<Value> = Vec::new();
+    for v in held(cur) {
+        let kept = picked.iter().any(|p| same(p, &v)) || !values.iter().any(|o| same(o, &v));
+        if kept && !out.contains(&v) {
+            out.push(v);
+        }
+    }
+    for p in picked {
+        if !out.iter().any(|o| same(p, o)) {
+            out.push(p.clone());
+        }
+    }
+    Value::list(out)
+}
+
+impl ViewPane {
+    pub(super) fn combo_el(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        searchable: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let key = self.key(id, frame);
+        let (labels, values) = options(&self.rt.eval(id, "options", frame));
+        let multiple = self.flag(id, "multiple", frame);
+        let want = chosen(&values, &self.rt.eval(id, "bind", frame), multiple);
+        self.note(
+            id,
+            frame,
+            &want
+                .iter()
+                .filter_map(|i| labels.get(*i).cloned())
+                .collect::<Vec<_>>()
+                .join(", "),
+        );
+        let made = Made {
+            labels,
+            values,
+            multiple,
+            searchable,
+        };
+        let stale = match self.held.get(&key) {
+            Some(Held {
+                slot: Slot::Combo(_, was),
+                ..
+            }) => *was != made,
+            _ => true,
+        };
+        if stale {
+            let items: Vec<SelectOption<usize>> = made
+                .labels
+                .iter()
+                .enumerate()
+                .map(|(i, l)| SelectOption::new(i, l.clone()))
+                .collect();
+            let picked = want.iter().map(|i| IndexPath::new(*i)).collect();
+            let state = cx.new(|cx| {
+                ComboboxState::new(SearchableVec::new(items), picked, window, cx)
+                    .multiple(multiple)
+                    .searchable(searchable)
+            });
+            let f = frame.clone();
+            let sub = cx.subscribe_in(
+                &state,
+                window,
+                move |this, _, ev: &ComboboxEvent<Items>, _, cx| {
+                    // A change is every tick; closing the list changes nothing more.
+                    if let ComboboxEvent::Change(picked) = ev {
+                        this.combo_changed(id, &f, picked, cx);
+                    }
+                },
+            );
+            self.held.insert(
+                key.clone(),
+                Held {
+                    slot: Slot::Combo(state, made),
+                    _subs: vec![sub],
+                },
+            );
+        }
+        let Some(Held {
+            slot: Slot::Combo(state, _),
+            ..
+        }) = self.held.get(&key)
+        else {
+            return div().into_any_element();
+        };
+        let state = state.clone();
+        // What the state holds is shown, also after a write the host refused.
+        let (mut have, mut sorted) = (state.read(cx).selected_values(), want.clone());
+        have.sort_unstable();
+        sorted.sort_unstable();
+        if have != sorted {
+            state.update(cx, |s, cx| s.set_selected_values(&want, window, cx));
+        }
+        let mut e = Combobox::new(&state).disabled(self.flag(id, "disabled", frame));
+        // Always named: without a placeholder the trigger would show nothing to press.
+        e = e.placeholder(
+            self.s(id, "placeholder", frame)
+                .unwrap_or_else(|| NO_CHOICE.to_string()),
+        );
+        if let Some(label) = self.s(id, "label", frame) {
+            e = e.accessibility_label(label);
+        }
+        if let Some(none) = self.s(id, "empty", frame).filter(|_| searchable) {
+            let muted = style::tokens(cx).muted_foreground;
+            e = e.empty(move |_, _| div().p_3().text_sm().text_color(muted).child(none.clone()));
+        }
+        e.into_any_element()
+    }
+
+    /// The reader ticked or cleared an option: `picked` are the places of the ticked ones.
+    fn combo_changed(&mut self, id: NodeId, f: &Frame, picked: &[usize], cx: &mut Context<Self>) {
+        let (_, values) = options(&self.rt.eval(id, "options", f));
+        let cur = self.rt.eval(id, "bind", f);
+        let v = if self.flag(id, "multiple", f) {
+            after(&values, &cur, picked)
+        } else {
+            picked
+                .first()
+                .and_then(|i| values.get(*i))
+                .cloned()
+                .unwrap_or_default()
+        };
+        if cur != v {
+            let _ = self.rt.write_bind(id, f, v.clone());
+            self.fire(id, "onChange", f, v, cx);
+        }
+        cx.notify();
+    }
+}

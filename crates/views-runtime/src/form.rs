@@ -16,11 +16,12 @@ use views_ir::{Kind, NodeId};
 use crate::{Chain, Effect, Frame, Inst, Runtime};
 
 /// The components a form checks and resets.
-pub const FORM_FIELDS: [&str; 11] = [
+pub const FORM_FIELDS: [&str; 12] = [
     "TextField",
     "TextArea",
     "NumberInput",
     "Select",
+    "Combobox",
     "DatePicker",
     "RadioGroup",
     "SegmentedControl",
@@ -116,7 +117,9 @@ impl Runtime {
         }
     }
 
-    /// Whether the last submit of the form was stopped by a field.
+    /// Whether the last submit of the form was stopped: by a field that breaks a rule or
+    /// carries an error, or because the form has more than [`MAX_FORM_FIELDS`] fields.
+    /// [`Runtime::form_note`] tells the two apart.
     pub fn form_stopped(&self, form: NodeId, frame: &Frame) -> bool {
         self.stopped
             .borrow()

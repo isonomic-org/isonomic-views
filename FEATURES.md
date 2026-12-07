@@ -6,7 +6,7 @@ list against HTML blocks (docs/parity.md) and the build log (docs/status.md). Or
 limit is named), **missing**. Things a view deliberately never does (scripts, URLs, raw
 colors) are not features here; see docs/parity.md.
 
-Updated 6 December 2026: 61 done, 11 partial, 28 missing.
+Updated 7 December 2026: 61 done, 12 partial, 27 missing.
 
 ## Engine
 
@@ -75,7 +75,7 @@ Updated 6 December 2026: 61 done, 11 partial, 28 missing.
 | 46 | Submit on Enter (`onSubmit`) | done | #49 |
 | 47 | `Form`: one submit, reset, rules (`min`, `max`, length, required, email) | done | #55; a standard line under each field that breaks a rule |
 | 48 | Invalid ring on number, select and date fields | missing | the library has no invalid state there |
-| 49 | Multi-select, combobox, tag input | missing | next, step 4 |
+| 49 | Multi-select, combobox, tag input | partial | `Select multiple` and `Combobox` (search, one or several); no tag input yet |
 | 50 | Time picker, date range | missing | |
 | 51 | Color picker (palette), one-time code | missing | |
 | 52 | File through the host | missing | |

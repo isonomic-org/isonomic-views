@@ -151,3 +151,64 @@ fn a_form_groups_fields_and_its_buttons_belong_inside_it() {
         }
     }
 }
+
+#[test]
+fn a_select_takes_several_and_a_combobox_searches() {
+    let view = |body: &str| {
+        format!(
+            r#"<View version="0.1" local={{{{ tags: [], city: null, many: false }}}}>{body}</View>"#
+        )
+    };
+    let c = component("Combobox").expect("Combobox");
+    for prop in [
+        "bind",
+        "options",
+        "multiple",
+        "label",
+        "description",
+        "required",
+        "error",
+        "placeholder",
+        "empty",
+        "disabled",
+        "onChange",
+    ] {
+        assert!(c.props.iter().any(|p| p.name == prop), "Combobox.{prop}");
+    }
+    assert!(
+        component("Select")
+            .expect("Select")
+            .props
+            .iter()
+            .any(|p| p.name == "multiple")
+    );
+    for ok in [
+        r#"<Select multiple bind={local.tags} options={["a", "b"]} required />"#,
+        r#"<Select multiple={local.many} bind={local.tags} options={["a", "b"]} onChange={set(local.many, len(event) > 1)} />"#,
+        r#"<Combobox bind={local.city} options={[{label: "Oslo", value: "osl"}, "Rome"]} label="City" placeholder="Search" empty="No such city." />"#,
+        r#"<Combobox multiple bind={local.tags} options={["a", "b"]} description="Any number." error={len(local.tags) > 3 ? "Three at most." : null} disabled={local.many} />"#,
+        r#"<Form><Combobox bind={local.city} options={["Oslo"]} required /><Button type="submit">Go</Button></Form>"#,
+    ] {
+        assert!(codes(&view(ok)).is_empty(), "{ok}: {:?}", codes(&view(ok)));
+    }
+    for (bad, code) in [
+        (r#"<Combobox bind={local.city} />"#, "missing-prop"),
+        (
+            r#"<Combobox bind={local.city} options={["a"]} onSubmit={set(local.many, true)} />"#,
+            "unknown-prop",
+        ),
+        (
+            r#"<Select bind={local.tags} options={["a"]} empty="None" />"#,
+            "unknown-prop",
+        ),
+        (r#"<Combobox bind="city" options={["a"]} />"#, "bad-value"),
+        (
+            r#"<Combobox bind={local.city} options={["a"]}>text</Combobox>"#,
+            "invalid-child",
+        ),
+    ] {
+        assert_eq!(codes(&view(bad)), [code], "{bad}");
+    }
+    let guide = views_catalog::authoring_guide(&[]);
+    assert!(guide.contains("<Combobox") && guide.contains("multiple"));
+}

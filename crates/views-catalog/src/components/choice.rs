@@ -1,9 +1,11 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Choice inputs beyond the first ten: a radio group and a star rating.
+//! Choice inputs beyond the first ten: a radio group, a star rating and a combobox.
 
-use super::layout_text::{DESCRIPTION, DISABLED, ERROR, LABEL, ON_CHANGE, REQUIRED, p};
+use super::layout_text::{
+    DESCRIPTION, DISABLED, ERROR, LABEL, ON_CHANGE, PLACEHOLDER, REQUIRED, p,
+};
 use crate::{Category as C, Children, Component, Type::*};
 
 pub const RADIO_GROUP: Component = Component {
@@ -54,4 +56,39 @@ pub const RATING: Component = Component {
         ON_CHANGE,
     ],
     example: "<Rating bind={local.stars} label=\"How was it?\" />",
+};
+
+pub const COMBOBOX: Component = Component {
+    tag: "Combobox",
+    category: C::Input,
+    role: "combobox",
+    children: Children::None,
+    parent: None,
+    doc: "Pick from a long list: the dropdown has a search box that narrows the options as the reader types. One option, or several with `multiple`.",
+    props: &[
+        p(
+            "bind",
+            Bind("text, or a list with multiple"),
+            "Where the chosen value is stored; with `multiple`, the list of chosen values.",
+        ),
+        p("options", List, "Texts, or records {label, value}.").required(),
+        p(
+            "multiple",
+            Bool,
+            "Pick several: the list stays open and each option is ticked or cleared.",
+        ),
+        LABEL,
+        DESCRIPTION,
+        REQUIRED,
+        ERROR,
+        PLACEHOLDER,
+        p(
+            "empty",
+            Text,
+            "Shown in the list when no option matches the search.",
+        ),
+        DISABLED,
+        ON_CHANGE,
+    ],
+    example: "<Combobox bind={local.country} options={data.countries} placeholder=\"Choose a country\" />",
 };

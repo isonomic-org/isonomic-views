@@ -32,6 +32,7 @@ pub(crate) enum Slot {
     Slider(Entity<SliderState>),
     Select(Entity<SelectEntity>, Vec<views_expr::Value>),
     Date(Entity<DatePickerState>),
+    Combo(Entity<crate::widgets::ComboEntity>, crate::widgets::Made),
 }
 
 pub(crate) struct Held {
@@ -258,6 +259,17 @@ impl ViewPane {
             .find(|((n, _), _)| *n == id)
             .and_then(|(_, h)| match &h.slot {
                 Slot::Input(e) | Slot::Number(e) => Some(e.clone()),
+                _ => None,
+            })
+    }
+
+    /// The entity holding the state of a `Combobox` or of a `Select` that takes several.
+    pub fn combobox(&self, id: NodeId) -> Option<Entity<crate::widgets::ComboEntity>> {
+        self.held
+            .iter()
+            .find(|((n, _), _)| *n == id)
+            .and_then(|(_, h)| match &h.slot {
+                Slot::Combo(e, _) => Some(e.clone()),
                 _ => None,
             })
     }
