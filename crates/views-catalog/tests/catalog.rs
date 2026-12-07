@@ -58,6 +58,8 @@ fn catalog_covers_the_first_component_list() {
         "Select",
         "SegmentedControl",
         "DatePicker",
+        "TimePicker",
+        "TagInput",
         "Stat",
         "Table",
         "List",

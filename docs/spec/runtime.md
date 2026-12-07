@@ -78,7 +78,7 @@ with the actions that wait for a request, so it holds across `Runtime::settle`.
 ## Forms
 
 `form.rs` and `rules.rs`. The fields of a `Form` are the `TextField`, `TextArea`,
-`NumberInput`, `Select`, `Combobox`, `DatePicker`, `RadioGroup`, `SegmentedControl`, `Rating`, `Slider`,
+`NumberInput`, `Select`, `Combobox`, `DatePicker`, `TimePicker`, `TagInput`, `RadioGroup`, `SegmentedControl`, `Rating`, `Slider`,
 `Checkbox` and `Switch` nodes it shows now: `If`, `Else` and `For` are followed, and a
 `Form`, `Dialog`, `Popover` or `Menu` inside it is not entered: each of those is a surface
 or a group of its own, and the renderer and the validator draw the same line.
@@ -96,6 +96,13 @@ tab or section is open is the renderer's state, and a form checks all of its ste
 | `min` on `NumberInput` | a smaller number | Enter N or more. |
 | `max` on `NumberInput` | a larger number | Enter N or less. |
 | `type="email"` on `TextField` | not shaped like an address (as `isEmail`) | Enter an email address. |
+| `min` on `TimePicker`, `DatePicker` | an earlier time; a day, or the first day of a range, before it | Pick T or later. |
+| `max` on `TimePicker`, `DatePicker` | a later time; a day, or the last day of a range, after it | Pick T or earlier. |
+
+For `required`, a `TimePicker` that holds text that is no time of day holds nothing, and so
+does a `DatePicker` that holds neither a day nor a first and a last day. A time is
+`"HH:MM"` on the 24-hour clock (`parse_time`; seconds after it are read and dropped), and
+a day is a date in the years 1 to 9999 or text that reads as one (`day_of`, `span_of`).
 
 A field that holds nothing and is not required breaks no rule. Lengths count characters,
 not bytes. A limit that is not a finite number (or a negative length) is no rule.

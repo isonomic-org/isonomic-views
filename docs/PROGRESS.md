@@ -35,7 +35,8 @@ steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md).
 | Cursor audit, `Else`, `indexOf`/`padStart`/`padEnd`/`repeat` (FEATURES.md 93, 81, 88) | | same branch, not pushed |
 | Review fixes: password mask after a row returns, `Rating max="NaN"`, pad sizes, radio IDs | | same branch, not pushed |
 | Parity 4b: `Form` with one submit, a reset and rules | #55 | merged (#100) |
-| `Select multiple` and `Combobox` (FEATURES.md 49) | | this pull request |
+| `Select multiple` and `Combobox` (FEATURES.md 49) | | merged (#101) |
+| `TimePicker`, `DatePicker range`, `TagInput` (FEATURES.md 49, 50) | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -60,8 +61,8 @@ steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md).
    (#43), pending and error state of `query` and `call` (#47). Step 3 has `onLoad`, Enter
    and timers (#49, #51); `onKey`, focus and hover events remain. Step 4: 4a (#53),
    `RadioGroup`, `Rating` and field types, `Form` with rules (4b, #55), and multi-select
-   and combobox (FEATURES.md 49) are done; next are time and range pickers (FEATURES.md 50),
-   then a tag input. FEATURES.md is the checklist of all of it. Step 7's interaction-state
+   and combobox, the tag input (FEATURES.md 49) and time and range pickers (FEATURES.md 50)
+   are done; next are the color picker and the one-time code (FEATURES.md 51). FEATURES.md is the checklist of all of it. Step 7's interaction-state
    audit is done (`tests/cursors.rs`) and step 8's `else` is done (`Else`).
 
 ## Working rules from Omar

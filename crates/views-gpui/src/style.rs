@@ -173,6 +173,11 @@ pub fn fallback_icon() -> IconName {
     IconName::Square
 }
 
+/// The icon on the button that takes a tag out of a list.
+pub fn remove_icon() -> IconName {
+    IconName::Close
+}
+
 /// `search` from `icons/search.svg`.
 fn file_name(path: &str) -> Option<&str> {
     path.rsplit('/').next()?.strip_suffix(".svg")

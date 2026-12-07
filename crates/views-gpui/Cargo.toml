@@ -84,3 +84,15 @@ harness = false
 [[test]]
 name = "number"
 harness = false
+
+[[test]]
+name = "time"
+harness = false
+
+[[test]]
+name = "tags"
+harness = false
+
+[[test]]
+name = "range"
+harness = false

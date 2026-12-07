@@ -14,6 +14,7 @@ use ui::{
     Render, Styled, Subscription, Window,
     component::{
         date_picker::DatePickerState, input::InputState, input::TextareaState, slider::SliderState,
+        time_picker::TimePickerState,
     },
     div,
 };
@@ -31,7 +32,9 @@ pub(crate) enum Slot {
     Number(Entity<InputState>),
     Slider(Entity<SliderState>),
     Select(Entity<SelectEntity>, Vec<views_expr::Value>),
-    Date(Entity<DatePickerState>),
+    /// A date picker, whether it takes a first and a last day, and its earliest and latest day.
+    Date(Entity<DatePickerState>, bool, crate::dates::Bounds),
+    Time(Entity<TimePickerState>, crate::widgets::Clock),
     Combo(Entity<crate::widgets::ComboEntity>, crate::widgets::Made),
 }
 
@@ -270,6 +273,28 @@ impl ViewPane {
             .find(|((n, _), _)| *n == id)
             .and_then(|(_, h)| match &h.slot {
                 Slot::Combo(e, _) => Some(e.clone()),
+                _ => None,
+            })
+    }
+
+    /// The entity holding a date picker's state.
+    pub fn date_picker(&self, id: NodeId) -> Option<Entity<DatePickerState>> {
+        self.held
+            .iter()
+            .find(|((n, _), _)| *n == id)
+            .and_then(|(_, h)| match &h.slot {
+                Slot::Date(e, ..) => Some(e.clone()),
+                _ => None,
+            })
+    }
+
+    /// The entity holding a time picker's state.
+    pub fn time_picker(&self, id: NodeId) -> Option<Entity<TimePickerState>> {
+        self.held
+            .iter()
+            .find(|((n, _), _)| *n == id)
+            .and_then(|(_, h)| match &h.slot {
+                Slot::Time(e, _) => Some(e.clone()),
                 _ => None,
             })
     }

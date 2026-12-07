@@ -25,12 +25,16 @@ use views_runtime::Frame;
 
 mod choice;
 mod combo;
+mod date;
 mod number;
 mod pick;
+mod tags;
+mod time;
 
 pub(crate) use choice::options;
 pub use combo::ComboEntity;
 pub(crate) use combo::Made;
+pub(crate) use time::Clock;
 
 use crate::{
     ViewPane,
@@ -134,6 +138,8 @@ impl ViewPane {
                     .into_any_element()
             }
             "DatePicker" => self.date_el(id, frame, window, cx),
+            "TimePicker" => self.time_el(id, frame, window, cx),
+            "TagInput" => self.tags_el(id, frame, window, cx),
             "RadioGroup" => self.radio_el(id, frame, cx),
             "Rating" => self.rating_el(id, frame, cx),
             _ => return self.display(n, frame, window, cx),
@@ -146,6 +152,8 @@ impl ViewPane {
                 | "Select"
                 | "Combobox"
                 | "DatePicker"
+                | "TimePicker"
+                | "TagInput"
                 | "Slider"
                 | "RadioGroup"
         );

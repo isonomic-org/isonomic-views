@@ -38,7 +38,8 @@ pub fn from_civil(y: i64, m: u32, d: u32) -> i64 {
 }
 
 pub fn to_civil(z: i64) -> (i64, u32, u32) {
-    let z = z + 719_468;
+    // Days too far out to be a year anyone writes are held, so the sums below cannot overflow.
+    let z = z.clamp(i64::MIN / 4, i64::MAX / 4) + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
     let doe = z - era * 146_097;
     let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
@@ -128,6 +129,13 @@ pub fn format(z: i64, pattern: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn days_far_out_do_not_overflow() {
+        for z in [i64::MIN, i64::MIN + 1, i64::MAX - 1, i64::MAX] {
+            assert!(!iso(z).is_empty());
+        }
+    }
 
     #[test]
     fn round_trips() {

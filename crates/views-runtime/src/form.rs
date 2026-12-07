@@ -16,13 +16,15 @@ use views_ir::{Kind, NodeId};
 use crate::{Chain, Effect, Frame, Inst, Runtime};
 
 /// The components a form checks and resets.
-pub const FORM_FIELDS: [&str; 12] = [
+pub const FORM_FIELDS: [&str; 14] = [
     "TextField",
     "TextArea",
     "NumberInput",
     "Select",
     "Combobox",
     "DatePicker",
+    "TimePicker",
+    "TagInput",
     "RadioGroup",
     "SegmentedControl",
     "Rating",

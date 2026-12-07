@@ -22,6 +22,8 @@ fn fields_take_help_a_mark_and_an_error() {
         "NumberInput",
         "Select",
         "DatePicker",
+        "TimePicker",
+        "TagInput",
     ] {
         let c = component(tag).expect(tag);
         for prop in ["description", "required", "error"] {
@@ -211,4 +213,90 @@ fn a_select_takes_several_and_a_combobox_searches() {
     }
     let guide = views_catalog::authoring_guide(&[]);
     assert!(guide.contains("<Combobox") && guide.contains("multiple"));
+}
+
+#[test]
+fn times_ranges_of_days_and_tags_are_checked() {
+    let view = |body: &str| {
+        format!(
+            r#"<View version="0.1" local={{{{ at: "09:30", stay: null, day: null, tags: [], wide: true }}}}>{body}</View>"#
+        )
+    };
+    for (tag, props) in [
+        (
+            "TimePicker",
+            &[
+                "bind",
+                "label",
+                "description",
+                "required",
+                "error",
+                "step",
+                "hours",
+                "min",
+                "max",
+                "disabled",
+                "onChange",
+            ][..],
+        ),
+        (
+            "TagInput",
+            &[
+                "bind",
+                "label",
+                "description",
+                "required",
+                "error",
+                "placeholder",
+                "max",
+                "disabled",
+                "onChange",
+            ][..],
+        ),
+        (
+            "DatePicker",
+            &["bind", "range", "min", "max", "required"][..],
+        ),
+    ] {
+        let c = component(tag).expect(tag);
+        for prop in props {
+            assert!(c.props.iter().any(|p| p.name == *prop), "{tag}.{prop}");
+        }
+    }
+    for ok in [
+        r#"<TimePicker bind={local.at} label="Starts at" step={15} hours="12" min="09:00" max="17:00" />"#,
+        r#"<TimePicker bind={local.at} required error={local.at < "09:00" ? "Too early." : null} onChange={set(local.wide, false)} />"#,
+        r#"<DatePicker bind={local.stay} range min="2026-03-01" max="2026-03-31" />"#,
+        r#"<DatePicker bind={local.stay} range={local.wide} required />"#,
+        r#"<DatePicker bind={local.day} min="2026-03-01" />"#,
+        r#"<TagInput bind={local.tags} label="Labels" placeholder="Add a label" max={5} />"#,
+        r#"<Form><TagInput bind={local.tags} required /><TimePicker bind={local.at} required /><Button type="submit">Go</Button></Form>"#,
+    ] {
+        assert!(codes(&view(ok)).is_empty(), "{ok}: {:?}", codes(&view(ok)));
+    }
+    for (bad, code) in [
+        (r#"<TimePicker bind={local.at} hours="13" />"#, "bad-value"),
+        (
+            r#"<TimePicker bind={local.at} options={["a"]} />"#,
+            "unknown-prop",
+        ),
+        (r#"<TimePicker bind="at" />"#, "bad-value"),
+        (
+            r#"<DatePicker bind={local.day} min="2026-13-01" />"#,
+            "bad-value",
+        ),
+        (r#"<DatePicker bind={local.day} max="soon" />"#, "bad-value"),
+        (
+            r#"<TagInput bind={local.tags} options={["a"]} />"#,
+            "unknown-prop",
+        ),
+        (
+            r#"<TagInput bind={local.tags}>text</TagInput>"#,
+            "invalid-child",
+        ),
+    ] {
+        assert_eq!(codes(&view(bad)), [code], "{bad}");
+    }
+    let guide = views_catalog::authoring_guide(&[]);
+    assert!(guide.contains("<TimePicker") && guide.contains("<TagInput"));
 }
