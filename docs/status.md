@@ -11,15 +11,16 @@ Parity step 4, FEATURES.md item 51.
   takes a palette color. `colors` picks which palette names it offers and in what order
   (default blue, green, red, yellow, magenta, cyan and gray); a name outside the palette
   is left out at run time, and the validator reports it when the list is written as
-  constants (`bad-value`). A value that is not one of the offered names shows no swatch
-  picked.
+  constants (`bad-value`). A value that is not one of the offered names, such as a raw
+  color, shows no swatch picked, and a `Form` treats it as empty.
 - `CodeInput`: the library's one-time code boxes. It stores the digits typed as text, so
   leading zeros stay; `length` is 1 to 12 (default 6, a part is dropped, the validator
-  reports a constant outside that range), `groups` splits the boxes and `masked` hides
+  reports a constant outside that range or one that is no number), `groups` splits the boxes and `masked` hides
   the digits. `onComplete` runs with the code when the last digit is typed. A bound value
   shows its leading digits.
-- Both are fields of a `Form`: `required` on either, and a code that is not all digits or
-  has fewer than `length` of them says "Enter all 6 digits." A reset puts both back.
+- Both are fields of a `Form`: `required` on either. A code with fewer than `length`
+  digits says "Enter all 6 digits.", one with more says "Enter only 6 digits.", and one
+  with anything but digits says "Use digits only." A reset puts both back.
 - A `DatePicker` value whose time is not a time of day, such as "2027-03-14T25:00", is no
   longer read as that whole day: a `Form` treats it as empty, and the picker shows none.
 - The hint for a `TimePicker` limit that is no time names both clocks; a month grid whose

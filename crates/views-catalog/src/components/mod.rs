@@ -20,7 +20,6 @@ use inline::*;
 use input_display::*;
 use layout_text::*;
 use overlay::*;
-pub use picker::PICKER_COLORS;
 use picker::*;
 
 /// Every component, in guide order.

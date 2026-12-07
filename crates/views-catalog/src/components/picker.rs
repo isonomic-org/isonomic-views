@@ -9,9 +9,6 @@ use super::layout_text::{
 };
 use crate::{Category as C, Children, Component, Type::*};
 
-/// The palette colors a `ColorPicker` offers when it names none.
-pub const PICKER_COLORS: &[&str] = &["blue", "green", "red", "yellow", "magenta", "cyan", "gray"];
-
 pub const TIME_PICKER: Component = Component {
     tag: "TimePicker",
     category: C::Input,
@@ -125,7 +122,7 @@ pub const COLOR_PICKER: Component = Component {
         p(
             "bind",
             Bind("text"),
-            "Where the name of the color is stored; null while none is picked.",
+            "Where the name of the color is stored; null while none is picked. A value that is not one of the offered colors counts as none picked.",
         ),
         p(
             "colors",
@@ -158,7 +155,7 @@ pub const CODE_INPUT: Component = Component {
         p(
             "length",
             Number,
-            "How many digits the code has, 1 to 12 (default 6). A Form stops its submit while fewer are typed.",
+            "How many digits the code has, 1 to 12 (default 6). A Form stops its submit while fewer, more or anything but digits are held.",
         ),
         p(
             "groups",

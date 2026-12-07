@@ -4,7 +4,8 @@
 //! The rules a `Form` checks on its fields without a formula from the author: `required`,
 //! `minLength` and `maxLength` on text, `min` and `max` on a number, and the shape of an
 //! address in a `TextField` of type `email`, `min` and `max` on a `TimePicker`, a
-//! `DatePicker` and a `MonthPicker`, and every digit of a `CodeInput`. An empty field that is not required breaks no rule.
+//! `DatePicker` and a `MonthPicker`, every digit of a `CodeInput`, and an offered color in a
+//! `ColorPicker`. An empty field that is not required breaks no rule.
 
 use views_expr::{
     Value, fmt_num, format_date, from_civil, is_email, iso_date, parse_clock, parse_date,
@@ -12,7 +13,7 @@ use views_expr::{
 };
 use views_ir::NodeId;
 
-use crate::{Frame, Runtime};
+use crate::{Frame, Runtime, picked_color};
 
 /// What an empty required field says after a stopped submit.
 pub const REQUIRED_TEXT: &str = "This field is required.";
@@ -36,8 +37,12 @@ pub enum Problem {
     Before(String),
     /// A time or a day after `max`.
     After(String),
-    /// A `CodeInput` that does not hold all of its digits, or holds more than digits.
+    /// A `CodeInput` with fewer digits than its `length`.
     Incomplete(usize),
+    /// A `CodeInput` with more digits than its `length`.
+    ExtraDigits(usize),
+    /// A `CodeInput` that holds something other than digits.
+    NotDigits,
 }
 
 /// How many digits a `CodeInput` takes when it names no `length`.
@@ -164,6 +169,9 @@ impl Problem {
             Problem::After(t) => format!("Pick {t} or earlier."),
             Problem::Incomplete(1) => "Enter the digit.".to_string(),
             Problem::Incomplete(n) => format!("Enter all {n} digits."),
+            Problem::ExtraDigits(1) => "Enter only one digit.".to_string(),
+            Problem::ExtraDigits(n) => format!("Enter only {n} digits."),
+            Problem::NotDigits => "Use digits only.".to_string(),
         }
     }
 }
@@ -221,7 +229,12 @@ impl Runtime {
     pub fn field_problem(&self, id: NodeId, frame: &Frame) -> Option<Problem> {
         let tag = self.doc.node(id)?.tag.as_str();
         let value = self.eval(id, "bind", frame);
-        if blank(tag, &value) {
+        let empty = match tag {
+            // A raw color, or a name it does not offer, is no color.
+            "ColorPicker" => picked_color(&value, &self.eval(id, "colors", frame)).is_none(),
+            _ => blank(tag, &value),
+        };
+        if empty {
             return self
                 .flag(id, "required", frame)
                 .then_some(Problem::Required);
@@ -242,9 +255,15 @@ impl Runtime {
             ("CodeInput", v) => {
                 let length = code_length(&self.eval(id, "length", frame));
                 let text = v.to_text();
-                let digits = code_digits(v, length);
-                (digits.len() < length || digits.len() != text.trim().len())
-                    .then_some(Problem::Incomplete(length))
+                let text = text.trim();
+                if !text.chars().all(|c| c.is_ascii_digit()) {
+                    return Some(Problem::NotDigits);
+                }
+                match text.len().cmp(&length) {
+                    std::cmp::Ordering::Less => Some(Problem::Incomplete(length)),
+                    std::cmp::Ordering::Greater => Some(Problem::ExtraDigits(length)),
+                    std::cmp::Ordering::Equal => None,
+                }
             }
             ("NumberInput", Value::Num(n)) => {
                 if let Some(min) = self.limit(id, "min", frame).filter(|m| n < m) {

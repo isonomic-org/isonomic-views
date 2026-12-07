@@ -8,8 +8,8 @@ use std::rc::Rc;
 
 use views_ir::{Doc, Limits, NodeId};
 use views_runtime::{
-    CODE_LENGTH, DenyAll, FORM_FIELDS, Frame, MAX_CODE_LENGTH, MemoryStore, Problem, Runtime,
-    Value, code_digits, code_length,
+    CODE_LENGTH, DenyAll, FORM_FIELDS, Frame, MAX_CODE_LENGTH, MemoryStore, PALETTE, PICKER_COLORS,
+    Problem, Runtime, Value, code_digits, code_length, offered_colors, picked_color,
 };
 
 fn rt(src: &str) -> Runtime {
@@ -97,12 +97,25 @@ fn a_code_must_hold_all_of_its_digits() {
     assert_eq!(code(&rt, 0), None);
     // More digits than the length is not the code either.
     put(&rt, "a", Value::str("0429170"));
-    assert_eq!(code(&rt, 0), Some(Problem::Incomplete(6)));
+    assert_eq!(code(&rt, 0), Some(Problem::ExtraDigits(6)));
+    assert_eq!(
+        code(&rt, 0).map(|p| p.text()).as_deref(),
+        Some("Enter only 6 digits.")
+    );
+    put(&rt, "a", Value::str("04a917"));
+    assert_eq!(code(&rt, 0), Some(Problem::NotDigits));
+    assert_eq!(
+        code(&rt, 0).map(|p| p.text()).as_deref(),
+        Some("Use digits only.")
+    );
+    // Too few digits with a letter among them: the letter is what is wrong.
+    put(&rt, "a", Value::str("04-9"));
+    assert_eq!(code(&rt, 0), Some(Problem::NotDigits));
 
     assert_eq!(code(&rt, 1), Some(Problem::Incomplete(4)));
     assert_eq!(code(&rt, 2), None);
     // A letter among the digits.
-    assert_eq!(code(&rt, 3), Some(Problem::Incomplete(4)));
+    assert_eq!(code(&rt, 3), Some(Problem::NotDigits));
     // Empty and not required: no rule broken.
     assert_eq!(code(&rt, 4), None);
     put(&rt, "e", Value::str("7"));
@@ -112,7 +125,7 @@ fn a_code_must_hold_all_of_its_digits() {
     put(&rt, "e", Value::str("77"));
     assert_eq!(
         code(&rt, 4).map(|p| p.text()).as_deref(),
-        Some("Enter the digit.")
+        Some("Enter only one digit.")
     );
 }
 
@@ -140,4 +153,63 @@ fn a_form_waits_for_a_whole_code_and_a_color() {
     assert_eq!(local(&rt, "a"), Value::str(""));
     assert_eq!(local(&rt, "color"), Value::Null);
     assert_eq!(local(&rt, "hue"), Value::str("blue"));
+}
+
+#[test]
+fn a_list_offers_its_palette_names_once_in_order() {
+    let list = Value::list(vec![
+        Value::str("red"),
+        Value::str("#ff0000"),
+        Value::str(" blue "),
+        Value::str("red"),
+        Value::str("chart-2"),
+    ]);
+    assert_eq!(offered_colors(&list), ["red", "blue", "chart-2"]);
+    assert_eq!(offered_colors(&Value::Null), PICKER_COLORS);
+    assert!(offered_colors(&Value::list(vec![])).is_empty());
+    for name in PICKER_COLORS {
+        assert!(PALETTE.contains(name), "{name}");
+    }
+}
+
+#[test]
+fn a_color_picker_holds_only_an_offered_color() {
+    let list = Value::list(vec![Value::str("red"), Value::str("chart-2")]);
+    assert_eq!(picked_color(&Value::str(" red "), &list), Some("red"));
+    assert_eq!(picked_color(&Value::str("blue"), &list), None);
+    assert_eq!(
+        picked_color(&Value::str("blue"), &Value::Null),
+        Some("blue")
+    );
+    assert_eq!(picked_color(&Value::str("chart-2"), &Value::Null), None);
+    for raw in ["#ff0000", "purple", "rgb(255, 0, 0)", ""] {
+        assert_eq!(picked_color(&Value::str(raw), &Value::Null), None, "{raw}");
+    }
+    assert_eq!(picked_color(&Value::Num(1.0), &Value::Null), None);
+}
+
+const TINTS: &str = r##"<View local={{ any: "#ff0000", tint: "blue", sent: 0 }}>
+<Form onSubmit={set(local.sent, local.sent + 1)}>
+  <ColorPicker bind={local.any} required />
+  <ColorPicker bind={local.tint} colors={["red", "chart-2"]} required />
+</Form></View>"##;
+
+#[test]
+fn a_raw_color_or_a_name_not_offered_is_no_color_to_a_form() {
+    let rt = rt(TINTS);
+    let (form, f) = (node(&rt, "Form", 0), Frame::root());
+    assert_eq!(problem(&rt, "ColorPicker", 0), Some(Problem::Required));
+    put(&rt, "any", Value::str("purple"));
+    assert_eq!(problem(&rt, "ColorPicker", 0), Some(Problem::Required));
+    // Offered by default, but not by this picker's list.
+    assert_eq!(problem(&rt, "ColorPicker", 1), Some(Problem::Required));
+    assert!(rt.submit(form, &f).is_empty());
+    assert_eq!(local(&rt, "sent"), Value::Num(0.0));
+
+    put(&rt, "any", Value::str("cyan"));
+    put(&rt, "tint", Value::str("chart-2"));
+    assert_eq!(problem(&rt, "ColorPicker", 0), None);
+    assert_eq!(problem(&rt, "ColorPicker", 1), None);
+    assert_eq!(rt.submit(form, &f).len(), 1);
+    assert_eq!(local(&rt, "sent"), Value::Num(1.0));
 }

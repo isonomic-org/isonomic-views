@@ -76,13 +76,22 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
             }
         }
         "CodeInput" => {
-            let written = n.props.get("length").or_else(|| n.bindings.get("length"));
-            let Some(v) = written.and_then(|s| s.trim().parse::<f64>().ok()) else {
-                return;
+            // A constant as it is written: `length="6"`, or a literal in `length={6}`. Text
+            // that is no number in `length="six"` is already reported as no number.
+            let written = match (n.props.get("length"), n.bindings.get("length")) {
+                (Some(s), _) if s.trim().parse::<f64>().is_err() => return,
+                (Some(s), _) => s.trim().to_string(),
+                (None, Some(src)) if src.trim().parse::<f64>().is_ok() => src.trim().to_string(),
+                (None, Some(src)) => match views_expr::parse(src) {
+                    Ok(views_expr::Expr::Lit(v)) => v.to_text().trim().to_string(),
+                    _ => return,
+                },
+                (None, None) => return,
             };
             let most = views_runtime::MAX_CODE_LENGTH as f64;
-            if !(1.0..=most).contains(&v) || v.fract() != 0.0 {
-                let msg = format!("{v} is not a number of digits");
+            let whole = |v: &f64| (1.0..=most).contains(v) && v.fract() == 0.0;
+            if !written.parse::<f64>().is_ok_and(|v| whole(&v)) {
+                let msg = format!("'{written}' is not a number of digits");
                 bad(n, "length", msg, "use a whole number from 1 to 12", out);
             }
         }

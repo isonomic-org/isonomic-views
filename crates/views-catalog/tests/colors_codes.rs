@@ -106,6 +106,19 @@ fn a_code_input_takes_one_to_twelve_digits() {
         assert!(msg.ends_with("is not a number of digits"), "{msg}");
         assert_eq!(hint, "use a whole number from 1 to 12");
     }
+    // A constant that is not a number at all, written as text or as a literal.
+    for src in [
+        r#"<CodeInput bind={local.code} length="six" />"#,
+        r#"<CodeInput bind={local.code} length={"six"} />"#,
+        r#"<CodeInput bind={local.code} length={true} />"#,
+    ] {
+        assert_eq!(codes(src), ["bad-value"], "{src}");
+    }
+    let (msg, hint) = said(r#"<CodeInput bind={local.code} length={"six"} />"#);
+    assert_eq!(msg, "length: 'six' is not a number of digits");
+    assert_eq!(hint, "use a whole number from 1 to 12");
+    let (msg, _) = said(r#"<CodeInput bind={local.code} length="six" />"#);
+    assert_eq!(msg, "length: 'six' is not a number");
     assert_eq!(
         codes(r#"<CodeInput bind={local.code} onComplete={nope()} />"#).len(),
         1

@@ -8,30 +8,11 @@ use ui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, TestSupportExt,
     base::ColorSwatch, component::h_flex, div,
 };
-use views_catalog::{PALETTE, PICKER_COLORS};
 use views_expr::Value;
 use views_ir::NodeId;
-use views_runtime::Frame;
+use views_runtime::{Frame, offered_colors, picked_color};
 
 use crate::{ViewPane, style};
-
-/// The palette names a `colors` prop offers, in its order, each once. A name outside the
-/// palette is left out; no list offers the default colors.
-pub(crate) fn offered(v: &Value) -> Vec<&'static str> {
-    let Some(list) = v.as_list() else {
-        return PICKER_COLORS.to_vec();
-    };
-    let mut out: Vec<&'static str> = Vec::new();
-    for item in list {
-        let name = item.to_text();
-        if let Some(p) = PALETTE.iter().find(|p| **p == name.trim())
-            && !out.contains(p)
-        {
-            out.push(p);
-        }
-    }
-    out
-}
 
 /// A palette name as a reader reads it: "chart-2" is "Chart 2".
 pub(crate) fn color_label(name: &str) -> String {
@@ -50,9 +31,9 @@ impl ViewPane {
         frame: &Frame,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let names = offered(&self.rt.eval(id, "colors", frame));
-        let cur = self.rt.eval(id, "bind", frame).to_text();
-        let picked = names.iter().copied().find(|n| *n == cur.trim());
+        let colors = self.rt.eval(id, "colors", frame);
+        let names = offered_colors(&colors);
+        let picked = picked_color(&self.rt.eval(id, "bind", frame), &colors);
         self.note(id, frame, picked.unwrap_or_default());
         let disabled = self.flag(id, "disabled", frame);
         let t = style::tokens(cx);
@@ -71,7 +52,7 @@ impl ViewPane {
             .size(style::size(6))
             .rounded(style::round())
             .bg(style::palette(&t, name))
-            .border_2()
+            .border(style::ring())
             .border_color(if selected { t.foreground } else { t.background })
             .on_click(move |_, _, _, cx| {
                 let _ = pane.update(cx, |this, cx| this.pick_color(id, &f, name, cx));
@@ -111,20 +92,6 @@ impl ViewPane {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_list_offers_its_palette_names_once_in_order() {
-        let list = Value::list(vec![
-            Value::str("red"),
-            Value::str("#ff0000"),
-            Value::str(" blue "),
-            Value::str("red"),
-            Value::str("chart-2"),
-        ]);
-        assert_eq!(offered(&list), ["red", "blue", "chart-2"]);
-        assert_eq!(offered(&Value::Null), PICKER_COLORS);
-        assert!(offered(&Value::list(vec![])).is_empty());
-    }
 
     #[test]
     fn names_read_as_words() {

@@ -108,6 +108,11 @@ pub fn hairline() -> Pixels {
     px(1.)
 }
 
+/// The thickness of the ring around a picked swatch: half a spacing step.
+pub fn ring() -> Pixels {
+    px(UNIT / 2.)
+}
+
 /// The radius that makes any box fully round.
 pub fn round() -> Pixels {
     px(9999.)
