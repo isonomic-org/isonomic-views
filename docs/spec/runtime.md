@@ -81,6 +81,8 @@ with the actions that wait for a request, so it holds across `Runtime::settle`.
 `NumberInput`, `Select`, `DatePicker`, `RadioGroup`, `SegmentedControl`, `Rating`, `Slider`,
 `Checkbox` and `Switch` nodes it shows now: `If`, `Else` and `For` are followed, and a
 `Form`, `Dialog`, `Popover` or `Menu` inside it is not entered.
+A field in a `Tab` that is not selected or in a closed `Section` still belongs to its form: which
+tab or section is open is the renderer's state, and a form checks all of its steps.
 
 `Runtime::field_problem(field, frame)` gives the first rule a field breaks (`Problem`), and
 `Problem::text()` the line shown for it:

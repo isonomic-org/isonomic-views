@@ -26,6 +26,8 @@ Parity step 4b, FEATURES.md item 47.
 - Corpus: new view `invite-teammate`, shot after a press on its submit button.
 
 Deviations from the brief in #55:
+- A field in a tab that is not selected, or in a closed accordion section, is checked and
+  reset with its form, though its line is seen only once that tab or section is opened.
 - The brief left rules beyond `required` and `error` out; FEATURES.md 47 asks for them, so
   lengths, ranges and the email shape are in.
 - The screenshots show the form after a stopped submit only; before it a form looks like

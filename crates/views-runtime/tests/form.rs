@@ -151,3 +151,20 @@ fn two_forms_and_a_form_without_actions_keep_apart() {
     // A node that is no form has no fields and nothing to run.
     assert!(rt.form_fields(node(&rt, "TextField", 0), &f).is_empty());
 }
+
+#[test]
+fn fields_in_every_tab_and_section_belong_to_the_form() {
+    let rt = rt(r#"<View local={{ a: "x", b: "", c: "" }}>
+<Form>
+  <Tabs><Tab label="One"><TextField bind={local.a} required /></Tab>
+  <Tab label="Two"><TextField bind={local.b} required /></Tab></Tabs>
+  <Accordion><Section title="More"><TextArea bind={local.c} required /></Section></Accordion>
+</Form>
+</View>"#);
+    let (form, f) = (node(&rt, "Form", 0), Frame::root());
+    assert_eq!(rt.form_fields(form, &f).len(), 3);
+    assert_eq!(
+        rt.form_problems(form, &f),
+        [node(&rt, "TextField", 1), node(&rt, "TextArea", 0)]
+    );
+}
