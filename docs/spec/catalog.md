@@ -10,7 +10,7 @@ Components: layout (View, Row, Col, Grid, Card, Tabs + Tab, Accordion + Section,
 Spacer, ScrollArea, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
 Strike, Mono, Link); input (Form, Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
-RadioGroup, Rating, Combobox, DatePicker, TimePicker, TagInput); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
+RadioGroup, Rating, Combobox, DatePicker, TimePicker, MonthPicker, TagInput); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
 Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, Else, For, Timer). `Tab` and `Section` are child tags of
 Tabs and Accordion (a deviation recorded in status.md). `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal
@@ -29,7 +29,8 @@ inside another `Dialog`, at any depth, is `misplaced`.
 
 `View` takes `onLoad`, run once when the view is first shown; a `call` or an `open` in it
 with no `confirm` before it is a `bad-action`, because the runtime refuses both there.
-`TextField`, `TextArea`, `NumberInput`, `Select`, `Combobox`, `DatePicker`, `TimePicker` and `TagInput` take `description` (help
+`TextField`, `TextArea`, `NumberInput`, `Select`, `Combobox`, `DatePicker`, `TimePicker`,
+`MonthPicker` and `TagInput` take `description` (help
 under the field), `required` (a mark after the label, checked by a `Form`) and `error` (text
 shown in place of the help while it is not empty or null). `Slider` takes `description` only.
 A view decides when a field is wrong with a formula in `error`. `SegmentedControl`,
@@ -53,10 +54,20 @@ list shows when no option matches. An empty list counts as nothing for `required
 
 `DatePicker` stores a date. With `range` it stores the record `{start, end}` of a first and
 a last day, or null while none is picked. `min` and `max` are the earliest and the latest
-day it takes. `TimePicker` stores a time of day as text on the 24-hour clock (`"09:30"`);
-`step` (1 to 30) lists every so many minutes, `hours` is `24` (default) or `12`, and `min`
-and `max` are times written the same way. `TagInput` stores a list of texts the reader
-types, without blanks or repeats, `max` of them at most.
+day it takes. With `time` it stores a day and a time of day as text (`"2027-03-14T09:30"`),
+`hours` is `24` (default) or `12`, and `min` and `max` may carry a time; `time` beside
+`range` is a warning, because a range picks days only. `TimePicker` stores a time of day
+as text on the 24-hour clock (`"09:30"`); `step` (1 to 30) lists every so many minutes,
+`hours` is `24` (default) or `12`, and `min` and `max` are times on either clock
+(`"09:00"`, `"9am"`, `"5:30 PM"`). `MonthPicker` stores a month as text (`"2027-03"`);
+its `min` and `max` are months, or dates in one. `TagInput` stores a list of texts the
+reader types, without blanks or repeats, `max` of them at most.
+
+A limit written as a constant is checked (`bad-value`): `min` and `max` on a `TimePicker`
+must read as a time of day and on a `MonthPicker` as a month or a date, and `max` on a
+`TagInput` is a whole number, 0 or more. A computed limit is read when the field is
+checked: one that reads as nothing is no limit, and for the most tags a part is dropped
+(2.5 is 2) and a negative number is no limit.
 
 `Form` groups fields in a column and takes `onSubmit` and `onReset`. `Button` takes `type`
 (button, submit, reset). A submit or reset button outside a `Form` is `misplaced` (a

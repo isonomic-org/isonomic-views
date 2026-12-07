@@ -2,6 +2,48 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-07 · A month, and a day with a time of day
+
+Parity step 4, FEATURES.md item 50: the two pickers that were still missing.
+
+- `MonthPicker`: a button shows the month ("March 2027") and opens a grid of the twelve
+  months with a button for the year before and one for the year after. It stores text like
+  "2027-03", so two months compare with `<` and `>`. `min` and `max` (a month, or a date in
+  one) switch off the months outside them and the years with no month left; a picker that
+  is not `required` has a button that clears it. The grid opens on the year of the month
+  it holds, or else on this year.
+- `DatePicker` takes `time`: the calendar stays open after a day is pressed and has a field
+  for the time of day. It stores text like "2027-03-14T09:30"; `hours="12"` shows AM and
+  PM, and the stored text stays the same. A second press on the day that is picked closes
+  the calendar.
+- Both are fields of a `Form`. A month before `min` says "Pick March 2026 or later."; a
+  day with a time is checked to the minute ("Pick 2027-03-14 09:00 or later."), where a
+  limit without a time stands for its whole day.
+- `formatTime` reads the text a picker stores, "09:30" or "2027-03-14T09:30", and shows it
+  as written, in no time zone. `date("2027-03")` is the first day of that month, so
+  `formatDate(local.month, "MMMM yyyy")` shows a month. Before, `date("2027-03")` was null.
+- The limits of a `TimePicker` are read as an author writes them: "09:00", "9am",
+  "5:30 PM". A `min` or `max` written as a constant that reads as no time is now an error
+  of the validator (`bad-value`), as is one on a `MonthPicker` that is no month; before, a
+  wrong limit was skipped without a word. A computed limit that reads as nothing is still
+  no limit.
+- `max` on a `TagInput` is a whole number: the validator reports a constant with a part
+  (2.5) or below zero. At run time a part is dropped and a negative number is no limit.
+- Corpus: new views `report-schedule` and `billing-month` (shot with the grid open).
+- This file had grown to its size limit: the entries of 29 November are now in
+  status-parity-3.md and those of 4 December in status-forms-1.md.
+
+Deviations:
+- The month picker is built from the library's popover and buttons; the library has no
+  month picker of its own. It has no arrow keys for moving between months.
+- `time` with `range` picks days only (the library's range edits no times); the validator
+  warns when both are written.
+- A day with a time is text, not a value of its own kind: `daysBetween` and `addDays` read
+  its day and drop the time. There are no functions that add hours or minutes to it.
+- `min` and `max` grey out days in the calendar, not times: a time outside them on the
+  first or the last day is caught by the `Form`.
+- No invalid ring on the `DatePicker` or the `MonthPicker` (FEATURES.md 48 stands).
+
 ## 2026-12-07 · Time of day, a range of days and typed tags
 
 Parity step 4, FEATURES.md items 49 (the tag input) and 50.
@@ -119,189 +161,16 @@ Deviations from #55:
   still counts as empty until the reader picks.
 - `views-expr` now exports `is_email`, so the runtime's rule and `isEmail()` are one check.
 
-## 2026-12-04 · Review fixes: masks, star counts, padding sizes, radio IDs
+## Form controls, first part (4 December 2026)
 
-- A password field in a row that is hidden and shown again stays masked: the pane now forgets
-  a field's mask when it drops the field's input, so the new input is masked afresh.
-- `Rating` ignores a `max` or a value that is not a finite number (`max="NaN"` panicked in
-  `clamp`); it falls back to five stars and zero.
-- `padStart` and `padEnd` count the bytes of the pad they would build, from the characters
-  taken from `fill`, with saturating arithmetic: `padStart("x", 10000000000000000000, "ab")`
-  is a size error instead of an overflow, and a long fill no longer counts as `need` copies of
-  itself, so `padStart("a", 40000, "xyz")` fits the text limit.
-- Each radio's help line has the element ID `help` under its radio, which the group numbers
-  by index, so every part of a radio group has its own ID.
+Radio groups, ratings, field types, help on every control, the cursor audit, `Else`, four
+text functions and that day's review fixes are in [status-forms-1.md](status-forms-1.md).
 
-## 2026-12-04 · Cursor audit, `Else` and four text functions
+## Parity steps 2 to 4, first parts (29 November 2026)
 
-The second batch from `FEATURES.md`: items 93 (cursors, hover and pressed states), 81 (`else`)
-and part of 88 (text functions). The checklist now reads 60 done, 11 partial, 29 missing.
-
-- Cursors: the new headless test `tests/cursors.rs` reads each element's cursor from the
-  library's snapshots. Every control a reader presses shows the pointing hand: button, link,
-  checkbox, switch, each segment, radio and tab, the accordion header, the menu and popover
-  buttons, and the link that opens clamped text. Disabled button, checkbox, switch and radios
-  show the arrow.
-- A link inside a sentence: the paragraph's element is now registered for lookup and asks for
-  the hand while one of its links is under the pointer. `ViewPane::link_look(link)` gives
-  `LinkLook::Rest`, `Hover` or `Pressed`, the same three steps the drawing uses. The test
-  walks the pointer onto the link, presses, releases (the link runs), and drags off a pressed
-  link (it goes back to rest and the release runs nothing).
-- `Else`: shows its children when the `If` right before it is hidden; with `when` it is an
-  else-if and a further `Else` may follow. Works in the page and among a menu's items. The
-  validator reports an `Else` that follows nothing as `else-without-if`. The runtime gives the
-  chain (`Runtime::branch`, `Chain`), so the renderer and the menu share it.
-- Formulas: `indexOf(text_or_list, x)` (-1 when absent), `padStart` and `padEnd(text, length,
-  fill?)`, `repeat(text, n)`. All count in characters, and a result longer than the text limit
-  is a size error, raised before the text is built.
-- Corpus: new view `invoice-status` (an `If`/`Else when`/`Else` chain, invoice numbers padded
-  with `padStart`, leader dots with `padEnd`). No other screenshot changed.
-
-Deviations:
-- No `Switch`/`Case`: an `Else when` chain does the same job with one fewer tag.
-- A rating's stars and a date picker's field are not registered for lookup by the library, so
-  the cursor test cannot check them; the library's source makes both `pressable`.
-- The I-beam over selectable text is set while the text paints and is not in any snapshot, so
-  it is not checked.
-- Local builds again used an export of the library at `UI_REF` inside `target/`, with a
-  temporary path and a temporary workspace `exclude`; the committed manifests are unchanged.
-
-## 2026-12-04 · Radio groups, ratings, field types and help on every control
-
-Parity step 4, the next parts after 4a: `RadioGroup`, field types and rating. `Form` with
-rules (4b) is not in this batch.
-
-- `RadioGroup`: one value from `options` (texts, or records with `label`, `value` and
-  `description`), `direction` vertical or horizontal, with `label`, `description`,
-  `required`, `error`, `disabled` and `onChange`. Pressing a radio or the arrow keys choose.
-- `Rating`: a row of `max` stars (1 to 10, default 5) storing a whole number; pressing the
-  last lit star lowers it by one.
-- `TextField type`: `password` (masked, with a show/hide button), `email` (an address for
-  autofill and assistive technology), `search` (a search icon, Escape clears).
-- `SegmentedControl` takes `label`, `description`, `required` and `error`; `Checkbox` and
-  `Switch` take `description` and `error`, drawn under the box.
-- Formulas: `isEmail(text)` (a shape check, no lookup) and `endsWith(text, suffix)`.
-- Every new control is the library's own, with the pointing hand, a hover and a pressed look
-  and the focus ring.
-- Corpus: new view `account-signup`. No other screenshot changed: a field with no help or
-  error is drawn as before.
-- `FEATURES.md`: a checklist of 100 features, each marked done, partial or missing.
-
-Deviations:
-- No `Form` yet, so `required` still only draws the mark and `type="email"` checks nothing;
-  a view writes `error={!isEmail(local.mail) ? "..." : null}`.
-- `Checkbox` and `Switch` take no `required`: the mark would have to sit inside the library's
-  label. Asked of nobody yet; noted here.
-- `Rating` has no keyboard control: the library's stars take the pointer only. The rating
-  color is the library's.
-- The rating test presses the stars by position, because the library does not register them
-  for lookup by ID. Radios are found by ID.
-- A plain Tab press did not move the focus in the headless window; the test moves it with the
-  window's focus-next instead.
-- Local builds here used an export of the library at `UI_REF` inside `target/`, with a
-  temporary path; the committed manifests are unchanged.
-
-## 2026-11-29 · Help text, required mark and error text on fields (#53)
-
-Parity step 4a.
-
-- `TextField`, `TextArea`, `NumberInput`, `Select` and `DatePicker` take `description`,
-  `required` and `error`. `Slider` takes `description`.
-- A field draws its label with a danger mark when required, and under the control the
-  error in the danger color, or else the description. Text fields show the invalid ring.
-- `error` is a formula: the view decides when to show it, for example only after a first
-  try (`local.tried && local.name == "" ? "Enter a name." : null`).
-- `NumberInput` no longer wipes text that is not yet a number while it is being typed (a
-  lone minus sign, a trailing point). The bound value stays the last number.
-- Corpus: new view `workspace-form`. No other screenshot changed.
-
-Deviations from #53:
-- `required` only draws the mark. Nothing is checked for the author until `Form` (4b).
-- `NumberInput`, `Select` and `DatePicker` show the error text but no ring: the library's
-  controls have no invalid state yet. Asked of the library.
-- `Checkbox`, `Switch` and `SegmentedControl` take none of the three props yet.
-- An error is not announced to assistive technology; the renderer has no such channel yet.
-
-## 2026-11-29 · today(), now() and timers (#51)
-
-Parity step 3b.
-
-- The host gives the time: `Host::time()` (seconds since 1970 in UTC and the reader's
-  offset). The default host gives none. `FixtureHost` holds a time that tests move.
-- Formulas: `today()`, `now()`, `formatTime(t, pattern?)`, `duration(seconds)`. The runtime
-  reads the clock once per frame (`Runtime::tick`), so formulas stay pure and every binding
-  of a frame sees one time.
-- `Timer` (`every`, `running`, `repeat`, `onTick`): draws nothing, runs while it is shown,
-  fires once when late. At least 0.1 seconds apart; at most 16 at once.
-- The pane waits for the next timer and then asks for a frame. Tests use no real timer.
-- Corpus: new view `focus-timer`; `countdown` counts from today. The sample host's time is
-  fixed, so `countdown`'s screenshots are unchanged byte for byte.
-
-Deviations from #51:
-- No `after(ms, action)`: a `Timer` with `repeat` false inside an `If` does the same without an action that
-  takes an action.
-- Without a host clock a `Timer` never runs and `today()` is null. A host that wants
-  timers must implement `Host::time`; the chat project has been told.
-- `onTick` may not `call` or `open` without a `confirm`, as in `onLoad`.
-- `now()` is a number of seconds, not a date-time value; there is no such type yet.
-- The playground's clock is the system's in UTC: it does not know the local offset.
-- A formula with `now()` is only as fresh as the last frame; a view that shows a running
-  clock needs a `Timer` to make frames.
-- A screenshot cannot show a timer running, because the sample time stands still.
-
-## 2026-11-29 · Actions when a view is first shown, and Enter to submit (#49)
-
-Parity step 3a.
-
-- `View` takes `onLoad`. `Runtime::load()` runs it once, when the root's opening tag has
-  fully arrived, and never again for streaming or edits. The pane calls it at the start of
-  each frame.
-- `TextField` and `NumberInput` take `onSubmit` (Enter); `TextArea` takes it on Ctrl+Enter
-  or Cmd+Enter. The value is `event`. A disabled field submits nothing.
-- A list the reader did not start may not `call` or `open`: the runtime refuses both
-  without asking the host, and the validator reports them in `onLoad` (`bad-action`). A
-  `confirm` the reader agrees to lifts this for what follows it. The rule holds across a
-  request answered later.
-- Corpus: new view `open-tickets`, which loads its table by itself.
-
-Deviations from #49:
-- The limit on `call` and `open` is the runtime's own and a host cannot lift it yet. It is
-  the careful choice for views written by a model; a host switch can follow if the chat
-  project needs one.
-- `onLoad` waits for the root's first child (or its closing tag), not for the `>` of the
-  opening tag: the tree does not record that moment.
-- An edit that adds or changes `onLoad` after the view has loaded does not run it.
-- Not checked: that a plain Enter adds a line in a `TextArea`. The headless test types by
-  setting the text, and a plain Enter there neither submitted nor changed the stored text.
-- Found, not fixed: a `NumberInput` puts back the stored number whenever its text is not a
-  number, so a lone minus sign cannot be typed first. To be handled with the forms step.
-- `onKey`, focus, blur and hover events are still missing.
-
-## 2026-11-29 · Pending and error state of requests (#47)
-
-Parity step 2d; step 2 is complete.
-
-- Runtime (`request.rs`): a host may take a `query` or `call` for later
-  (`Host::query_begin`, `Host::call_begin` returning `Reply::Later`) and answer through
-  `Runtime::settle(ticket, answer)`. Hosts that only implement `query` and `call` are
-  unchanged. The read-only `request` scope gives `request.NAME.pending` and
-  `request.NAME.error` for the latest request of each name.
-- The actions after a request wait for its answer. A newer request of the same name
-  replaces one still waiting. At most 16 wait at once.
-- Renderer: `ViewPane::settle` passes the answer on, shows what the waiting actions asked
-  for and draws the view again.
-- Validator and guide know the `request` scope; it cannot be bound or written.
-- Corpus: new view `sales-report`, shot while its request waits; `order-search` uses the
-  scope instead of a flag of its own.
-
-Deviations from #47:
-- **Behaviour change:** a failed `query` or `call` now runs none of the actions after it.
-  Before, the rest of the list ran even when the host refused, so a view could say "sent"
-  when nothing was sent.
-- State is per request name, not per call site: two buttons that run the same query share
-  one `pending` and one `error`.
-- No timeout and no way for the view to cancel; the host decides when to give up.
-- The playground's host answers at once, so pending is only seen in tests and screenshots.
+Pending and error state of requests, `onLoad` and Enter to submit, `today()`, `now()` and
+timers, and help text, the required mark and error text on fields are in
+[status-parity-3.md](status-parity-3.md).
 
 ## Parity step 2 (29 November 2026)
 

@@ -20,8 +20,9 @@ Each frame walks the node map from the root and builds elements through the `ui`
 | TextArea | textarea entity |
 | Slider | slider entity |
 | Select | select entity (rebuilt only when the options change) |
-| DatePicker | date picker entity (rebuilt only when `range` changes) |
+| DatePicker | date picker entity (rebuilt only when `range`, `time` or `hours` changes) |
 | TimePicker | time picker entity (rebuilt only when `step` or `hours` changes) |
+| MonthPicker | whether its grid is open, and the year the grid shows |
 | TagInput | input entity of the box the reader types in |
 | Tabs, Accordion | selected tab, open sections |
 

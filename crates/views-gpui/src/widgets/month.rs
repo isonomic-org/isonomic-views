@@ -34,6 +34,9 @@ const PICK: &str = "Pick a month";
 /// The years a month can be written in.
 const YEARS: std::ops::RangeInclusive<i64> = 1..=9999;
 
+/// The height of the button, in spacing steps: the height of a date field.
+const FIELD: u16 = 8;
+
 /// The months in a row of the grid.
 const PER_ROW: usize = 4;
 
@@ -109,6 +112,8 @@ impl ViewPane {
         };
         let opener = Button::new(self.eid(id, frame))
             .outline()
+            // As tall as the date field it may stand beside.
+            .h(style::size(FIELD))
             .label(label)
             .accessibility_label(spoken)
             .dropdown_caret(true)

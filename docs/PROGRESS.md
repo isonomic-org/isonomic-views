@@ -2,11 +2,14 @@
 
 A successor session can resume from this file alone.
 
-## Where things stand (6 December 2026)
+## Where things stand (7 December 2026)
 
 Milestones 0 and 1 are merged. The build log, with every deviation, is docs/status.md
 (Milestone 0 in docs/status-milestone-0.md, Milestone 1 in docs/status-milestone-1.md, parity
-steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md).
+steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md, the entries of
+29 November for steps 2 to 4 in docs/status-parity-3.md and those of 4 December in
+docs/status-forms-1.md). When docs/status.md nears 20 KB, move its oldest entries into a
+file of their own and leave a pointer, as those files do.
 
 | Step | Issue | State |
 | --- | --- | --- |
@@ -36,7 +39,8 @@ steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md).
 | Review fixes: password mask after a row returns, `Rating max="NaN"`, pad sizes, radio IDs | | same branch, not pushed |
 | Parity 4b: `Form` with one submit, a reset and rules | #55 | merged (#100) |
 | `Select multiple` and `Combobox` (FEATURES.md 49) | | merged (#101) |
-| `TimePicker`, `DatePicker range`, `TagInput` (FEATURES.md 49, 50) | | this pull request |
+| `TimePicker`, `DatePicker range`, `TagInput` (FEATURES.md 49, 50) | | merged (#102) |
+| `MonthPicker`, `DatePicker time`, limits checked by the validator (FEATURES.md 50) | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -55,15 +59,20 @@ steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md).
 5. The 2,000-node view draws in 24.2 ms on the software renderer. Measure on a real Mac (the
    test machine is a 2020 Intel MacBook Pro) before optimizing.
 6. Parity with HTML blocks: work down "Order of work" in docs/parity.md, one issue per step
-   or part of a step. Step 1 is everyday content (inline spans in `Text`,
-   `Image`, text selection, line clamp). All four parts are done (#30, #32, #34, #36). Step 2, overlays and
-   feedback, is done too: `notify` and `confirm` (#38), `Dialog` (#41), `Popover` and `Menu`
-   (#43), pending and error state of `query` and `call` (#47). Step 3 has `onLoad`, Enter
-   and timers (#49, #51); `onKey`, focus and hover events remain. Step 4: 4a (#53),
-   `RadioGroup`, `Rating` and field types, `Form` with rules (4b, #55), and multi-select
-   and combobox, the tag input (FEATURES.md 49) and time and range pickers (FEATURES.md 50)
-   are done; next are the color picker and the one-time code (FEATURES.md 51). FEATURES.md is the checklist of all of it. Step 7's interaction-state
-   audit is done (`tests/cursors.rs`) and step 8's `else` is done (`Else`).
+   or part of a step. FEATURES.md is the checklist of all of it.
+   - Step 1, everyday content, is done: inline spans in `Text`, `Image`, text selection
+     and line clamp (#30, #32, #34, #36).
+   - Step 2, overlays and feedback, is done: `notify` and `confirm` (#38), `Dialog` (#41),
+     `Popover` and `Menu` (#43), pending and error state of `query` and `call` (#47).
+   - Step 3 has `onLoad`, Enter and timers (#49, #51); `onKey`, focus and hover events
+     remain.
+   - Step 4: 4a (#53), `RadioGroup`, `Rating` and field types, `Form` with rules (4b,
+     #55), multi-select and combobox, the tag input (FEATURES.md 49), and the time, range,
+     date-with-time and month pickers (FEATURES.md 50) are done. Next are the color picker
+     and the one-time code (FEATURES.md 51), then the invalid ring on number, select and
+     date fields (FEATURES.md 48), which needs an invalid state in the library first.
+   - Step 7's interaction-state audit is done (`tests/cursors.rs`) and step 8's `else` is
+     done (`Else`).
 
 ## Working rules from Omar
 
