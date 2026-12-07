@@ -40,7 +40,8 @@ file of their own and leave a pointer, as those files do.
 | Parity 4b: `Form` with one submit, a reset and rules | #55 | merged (#100) |
 | `Select multiple` and `Combobox` (FEATURES.md 49) | | merged (#101) |
 | `TimePicker`, `DatePicker range`, `TagInput` (FEATURES.md 49, 50) | | merged (#102) |
-| `MonthPicker`, `DatePicker time`, limits checked by the validator (FEATURES.md 50) | | this pull request |
+| `MonthPicker`, `DatePicker time`, limits checked by the validator (FEATURES.md 50) | | merged (#103) |
+| `Table` sort, pages, row click and `Column` cells (FEATURES.md 70) | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

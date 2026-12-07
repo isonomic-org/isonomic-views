@@ -11,6 +11,7 @@ mod input_display;
 mod layout_text;
 mod overlay;
 mod picker;
+mod table;
 
 use crate::Component;
 use choice::*;
@@ -21,6 +22,7 @@ use input_display::*;
 use layout_text::*;
 use overlay::*;
 use picker::*;
+use table::*;
 
 /// Every component, in guide order.
 pub static COMPONENTS: &[Component] = &[
@@ -71,6 +73,7 @@ pub static COMPONENTS: &[Component] = &[
     TAG_INPUT,
     STAT,
     TABLE,
+    COLUMN,
     LIST,
     PROGRESS,
     CHART,

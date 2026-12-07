@@ -109,7 +109,7 @@ impl ViewPane {
                 }
                 e.into_any_element()
             }
-            "Table" => self.table(id, frame, cx),
+            "Table" => self.table(id, frame, window, cx),
             "List" => {
                 let items = self.rt.eval(id, "items", frame);
                 let items = items.as_list().unwrap_or(&[]);

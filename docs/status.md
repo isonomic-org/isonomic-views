@@ -2,6 +2,39 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-07 · Tables a reader sorts and pages, with components in cells
+
+Parity step 5, FEATURES.md item 70.
+
+- `Table sortable` lets every column sort when its header is pressed: up, then down, then
+  back to the order of `rows`. An arrow beside the header shows the sort. A column's own
+  `sortable` wins, in a `columns` record or on a `Column`. `sort="-total"` sets the order
+  when the table is first shown. Numbers sort by size, dates by day, and text ignores case
+  and reads the numbers in it by size ("Item 9" before "Item 10"). Rows with no value in
+  the column come last both ways, and rows that tie keep their order.
+- `pageSize` shows that many rows and, under them, the range ("6–10 of 42") with buttons
+  for the previous and next page, which switch off at the ends. A new sort goes back to the
+  first page, and a page past the end after the rows shrink shows the last page.
+- `onRowClick` runs when a row is pressed, with the row as `row` and its position in
+  `rows` as `index` (`as` and `index` rename them, as on `For`); `event` is the row.
+- `Column` children set the columns. A `Column` with children draws them in each of its
+  cells with the row in scope, so `<Checkbox bind={row.done} />` writes into the stored
+  list. A press on a component in a cell is not a press on the row. `key` names each row,
+  so the state of its components follows it when rows are added or removed; sorting and
+  paging never move it.
+- The validator puts `row` and `index` in scope in `Column` cells and in `onRowClick`,
+  allows text in a `Column`, and says that a `Column` outside a `Table` belongs inside one
+  (and that `<Col>` is the stack of content).
+- The sort and paging rules live in the runtime (`order`, `page`, `Sort`), so they are
+  tested without a window; the sort and page a reader picked are kept per table instance
+  in the renderer and outlast updates of `rows`.
+- Corpus: new view `order-table`, sorted by total, five rows to a page, with a badge and a
+  switch in cells.
+
+Deviations:
+- Text cells stay selectable, also in a row with `onRowClick`.
+- Headers that sort are not selectable text.
+
 ## 2026-12-07 · A month, and a day with a time of day
 
 Parity step 4, FEATURES.md item 50: the two pickers that were still missing.

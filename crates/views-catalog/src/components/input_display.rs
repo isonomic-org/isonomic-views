@@ -306,25 +306,6 @@ pub const STAT: Component = Component {
     example: "<Stat label=\"Revenue\" value={currency(data.sales.total)} delta=\"+4%\" tone=\"success\" />",
 };
 
-pub const TABLE: Component = Component {
-    tag: "Table",
-    category: C::Display,
-    role: "table",
-    children: Children::None,
-    parent: None,
-    doc: "Rows of records in columns.",
-    props: &[
-        p("rows", List, "List of records.").required(),
-        p(
-            "columns",
-            List,
-            "Field names, or records {key, label, format: number|currency|percent|date, align: left|right}. Default: the first row's fields.",
-        ),
-        p("empty", Text, "Shown when there are no rows."),
-    ],
-    example: "<Table rows={shared.orders} columns={[{key: \"name\", label: \"Item\"}, {key: \"price\", format: \"currency\", align: \"right\"}]} />",
-};
-
 pub const LIST: Component = Component {
     tag: "List",
     category: C::Display,

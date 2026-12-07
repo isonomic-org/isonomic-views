@@ -110,6 +110,8 @@ pub struct ViewPane {
     pub(crate) popovers_met: HashSet<StateKey>,
     /// The month pickers whose grid is open, each with the year it shows.
     pub(crate) months: HashMap<StateKey, i64>,
+    /// The sort and page a reader picked in each table, and what it showed last.
+    pub(crate) tables: HashMap<StateKey, crate::table::TableState>,
     pub(crate) slot_content: Option<Box<dyn crate::SlotContent>>,
     pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
     /// What each field showed around its control in the last frame.
@@ -174,6 +176,7 @@ impl ViewPane {
             popovers: HashMap::new(),
             popovers_met: HashSet::new(),
             months: HashMap::new(),
+            tables: HashMap::new(),
             slot_content: None,
             slots_shown: Vec::new(),
             wake: None,
@@ -397,6 +400,7 @@ impl Render for ViewPane {
         self.masked.retain(|k| held.contains_key(k));
         self.tabs.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.open.retain(|k, _| doc.nodes.contains_key(&k.0));
+        self.tables.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.expanded.retain(|k| doc.nodes.contains_key(&k.0));
         self.cut.retain(|k| doc.nodes.contains_key(&k.0));
         let theme = crate::style::tokens(cx);

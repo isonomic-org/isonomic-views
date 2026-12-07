@@ -6,7 +6,7 @@ list against HTML blocks (docs/parity.md) and the build log (docs/status.md). Or
 limit is named), **missing**. Things a view deliberately never does (scripts, URLs, raw
 colors) are not features here; see docs/parity.md.
 
-Updated 7 December 2026: 63 done, 11 partial, 26 missing.
+Updated 7 December 2026: 64 done, 11 partial, 25 missing.
 
 ## Engine
 
@@ -111,7 +111,7 @@ Updated 7 December 2026: 63 done, 11 partial, 26 missing.
 | # | Feature | Mark | Notes |
 | --- | --- | --- | --- |
 | 69 | Table with columns, formats, alignment | done | |
-| 70 | Table sort, paging, row click, components in cells | missing | step 5 |
+| 70 | Table sort, paging, row click, components in cells | done | `sortable` and `sort`; `pageSize` with a range and two buttons; `onRowClick` with `row` and `index`; `Column` children draw components in cells |
 | 71 | Charts: bar, line, area, pie | done | one series |
 | 72 | Charts: several series, stacked, donut, scatter, legend | missing | step 5 |
 | 73 | Stat, progress | done | no circular progress |

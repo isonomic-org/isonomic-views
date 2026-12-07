@@ -23,6 +23,7 @@ mod rules;
 mod runtime;
 mod slot;
 mod store;
+mod table;
 
 pub use actions::{ACTIONS, Effect};
 pub use ask::{Ask, MAX_LABEL_CHARS, MAX_NOTICE_CHARS, MAX_NOTICES, Tone};
@@ -40,4 +41,5 @@ pub use rules::{
 pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime};
 pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};
+pub use table::{Page, Sort, order, page, page_text};
 pub use views_expr::Value;
