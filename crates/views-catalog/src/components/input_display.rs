@@ -246,9 +246,28 @@ pub const DATE_PICKER: Component = Component {
     role: "combobox",
     children: Children::None,
     parent: None,
-    doc: "Pick a calendar date. Stores a date value.",
+    doc: "Pick a calendar date. Stores a date value; with `range`, a first and a last day.",
     props: &[
-        p("bind", Bind("date"), "Where the date is stored."),
+        p(
+            "bind",
+            Bind("date, or a record with range"),
+            "Where the date is stored; with `range`, the record {start, end} of two dates, or null while none is picked.",
+        ),
+        p(
+            "range",
+            Bool,
+            "Pick a first and a last day: two presses in the calendar, shown over two months.",
+        ),
+        p(
+            "min",
+            Date,
+            "The earliest day that can be picked; earlier days are greyed out.",
+        ),
+        p(
+            "max",
+            Date,
+            "The latest day that can be picked; later days are greyed out.",
+        ),
         LABEL,
         DESCRIPTION,
         REQUIRED,

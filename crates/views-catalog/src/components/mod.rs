@@ -10,6 +10,7 @@ mod inline;
 mod input_display;
 mod layout_text;
 mod overlay;
+mod picker;
 
 use crate::Component;
 use choice::*;
@@ -19,6 +20,7 @@ use inline::*;
 use input_display::*;
 use layout_text::*;
 use overlay::*;
+use picker::*;
 
 /// Every component, in guide order.
 pub static COMPONENTS: &[Component] = &[
@@ -64,6 +66,8 @@ pub static COMPONENTS: &[Component] = &[
     RATING,
     COMBOBOX,
     DATE_PICKER,
+    TIME_PICKER,
+    TAG_INPUT,
     STAT,
     TABLE,
     LIST,

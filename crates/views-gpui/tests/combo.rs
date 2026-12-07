@@ -332,11 +332,7 @@ fn new_options_keep_what_is_still_there() {
     assert_eq!(s.ticked("Combobox", 0), vec![1, 2]);
     s.set("opts", list(&["z", "w"]));
     let after = s.state("Combobox", 0);
-    assert_ne!(
-        before.entity_id(),
-        after.entity_id(),
-        "the list is built again"
-    );
+    assert_eq!(before.entity_id(), after.entity_id(), "the list takes them");
     assert_eq!(s.ticked("Combobox", 0), vec![0]);
     assert_eq!(s.shown("Combobox", 0), "z");
     assert_eq!(s.local("tags"), list(&["y", "z"]));
@@ -346,6 +342,42 @@ fn new_options_keep_what_is_still_there() {
     s.set("opts", list(&["w", "y"]));
     assert_eq!(s.ticked("Combobox", 0), vec![0, 1]);
     assert_eq!(s.shown("Combobox", 0), "y, w");
+}
+
+fn an_open_list_stays_open_and_lists_the_new_options() {
+    const OPTS: &str = r#"<View version="0.1" local={{ opts: ["x", "y"], one: null }}>
+  <Combobox bind={local.one} options={local.opts} />
+</View>"#;
+    let mut s = Shown::of(OPTS);
+    s.press(0);
+    assert!(s.is_open(0));
+    // As many options as before, then more.
+    s.set("opts", list(&["p", "q"]));
+    assert!(s.is_open(0), "the list stays open");
+    s.pick(0, 1);
+    assert_eq!(s.local("one"), Value::str("q"));
+    s.press(0);
+    s.set("opts", list(&["p", "q", "r"]));
+    assert!(s.is_open(0));
+    s.pick(0, 2);
+    assert_eq!(s.local("one"), Value::str("r"));
+}
+
+fn the_empty_text_shows_when_the_search_matches_nothing() {
+    let mut s = Shown::new();
+    let shows = |s: &mut Shown| {
+        s.window(|window, _| {
+            let texts = ui::base::test_support::texts(window);
+            texts.iter().any(|t| t.text() == "No match" && t.visible())
+        })
+    };
+    s.press(0);
+    assert!(!shows(&mut s), "every option matches nothing typed");
+    s.type_in("zz");
+    assert!(shows(&mut s));
+    s.key("backspace");
+    s.key("backspace");
+    assert!(!shows(&mut s));
 }
 
 const FORM: &str = r#"<View version="0.1" local={{ tags: [], one: null, extra: ["b"], sent: 0 }}>
@@ -462,6 +494,14 @@ const TESTS: &[Test] = &[
     (
         "new_options_keep_what_is_still_there",
         new_options_keep_what_is_still_there,
+    ),
+    (
+        "an_open_list_stays_open_and_lists_the_new_options",
+        an_open_list_stays_open_and_lists_the_new_options,
+    ),
+    (
+        "the_empty_text_shows_when_the_search_matches_nothing",
+        the_empty_text_shows_when_the_search_matches_nothing,
     ),
     (
         "a_required_dropdown_stops_the_submit_until_something_is_chosen",

@@ -2,6 +2,45 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-07 · Time of day, a range of days and typed tags
+
+Parity step 4, FEATURES.md items 49 (the tag input) and 50.
+
+- `TimePicker`: a time of day, typed or chosen from a column of hours and one of minutes.
+  It stores text on the 24-hour clock ("09:30"), so two times compare with `<` and `>`.
+  `step` lists every so many minutes, `hours="12"` shows AM and PM (the stored text stays
+  the same), and it takes the invalid ring while it has an error.
+- `DatePicker` takes `range`: two presses in a calendar of two months pick a first and a
+  last day, stored as the record `{start, end}` of two dates; the first press alone stores
+  nothing yet, and clearing stores null. `min` and `max` grey out the days outside them, with
+  or without `range`. A picker that is not `required` has a button that clears it, and
+  `disabled` now reaches the picker.
+- `TagInput`: Enter, a comma or leaving the field adds what is typed as a tag; each tag has
+  a button that removes it. It stores the list of texts. A tag that is there already is
+  not added twice, `max` is the most the list takes (at that number the box stops taking
+  text), and Enter in an empty box submits the form around it.
+- All three are fields of a `Form`. New rules: a `TimePicker` before `min` or after `max`
+  says "Pick 09:00 or later." / "Pick 17:00 or earlier."; a `DatePicker` does the same with
+  days, and a range must lie inside both. `required` holds for text that is no time, a
+  value that is neither a day nor a first and a last day, and an empty list of tags.
+- A `Select multiple` or a `Combobox` whose options change keeps its dropdown: a list that
+  is open stays open and shows the new options. Before, it was built again and closed.
+- The text a `Combobox` shows when no option matches is now a label assistive technology
+  reads.
+- A date far outside any calendar (billions of years out) no longer overflows when it is
+  written as text; a picker treats it as no day.
+- Corpus: new view `room-booking`.
+
+Deviations:
+- A `TimePicker` that holds no time shows 00:00 and stores nothing until the reader changes
+  it; the library's picker has no empty state. A view declares the time to start from.
+- `min` and `max` on a `TimePicker` are checked by the `Form` only; the columns still list
+  every hour.
+- No date with a time and no month picker (docs/parity.md).
+- No invalid ring on the `DatePicker` (FEATURES.md 48 stands); the `TimePicker` and the
+  `TagInput` have it.
+- Tags sit in a row above the text box, not inside it.
+
 ## 2026-12-07 · Select several, and a combobox
 
 Parity step 4, FEATURES.md item 49 (multi-select and combobox; the tag input is not in it).

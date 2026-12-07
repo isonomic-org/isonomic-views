@@ -118,7 +118,7 @@ A view is markup. Tags are components, attributes are props.
   <If when={request.orders.error}><Callout tone="danger">{request.orders.error}</Callout></If>.
 - bind={local.x} or bind={shared.x} connects an input to state both ways. Inside <For>,
   bind={item.done} edits that item in its stored list.
-- Fields (TextField, TextArea, NumberInput, Select, DatePicker) take description="help text",
+- Fields (TextField, TextArea, NumberInput, Select, DatePicker, TimePicker, TagInput) take description="help text",
   required (a mark after the label) and error={formula that gives the text}; null or ""
   means nothing is wrong. RadioGroup, Rating and SegmentedControl take the same three;
   Checkbox and Switch too, where required means it must be on.
@@ -130,6 +130,10 @@ A view is markup. Tags are components, attributes are props.
   list of the chosen values, and event in onChange is that list. For a long list use
   <Combobox bind={local.city} options={[...]} />: its dropdown has a search box. It takes
   multiple too, and empty="No match." for a search that finds nothing.
+- <DatePicker range bind={local.days} /> picks a first and a last day and stores
+  {start, end}; min="2027-03-01" and max bound the days. <TimePicker bind={local.at}
+  step={15} /> stores text like "09:30" (declare a time to start from).
+  <TagInput bind={local.labels} /> stores the list of short texts the reader types.
 - Put fields in a <Form onSubmit={...}> with a <Button type="submit">. The form checks its
   fields before it submits: required, minLength={2} and maxLength={80} on text, min and max
   on a NumberInput, and an address in type="email". A field that breaks a rule says so under

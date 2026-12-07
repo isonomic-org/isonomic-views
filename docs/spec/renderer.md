@@ -20,7 +20,9 @@ Each frame walks the node map from the root and builds elements through the `ui`
 | TextArea | textarea entity |
 | Slider | slider entity |
 | Select | select entity (rebuilt only when the options change) |
-| DatePicker | date picker entity |
+| DatePicker | date picker entity (rebuilt only when `range` changes) |
+| TimePicker | time picker entity (rebuilt only when `step` or `hours` changes) |
+| TagInput | input entity of the box the reader types in |
 | Tabs, Accordion | selected tab, open sections |
 
 State for a node is dropped when the node leaves the document, and for loop instances that
@@ -51,10 +53,21 @@ list that takes several stays open while options are ticked. Each tick writes th
 value at once: one value, or the list of chosen values. In a list, what was held keeps its
 place, a cleared option leaves it and a newly ticked one goes to its end; a held value that
 is not among the options stays. Text and numbers that read alike are the same option, and
-of two options that read alike the first is the one shown as chosen. The control is built
-again when its options or `multiple` change, and it shows what the state holds, also after
+of two options that read alike the first is the one shown as chosen. New options go into
+the control that is there, so an open list stays open; it is built again when `multiple` changes, and it shows what the state holds, also after
 a write that did not go through. The trigger shows the chosen labels in one line. With nothing chosen and no
 `placeholder` it says "Please select"; the field's `label` is its accessible name.
+
+A `DatePicker` (`widgets/date.rs`) shows what the bound value holds: a date or text that
+reads as one, or with `range` a record `{start, end}`; anything else leaves it empty. A
+whole range is written as that record, the first day alone writes nothing, and clearing
+writes null. `min` and `max` are handed to the calendar, which greys out the days outside
+them. A `TimePicker` (`widgets/time.rs`) writes `"HH:MM"` on every change and shows
+midnight while the bound value is no time. A `TagInput` (`widgets/tags.rs`) is a row of
+tags, each with a remove button named "Remove" and the tag, above a text box: Enter, a
+comma or leaving the box adds what is typed (trimmed, not blank, not there already, and
+not past `max`), and the box is disabled while the list is full. Enter in an empty box
+submits the form around it.
 
 Enter in a `TextField` or a `NumberInput` stores what the field holds and runs `onSubmit`
 with it as `event`; a number is first held to `min` and `max`. A `TextArea` does the same on

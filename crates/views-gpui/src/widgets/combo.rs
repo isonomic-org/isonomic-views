@@ -10,6 +10,7 @@ use ui::{
     component::{
         IndexPath,
         combobox::{Combobox, ComboboxEvent, ComboboxState},
+        label::Label,
         searchable_list::{SearchableVec, SelectOption},
     },
     div,
@@ -38,6 +39,17 @@ pub(crate) struct Made {
     values: Vec<Value>,
     multiple: bool,
     searchable: bool,
+}
+
+impl Made {
+    /// The options as the dropdown lists them.
+    fn items(&self) -> Vec<SelectOption<usize>> {
+        self.labels
+            .iter()
+            .enumerate()
+            .map(|(i, l)| SelectOption::new(i, l.clone()))
+            .collect()
+    }
 }
 
 /// What the trigger says while nothing is chosen and the view gave no placeholder.
@@ -122,20 +134,27 @@ impl ViewPane {
             multiple,
             searchable,
         };
-        let stale = match self.held.get(&key) {
-            Some(Held {
-                slot: Slot::Combo(_, was),
-                ..
-            }) => *was != made,
-            _ => true,
-        };
+        // New options go into the dropdown that is there, so a list that is open stays
+        // open; a dropdown of another kind is built again.
+        let mut stale = true;
+        if let Some(Held {
+            slot: Slot::Combo(state, was),
+            ..
+        }) = self.held.get_mut(&key)
+            && (was.multiple, was.searchable) == (multiple, searchable)
+        {
+            stale = false;
+            if *was != made {
+                *was = made.clone();
+                let items = SearchableVec::new(made.items());
+                state.update(cx, |s, cx| {
+                    s.set_items(items, window, cx);
+                    s.set_selected_values(&want, window, cx);
+                });
+            }
+        }
         if stale {
-            let items: Vec<SelectOption<usize>> = made
-                .labels
-                .iter()
-                .enumerate()
-                .map(|(i, l)| SelectOption::new(i, l.clone()))
-                .collect();
+            let items = made.items();
             let picked = want.iter().map(|i| IndexPath::new(*i)).collect();
             let state = cx.new(|cx| {
                 ComboboxState::new(SearchableVec::new(items), picked, window, cx)
@@ -187,7 +206,12 @@ impl ViewPane {
         }
         if let Some(none) = self.s(id, "empty", frame).filter(|_| searchable) {
             let muted = style::tokens(cx).muted_foreground;
-            e = e.empty(move |_, _| div().p_3().text_sm().text_color(muted).child(none.clone()));
+            // A label, so the text is read out as well as seen.
+            e = e.empty(move |_, _| {
+                div()
+                    .p_3()
+                    .child(Label::new(none.clone()).text_sm().text_color(muted))
+            });
         }
         e.into_any_element()
     }

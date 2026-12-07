@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Headless UI tests for Enter in a `NumberInput` that holds no number: in a form it stores
-//! null and lets the form decide; with its own `onSubmit`, or outside a form, nothing runs.
+//! null and lets the form decide; with its own `onSubmit`, outside a form, or in a disabled
+//! field, nothing runs.
 //!
 //! Like `live.rs`, this file has its own `main`: the UI platform must be created on the main
 //! thread.
@@ -32,6 +33,14 @@ const OWN: &str = r#"<View version="0.1" local={{ n: 5, m: 6, sent: 0, own: 0, c
     <NumberInput bind={local.n} onSubmit={set(local.own, local.own + 1)} onChange={set(local.changes, local.changes + 1)} />
   </Form>
   <NumberInput bind={local.m} onChange={set(local.changes, local.changes + 1)} />
+</View>"#;
+
+/// A disabled number field in a form, one empty and one holding a number.
+const OFF: &str = r#"<View version="0.1" local={{ a: null, b: 2, sent: 0, changes: 0 }}>
+  <Form onSubmit={set(local.sent, local.sent + 1)}>
+    <NumberInput bind={local.a} disabled onChange={set(local.changes, local.changes + 1)} />
+    <NumberInput bind={local.b} disabled onChange={set(local.changes, local.changes + 1)} />
+  </Form>
 </View>"#;
 
 struct Shown {
@@ -204,6 +213,32 @@ fn enter_without_a_number_outside_a_form_changes_nothing() {
     );
 }
 
+fn enter_in_a_disabled_number_field_stores_nothing_and_does_not_submit() {
+    for (nth, text) in [(0, ""), (0, "-"), (1, ""), (1, ".")] {
+        let mut s = Shown::of(OFF);
+        s.enter(nth, text);
+        // Enter reaches the field even when the keyboard cannot.
+        let (pane, id) = (s.pane.clone(), s.node(nth));
+        s.window(move |_, cx| {
+            let input = pane.read(cx).input(id).expect("input");
+            input.update(cx, |_, cx| {
+                cx.emit(InputEvent::PressEnter {
+                    secondary: false,
+                    shift: false,
+                })
+            });
+        });
+        assert_eq!(s.local("a"), Value::Null, "{nth} {text}");
+        assert_eq!(s.local("b"), Value::Num(2.0), "{nth} {text}");
+        assert_eq!(
+            (s.local("sent"), s.local("changes")),
+            (Value::Num(0.0), Value::Num(0.0)),
+            "{nth} {text}"
+        );
+        assert_eq!(s.error(nth), None, "{nth} {text}");
+    }
+}
+
 type Test = (&'static str, fn());
 
 const TESTS: &[Test] = &[
@@ -222,6 +257,10 @@ const TESTS: &[Test] = &[
     (
         "enter_without_a_number_outside_a_form_changes_nothing",
         enter_without_a_number_outside_a_form_changes_nothing,
+    ),
+    (
+        "enter_in_a_disabled_number_field_stores_nothing_and_does_not_submit",
+        enter_in_a_disabled_number_field_stores_nothing_and_does_not_submit,
     ),
 ];
 

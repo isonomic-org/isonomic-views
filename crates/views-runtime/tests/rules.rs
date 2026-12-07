@@ -1,13 +1,16 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The rules a `Form` checks for the author: lengths, ranges, addresses, and `required` on
-//! every kind of field.
+//! The rules a `Form` checks for the author: lengths, ranges, addresses, earliest and latest
+//! times and days, and `required` on every kind of field.
 
 use std::rc::Rc;
 
 use views_ir::{Doc, Limits, NodeId};
-use views_runtime::{DenyAll, Frame, MemoryStore, Problem, REQUIRED_TEXT, Runtime, Value};
+use views_runtime::{
+    DenyAll, Frame, MemoryStore, Problem, REQUIRED_TEXT, Runtime, Value, day_of, format_time,
+    parse_time, span_of,
+};
 
 fn rt(src: &str) -> Runtime {
     Runtime::new(
@@ -104,6 +107,11 @@ fn every_rule_has_its_own_line() {
         (Problem::Below(0.5), "Enter 0.5 or more."),
         (Problem::Above(10.0), "Enter 10 or less."),
         (Problem::NotEmail, "Enter an email address."),
+        (Problem::Before("09:00".into()), "Pick 09:00 or later."),
+        (
+            Problem::After("2026-03-31".into()),
+            "Pick 2026-03-31 or earlier.",
+        ),
     ] {
         assert_eq!(p.text(), text);
     }
@@ -172,4 +180,252 @@ fn fields_under_else_are_checked_only_while_their_branch_shows() {
     assert_eq!(rt.form_problems(form, &f), [node(&rt, "TextField", 1)]);
     put(&rt, "team", Value::Bool(true));
     assert_eq!(rt.form_problems(form, &f), [node(&rt, "TextField", 0)]);
+}
+
+#[test]
+fn a_time_is_hours_and_minutes_on_the_24_hour_clock() {
+    for (text, minutes) in [
+        ("09:30", Some(570)),
+        ("9:30", Some(570)),
+        ("9:5", Some(545)),
+        ("00:00", Some(0)),
+        ("23:59", Some(1439)),
+        (" 09:30 ", Some(570)),
+        // Seconds are read and dropped.
+        ("09:30:15", Some(570)),
+        ("09:30:59", Some(570)),
+        ("09:30:60", None),
+        ("24:00", None),
+        ("09:60", None),
+        ("09:30:1", None),
+        ("09:30:", None),
+        ("09:30:15:00", None),
+        ("", None),
+        ("09", None),
+        ("009:30", None),
+        ("ab:cd", None),
+        ("+9:30", None),
+        ("-1:30", None),
+        ("9 :30", None),
+        ("\u{663}:30", None),
+    ] {
+        assert_eq!(parse_time(text), minutes, "{text:?}");
+    }
+    for (minutes, text) in [
+        (0, "00:00"),
+        (570, "09:30"),
+        (1439, "23:59"),
+        (1440, "00:00"),
+        (1500, "01:00"),
+        (u32::MAX, "04:15"),
+    ] {
+        assert_eq!(format_time(minutes), text);
+    }
+}
+
+fn record(start: Value, end: Value) -> Value {
+    let both = [("start".to_string(), start), ("end".to_string(), end)];
+    Value::map(both.into_iter().collect())
+}
+
+#[test]
+fn a_day_is_a_date_or_text_and_a_span_runs_forward() {
+    let day = Value::str;
+    let march = |d: u32| views_expr::parse_date(&format!("2026-03-{d:02}")).expect("day");
+    assert_eq!(day_of(&Value::Date(5)), Some(5));
+    assert_eq!(day_of(&day("2026-03-04")), Some(march(4)));
+    assert_eq!(day_of(&day(" 2026-03-04 ")), Some(march(4)));
+    assert_eq!(
+        day_of(&day("0001-01-01")),
+        views_expr::parse_date("0001-01-01")
+    );
+    assert_eq!(
+        day_of(&day("9999-12-31")),
+        views_expr::parse_date("9999-12-31")
+    );
+    for none in [
+        day("2026-02-30"),
+        day("soon"),
+        Value::Num(5.0),
+        Value::Null,
+        Value::Bool(true),
+        // Days no calendar holds.
+        Value::Date(i64::MAX),
+        Value::Date(i64::MIN),
+        Value::Date(views_expr::parse_date("9999-12-31").expect("day") + 1),
+    ] {
+        assert_eq!(day_of(&none), None, "{none:?}");
+    }
+
+    let (a, b) = (Value::Date(march(2)), Value::Date(march(9)));
+    assert_eq!(
+        span_of(&record(a.clone(), b.clone())),
+        Some((march(2), march(9)))
+    );
+    assert_eq!(
+        span_of(&record(a.clone(), a.clone())),
+        Some((march(2), march(2)))
+    );
+    let text = record(day("2026-03-02"), day("2026-03-09"));
+    assert_eq!(span_of(&text), Some((march(2), march(9))));
+    assert_eq!(
+        span_of(&record(day("2026-03-02"), b.clone())),
+        Some((march(2), march(9)))
+    );
+    for none in [
+        record(b.clone(), a.clone()),
+        record(a.clone(), Value::Null),
+        record(a.clone(), day("soon")),
+        record(a.clone(), Value::Date(i64::MAX)),
+        Value::map([("start".to_string(), a.clone())].into_iter().collect()),
+        Value::list(vec![a.clone(), b.clone()]),
+        a,
+        Value::Null,
+    ] {
+        assert_eq!(span_of(&none), None, "{none:?}");
+    }
+}
+
+const PICKERS: &str = r#"<View local={{ t: null, lo: "08:00", hi: "18:00", d: null, r: null, tags: [], opt: null, optd: null, optt: [] }}>
+<Form>
+  <TimePicker bind={local.t} required />
+  <TimePicker bind={local.lo} min="9:00" />
+  <TimePicker bind={local.hi} max="17:00" />
+  <DatePicker bind={local.d} required min="2026-03-01" max="2026-03-31" />
+  <DatePicker bind={local.r} range required min="2026-03-01" max="2026-03-31" />
+  <TagInput bind={local.tags} required />
+  <TimePicker bind={local.opt} min="09:00" max="soon" />
+  <DatePicker bind={local.optd} min="2026-03-01" />
+  <TagInput bind={local.optt} max={1} />
+</Form></View>"#;
+
+fn nth_problem(rt: &Runtime, tag: &str, nth: usize) -> Option<Problem> {
+    rt.field_problem(node(rt, tag, nth), &Frame::root())
+}
+
+#[test]
+fn a_time_must_be_given_and_lie_between_min_and_max() {
+    let rt = rt(PICKERS);
+    let time = |rt: &Runtime, nth| nth_problem(rt, "TimePicker", nth);
+    assert_eq!(time(&rt, 0), Some(Problem::Required));
+    // Text that is no time is as good as none.
+    put(&rt, "t", Value::str("late"));
+    assert_eq!(time(&rt, 0), Some(Problem::Required));
+    put(&rt, "t", Value::str("10:00"));
+    assert_eq!(time(&rt, 0), None);
+    // The limit is written as the picker stores a time.
+    assert_eq!(time(&rt, 1), Some(Problem::Before("09:00".into())));
+    put(&rt, "lo", Value::str("09:00"));
+    assert_eq!(time(&rt, 1), None);
+    assert_eq!(time(&rt, 2), Some(Problem::After("17:00".into())));
+    put(&rt, "hi", Value::str("17:00:30"));
+    assert_eq!(time(&rt, 2), None);
+    // Not required: empty or no time breaks no rule; a limit that is no time is ignored.
+    assert_eq!(time(&rt, 3), None);
+    put(&rt, "opt", Value::str("noon"));
+    assert_eq!(time(&rt, 3), None);
+    put(&rt, "opt", Value::str("23:00"));
+    assert_eq!(time(&rt, 3), None);
+    put(&rt, "opt", Value::str("08:59"));
+    assert_eq!(time(&rt, 3), Some(Problem::Before("09:00".into())));
+}
+
+#[test]
+fn a_day_or_a_range_must_lie_between_min_and_max() {
+    let rt = rt(PICKERS);
+    let date = |rt: &Runtime, nth| nth_problem(rt, "DatePicker", nth);
+    let day = Value::str;
+    let (early, late) = (
+        Problem::Before("2026-03-01".into()),
+        Problem::After("2026-03-31".into()),
+    );
+    assert_eq!(
+        (date(&rt, 0), date(&rt, 1)),
+        (Some(Problem::Required), Some(Problem::Required))
+    );
+    for (v, want) in [
+        (day("2026-02-28"), Some(early.clone())),
+        (day("2026-04-01"), Some(late.clone())),
+        (day("2026-03-01"), None),
+        (
+            Value::Date(views_expr::parse_date("2026-03-31").expect("day")),
+            None,
+        ),
+        (Value::Num(3.0), Some(Problem::Required)),
+        (Value::Date(i64::MAX), Some(Problem::Required)),
+    ] {
+        put(&rt, "d", v.clone());
+        assert_eq!(date(&rt, 0), want, "{v:?}");
+    }
+    for (v, want) in [
+        // A range that crosses either limit.
+        (record(day("2026-02-27"), day("2026-03-03")), Some(early)),
+        (record(day("2026-03-30"), day("2026-04-02")), Some(late)),
+        (record(day("2026-03-01"), day("2026-03-31")), None),
+        // A last day before the first, or one end only, is no range.
+        (
+            record(day("2026-03-09"), day("2026-03-02")),
+            Some(Problem::Required),
+        ),
+        (
+            record(day("2026-03-09"), Value::Null),
+            Some(Problem::Required),
+        ),
+    ] {
+        put(&rt, "r", v.clone());
+        assert_eq!(date(&rt, 1), want, "{v:?}");
+    }
+    // Not required and empty breaks no rule; a day before min does.
+    assert_eq!(date(&rt, 2), None);
+    put(&rt, "optd", day("2026-01-01"));
+    assert_eq!(date(&rt, 2), Some(Problem::Before("2026-03-01".into())));
+}
+
+#[test]
+fn a_tag_list_must_not_be_empty_when_required() {
+    let rt = rt(PICKERS);
+    assert_eq!(nth_problem(&rt, "TagInput", 0), Some(Problem::Required));
+    put(&rt, "tags", Value::list(vec![Value::str("a")]));
+    assert_eq!(nth_problem(&rt, "TagInput", 0), None);
+    // `max` is how many the field takes, not a rule.
+    put(
+        &rt,
+        "optt",
+        Value::list(vec![Value::str("a"), Value::str("b")]),
+    );
+    assert_eq!(nth_problem(&rt, "TagInput", 1), None);
+}
+
+#[test]
+fn a_form_of_pickers_submits_once_each_rule_holds_and_resets() {
+    let rt = rt(PICKERS);
+    let (form, f) = (node(&rt, "Form", 0), Frame::root());
+    assert_eq!(rt.form_fields(form, &f).len(), 9);
+    assert_eq!(rt.form_problems(form, &f).len(), 6);
+    rt.submit(form, &f);
+    assert!(rt.form_stopped(form, &f));
+    for (name, v) in [
+        ("t", Value::str("10:00")),
+        ("lo", Value::str("09:30")),
+        ("hi", Value::str("12:00")),
+        ("d", Value::str("2026-03-04")),
+        (
+            "r",
+            record(Value::str("2026-03-04"), Value::str("2026-03-06")),
+        ),
+        ("tags", Value::list(vec![Value::str("a")])),
+    ] {
+        put(&rt, name, v);
+    }
+    assert!(rt.form_problems(form, &f).is_empty());
+    rt.submit(form, &f);
+    assert!(!rt.form_stopped(form, &f));
+    rt.reset(form, &f);
+    let get = |name: &str| rt.get(&["local".into(), name.into()]);
+    assert_eq!(
+        (get("t"), get("lo"), get("r")),
+        (Value::Null, Value::str("08:00"), Value::Null)
+    );
+    assert_eq!(get("tags"), Value::list(vec![]));
+    assert_eq!(rt.form_problems(form, &f).len(), 6);
 }
