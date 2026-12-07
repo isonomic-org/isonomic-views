@@ -8,7 +8,7 @@ use ui::{
     AnyElement, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
     TestSupportExt, Window,
     component::{
-        Disableable,
+        Disableable, h_flex,
         input::{OtpEvent, OtpInput, OtpState},
     },
     div,
@@ -48,16 +48,24 @@ impl ViewPane {
         // A new length needs new boxes.
         let fresh = matches!(
             self.held.get(&key),
-            Some(Held { slot: Slot::Code(_, n), .. }) if *n == length
+            Some(Held { slot: Slot::Code(_, n, _), .. }) if *n == length
         );
         if !fresh {
             let start = digits.clone();
             let state = cx.new(|cx| OtpState::new(length, window, cx).default_value(start));
-            let f = frame.clone();
+            let (f, k) = (frame.clone(), key.clone());
             let sub = cx.subscribe_in(&state, window, move |this, st, ev: &OtpEvent, _, cx| {
-                let v = Value::str(st.read(cx).value().to_string());
+                let typed = st.read(cx).value().to_string();
+                let v = Value::str(typed.clone());
                 match ev {
                     OtpEvent::Change if this.rt.eval(id, "bind", &f) != v => {
+                        if let Some(Held {
+                            slot: Slot::Code(_, _, seen),
+                            ..
+                        }) = this.held.get_mut(&k)
+                        {
+                            *seen = typed;
+                        }
                         let _ = this.rt.write_bind(id, &f, v.clone());
                         this.fire(id, "onChange", &f, v, cx);
                         cx.notify();
@@ -69,21 +77,26 @@ impl ViewPane {
             self.held.insert(
                 key.clone(),
                 Held {
-                    slot: Slot::Code(state, length),
+                    slot: Slot::Code(state, length, digits.clone()),
                     _subs: vec![sub],
                 },
             );
         }
         let Some(Held {
-            slot: Slot::Code(state, _),
+            slot: Slot::Code(state, _, seen),
             ..
-        }) = self.held.get(&key)
+        }) = self.held.get_mut(&key)
         else {
             return div().into_any_element();
         };
         let state: Entity<OtpState> = state.clone();
-        if state.read(cx).value().as_ref() != digits {
-            state.update(cx, |s, cx| s.set_value(digits, window, cx));
+        // The boxes take the bound value only when it changed: a frame drawn before the
+        // boxes have told what was typed must not put back the value from before.
+        if *seen != digits {
+            *seen = digits.clone();
+            if state.read(cx).value().as_ref() != digits {
+                state.update(cx, |s, cx| s.set_value(digits, window, cx));
+            }
         }
         if state.read(cx).is_masked() != masked {
             state.update(cx, |s, cx| s.set_masked(masked, window, cx));
@@ -92,7 +105,8 @@ impl ViewPane {
             .num(id, "groups", frame)
             .filter(|n| n.is_finite() && *n >= 1.0)
             .map_or(2, |n| (n as usize).min(length));
-        div()
+        // A row, so that the boxes keep their own width and start at the left.
+        h_flex()
             .id(self.eid_as("code", id, frame))
             .test_support()
             .child(

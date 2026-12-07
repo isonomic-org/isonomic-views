@@ -104,3 +104,7 @@ harness = false
 [[test]]
 name = "datetime"
 harness = false
+
+[[test]]
+name = "colors_codes"
+harness = false

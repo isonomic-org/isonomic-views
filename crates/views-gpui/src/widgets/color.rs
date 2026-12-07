@@ -6,7 +6,7 @@
 
 use ui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, TestSupportExt,
-    base::ColorSwatch, component::h_flex,
+    base::ColorSwatch, component::h_flex, div,
 };
 use views_catalog::{PALETTE, PICKER_COLORS};
 use views_expr::Value;
@@ -61,8 +61,8 @@ impl ViewPane {
             let selected = picked == Some(name);
             let f = frame.clone();
             let pane = pane.clone();
-            ColorSwatch::new(
-                self.eid_as(&format!("color-{name}-"), id, frame),
+            let swatch = ColorSwatch::new(
+                self.eid_as(&format!("cs{name}-"), id, frame),
                 style::palette(&t, name),
             )
             .accessibility_label(color_label(name))
@@ -75,7 +75,12 @@ impl ViewPane {
             .border_color(if selected { t.foreground } else { t.background })
             .on_click(move |_, _, _, cx| {
                 let _ = pane.update(cx, |this, cx| this.pick_color(id, &f, name, cx));
-            })
+            });
+            div()
+                .id(self.swatch_id(id, frame, name))
+                .test_support()
+                .rounded(style::round())
+                .child(swatch)
         });
         h_flex()
             .id(self.eid_as("colors", id, frame))
@@ -84,6 +89,11 @@ impl ViewPane {
             .gap_2()
             .children(swatches.collect::<Vec<_>>())
             .into_any_element()
+    }
+
+    /// The element that holds the swatch of the palette color `name` in the picker `id`.
+    pub fn swatch_id(&self, id: NodeId, frame: &Frame, name: &str) -> ui::ElementId {
+        self.eid_as(&format!("color-{name}-"), id, frame)
     }
 
     /// The reader picked the palette color `name` in the color picker `id`.
