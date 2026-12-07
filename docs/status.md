@@ -1,6 +1,35 @@
 # Status
 
-What is built, newest first. Every deviation from the kickoff brief is stated here.
+What is built, newest first. Every deviation from the issues is stated here.
+
+## 2026-12-07 · Select several, and a combobox
+
+Parity step 4, FEATURES.md item 49 (multi-select and combobox; the tag input is not in it).
+
+- `Select` takes `multiple`: the dropdown stays open, each option is ticked or cleared, and
+  the bound value is the list of chosen values in the order they were chosen. `onChange`
+  gets that list as `event`.
+- `Combobox`: a select for a long list. Its dropdown has a search box that narrows the
+  options as the reader types, and `empty` is what it says when none matches. One value, or
+  a list with `multiple`. It takes `label`, `description`, `required`, `error`,
+  `placeholder`, `disabled` and `onChange` like a `Select`.
+- Both are fields of a `Form`: a required one with an empty list (or no value) stops the
+  submit and says "This field is required.", and a reset puts the declared list back.
+- A held value that is not among the options is kept when the reader ticks another one.
+- Enter in a `NumberInput` that is empty, or holds text that is not a number, now does what
+  Enter in an empty text field does: inside a `Form`, and without an `onSubmit` of its own,
+  it stores null and submits the form, so a required number field stops the submit and
+  shows its line. Before, nothing happened.
+- Corpus: new view `trip-request`, shot with its list of days open.
+- Docs: deviations are listed against issue numbers throughout.
+
+Deviations:
+- No tag input: the component library exports none through the crate this repository uses.
+- The trigger of a list that takes several shows the chosen labels in one line, cut to fit,
+  not one chip per value.
+- No invalid ring on either control (FEATURES.md 48 stands).
+- A `Combobox` that stores one value has no button to clear it; `required` aside, a view
+  can offer a "None" option.
 
 ## 2026-12-06 · Form with one submit, a reset and rules (#55)
 
@@ -147,7 +176,7 @@ Parity step 4a.
   lone minus sign, a trailing point). The bound value stays the last number.
 - Corpus: new view `workspace-form`. No other screenshot changed.
 
-Deviations from the brief in #53:
+Deviations from #53:
 - `required` only draws the mark. Nothing is checked for the author until `Form` (4b).
 - `NumberInput`, `Select` and `DatePicker` show the error text but no ring: the library's
   controls have no invalid state yet. Asked of the library.
@@ -169,7 +198,7 @@ Parity step 3b.
 - Corpus: new view `focus-timer`; `countdown` counts from today. The sample host's time is
   fixed, so `countdown`'s screenshots are unchanged byte for byte.
 
-Deviations from the brief in #51:
+Deviations from #51:
 - No `after(ms, action)`: a `Timer` with `repeat` false inside an `If` does the same without an action that
   takes an action.
 - Without a host clock a `Timer` never runs and `today()` is null. A host that wants
@@ -196,7 +225,7 @@ Parity step 3a.
   request answered later.
 - Corpus: new view `open-tickets`, which loads its table by itself.
 
-Deviations from the brief in #49:
+Deviations from #49:
 - The limit on `call` and `open` is the runtime's own and a host cannot lift it yet. It is
   the careful choice for views written by a model; a host switch can follow if the chat
   project needs one.
@@ -226,7 +255,7 @@ Parity step 2d; step 2 is complete.
 - Corpus: new view `sales-report`, shot while its request waits; `order-search` uses the
   scope instead of a flag of its own.
 
-Deviations from the brief in #47:
+Deviations from #47:
 - **Behaviour change:** a failed `query` or `call` now runs none of the actions after it.
   Before, the rest of the list ran even when the host refused, so a view could say "sent"
   when nothing was sent.

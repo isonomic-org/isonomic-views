@@ -45,10 +45,23 @@ one; the pane only moves the mask on such a change, so the reader's show/hide bu
 between frames. A field whose input is dropped (its row left the page) is masked afresh when
 it returns.
 
+A `Select` with `multiple` and a `Combobox` are the library's dropdown with a tick on each
+chosen option (`widgets/combo.rs`); the combobox has a search box above the options, and a
+list that takes several stays open while options are ticked. Each tick writes the bound
+value at once: one value, or the list of chosen values. In a list, what was held keeps its
+place, a cleared option leaves it and a newly ticked one goes to its end; a held value that
+is not among the options stays. Text and numbers that read alike are the same option, and
+of two options that read alike the first is the one shown as chosen. The control is built
+again when its options or `multiple` change, and it shows what the state holds, also after
+a write that did not go through. The trigger shows the chosen labels in one line. With nothing chosen and no
+`placeholder` it says "Please select"; the field's `label` is its accessible name.
+
 Enter in a `TextField` or a `NumberInput` stores what the field holds and runs `onSubmit`
 with it as `event`; a number is first held to `min` and `max`. A `TextArea` does the same on
 Ctrl+Enter or Cmd+Enter, and a plain Enter stays a line break. A disabled field submits
-nothing. Inside a `Form` (`form.rs`) a field without `onSubmit` submits the form instead, and a
+nothing. Inside a `Form` (`form.rs`) a field without `onSubmit` submits the form instead; a
+`NumberInput` that holds nothing that reads as a number then stores null first, so a
+required one stops the submit, while its own `onSubmit` does not run without a number. A
 `Button` runs `onClick` and then submits or resets the form its `type` names; the pane
 notes the form around each field and button as it draws them. A field of a stopped
 form that breaks a rule shows the runtime's line for that rule as its error, unless the

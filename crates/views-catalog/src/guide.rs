@@ -126,6 +126,10 @@ A view is markup. Tags are components, attributes are props.
   value: "m", description: "Cancel any time."}]} />; a row of stars with <Rating bind={local.stars} />.
   TextField type="password" hides what is typed, type="email" asks for an address, and
   type="search" leads with a search icon.
+- <Select multiple bind={local.days} options={[...]} /> picks several: the bound value is a
+  list of the chosen values, and event in onChange is that list. For a long list use
+  <Combobox bind={local.city} options={[...]} />: its dropdown has a search box. It takes
+  multiple too, and empty="No match." for a search that finds nothing.
 - Put fields in a <Form onSubmit={...}> with a <Button type="submit">. The form checks its
   fields before it submits: required, minLength={2} and maxLength={80} on text, min and max
   on a NumberInput, and an address in type="email". A field that breaks a rule says so under

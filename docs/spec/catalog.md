@@ -10,7 +10,7 @@ Components: layout (View, Row, Col, Grid, Card, Tabs + Tab, Accordion + Section,
 Spacer, ScrollArea, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
 Strike, Mono, Link); input (Form, Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
-RadioGroup, Rating, DatePicker); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
+RadioGroup, Rating, Combobox, DatePicker); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
 Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, Else, For, Timer). `Tab` and `Section` are child tags of
 Tabs and Accordion (a deviation recorded in status.md). `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal
@@ -29,7 +29,7 @@ inside another `Dialog`, at any depth, is `misplaced`.
 
 `View` takes `onLoad`, run once when the view is first shown; a `call` or an `open` in it
 with no `confirm` before it is a `bad-action`, because the runtime refuses both there.
-`TextField`, `TextArea`, `NumberInput`, `Select` and `DatePicker` take `description` (help
+`TextField`, `TextArea`, `NumberInput`, `Select`, `Combobox` and `DatePicker` take `description` (help
 under the field), `required` (a mark after the label, checked by a `Form`) and `error` (text
 shown in place of the help while it is not empty or null). `Slider` takes `description` only.
 A view decides when a field is wrong with a formula in `error`. `SegmentedControl`,
@@ -44,6 +44,12 @@ description}`; the description is a line of help under that radio) and lays them
 `max` (1 to 10, default 5). `TextField` takes `type`: `text` (default), `password` (hidden,
 with a button that shows it), `email` (an address, for autofill and assistive technology; a
 `Form` checks its shape, and so does `isEmail()`) or `search` (a leading icon, Escape clears).
+
+`Select` takes `multiple`: the bound value is then the list of the chosen values, in the
+order they were chosen, and `event` in `onChange` is that list. `Combobox` is a select whose
+dropdown has a search box that narrows `options` (texts, or records `{label, value}`) as the
+reader types; it stores one value, or a list with `multiple`, and `empty` is the text its
+list shows when no option matches. An empty list counts as nothing for `required`.
 
 `Form` groups fields in a column and takes `onSubmit` and `onReset`. `Button` takes `type`
 (button, submit, reset). A submit or reset button outside a `Form` is `misplaced` (a

@@ -52,7 +52,7 @@ for its private siblings; moving `UI_REF` is a deliberate change made together w
 `Cargo.lock`. Inside the renderer, only `views-gpui/src/style.rs` reads the library's theme or
 names its icons.
 
-## Decisions (from the kickoff brief)
+## Decisions
 
 1. **Source is markup a model already writes well.** Tags are components, attributes are props,
    `class` takes a defined subset of utility classes, `{...}` holds expressions.

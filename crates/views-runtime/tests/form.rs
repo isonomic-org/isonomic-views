@@ -290,3 +290,71 @@ fn a_form_with_too_many_fields_is_not_submitted_and_says_why() {
     assert!(!rt_over.form_stopped(form, &f));
     assert_eq!(rt_over.form_note(form, &f), None);
 }
+
+/// `form_stopped` is true for either stop, so the fields of a form with too many of them
+/// show their own lines as well; only `form_note` tells the two stops apart.
+#[test]
+fn either_stop_counts_as_stopped_and_only_the_note_tells_them_apart() {
+    let list = vec![r#"{ a: "" }"#; MAX_FORM_FIELDS].join(", ");
+    let long = rt(&format!(
+        r#"<View local={{{{ name: "", rows: [{list}] }}}}>
+<Form>
+  <TextField bind={{local.name}} required />
+  <For each={{local.rows}} as="row"><TextField bind={{row.a}} /></For>
+</Form></View>"#
+    ));
+    let f = Frame::root();
+    let form = node(&long, "Form", 0);
+    assert!(long.submit(form, &f).is_empty());
+    assert!(long.form_stopped(form, &f));
+    assert_eq!(long.form_note(form, &f), Some(TOO_MANY_FIELDS_TEXT));
+    let name = long.form_fields(form, &f)[0].0;
+    assert!(long.field_missing(name, &f), "the field still has its line");
+
+    let short = rt(SRC);
+    let form = node(&short, "Form", 0);
+    assert!(short.submit(form, &f).is_empty());
+    assert!(short.form_stopped(form, &f));
+    assert_eq!(short.form_note(form, &f), None);
+}
+
+#[test]
+fn a_list_of_choices_is_checked_and_reset_like_any_field() {
+    let rt = rt(
+        r#"<View local={{ tags: [], owners: ["ada"], city: null, sent: 0 }}>
+<Form onSubmit={set(local.sent, local.sent + 1)}>
+  <Select multiple bind={local.tags} options={["a", "b"]} required />
+  <Combobox multiple bind={local.owners} options={["ada", "bo"]} required />
+  <Combobox bind={local.city} options={["Oslo", "Rome"]} required />
+</Form></View>"#,
+    );
+    let f = Frame::root();
+    let form = node(&rt, "Form", 0);
+    let (tags, owners, city) = (
+        node(&rt, "Select", 0),
+        node(&rt, "Combobox", 0),
+        node(&rt, "Combobox", 1),
+    );
+    assert_eq!(rt.form_fields(form, &f).len(), 3);
+    // An empty list and a null are both nothing; a list with one value is something.
+    assert_eq!(rt.form_problems(form, &f), [tags, city]);
+    assert!(rt.submit(form, &f).is_empty());
+    assert!(rt.field_missing(tags, &f) && !rt.field_missing(owners, &f));
+
+    put(&rt, "tags", Value::List(vec![Value::str("b")].into()));
+    put(&rt, "city", Value::str("Rome"));
+    put(&rt, "owners", Value::List(vec![].into()));
+    assert_eq!(rt.form_problems(form, &f), [owners]);
+    put(&rt, "owners", Value::List(vec![Value::str("bo")].into()));
+    assert_eq!(rt.submit(form, &f).len(), 1);
+    assert_eq!(local(&rt, "sent"), Value::Num(1.0));
+
+    // A reset puts each list back to the one the view declared.
+    rt.reset(form, &f);
+    assert_eq!(local(&rt, "tags"), Value::List(vec![].into()));
+    assert_eq!(
+        local(&rt, "owners"),
+        Value::List(vec![Value::str("ada")].into())
+    );
+    assert_eq!(local(&rt, "city"), Value::Null);
+}

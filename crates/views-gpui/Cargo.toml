@@ -76,3 +76,11 @@ harness = false
 [[test]]
 name = "branch"
 harness = false
+
+[[test]]
+name = "combo"
+harness = false
+
+[[test]]
+name = "number"
+harness = false

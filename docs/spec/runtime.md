@@ -78,7 +78,7 @@ with the actions that wait for a request, so it holds across `Runtime::settle`.
 ## Forms
 
 `form.rs` and `rules.rs`. The fields of a `Form` are the `TextField`, `TextArea`,
-`NumberInput`, `Select`, `DatePicker`, `RadioGroup`, `SegmentedControl`, `Rating`, `Slider`,
+`NumberInput`, `Select`, `Combobox`, `DatePicker`, `RadioGroup`, `SegmentedControl`, `Rating`, `Slider`,
 `Checkbox` and `Switch` nodes it shows now: `If`, `Else` and `For` are followed, and a
 `Form`, `Dialog`, `Popover` or `Menu` inside it is not entered: each of those is a surface
 or a group of its own, and the renderer and the validator draw the same line.

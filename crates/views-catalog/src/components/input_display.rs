@@ -196,10 +196,19 @@ pub const SELECT: Component = Component {
     role: "combobox",
     children: Children::None,
     parent: None,
-    doc: "Pick one option from a dropdown.",
+    doc: "Pick one option from a dropdown, or several with `multiple`.",
     props: &[
-        p("bind", Bind("text"), "Where the chosen value is stored."),
+        p(
+            "bind",
+            Bind("text, or a list with multiple"),
+            "Where the chosen value is stored; with `multiple`, the list of chosen values.",
+        ),
         p("options", List, "Texts, or records {label, value}.").required(),
+        p(
+            "multiple",
+            Bool,
+            "Pick several: the list stays open and each option is ticked or cleared.",
+        ),
         LABEL,
         DESCRIPTION,
         REQUIRED,

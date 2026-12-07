@@ -25,7 +25,7 @@ fn el(n: &Node) -> &views_markup::Element {
 }
 
 #[test]
-fn parses_the_brief_example() {
+fn parses_the_first_example() {
     let d = parse(SAMPLE);
     assert!(d.diagnostics.is_empty(), "{:?}", d.diagnostics);
     let view = d.root().unwrap();
