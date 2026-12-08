@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Rule 8, hermetic tests: no test reaches the network, reads the real clock or waits for
-//! real time. Tests move time with the fixture host's clock (`with_time`, `advance`).
+//! real time. Tests move time with the fixture host's clock (`with_time`, `advance`). Files
+//! under `tests/` are scanned whole; other files only inside their `#[cfg(test)]` items.
 
 use std::path::{Path, PathBuf};
 
@@ -64,12 +65,63 @@ fn has_word(line: &str, word: &str) -> bool {
     })
 }
 
-/// Every test file of the workspace: `tests/` folders under `crates/` and `examples/`.
+/// The lines of `text` inside items marked `#[cfg(test)]`, every other line left blank so
+/// that line numbers stay those of the file. An item ends at its first `;` or at the `}` that
+/// closes its first `{`; braces inside strings and comments are not told apart.
+pub fn test_items(text: &str) -> String {
+    let marker = ["#[cfg(", "test)]"].concat();
+    let mut out = Vec::new();
+    let mut inside = false;
+    let mut depth = 0usize;
+    let mut opened = false;
+    for line in text.lines() {
+        if !inside && line.trim_start().starts_with(&marker) {
+            (inside, depth, opened) = (true, 0, false);
+        }
+        if !inside {
+            out.push("");
+            continue;
+        }
+        out.push(line);
+        let code = line.split("//").next().unwrap_or("");
+        for c in code.chars() {
+            match c {
+                '{' => (depth, opened) = (depth + 1, true),
+                '}' => depth = depth.saturating_sub(1),
+                ';' if !opened => inside = false,
+                _ => {}
+            }
+        }
+        if opened && depth == 0 {
+            inside = false;
+        }
+    }
+    out.join("\n")
+}
+
+/// The lines of one file that break rule 8: the whole of a file under `tests/`, the
+/// `#[cfg(test)]` items of any other.
+pub fn scan_file(path: &Path, text: &str) -> Vec<String> {
+    if in_tests(path) {
+        scan_tests(text)
+    } else {
+        scan_tests(&test_items(text))
+    }
+}
+
+fn in_tests(path: &Path) -> bool {
+    path.components().any(|c| c.as_os_str() == "tests")
+}
+
+/// Every file of the workspace that holds tests: `tests/` folders under `crates/` and
+/// `examples/`, and source files there with a `#[cfg(test)]` item.
 pub fn test_files(root: &Path) -> Vec<PathBuf> {
+    let marker = ["#[cfg(", "test)]"].concat();
     let mut out = Vec::new();
     for top in ["crates", "examples"] {
         for file in crate::walk(&root.join(top)) {
-            if file.components().any(|c| c.as_os_str() == "tests") {
+            if in_tests(&file) || std::fs::read_to_string(&file).is_ok_and(|t| t.contains(&marker))
+            {
                 out.push(file);
             }
         }
@@ -131,13 +183,35 @@ mod tests {
     }
 
     #[test]
+    fn a_test_module_in_a_source_file_is_scanned_and_the_rest_is_not() {
+        let clock = &forbidden()[0];
+        let src = format!(
+            "fn now() {{ let _ = {clock}(); }}\n#[cfg(test)]\nmod tests {{\n    #[test]\n    \
+             fn t() {{\n        let _ = {clock}();\n    }}\n}}\nfn after() {{ let _ = {clock}(); }}\n"
+        );
+        let path = Path::new("crates/x/src/lib.rs");
+        assert_eq!(scan_file(path, &src), [format!("6: {clock}")]);
+        assert_eq!(scan_file(Path::new("crates/x/tests/t.rs"), &src).len(), 3);
+        let one = format!(
+            "#[cfg(test)]\nuse std::time::{};\nfn f() {{}}\n",
+            imported()[0]
+        );
+        assert_eq!(scan_file(path, &one).len(), 1);
+    }
+
+    #[test]
     fn the_workspace_tests_are_hermetic() {
         let root = crate::root();
         let files = test_files(&root);
         assert!(files.len() > 20, "found only {} test files", files.len());
         for f in files {
             let text = std::fs::read_to_string(&f).unwrap_or_default();
-            assert_eq!(scan_tests(&text), Vec::<String>::new(), "{}", f.display());
+            assert_eq!(
+                scan_file(&f, &text),
+                Vec::<String>::new(),
+                "{}",
+                f.display()
+            );
         }
     }
 }

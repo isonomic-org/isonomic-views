@@ -4,7 +4,7 @@
 //! While streaming, source past the source limit is not kept: `Artifact::append` stops
 //! growing its text where parsing stops, and the map still says `limit-source`.
 
-use views_ir::{Artifact, Doc, Limits};
+use views_ir::{Artifact, Doc, Edit, Limits};
 
 fn lim() -> Limits {
     Limits::default()
@@ -191,4 +191,59 @@ fn a_host_that_follows_patches_learns_of_the_cut_from_the_diagnostics() {
     }
     assert!(cut_at.is_some());
     assert_eq!(mirror.nodes, art.doc().nodes);
+}
+
+/// Given a stream cut at the source limit, when an edit changes the text that was kept, then
+/// the edit is applied, the cut stays (`dropped` and one `limit-source` running from the new
+/// end of the source to the end of the stream), and a later chunk is still dropped.
+#[test]
+fn an_edit_after_a_cut_keeps_the_cut() {
+    let small = Limits {
+        max_source: 80,
+        ..lim()
+    };
+    let src = format!("<View>{}</View>", "<Text>abc</Text>".repeat(12));
+    let mut art = Artifact::create("", small);
+    for chunk in chunks(&src, &mut Rng(5), 9) {
+        art.append(chunk);
+    }
+    let dropped = art.dropped();
+    assert!(dropped > 0);
+    art.apply_edits(&[Edit::new("<View><Text>abc", "<View><Text>a")])
+        .expect("edit");
+    assert!(art.source().starts_with("<View><Text>a</Text>"));
+    assert_eq!(art.dropped(), dropped);
+    assert_eq!(count(art.doc(), "limit-source"), 1);
+    let span = art.doc().diagnostics[0].span.expect("span");
+    assert_eq!(art.doc().diagnostics[0].code, "limit-source");
+    assert_eq!(
+        (span.start, span.end),
+        (art.source().len(), art.source().len() + dropped)
+    );
+    let before = art.source().to_string();
+    assert!(art.append("<Text>more</Text>").is_empty());
+    assert_eq!(art.source(), before);
+    assert_eq!(art.dropped(), dropped + "<Text>more</Text>".len());
+}
+
+/// Given a stream cut at the source limit, when an edit fails, then nothing changes: the
+/// source, `dropped` and the diagnostics stay as they were.
+#[test]
+fn a_failed_edit_after_a_cut_changes_nothing() {
+    let small = Limits {
+        max_source: 80,
+        ..lim()
+    };
+    let src = format!("<View>{}</View>", "<Text>abc</Text>".repeat(12));
+    let mut art = Artifact::create("", small);
+    art.append(&src);
+    let (source, dropped, diags) = (
+        art.source().to_string(),
+        art.dropped(),
+        art.doc().diagnostics.clone(),
+    );
+    assert!(art.apply_edits(&[Edit::new("<Nope>", "")]).is_err());
+    assert_eq!(art.source(), source);
+    assert_eq!(art.dropped(), dropped);
+    assert_eq!(art.doc().diagnostics, diags);
 }

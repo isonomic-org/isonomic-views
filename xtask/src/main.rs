@@ -193,7 +193,7 @@ fn hermetic_tests() -> bool {
     let files = hermetic::test_files(&root());
     for file in &files {
         let text = fs::read_to_string(file).unwrap_or_default();
-        for found in hermetic::scan_tests(&text) {
+        for found in hermetic::scan_file(file, &text) {
             eprintln!(
                 "{}:{found} (rule 8: move time with the fixture clock)",
                 file.display()

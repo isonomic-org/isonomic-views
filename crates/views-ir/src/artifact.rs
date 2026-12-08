@@ -207,6 +207,9 @@ impl Artifact {
 
     /// Update: apply edits in order, each matching exactly once in the text as it stands
     /// after the previous edits. All or nothing: on error the artifact is unchanged.
+    /// After a stream was cut at the source limit, the edits apply to the text that was kept
+    /// and the cut stays: `dropped` and `limit-source` remain and later chunks are still
+    /// dropped. Only [`Artifact::replace_source`] ends a cut.
     pub fn apply_edits(&mut self, edits: &[Edit]) -> Result<Vec<Patch>, EditError> {
         let mut text = self.source.clone();
         for (index, e) in edits.iter().enumerate() {
@@ -222,6 +225,26 @@ impl Artifact {
         if text.len() > self.limits.max_source {
             return Err(EditError::TooLarge { bytes: text.len() });
         }
-        Ok(self.replace_source(text))
+        if self.dropped == 0 {
+            return Ok(self.replace_source(text));
+        }
+        // Edits change the text that was kept; the end that was cut off is still missing, so
+        // the cut stays, now after the edited text.
+        let cut = self
+            .doc
+            .diagnostics
+            .first()
+            .filter(|d| d.code == "limit-source")
+            .cloned();
+        self.source = text;
+        let patches = self.refresh(false);
+        if let Some(mut d) = cut {
+            d.span = Some(crate::Span {
+                start: self.source.len(),
+                end: self.source.len() + self.dropped,
+            });
+            self.doc.diagnostics.insert(0, d);
+        }
+        Ok(patches)
     }
 }

@@ -12,12 +12,13 @@ What is built, newest first. Every deviation from the issues is stated here.
 - The height cap on formula trees (128, from #131) also refuses 16 KB chains of `+`, `.b`,
   `[0]`, `&&` and `??`; a test parses, evaluates and drops them on a 256 KB stack.
 - `Artifact::append` keeps at most the source limit; the map still says `limit-source` as a
-  build of the whole stream would, and later chunks return no patches.
+  build of the whole stream would, and later chunks return no patches. `apply_edits` after a
+  cut edits the kept text and keeps the cut; `replace_source` ends it.
 - Rows of a `For` whose keys repeat keep their own values and state (they already did) and
   the loop now warns `duplicate-key` once. Inside another loop the warning stays while any
   outer row repeats a key and clears once none does or those rows leave the list.
-- `cargo xtask deps` also checks that no test file reads the real clock, sleeps or opens a
-  socket.
+- `cargo xtask deps` also checks that no test reads the real clock, sleeps or opens a
+  socket: files under `tests/` whole, and the `#[cfg(test)]` items of source files.
 - `SECURITY.md` says what a view cannot do, what a host must do, and which tests hold each.
 - A request that began while the host gave no time counts its timeout from the first frame
   that has one. A request started from a row of a `For` belongs to the template's node: taking
