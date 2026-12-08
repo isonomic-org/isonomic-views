@@ -5,8 +5,8 @@
 //! the color, never a raw color.
 
 use ui::{
-    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, TestSupportExt,
-    base::ColorSwatch, component::h_flex, div,
+    AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, TestSupportExt, base::ColorSwatch, component::h_flex, div,
 };
 use views_expr::Value;
 use views_ir::NodeId;
@@ -63,9 +63,11 @@ impl ViewPane {
                 .rounded(style::round())
                 .child(swatch)
         });
-        h_flex()
-            .id(self.eid_as("colors", id, frame))
-            .test_support()
+        let mut row = h_flex().id(self.eid_as("colors", id, frame));
+        if let Some(name) = self.name(id, frame) {
+            row = row.role(ui::Role::Group).aria_label(name);
+        }
+        row.test_support()
             .flex_wrap()
             .gap_2()
             .children(swatches.collect::<Vec<_>>())

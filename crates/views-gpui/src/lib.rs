@@ -41,6 +41,7 @@ mod inline;
 mod keys;
 mod layout;
 mod menu;
+mod named;
 mod overlay;
 mod pane;
 mod plot;

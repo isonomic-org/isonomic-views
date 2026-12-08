@@ -2,6 +2,30 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-08 · Long formula chains, crossed bounds, streamed props, accessible names
+
+Fixes #123, #124, #125, #126 and #127.
+
+- Formulas: the parser caps the height of an expression tree at 128 levels (`MAX_HEIGHT`),
+  counting every operator of a chain such as `1 + 1 + 1` or `a.b.c`. A longer chain is an
+  `expr-syntax` diagnostic ("expression nested too deeply") instead of a stack overflow
+  that aborted the process. A tree at the cap evaluates on a 1 MB stack in a debug build.
+- `Slider` and `NumberInput`: a bound that is not a finite number is no bound and crossed
+  bounds are swapped, so neither panics; a NaN slider value shows the low end and a step
+  that is not positive is 1. The validator warns when constant bounds are crossed.
+- `Accordion`: the sections marked `open` are read on every frame until the reader presses
+  one, so a section that streams in late opens (the `faq`, `photosynthesis-explainer` and
+  `release-notes` corpus views now stream to what they show whole).
+- `TextField` and `TextArea`: `placeholder` and `rows` follow edits and streaming.
+- Accessible names: the `label` of `TextField`, `TextArea`, `NumberInput`, `Slider`,
+  `Select`, `TagInput` names the control; `RadioGroup`, `SegmentedControl`, `Rating`,
+  `DatePicker`, `CodeInput` and `ColorPicker` sit in a group that carries it.
+
+Deviations:
+- Crossed bounds computed at run time are swapped silently; only constant bounds get a
+  diagnostic.
+- `MonthPicker` keeps its spoken name "label: month", so it also says what it holds.
+
 ## 2026-12-08 · Key presses, hover and focus
 
 Parity step 3, last part; FEATURES.md item 82.

@@ -31,15 +31,15 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let key = self.key(id, frame);
-        let (lo, hi) = (
-            self.num(id, "min", frame).unwrap_or(0.0),
-            self.num(id, "max", frame).unwrap_or(100.0),
-        );
-        let step = self.num(id, "step", frame).unwrap_or(1.0);
+        let (lo, hi) = self.range(id, frame, 0.0, 100.0);
+        let step = (self.num(id, "step", frame))
+            .filter(|s| s.is_finite() && *s > 0.0)
+            .unwrap_or(1.0);
         let cur = self
             .rt
             .eval(id, "bind", frame)
             .as_num()
+            .filter(|n| !n.is_nan())
             .unwrap_or(lo)
             .clamp(lo, hi);
         if !self.held.contains_key(&key) {
@@ -80,13 +80,17 @@ impl ViewPane {
         }
         let text = views_expr::fmt_num(cur);
         self.note(id, frame, &text);
+        let mut slider = Slider::new(&state);
+        if let Some(name) = self.name(id, frame) {
+            slider = slider.accessibility_label(name);
+        }
         ui::component::h_flex()
             .w_full()
             .gap_3()
             .child(
                 div()
                     .flex_1()
-                    .child(Slider::new(&state).disabled(self.flag(id, "disabled", frame))),
+                    .child(slider.disabled(self.flag(id, "disabled", frame))),
             )
             .child(
                 div()
@@ -172,6 +176,9 @@ impl ViewPane {
             &sel.and_then(|i| labels.get(i).cloned()).unwrap_or_default(),
         );
         let mut e = Select::new(&state).disabled(self.flag(id, "disabled", frame));
+        if let Some(name) = self.name(id, frame) {
+            e = e.accessibility_label(name);
+        }
         if let Some(p) = self.s(id, "placeholder", frame) {
             e = e.placeholder(p);
         }
