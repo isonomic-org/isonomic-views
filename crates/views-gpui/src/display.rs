@@ -4,14 +4,13 @@
 //! Display components.
 
 use ui::{
-    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
+    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, Window,
     component::{
         Icon, Sizable,
         alert::{Alert, AlertVariant},
         avatar::Avatar,
         h_flex,
-        progress::Progress,
         skeleton::Skeleton,
         spinner::Spinner,
         tag::Tag,
@@ -72,42 +71,7 @@ impl ViewPane {
                     }))
                     .into_any_element()
             }
-            "Stat" => {
-                let label = self.s(id, "label", frame).unwrap_or_default();
-                let value = self.s(id, "value", frame).unwrap_or_default();
-                self.note(id, frame, &value);
-                let mut e = v_flex()
-                    .gap_1()
-                    .min_w_0()
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(theme.muted_foreground)
-                            .child(self.text_el(id, frame, 0, label, cx)),
-                    )
-                    .child(
-                        div()
-                            .text_2xl()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(
-                                tone.as_deref()
-                                    .map_or(theme.foreground, |t| style::tone(&theme, t)),
-                            )
-                            .child(self.text_el(id, frame, 1, value, cx)),
-                    );
-                if let Some(d) = self.s(id, "delta", frame) {
-                    let c = if d.starts_with('-') {
-                        theme.danger
-                    } else {
-                        theme.success
-                    };
-                    e = e.child(div().text_sm().text_color(c).child(d));
-                }
-                if let Some(c) = self.s(id, "caption", frame) {
-                    e = e.child(div().text_xs().text_color(theme.muted_foreground).child(c));
-                }
-                e.into_any_element()
-            }
+            "Stat" => self.stat(id, frame, window, cx),
             "Table" => self.table(id, frame, window, cx),
             "List" => {
                 let items = self.rt.eval(id, "items", frame);
@@ -169,28 +133,8 @@ impl ViewPane {
                 }
                 list.into_any_element()
             }
-            "Progress" => {
-                let v = self
-                    .num(id, "value", frame)
-                    .unwrap_or(0.0)
-                    .clamp(0.0, 100.0);
-                self.note(id, frame, &views_expr::fmt_num(v));
-                let mut p = Progress::new(self.eid(id, frame)).value(v as f32);
-                if let Some(t) = tone.as_deref() {
-                    p = p.color(style::tone(&theme, t));
-                }
-                let mut e = v_flex().w_full().gap_1p5();
-                if let Some(l) = self.s(id, "label", frame) {
-                    e = e.child(
-                        h_flex().justify_between().text_sm().child(l).child(
-                            div()
-                                .text_color(theme.muted_foreground)
-                                .child(format!("{}%", v.round())),
-                        ),
-                    );
-                }
-                e.child(p).into_any_element()
-            }
+            "Progress" => self.progress(id, frame, cx),
+            "ProgressRing" => self.ring(id, frame, window, cx),
             "Chart" => self.chart(id, frame, cx),
             "Icon" => {
                 let name = self

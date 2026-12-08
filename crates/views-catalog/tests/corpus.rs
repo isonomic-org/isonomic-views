@@ -124,7 +124,15 @@ fn the_corpus_covers_the_catalog_scopes_and_actions() {
         missing.is_empty(),
         "components not in the corpus: {missing:?}"
     );
-    for t in ["bar", "line", "area", "pie", "donut", "scatter"] {
+    for t in [
+        "bar",
+        "line",
+        "area",
+        "pie",
+        "donut",
+        "scatter",
+        "sparkline",
+    ] {
         assert!(tags.contains(&format!("Chart:{t}")), "chart type {t}");
     }
     for scope in ["local.", "shared.", "data.", "request."] {

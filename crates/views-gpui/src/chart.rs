@@ -22,7 +22,10 @@ use ui::{
     div, fill, point, px, size,
 };
 use views_ir::NodeId;
-use views_runtime::{ChartData, Frame, Value, extent, span_extent, spans, tick_text, ticks};
+use views_runtime::{
+    ChartData, FORMATS, Frame, Value, extent, format_or_text, offered_colors, span_extent, spans,
+    tick_text, ticks,
+};
 
 use crate::{ViewPane, style};
 
@@ -32,6 +35,8 @@ const TICKS: usize = 4;
 const BAND: f32 = 0.8;
 /// How much of an area's color its fill keeps.
 const AREA_FILL: f32 = 0.3;
+/// A pie's radius, as a share of the chart's height.
+const PIE_RADIUS: f32 = 0.42;
 /// A donut's hole, as a share of its radius.
 const DONUT_HOLE: f32 = 0.6;
 
@@ -64,6 +69,9 @@ struct Plot {
     grid: Hsla,
     text: Hsla,
     background: Hsla,
+    /// How values and a scatter chart's x values show, by format name.
+    format: Option<String>,
+    x_format: Option<String>,
 }
 
 impl ViewPane {
@@ -84,8 +92,24 @@ impl ViewPane {
             .cloned()
             .collect();
         let x = self.s(id, "x", frame).unwrap_or_default();
-        let data = views_runtime::chart_data(&rows, &x, &self.rt.eval(id, "y", frame));
+        let mut data = views_runtime::chart_data(&rows, &x, &self.rt.eval(id, "y", frame));
         let kind = self.s(id, "type", frame).unwrap_or_default();
+        let format = self
+            .s(id, "format", frame)
+            .filter(|f| FORMATS.contains(&f.as_str()));
+        let x_format = self
+            .s(id, "xFormat", frame)
+            .filter(|f| FORMATS.contains(&f.as_str()));
+        if x_format.is_some() && kind != "scatter" {
+            data.labels = (rows.iter())
+                .map(|r| format_or_text(&r.field(&x), x_format.as_deref()))
+                .collect();
+        }
+        let listed = if self.rt.has(id, "colors") {
+            offered_colors(&self.rt.eval(id, "colors", frame))
+        } else {
+            vec![]
+        };
         let several = data.series.len() > 1;
         let one = self
             .s(id, "color", frame)
@@ -94,15 +118,23 @@ impl ViewPane {
             .series
             .iter()
             .enumerate()
-            .map(|(i, s)| match &s.color {
-                Some(c) => style::palette(&theme, c),
-                None if several => style::series(&theme, i),
-                None => one,
+            .map(|(i, s)| match (&s.color, listed.get(i)) {
+                (Some(c), _) => style::palette(&theme, c),
+                (None, Some(c)) => style::palette(&theme, c),
+                (None, _) if several => style::series(&theme, i),
+                (None, _) => one,
             })
             .collect();
-        let h = views_catalog::size_px(self.s(id, "height", frame).as_deref().unwrap_or("md"));
+        let spark = kind == "sparkline";
+        let h = match self.s(id, "height", frame) {
+            Some(word) => views_catalog::size_px(&word),
+            None if spark => style::sparkline_height().as_f32(),
+            None => views_catalog::size_px("md"),
+        };
         let round = matches!(kind.as_str(), "pie" | "donut");
-        let legend = if self.rt.has(id, "legend") {
+        let legend = if spark {
+            false
+        } else if self.rt.has(id, "legend") {
             self.flag(id, "legend", frame)
         } else {
             several && !round
@@ -112,7 +144,7 @@ impl ViewPane {
         // A pie's legend names its slices; any other names its series.
         let keys: Vec<(Hsla, String)> = if round {
             (data.labels.iter().cloned().enumerate())
-                .map(|(i, l)| (style::series(&theme, i), l))
+                .map(|(i, l)| (slice_color(&theme, &listed, i), l))
                 .collect()
         } else {
             (colors.iter().copied())
@@ -138,10 +170,19 @@ impl ViewPane {
             "scatter" => Mark::Dots,
             _ => Mark::Bars,
         };
-        let chart = if round {
-            pie(&data, &theme, h, kind == "donut")
+        let fmt = format.clone();
+        let value_text = move |v: f64| format_or_text(&Value::Num(v), fmt.as_deref());
+        let chart = if spark {
+            crate::spark::sparkline(&data, colors)
+        } else if round {
+            let colors: Vec<Hsla> = (0..data.labels.len())
+                .map(|i| slice_color(&theme, &listed, i))
+                .collect();
+            pie(&data, colors, h, kind == "donut", value_text)
         } else if several || stacked || mark == Mark::Dots {
-            let plot = plot(data, colors, mark, stacked, &theme);
+            let mut plot = plot(data, colors, mark, stacked, &theme);
+            plot.format = format;
+            plot.x_format = x_format;
             canvas(
                 |_, _, _| (),
                 move |bounds, _, window, cx| plot.paint(bounds, window, cx),
@@ -149,7 +190,12 @@ impl ViewPane {
             .size_full()
             .into_any_element()
         } else {
-            single(&data, mark, one)
+            single(
+                &data,
+                mark,
+                colors.first().copied().unwrap_or(one),
+                value_text,
+            )
         };
 
         let mut e = v_flex().w_full().gap_2();
@@ -186,7 +232,13 @@ impl ViewPane {
 }
 
 /// One series with the library's charts.
-fn single(data: &ChartData, mark: Mark, color: Hsla) -> AnyElement {
+fn single(
+    data: &ChartData,
+    mark: Mark,
+    color: Hsla,
+    text: impl Fn(f64) -> String + 'static,
+) -> AnyElement {
+    let tip = move |_: &(SharedString, f64), v: f64| SharedString::from(text(v));
     let points: Vec<(SharedString, f64)> = data
         .labels
         .iter()
@@ -204,6 +256,7 @@ fn single(data: &ChartData, mark: Mark, color: Hsla) -> AnyElement {
             .x(|p| p.0.clone())
             .y(|p| p.1)
             .stroke(color)
+            .tooltip_value(tip)
             .into_any_element(),
         Mark::Areas => AreaChart::new(points)
             .appear(false)
@@ -211,19 +264,26 @@ fn single(data: &ChartData, mark: Mark, color: Hsla) -> AnyElement {
             .y(|p| p.1)
             .stroke(color)
             .fill(color.opacity(AREA_FILL))
+            .tooltip_value(move |p, _, v| tip(p, v))
             .into_any_element(),
         _ => BarChart::new(points)
             .appear(false)
             .band(|p| p.0.clone())
             .value(|p| p.1)
             .fill(move |_, _, _, _| color)
+            .tooltip_value(tip)
             .into_any_element(),
     }
 }
 
 /// A pie or a donut of the first series.
-fn pie(data: &ChartData, theme: &style::Tokens, h: f32, donut: bool) -> AnyElement {
-    let t = theme.clone();
+fn pie(
+    data: &ChartData,
+    colors: Vec<Hsla>,
+    h: f32,
+    donut: bool,
+    text: impl Fn(f64) -> String + 'static,
+) -> AnyElement {
     let slices: Vec<(usize, f64)> = data
         .series
         .first()
@@ -238,8 +298,9 @@ fn pie(data: &ChartData, theme: &style::Tokens, h: f32, donut: bool) -> AnyEleme
     let mut c = PieChart::new(slices)
         .appear(false)
         .value(|p| p.1 as f32)
-        .color(move |p| style::series(&t, p.0))
-        .outer_radius(h * 0.42);
+        .color(move |p| colors.get(p.0).copied().unwrap_or_default())
+        .tooltip_value(move |_, v, _| SharedString::from(text(v as f64)))
+        .outer_radius(h * PIE_RADIUS);
     if donut {
         c = c.inner_radius_ratio(DONUT_HOLE);
     }
@@ -283,6 +344,24 @@ fn plot(data: ChartData, colors: Vec<Hsla>, mark: Mark, stacked: bool, t: &style
         grid: t.chart_grid,
         text: t.muted_foreground,
         background: t.background,
+        format: None,
+        x_format: None,
+    }
+}
+
+/// A tick's text: through the chart's format when it has one.
+fn axis_text(v: f64, ticks: &[f64], format: Option<&str>) -> String {
+    match format {
+        Some(f) => format_or_text(&Value::Num(v), Some(f)),
+        None => tick_text(v, ticks),
+    }
+}
+
+/// The color of a pie's slice `i`: the chart's `colors` in turn, else the series colors.
+fn slice_color(t: &style::Tokens, listed: &[&str], i: usize) -> Hsla {
+    match listed {
+        [] => style::series(t, i),
+        l => style::palette(t, l[i % l.len()]),
     }
 }
 
@@ -292,14 +371,16 @@ fn share(v: f64, ticks: &[f64]) -> f32 {
         [lo, .., hi] if hi > lo => (*lo, *hi),
         _ => return 0.5,
     };
-    ((v - lo) / (hi - lo)) as f32
+    // Halves first: a range from the lowest to the highest number still divides.
+    let at = (v / 2. - lo / 2.) / (hi / 2. - lo / 2.);
+    if at.is_finite() { at as f32 } else { 0.5 }
 }
 
 impl Plot {
     fn paint(&self, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
         let font = px(TEXT_SIZE);
         let y_text: Vec<SharedString> = (self.y_ticks.iter())
-            .map(|v| tick_text(*v, &self.y_ticks).into())
+            .map(|v| axis_text(*v, &self.y_ticks, self.format.as_deref()).into())
             .collect();
         let widest = y_text
             .iter()
@@ -331,7 +412,8 @@ impl Plot {
         let under = h + TEXT_GAP;
         if dots {
             for v in &self.x_ticks {
-                let text: SharedString = tick_text(*v, &self.x_ticks).into();
+                let text: SharedString =
+                    axis_text(*v, &self.x_ticks, self.x_format.as_deref()).into();
                 let half = measure_text_width(&text, font, window) / 2.;
                 let at = (left + x_of(*v)).clamp(left + half, left + (w - half).max(half));
                 labels.push(

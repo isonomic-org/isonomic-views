@@ -5,6 +5,7 @@
 
 mod choice;
 mod control;
+mod figures;
 mod form;
 mod inline;
 mod input_display;
@@ -16,6 +17,7 @@ mod table;
 use crate::Component;
 use choice::*;
 use control::*;
+use figures::*;
 use form::*;
 use inline::*;
 use input_display::*;
@@ -78,6 +80,7 @@ pub static COMPONENTS: &[Component] = &[
     COLUMN,
     LIST,
     PROGRESS,
+    PROGRESS_RING,
     CHART,
     ICON,
     AVATAR,

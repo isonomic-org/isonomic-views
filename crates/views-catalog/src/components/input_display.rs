@@ -289,23 +289,6 @@ pub const DATE_PICKER: Component = Component {
     example: "<DatePicker bind={shared.due} />",
 };
 
-pub const STAT: Component = Component {
-    tag: "Stat",
-    category: C::Display,
-    role: "group",
-    children: Children::None,
-    parent: None,
-    doc: "A headline number with a label.",
-    props: &[
-        p("label", Text, "What the number is.").required(),
-        p("value", Any, "The number or text shown large.").required(),
-        p("delta", Text, "Change, like +4%."),
-        p("caption", Text, "Small note under the value."),
-        TONE,
-    ],
-    example: "<Stat label=\"Revenue\" value={currency(data.sales.total)} delta=\"+4%\" tone=\"success\" />",
-};
-
 pub const LIST: Component = Component {
     tag: "List",
     category: C::Display,
@@ -324,63 +307,6 @@ pub const LIST: Component = Component {
         p("empty", Text, "Shown when there are no items."),
     ],
     example: "<List items={[\"Bread\", \"Milk\"]} />",
-};
-
-pub const PROGRESS: Component = Component {
-    tag: "Progress",
-    category: C::Display,
-    role: "progressbar",
-    children: Children::None,
-    parent: None,
-    doc: "A bar filled to a percentage.",
-    props: &[p("value", Number, "0 to 100.").required(), LABEL, TONE],
-    example: "<Progress value={local.done / local.total * 100} label=\"Done\" />",
-};
-
-pub const CHART: Component = Component {
-    tag: "Chart",
-    category: C::Display,
-    role: "img",
-    children: Children::None,
-    parent: None,
-    doc: "A bar, line, area, pie, donut or scatter chart of a list of records, with one \
-          series or several.",
-    props: &[
-        p(
-            "type",
-            Enum(&["bar", "line", "area", "pie", "donut", "scatter"]),
-            "Chart type.",
-        )
-        .required(),
-        p("data", List, "List of records.").required(),
-        p(
-            "x",
-            Text,
-            "Field for categories or labels; a number field for scatter.",
-        )
-        .required(),
-        p(
-            "y",
-            Any,
-            "Field for values, or a list of fields or {key, label, color} records for \
-             several series.",
-        )
-        .required(),
-        p(
-            "color",
-            Color,
-            "Color of a single series (default chart-1).",
-        ),
-        p("stacked", Bool, "Stack the series of a bar or area chart."),
-        p(
-            "legend",
-            Bool,
-            "Show the legend (default: with several series).",
-        ),
-        p("height", HEIGHT, "Height token (default md)."),
-        LABEL,
-    ],
-    example: "<Chart type=\"bar\" data={data.sales.months} x=\"month\" y=\"revenue\" />",
 };
 
 pub const ICON: Component = Component {

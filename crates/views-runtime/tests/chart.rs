@@ -111,6 +111,43 @@ fn ticks_are_round_and_cover_the_range() {
 }
 
 #[test]
+fn ticks_stay_finite_when_the_range_overflows() {
+    for (lo, hi) in [
+        (-1e308, 1e308),
+        (f64::MIN, f64::MAX),
+        (f64::MAX, f64::MAX),
+        (f64::MIN, f64::MIN),
+        (-f64::MAX, 0.0),
+    ] {
+        let t = ticks(lo, hi, 4);
+        assert!(t.len() >= 2, "{lo} {hi}: {t:?}");
+        assert!(t.iter().all(|v| v.is_finite()), "{lo} {hi}: {t:?}");
+        assert!(t.windows(2).all(|w| w[0] <= w[1]), "{lo} {hi}: {t:?}");
+        assert!(t[0] <= lo && *t.last().unwrap() >= hi, "{lo} {hi}: {t:?}");
+    }
+}
+
+#[test]
+fn ticks_of_negative_and_tiny_ranges() {
+    assert_eq!(
+        ticks(-9.0, -1.0, 4),
+        vec![-10.0, -8.0, -6.0, -4.0, -2.0, 0.0]
+    );
+    let t = ticks(-9.0, -1.0, 4);
+    assert!(t.iter().all(|v| *v <= 0.0));
+    let t = ticks(0.001, 0.004, 3);
+    assert_eq!(t, vec![0.001, 0.002, 0.003, 0.004]);
+    let text: Vec<_> = t.iter().map(|v| tick_text(*v, &t)).collect();
+    assert_eq!(text, vec!["0.001", "0.002", "0.003", "0.004"]);
+    let t = ticks(-0.004, -0.001, 3);
+    let text: Vec<_> = t.iter().map(|v| tick_text(*v, &t)).collect();
+    assert_eq!(text, vec!["-0.004", "-0.003", "-0.002", "-0.001"]);
+    let t = ticks(-0.002, 0.002, 4);
+    assert!(t.iter().any(|v| tick_text(*v, &t) == "0.000"), "{t:?}");
+    assert!(t.iter().all(|v| tick_text(*v, &t) != "-0.000"), "{t:?}");
+}
+
+#[test]
 fn tick_text_shows_the_digits_its_step_needs() {
     let t = ticks(0.0, 0.3, 3);
     let text: Vec<_> = t.iter().map(|v| tick_text(*v, &t)).collect();

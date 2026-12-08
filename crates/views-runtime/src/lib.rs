@@ -16,6 +16,7 @@ mod branch;
 mod chart;
 mod clock;
 mod colors;
+mod figures;
 mod form;
 mod host;
 mod image;
@@ -35,6 +36,10 @@ pub use chart::{
 };
 pub use clock::{MAX_TIMERS, MIN_TIMER_SECONDS, Time};
 pub use colors::{PALETTE, PICKER_COLORS, offered_colors, picked_color};
+pub use figures::{
+    Delta, FORMATS, Trend, format_or_text, format_value, progress_value, ring_value, stat_delta,
+    stat_text,
+};
 pub use form::{FORM_FIELDS, MAX_FORM_FIELDS, TOO_MANY_FIELDS_TEXT};
 pub use host::{DenyAll, FixtureHost, Host, HostError};
 pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};

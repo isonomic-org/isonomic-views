@@ -143,7 +143,11 @@ pub fn ticks(lo: f64, hi: f64, count: usize) -> Vec<f64> {
     } else {
         (lo, hi)
     };
-    let raw = (hi - lo) / count.max(1) as f64;
+    // Halving a flat range at the edge of the numbers can overflow; keep both ends finite.
+    let (lo, hi) = (lo.max(f64::MIN), hi.min(f64::MAX));
+    // Divide first, so a range wider than the largest number still has a finite step.
+    let n = count.max(1) as f64;
+    let raw = hi / n - lo / n;
     // A step of `m / inv` or `m * mag`: dividing by a whole power of ten keeps 0.3 at 0.3.
     let exp = raw.log10().floor() as i32;
     let (mag, inv) = if exp < 0 {
@@ -160,7 +164,10 @@ pub fn ticks(lo: f64, hi: f64, count: usize) -> Vec<f64> {
     let first = (lo / step).floor();
     let last = (hi / step).ceil();
     let n = ((last - first) as usize).min(100);
-    (0..=n).map(|i| at(first + i as f64)).collect()
+    // A round tick past the largest number is that number.
+    (0..=n)
+        .map(|i| at(first + i as f64).clamp(f64::MIN, f64::MAX))
+        .collect()
 }
 
 /// A tick's text: no trailing zeros, at most the digits its step needs.
