@@ -2,6 +2,31 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-08 · End-to-end checks of the demo app on every system
+
+- `examples/host-demo/tests/e2e.rs` (with `tests/e2e_support/`) drives the demo app as a
+  reader does: pointer, hover, right and double click, a text drag and copy, Tab, the focus
+  order, Enter and space, stray keys, the wheel, window sizes from 1 by 1 to 1600 by 1000,
+  bursts of presses, streamed and edited source, and 500 and 10 000 orders. 23 cases; part
+  of `cargo test`.
+- With `HOST_DEMO_E2E_OUT` every step saves a frame and a line in `steps.txt`;
+  `qa/e2e/run.sh` runs the release build, turns the frames into one video per case and
+  writes `status.md`.
+- `.github/workflows/views-qa.yml` runs it nightly and by hand on the listed Linux, macOS
+  and Windows machines and on GitHub's Linux and Windows machines;
+  `.github/actions/extra-steps` runs an optional step kept elsewhere before and after.
+- `.gitattributes` keeps shell scripts LF for bash on Windows.
+
+Deviations:
+- Five cases wait on product bugs and are skipped by default, each naming its issue: Tab
+  moves no focus (#114), the demo does not scroll (#115), 500 rows miss the draw budget
+  (#116), the open value of 10 000 orders shows a dash (#118), and a double press calls
+  the host twice (#119). Found on the screenshots, without a scripted check: #117 (Stat
+  text breaks mid-word when narrow), #121 (a toast past the window's left edge) and #120
+  ("1 problems").
+- Checked on Linux arm64 only. The workflow has not run yet: it does not start on pull
+  requests.
+
 ## 2026-12-08 · Ready to embed: host API, demo app, 1.0.0-rc.1
 
 - The surface an app uses is in `docs/integration.md` and re-exported from `views-gpui`.

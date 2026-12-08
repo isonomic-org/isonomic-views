@@ -46,7 +46,8 @@ file of their own and leave a pointer, as those files do.
 | Charts: several series, stacked, donut, scatter, legend (FEATURES.md 72); table page and row IDs | | merged (#107) |
 | Sparklines, value formats, `ProgressRing`, null `Stat` and `Progress` (FEATURES.md 71 to 73) | | merged (#108) |
 | Layout: `Stack`, responsive prefixes, grid tracks, sideways and capped scroll (FEATURES.md 54 to 58) | | merged (#109) |
-| Ready to embed: host API, `docs/integration.md`, `examples/host-demo`, 1.0.0-rc.1 | | this pull request |
+| Ready to embed: host API, `docs/integration.md`, `examples/host-demo`, 1.0.0-rc.1 | | merged (#110) |
+| End-to-end checks of the demo app (`tests/e2e.rs`, `qa/e2e/`, `views-qa.yml`) | #114 to #121 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -54,6 +55,9 @@ file of their own and leave a pointer, as those files do.
 0. Embedding in the apps (from 9 December 2026): the host surface is `docs/integration.md`,
    versioned 1.0.0-rc.1 (`CHANGELOG.md`). Keep it small and documented; a change to it goes
    in the changelog. `examples/host-demo` and its smoke test must keep passing.
+   Its end-to-end cases (`qa/e2e/README.md`) skip five that wait on #114, #115, #116, #118
+   and #119: when one is fixed, clear `known` on its case. Run `views-qa.yml` by hand once
+   the machines are listed in `ISONOMIC_QA_MACHINES`.
 1. Done 29 November: macOS green on a manual run; `UI_REF` at isonomic-ui `881f9dc`
    (moved to `a209149` and then `5c64ff5` later that day for text selection, Linux checks only); the
    catalog's icons widened to the library's whole set (2,380 names, see status.md). When

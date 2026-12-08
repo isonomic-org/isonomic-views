@@ -1,0 +1,262 @@
+# Views QA: the demo app end to end (examples/host-demo/tests/e2e.rs), with a
+# screenshot of every step and a video of every case.
+#
+# When it runs
+# - nightly at 03:00 UTC;
+# - by hand (Actions > Views QA > Run workflow), on any branch, optionally
+#   with a case filter and with the cases that wait on a known issue.
+# It does not start on pull requests; `cargo test` there runs the same cases.
+#
+# Where it runs
+# - On each machine listed in the repository variable ISONOMIC_QA_MACHINES,
+#   as JSON: [{"name": "mac-1", "os": "macos", "labels": ["self-hosted", "mac-1"]}].
+# - On GitHub's own Linux and Windows machines for a system with no machine
+#   listed, or by hand with "hosted" ticked. Never GitHub's macOS machines.
+#
+# qa/e2e/README.md has the rest.
+name: Views QA
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: "Only the cases whose name contains this (empty: all)"
+        default: ""
+      known:
+        description: "Also run the cases that wait on a known issue"
+        type: boolean
+        default: true
+      hosted:
+        description: "Also run on GitHub's Linux and Windows machines"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: views-qa-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      hosted: ${{ steps.plan.outputs.hosted }}
+      machines: ${{ steps.plan.outputs.machines }}
+      prefix: ${{ steps.plan.outputs.prefix }}
+    steps:
+      - id: plan
+        env:
+          ISONOMIC_QA_MACHINES: ${{ vars.ISONOMIC_QA_MACHINES }}
+          ISONOMIC_QA_HOSTED: ${{ inputs.hosted }}
+          ISONOMIC_QA_RUN: ${{ github.run_id }}
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os, re, sys
+          plain = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+          raw = os.environ.get("ISONOMIC_QA_MACHINES", "").strip() or "[]"
+          try:
+              listed = json.loads(raw)
+          except ValueError:
+              sys.exit("ISONOMIC_QA_MACHINES is not JSON")
+          machines = []
+          for m in listed if isinstance(listed, list) else []:
+              name, os_, labels = m.get("name", ""), m.get("os", ""), m.get("labels", [])
+              if not plain.match(name) or os_ not in ("linux", "macos", "windows"):
+                  sys.exit(f"refused machine entry: {m!r}")
+              if not labels or not all(isinstance(l, str) and plain.match(l) for l in labels):
+                  sys.exit(f"refused labels: {m!r}")
+              machines.append({"name": name, "os": os_, "labels": labels})
+          have = {m["os"] for m in machines}
+          everything = os.environ.get("ISONOMIC_QA_HOSTED") == "true"
+          hosted = [h for o, h in (("linux", "ubuntu-latest"), ("windows", "windows-latest"))
+                    if everything or o not in have]
+          print("hosted=" + json.dumps(hosted))
+          print("machines=" + json.dumps(machines))
+          print("prefix=views-qa-" + os.environ["ISONOMIC_QA_RUN"])
+          PY
+
+  hosted:
+    name: GitHub ${{ matrix.os }}
+    needs: plan
+    if: needs.plan.outputs.hosted != '[]'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.plan.outputs.hosted) }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ${{ github.event.repository.name }}
+      - name: Read the pinned UI commit
+        id: ui
+        run: echo "ref=$(tr -d '[:space:]' < UI_REF)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: isonomic-org/isonomic-ui
+          ref: ${{ steps.ui.outputs.ref }}
+          path: isonomic-ui
+          ssh-key: ${{ secrets.UI_DEPLOY_KEY }}
+      - name: Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libwayland-dev libxcb1-dev libx11-xcb-dev libasound2-dev \
+            libfontconfig-dev libfreetype-dev libssl-dev ffmpeg
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.98"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ github.event.repository.name }}
+          key: views-qa
+      - uses: ./isonomic-views/.github/actions/extra-steps
+        with:
+          repository: ${{ vars.ISONOMIC_QA_EXTRA_REPO }}
+          key: ${{ secrets.ISONOMIC_QA_EXTRA_KEY }}
+          step: before-run
+          folder: qa-out
+          name: ${{ needs.plan.outputs.prefix }}/github-${{ runner.os }}
+      - name: End-to-end cases
+        env:
+          ISONOMIC_QA_CASES: ${{ inputs.cases }}
+          ISONOMIC_QA_KNOWN: ${{ github.event_name == 'schedule' || inputs.known }}
+        run: |
+          args=()
+          [ "$ISONOMIC_QA_KNOWN" = true ] && args+=(--include-ignored)
+          if [ -n "$ISONOMIC_QA_CASES" ]; then
+            if ! [[ $ISONOMIC_QA_CASES =~ ^[a-z0-9_]+$ ]]; then
+              echo "::error::a case filter is lower-case letters, digits and _ only"
+              exit 2
+            fi
+            args+=("$ISONOMIC_QA_CASES")
+          fi
+          code=0
+          qa/e2e/run.sh qa-out "${args[@]}" || code=$?
+          cat qa-out/status.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          exit $code
+      - uses: ./isonomic-views/.github/actions/extra-steps
+        if: always()
+        with:
+          repository: ${{ vars.ISONOMIC_QA_EXTRA_REPO }}
+          key: ${{ secrets.ISONOMIC_QA_EXTRA_KEY }}
+          step: after-run
+          folder: qa-out
+          name: ${{ needs.plan.outputs.prefix }}/github-${{ runner.os }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: views-qa-github-${{ runner.os }}
+          path: ${{ github.event.repository.name }}/qa-out
+          retention-days: 7
+          if-no-files-found: ignore
+
+  machines:
+    name: ${{ matrix.machine.name }}
+    needs: plan
+    if: needs.plan.outputs.machines != '[]'
+    runs-on: ${{ matrix.machine.labels }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: ${{ fromJSON(needs.plan.outputs.machines) }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ${{ github.event.repository.name }}
+      - name: Read the pinned UI commit
+        id: ui
+        run: echo "ref=$(tr -d '[:space:]' < UI_REF)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: isonomic-org/isonomic-ui
+          ref: ${{ steps.ui.outputs.ref }}
+          path: isonomic-ui
+          ssh-key: ${{ secrets.UI_DEPLOY_KEY }}
+      # A listed machine comes with its system libraries and ffmpeg installed.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.98"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ github.event.repository.name }}
+          key: views-qa
+      - uses: ./isonomic-views/.github/actions/extra-steps
+        with:
+          repository: ${{ vars.ISONOMIC_QA_EXTRA_REPO }}
+          key: ${{ secrets.ISONOMIC_QA_EXTRA_KEY }}
+          step: before-run
+          folder: qa-out
+          name: ${{ needs.plan.outputs.prefix }}/${{ matrix.machine.name }}
+      - name: End-to-end cases
+        env:
+          ISONOMIC_QA_CASES: ${{ inputs.cases }}
+          ISONOMIC_QA_KNOWN: ${{ github.event_name == 'schedule' || inputs.known }}
+        run: |
+          args=()
+          [ "$ISONOMIC_QA_KNOWN" = true ] && args+=(--include-ignored)
+          if [ -n "$ISONOMIC_QA_CASES" ]; then
+            if ! [[ $ISONOMIC_QA_CASES =~ ^[a-z0-9_]+$ ]]; then
+              echo "::error::a case filter is lower-case letters, digits and _ only"
+              exit 2
+            fi
+            args+=("$ISONOMIC_QA_CASES")
+          fi
+          code=0
+          qa/e2e/run.sh qa-out "${args[@]}" || code=$?
+          cat qa-out/status.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          exit $code
+      - uses: ./isonomic-views/.github/actions/extra-steps
+        if: always()
+        with:
+          repository: ${{ vars.ISONOMIC_QA_EXTRA_REPO }}
+          key: ${{ secrets.ISONOMIC_QA_EXTRA_KEY }}
+          step: after-run
+          folder: qa-out
+          name: ${{ needs.plan.outputs.prefix }}/${{ matrix.machine.name }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: views-qa-${{ matrix.machine.name }}
+          path: ${{ github.event.repository.name }}/qa-out
+          retention-days: 7
+          if-no-files-found: ignore
+
+  report:
+    name: Report
+    needs: [plan, hosted, machines]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: views-qa-*
+          path: results
+      - name: Every machine's table
+        run: |
+          shopt -s nullglob
+          for f in results/*/status.md; do
+            cat "$f" >> "$GITHUB_STEP_SUMMARY"
+            echo >> "$GITHUB_STEP_SUMMARY"
+          done
