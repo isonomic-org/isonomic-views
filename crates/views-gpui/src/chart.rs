@@ -32,6 +32,8 @@ const TICKS: usize = 4;
 const BAND: f32 = 0.8;
 /// How much of an area's color its fill keeps.
 const AREA_FILL: f32 = 0.3;
+/// A pie's radius, as a share of the chart's height.
+const PIE_RADIUS: f32 = 0.42;
 /// A donut's hole, as a share of its radius.
 const DONUT_HOLE: f32 = 0.6;
 
@@ -239,7 +241,7 @@ fn pie(data: &ChartData, theme: &style::Tokens, h: f32, donut: bool) -> AnyEleme
         .appear(false)
         .value(|p| p.1 as f32)
         .color(move |p| style::series(&t, p.0))
-        .outer_radius(h * 0.42);
+        .outer_radius(h * PIE_RADIUS);
     if donut {
         c = c.inner_radius_ratio(DONUT_HOLE);
     }
@@ -292,7 +294,9 @@ fn share(v: f64, ticks: &[f64]) -> f32 {
         [lo, .., hi] if hi > lo => (*lo, *hi),
         _ => return 0.5,
     };
-    ((v - lo) / (hi - lo)) as f32
+    // Halves first: a range from the lowest to the highest number still divides.
+    let at = (v / 2. - lo / 2.) / (hi / 2. - lo / 2.);
+    if at.is_finite() { at as f32 } else { 0.5 }
 }
 
 impl Plot {

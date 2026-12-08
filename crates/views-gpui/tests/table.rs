@@ -391,6 +391,36 @@ fn the_reader_s_page_outlasts_rows_that_shrink_for_a_moment() {
     assert_eq!(s.view(1).expect("table").page, 1);
 }
 
+fn a_page_turned_from_a_clamped_page_is_the_one_kept() {
+    let mut s = Shown::of(SRC);
+    s.press(1, TablePart::Later);
+    s.press(1, TablePart::Later);
+    let items = s.get(&["shared", "items"]);
+    let pane = s.pane.clone();
+    let set = |s: &mut Shown, v: Value| {
+        s.cx.update(|cx| {
+            pane.update(cx, |p, cx| {
+                p.runtime()
+                    .set(&["shared".into(), "items".into()], v)
+                    .expect("set");
+                cx.notify();
+            })
+        });
+        s.frames();
+    };
+    // Four rows: the third page asked for shows as the second.
+    let four = items.as_list().expect("list")[..4].to_vec();
+    set(&mut s, Value::list(four));
+    assert_eq!(s.view(1).expect("table").page, 1);
+    // The reader steps back from the page they see, to the first.
+    s.press(1, TablePart::Earlier);
+    assert_eq!(s.view(1).expect("table").page, 0);
+    // The rows come back: the first page stays, the old third page does not return.
+    set(&mut s, items);
+    let v = s.view(1).expect("table");
+    assert_eq!((v.page, v.pages), (0, 3));
+}
+
 fn a_row_s_id_follows_its_key_not_its_place() {
     let mut s = Shown::of(SRC);
     let ids = |s: &mut Shown| -> Vec<ui::ElementId> {
@@ -460,6 +490,10 @@ const TESTS: &[(&str, fn())] = &[
     (
         "the_reader_s_page_outlasts_rows_that_shrink_for_a_moment",
         the_reader_s_page_outlasts_rows_that_shrink_for_a_moment,
+    ),
+    (
+        "a_page_turned_from_a_clamped_page_is_the_one_kept",
+        a_page_turned_from_a_clamped_page_is_the_one_kept,
     ),
     (
         "a_row_s_id_follows_its_key_not_its_place",
