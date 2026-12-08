@@ -50,7 +50,8 @@ move its oldest entries into a file of their own and leave a pointer, as those f
 | Ready to embed: host API, `docs/integration.md`, `examples/host-demo`, 1.0.0-rc.1 | | merged (#110) |
 | Tests for the built surface; CR LF and byte-order mark; rules 5 and 6 as tests | | merged (#111) |
 | Key presses, hover and focus events (FEATURES.md 82); an empty color list reported | | merged (#106) |
-| Long formula chains, crossed slider bounds, streamed accordion and placeholder, accessible names | #123 to #127 | this pull request |
+| Long formula chains, crossed slider bounds, streamed accordion and placeholder, accessible names | #123 to #127 | merged (#131) |
+| Fixes from the demo app's end-to-end run: Tab, scrolling, element budget, Stat text, long lists, double press, toasts | #114 to #121 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

@@ -230,7 +230,7 @@ impl ViewPane {
         if self.rt.has(id, views_runtime::ON_HOVER) {
             b = b.on_hover(self.on_hover(id, frame, cx));
         }
-        b.on_click(cx.listener(move |this, _, _, cx| this.pressed(id, &f, cx)))
+        b.on_click(cx.listener(move |this, _, _, cx| this.clicked(id, &f, cx)))
             .into_any_element()
     }
 

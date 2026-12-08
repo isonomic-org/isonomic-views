@@ -2,6 +2,33 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-08 · Fixes from the end-to-end run of the demo app
+
+Issues #114 to #121.
+
+- #114, Tab: the window's Tab binding sits on its root, so with nothing focused no Tab reached
+  it. The demo app keeps a focus handle on its root and focuses it while nothing has the
+  focus; `docs/integration.md` tells a host to do the same. The engine does not take the
+  focus by itself, since a pane that grabbed it would get keys meant for the app.
+- #115, scrolling: the pane scrolls vertically when the view is taller than it.
+- #116, a 500-row list cut by the draw budget: the budget is now a count of elements
+  (`Limits::max_render_elements`, 10,000), the same on every machine, and the time limit
+  is a 50 ms guard. The rows are still all built each frame; building only the rows in
+  sight would drop the state of rows out of sight, so it is not done here.
+- #117, Stat text in a narrow window: a value stays on one line with an ellipsis; the demo's
+  stat row wraps and its cards grow to share each line.
+- #118, 10,000 orders: the step limit is 100,000, so the total is worked out; a cut list says
+  "Showing the first 500 of 10,000." under its items; a `Stat` whose value failed says
+  "Could not be worked out".
+- #119, a double press: a second click on the same button before the next frame is dropped;
+  a press from the host always runs.
+  The demo's Approve is also disabled for an order already in `shared.approved`, which
+  covers a frame drawn before the app's reload has landed.
+- #120: "1 problem".
+- #121, toasts in a narrow window: a notification is no wider than the window between its
+  margins, also when the window narrows while it is up. The library has one notification
+  width per app, so with several windows it fits the narrowest. It still covers the top of
+  the view, as a toast does.
 ## 2026-12-08 · Long formula chains, crossed bounds, streamed props, accessible names
 
 Fixes #123, #124, #125, #126 and #127.

@@ -127,6 +127,23 @@ fn only_one_sticky_and_only_first() {
     }
 }
 
+/// Given a view of 40 buttons in a window 400 px tall, when it is
+/// drawn and the wheel turns down far past the end, then at first the last button is out
+/// of sight, and afterwards it shows and the first has scrolled away: the pane scrolls.
+fn a_view_taller_than_its_pane_scrolls() {
+    let src = format!(r#"<View version="0.1">{}</View>"#, rows(40));
+    let mut s = Shown::open(&src, 600., 400.);
+    assert!(s.visible("Button", 0), "the first button at first");
+    assert!(
+        !s.visible("Button", 39),
+        "the last button is below at first"
+    );
+    let over = s.eid("Button", 0);
+    s.wheel(over, 0., -10000.);
+    assert!(s.visible("Button", 39), "the last button after the turn");
+    assert!(!s.visible("Button", 0), "the first button scrolled away");
+}
+
 fn main() {
     run(
         "lay-scroll-wanted",
@@ -152,6 +169,10 @@ fn main() {
             (
                 "only_one_sticky_and_only_first",
                 only_one_sticky_and_only_first,
+            ),
+            (
+                "a_view_taller_than_its_pane_scrolls",
+                a_view_taller_than_its_pane_scrolls,
             ),
         ],
     );
