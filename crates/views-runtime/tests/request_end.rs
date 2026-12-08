@@ -272,3 +272,62 @@ fn a_timeout_that_is_not_a_positive_number_is_none() {
         assert_eq!(rt.request_timeout(), None);
     }
 }
+
+/// Given a 5 second timeout and a request that began while the host gave no time, when the
+/// host starts giving a time and then 6 seconds pass, then the request times out, counted
+/// from the first tick that had a time.
+#[test]
+fn a_request_begun_without_a_clock_times_out_once_there_is_one() {
+    let host = host();
+    let at = host.time.get();
+    host.time.set(None);
+    let rt = rt(host.clone());
+    rt.set_request_timeout(Some(5.0));
+    press(&rt, 0);
+    rt.tick();
+    assert_eq!(rt.waiting().len(), 1);
+    host.time.set(at);
+    rt.tick();
+    host.advance(4.0);
+    rt.tick();
+    assert_eq!(rt.waiting().len(), 1);
+    host.advance(2.0);
+    rt.tick();
+    assert!(rt.waiting().is_empty());
+    assert!(req(&rt, "orders", "error").to_text().contains("timed out"));
+}
+
+const ROWS: &str = r#"<View local={{ xs: ["a", "b"], done: 0 }}>
+  <For each={local.xs} as="x"><Button onClick={query("orders", local.rows); set(local.done, 1)}>{x}</Button></For>
+</View>"#;
+
+/// Given a request started from a row of a `For`, when that row is taken out of the list,
+/// then the request still waits, since it belongs to the button in the template, and its
+/// answer runs the rest.
+#[test]
+fn a_request_from_a_removed_row_keeps_waiting() {
+    let host = host();
+    let rt = Runtime::new(
+        Doc::parse(ROWS, &Limits::default()),
+        host,
+        MemoryStore::handle(),
+        Limits::default(),
+    );
+    let each = rt
+        .doc()
+        .preorder()
+        .into_iter()
+        .find(|id| rt.doc().nodes[id].tag == "For")
+        .expect("for");
+    let frames = rt.for_frames(each, &Frame::root());
+    let t = ticket(&rt.dispatch(button(&rt, 0), "onClick", &frames[1], Value::Null));
+    rt.set(
+        &["local".into(), "xs".into()],
+        Value::list(vec![Value::str("a")]),
+    )
+    .expect("set");
+    assert_eq!(rt.for_frames(each, &Frame::root()).len(), 1);
+    assert_eq!(rt.waiting().len(), 1);
+    rt.settle(t, Ok(Value::list(vec![])));
+    assert_eq!(done(&rt), Value::Num(1.0));
+}

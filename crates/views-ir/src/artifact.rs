@@ -128,7 +128,10 @@ impl Artifact {
     ///
     /// The source keeps at most the source limit: the part of a chunk past it is dropped, cut
     /// on a character boundary, and the map says `limit-source` as a build of the whole
-    /// stream would. Later chunks change nothing and return no patches.
+    /// stream would. Later chunks change nothing and return no patches. Patches carry node
+    /// changes only, never diagnostics: a host that follows patches reads
+    /// `doc().diagnostics` after each append, and the append that cuts the source already
+    /// has `limit-source` there.
     pub fn append(&mut self, chunk: &str) -> Vec<Patch> {
         if self.dropped > 0 {
             self.dropped += chunk.len();

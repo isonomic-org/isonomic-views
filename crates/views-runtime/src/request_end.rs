@@ -14,7 +14,8 @@ use crate::{Effect, Runtime};
 impl Runtime {
     /// Seconds of host time after which a waiting request fails with "timed out", counted
     /// from its own start and checked at each [`Runtime::tick`]; `None` (the default) waits
-    /// for as long as the host takes. A time that is not a positive number is `None`.
+    /// for as long as the host takes. A time that is not a positive number is `None`. A
+    /// request that began while the host gave no time counts from the first tick that has one.
     pub fn set_request_timeout(&self, seconds: Option<f64>) {
         self.requests.borrow_mut().timeout = seconds.filter(|s| s.is_finite() && *s > 0.0);
     }
@@ -59,6 +60,9 @@ impl Runtime {
 
     /// At the start of a frame: fail the requests that waited for the timeout or longer.
     pub(crate) fn end_timed_out(&self, now: f64) -> Vec<Effect> {
+        for w in &mut self.requests.borrow_mut().waiting {
+            w.started.get_or_insert(now);
+        }
         let Some(limit) = self.requests.borrow().timeout else {
             return vec![];
         };

@@ -17,6 +17,11 @@ What is built, newest first. Every deviation from the issues is stated here.
 - `cargo xtask deps` also checks that no test file reads the real clock, sleeps or opens a
   socket.
 - `SECURITY.md` says what a view cannot do, what a host must do, and which tests hold each.
+- A request that began while the host gave no time counts its timeout from the first frame
+  that has one. A request started from a row of a `For` belongs to the template's node: taking
+  the row out of the list leaves it waiting (spec and test say so).
+- Patches carry node changes only; the append that cuts the source already shows
+  `limit-source` in `doc().diagnostics` (tested with a host that mirrors patches).
 
 Deviations:
 - The timing checks for these limits are not tests here (rule 8): only the outcome is tested.

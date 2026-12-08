@@ -49,7 +49,8 @@ pub(crate) struct Waiting {
     pub rest: Vec<Expr>,
     /// The list was not started by the reader, and neither is what runs after the answer.
     pub unasked: bool,
-    /// Host time when the request started, if the host has a clock.
+    /// Host time when the request started; if the host gave none then, the first tick that
+    /// has a time fills it in.
     pub started: Option<f64>,
 }
 

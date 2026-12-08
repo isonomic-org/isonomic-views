@@ -4,10 +4,12 @@
 //! Rows of a `For` whose `key` repeats keep their own values and their own component state,
 //! and the loop reports `duplicate-key` once.
 
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use views_ir::{Doc, Limits, NodeId};
-use views_runtime::{DenyAll, Frame, Host, MemoryStore, Runtime};
+
+use views_runtime::{DenyAll, Frame, Host, MemoryStore, Runtime, Value};
 
 fn runtime_with(src: &str, host: Rc<dyn Host>) -> Runtime {
     Runtime::new(
@@ -100,5 +102,40 @@ fn any_pattern_of_repeated_keys_keeps_rows_apart() {
         insts.sort();
         insts.dedup();
         assert_eq!(insts.len(), items.len(), "{pattern}");
+        let warned = codes(&rt).iter().any(|c| c == "duplicate-key");
+        assert_eq!(warned, pattern != "abcdef", "{pattern}");
     }
+}
+
+/// Rows of the given keys, each `{k, v}` with `v` its position.
+fn keyed(keys: &[&str]) -> Value {
+    let rows = keys
+        .iter()
+        .enumerate()
+        .map(|(i, k)| {
+            let mut m = BTreeMap::new();
+            m.insert("k".to_string(), Value::str(k));
+            m.insert("v".to_string(), Value::str(i.to_string()));
+            Value::map(m)
+        })
+        .collect();
+    Value::list(rows)
+}
+
+/// Given rows keyed `a, a, b`, when the list changes so that every key is its
+/// own and the rows are built again, then `duplicate-key` is gone.
+#[test]
+fn the_warning_clears_once_keys_stop_repeating() {
+    let rt = runtime(DUP);
+    let each = find(&rt, "For", 0);
+    rt.for_frames(each, &Frame::root());
+    assert!(codes(&rt).iter().any(|c| c == "duplicate-key"));
+    rt.set(&["local".into(), "xs".into()], keyed(&["a", "b", "c"]))
+        .expect("set");
+    rt.for_frames(each, &Frame::root());
+    assert!(!codes(&rt).iter().any(|c| c == "duplicate-key"));
+    rt.set(&["local".into(), "xs".into()], keyed(&["c", "c"]))
+        .expect("set");
+    rt.for_frames(each, &Frame::root());
+    assert!(codes(&rt).iter().any(|c| c == "duplicate-key"));
 }

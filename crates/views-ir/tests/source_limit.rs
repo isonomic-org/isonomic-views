@@ -165,3 +165,30 @@ fn a_cut_stream_reports_like_a_whole_build_and_a_replace_clears_it() {
         Doc::parse(art.source(), &small).diagnostics
     );
 }
+
+/// Given a host that mirrors a stream by applying each append's patches to its own map and
+/// reading the diagnostics after each append, when the stream passes the source limit, then
+/// the very append that cuts the source shows `limit-source`, the mirror built from patches
+/// alone has the same nodes, and no patch carries the cut.
+#[test]
+fn a_host_that_follows_patches_learns_of_the_cut_from_the_diagnostics() {
+    let small = Limits {
+        max_source: 90,
+        ..lim()
+    };
+    let src = format!("<View>{}</View>", "<Text>abc</Text>".repeat(10));
+    let mut art = Artifact::create("", small);
+    let mut mirror = art.doc().clone();
+    let mut cut_at = None;
+    for (i, chunk) in chunks(&src, &mut Rng(77), 11).into_iter().enumerate() {
+        let patches = art.append(chunk);
+        views_ir::apply(&mut mirror, &patches);
+        let cut = count(art.doc(), "limit-source") == 1;
+        assert_eq!(cut, art.dropped() > 0, "chunk {i}");
+        if cut && cut_at.is_none() {
+            cut_at = Some(i);
+        }
+    }
+    assert!(cut_at.is_some());
+    assert_eq!(mirror.nodes, art.doc().nodes);
+}
