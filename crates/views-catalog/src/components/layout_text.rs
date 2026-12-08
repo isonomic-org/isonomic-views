@@ -37,6 +37,21 @@ pub(crate) const ON_SUBMIT: Prop = p(
     Action,
     "Runs when Enter is pressed; the value is `event`.",
 );
+pub(crate) const ON_HOVER: Prop = p(
+    "onHover",
+    Action,
+    "Runs when the pointer comes over it (`event` is true) and when it leaves (false). Nobody pressed anything, so call and open need a confirm before them.",
+);
+pub(crate) const ON_FOCUS: Prop = p(
+    "onFocus",
+    Action,
+    "Runs when the field takes the focus; its value is `event`.",
+);
+pub(crate) const ON_BLUR: Prop = p(
+    "onBlur",
+    Action,
+    "Runs when the field loses the focus; its value is `event`.",
+);
 pub(crate) const TONE: Prop = p("tone", Tone, "Semantic color.");
 pub(crate) const PLACEHOLDER: Prop = p("placeholder", Text, "Shown when empty.");
 
@@ -74,6 +89,16 @@ pub const VIEW: Component = Component {
             Action,
             "Runs once when the view is first shown. It may set, query, notify and confirm; call and open need a confirm before them.",
         ),
+        p(
+            "onKey",
+            Action,
+            "Runs when the reader presses a key while the view has the focus; the key's name is `event`, like \"ctrl+k\", \"escape\" or \"a\". Without keys, every key but one that may type a character (with no modifier, shift, alt, or ctrl and alt) runs it.",
+        ),
+        p(
+            "keys",
+            List,
+            "The keys onKey listens to, like [\"ctrl+k\", \"escape\", \"?\"]: modifiers ctrl, alt, shift and meta, then a key. A key that may type a character, also with alt or ctrl and alt, does not run onKey while a field that takes typed text has the focus; a focused button does not stop it.",
+        ),
     ],
     example: "<View version=\"0.1\" local={{ rows: null }} onLoad={query(\"orders\", local.rows)}>...</View>",
 };
@@ -89,6 +114,7 @@ pub const ROW: Component = Component {
         p("align", ALIGN, "Cross-axis alignment (default center)."),
         p("justify", JUSTIFY, "Main-axis distribution."),
         p("wrap", Bool, "Wrap onto new lines."),
+        ON_HOVER,
     ],
     example: "<Row class=\"gap-2\"><Badge>a</Badge><Badge>b</Badge></Row>",
 };
@@ -103,6 +129,7 @@ pub const COL: Component = Component {
     props: &[
         p("align", ALIGN, "Cross-axis alignment (default stretch)."),
         p("justify", JUSTIFY, "Main-axis distribution."),
+        ON_HOVER,
     ],
     example: "<Col class=\"gap-3 p-4\">...</Col>",
 };
@@ -174,6 +201,7 @@ pub const CARD: Component = Component {
     props: &[
         p("title", Text, "Heading shown at the top."),
         p("description", Text, "Muted line under the title."),
+        ON_HOVER,
     ],
     example: "<Card title=\"Plan\">...</Card>",
 };

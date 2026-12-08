@@ -100,7 +100,7 @@ actions and the host. It does not mean running arbitrary code.
 | --- | --- | --- | --- |
 | Click, change | `onClick`, `onChange` | yes | |
 | Run when first shown | `onLoad` on `View`, once; `call` and `open` need a `confirm` first | yes | |
-| Hover, focus, blur, key presses, double click | | no | `onHover`, `onFocus`, `onBlur`, `onKey`, shortcuts |
+| Hover, focus, blur, key presses, double click | `onKey` with `keys` on `View`; `onHover` on `Card`, `Row`, `Col`, `Button`; `onFocus`, `onBlur` on text and number fields | part | double click; key events on single controls |
 | Drag and drop, reorder | | no | reorderable `For`, `onDrop` |
 | State, derived values | Three scopes, reactive cache | yes | |
 | State kept per viewer between sessions | `local` is not saved | no | a saved per-viewer scope |
@@ -133,7 +133,7 @@ actions and the host. It does not mean running arbitrary code.
 2. **Overlays and feedback**: `notify` and `confirm` (done, #38); `Dialog` (done, #41); `Popover` and
    `Menu` (done, #43); pending and error state for `query` and `call` (done, #47).
 3. **Time and events**: `onLoad`, `onSubmit` and Enter (done, #49); `today()`, `now()` and
-   `Timer` (done, #51); `onKey`, focus and hover events.
+   `Timer` (done, #51); `onKey`, focus and hover events (done).
 4. **Forms**: help, required mark and error text (done, #53); `RadioGroup`, field types and
    `Rating` (done); `Form` with rules (done, #55); multi-select and combobox (done); tag input (done); time and range
    pickers (done); a date with a time and a month picker (done).

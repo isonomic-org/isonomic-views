@@ -1,4 +1,4 @@
-# Status: tables, a palette color, a code, a month and a day with a time
+# Status: tables, a palette color and days with a time
 
 The entries of 7 December 2026 (tables a reader sorts and pages, a palette color and a
 one-time code, a month and a day with a time of day), newest first, moved out of

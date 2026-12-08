@@ -63,7 +63,7 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
             else {
                 return;
             };
-            for item in items {
+            for item in &items {
                 let views_expr::Expr::Lit(views_expr::Value::Str(name)) = item else {
                     continue;
                 };
@@ -73,6 +73,14 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
                     let hint = format!("use one of: {}", crate::tokens::PALETTE.join(", "));
                     bad(n, "colors", msg, &hint, out);
                 }
+            }
+            // An empty list offers no swatch, so nothing can be picked. A list of names that
+            // are no palette colors is already reported once per name above.
+            if items.is_empty() {
+                let msg = "the list is empty, so there is nothing to pick";
+                let hint =
+                    "name at least one palette color, or leave colors out for the default ones";
+                bad(n, "colors", msg.into(), hint, out);
             }
         }
         "CodeInput" => {

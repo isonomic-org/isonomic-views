@@ -227,6 +227,9 @@ impl ViewPane {
         if let Some(icon) = self.s(id, "icon", frame).and_then(|n| style::icon(&n)) {
             b = b.icon(icon);
         }
+        if self.rt.has(id, views_runtime::ON_HOVER) {
+            b = b.on_hover(self.on_hover(id, frame, cx));
+        }
         b.on_click(cx.listener(move |this, _, _, cx| this.pressed(id, &f, cx)))
             .into_any_element()
     }
@@ -268,6 +271,8 @@ impl ViewPane {
                             InputEvent::PressEnter {
                                 secondary: true, ..
                             } => this.submit(id, &f, v, cx),
+                            InputEvent::Focus => this.focused(id, &f, true, v, cx),
+                            InputEvent::Blur => this.focused(id, &f, false, v, cx),
                             _ => {}
                         }
                     });
@@ -318,7 +323,8 @@ impl ViewPane {
                 match ev {
                     InputEvent::Change => this.text_changed(id, &f, v, cx),
                     InputEvent::PressEnter { .. } => this.submit(id, &f, v, cx),
-                    _ => {}
+                    InputEvent::Focus => this.focused(id, &f, true, v, cx),
+                    InputEvent::Blur => this.focused(id, &f, false, v, cx),
                 }
             });
             self.held.insert(

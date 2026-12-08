@@ -60,6 +60,15 @@ finite number is no bound (the slider's 0 and 100 stand in), and crossed bounds 
 so a value is always clamped to a real range. The validator warns (`bad-value`) when both
 bounds are constants and crossed. A slider's `step` that is not a positive number is 1.
 
+The pane's root listens to key presses (`keys.rs`): it names the key and asks the runtime to
+run `onKey`, passing whether a control that takes typed text has the focus
+(`typing_has_focus`: a text, number, tags or code field, or a combobox; a button, checkbox or
+select does not count); the key always goes on to the control, and the pane draws again only
+when `onKey` did something. A left press anywhere in the view gives the pane the focus unless something in
+it took it. `Card`, `Row` and `Col` with `onHover` get an element ID of their own
+(`ViewPane::hover_id`) and the library's hover listener; a `Button` uses its own. The text and
+number fields run `onFocus` and `onBlur` from the input's focus events.
+
 `RadioGroup` and `Rating` are the library's controls (`widgets/pick.rs`), so they bring the
 pointing hand, the hover and pressed look and the focus ring; the arrow keys move a radio
 group's choice. Each radio's element ID is its index inside the group's, and its help line is

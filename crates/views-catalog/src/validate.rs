@@ -8,6 +8,7 @@ mod actions;
 mod clamp;
 mod form;
 mod inline;
+mod keys;
 mod layout;
 mod limits;
 mod scope;
@@ -182,6 +183,9 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
         inline::check(doc, n, &mut out);
         form::check(doc, n, &mut out);
         limits::check(n, &mut out);
+        if c.prop("keys").is_some() {
+            keys::check(n, &mut out);
+        }
         if c.prop("lines").is_some() {
             clamp::check(n, &mut out);
         }

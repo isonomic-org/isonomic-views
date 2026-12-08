@@ -461,6 +461,11 @@ impl Render for ViewPane {
         let theme = crate::style::tokens(cx);
         let mut root = div()
             .track_focus(&focus)
+            .on_key_down(cx.listener(Self::key_down))
+            .on_mouse_down(
+                ui::MouseButton::Left,
+                cx.listener(|this, _, window, cx| this.pressed_in(window, cx)),
+            )
             .relative()
             .child(self.measure(None, cx))
             .size_full()

@@ -38,6 +38,7 @@ pub mod fixtures;
 mod form;
 mod image;
 mod inline;
+mod keys;
 mod layout;
 mod menu;
 mod named;

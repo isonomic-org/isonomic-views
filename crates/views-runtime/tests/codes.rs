@@ -122,6 +122,14 @@ fn a_code_must_hold_all_of_its_digits() {
     assert_eq!(code(&rt, 4), None);
     put(&rt, "e", Value::Num(7.0));
     assert_eq!(code(&rt, 4), None);
+    // A number is read as its digits, so a code bound to a number has no leading zeros:
+    // 0429 stored as a number is 429, one digit short.
+    put(&rt, "c", Value::Num(1234.0));
+    assert_eq!(code(&rt, 2), None);
+    put(&rt, "c", Value::Num(429.0));
+    assert_eq!(code(&rt, 2), Some(Problem::Incomplete(4)));
+    put(&rt, "c", Value::Num(12.5));
+    assert_eq!(code(&rt, 2), Some(Problem::NotDigits));
     put(&rt, "e", Value::str("77"));
     assert_eq!(
         code(&rt, 4).map(|p| p.text()).as_deref(),
