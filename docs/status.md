@@ -22,6 +22,7 @@ Cases that show an open issue are ignored and name it (`--ignored` runs them): #
 (a long operator chain overflows the stack), #124 (crossed slider bounds panic), #125
 (a streamed accordion loses its open section), #126 (a placeholder never changes), #127
 (controls without an accessible name), #128 (`slice` and negative positions), #61 and #86.
+The screenshots show #129: an accordion's border is drawn without its corners.
 
 ## 2026-12-08 · Ready to embed: host API, demo app, 1.0.0-rc.1
 
