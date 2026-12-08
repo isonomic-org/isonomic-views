@@ -9,7 +9,8 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md, the entries of
 29 November for steps 2 to 4 in docs/status-parity-3.md, those of 4 December in
 docs/status-forms-1.md, those of 6 and 7 December in docs/status-forms-2.md and the
-remaining ones of 7 December in docs/status-forms-3.md). When docs/status.md nears 20 KB,
+remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 December in
+docs/status-v1-1.md). When docs/status.md nears 20 KB,
 move its oldest entries into a file of their own and leave a pointer, as those files do.
 
 | Step | Issue | State |
@@ -52,6 +53,7 @@ move its oldest entries into a file of their own and leave a pointer, as those f
 | Key presses, hover and focus events (FEATURES.md 82); an empty color list reported | | merged (#106) |
 | Long formula chains, crossed slider bounds, streamed accordion and placeholder, accessible names | #123 to #127 | merged (#131) |
 | End-to-end checks of the demo app (`tests/e2e.rs`, `qa/e2e/`, `views-qa.yml`) | #114 to #121 | this pull request |
+| Fixes from the demo app's end-to-end run: Tab, scrolling, element budget, Stat text, long lists, double press, toasts | #114 to #121 | merged (#132) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -59,8 +61,8 @@ move its oldest entries into a file of their own and leave a pointer, as those f
 0. Embedding in the apps (from 9 December 2026): the host surface is `docs/integration.md`,
    versioned 1.0.0-rc.1 (`CHANGELOG.md`). Keep it small and documented; a change to it goes
    in the changelog. `examples/host-demo` and its smoke test must keep passing.
-   Its end-to-end cases (`qa/e2e/README.md`) skip five that wait on #114, #115, #116, #118
-   and #119: when one is fixed, clear `known` on its case. Run `views-qa.yml` by hand once
+   Its end-to-end cases (`qa/e2e/README.md`) all run: the five that waited on #114, #115,
+   #116, #118 and #119 run by default since those were fixed (#132). Run `views-qa.yml` by hand once
    the machines are listed in `ISONOMIC_QA_MACHINES`.
 1. Done 29 November: macOS green on a manual run; `UI_REF` at isonomic-ui `881f9dc`
    (moved to `a209149` and then `5c64ff5` later that day for text selection, Linux checks only); the

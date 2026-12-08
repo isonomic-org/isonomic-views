@@ -71,7 +71,7 @@ pub const CASES: &[Case] = &[
     Case {
         name: "five_hundred_orders_draw_in_full",
         run: five_hundred_orders_draw_in_full,
-        known: Some("https://github.com/isonomic-org/isonomic-views/issues/116"),
+        known: None,
     },
     Case {
         name: "ten_thousand_orders_stay_responsive",
@@ -81,6 +81,6 @@ pub const CASES: &[Case] = &[
     Case {
         name: "ten_thousand_orders_show_their_total",
         run: ten_thousand_orders_show_their_total,
-        known: Some("https://github.com/isonomic-org/isonomic-views/issues/118"),
+        known: None,
     },
 ];

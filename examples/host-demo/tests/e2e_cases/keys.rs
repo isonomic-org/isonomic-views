@@ -81,7 +81,7 @@ pub const CASES: &[Case] = &[
     Case {
         name: "tab_reaches_every_button",
         run: tab_reaches_every_button,
-        known: Some("https://github.com/isonomic-org/isonomic-views/issues/114"),
+        known: None,
     },
     Case {
         name: "the_focus_order_and_enter_and_space",

@@ -61,7 +61,7 @@ pub const CASES: &[Case] = &[
     Case {
         name: "wheel_scrolls_a_long_list",
         run: wheel_scrolls_a_long_list,
-        known: Some("https://github.com/isonomic-org/isonomic-views/issues/115"),
+        known: None,
     },
     Case {
         name: "resizing_keeps_everything_in_the_window",

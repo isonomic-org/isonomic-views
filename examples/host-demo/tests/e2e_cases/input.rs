@@ -111,7 +111,7 @@ pub const CASES: &[Case] = &[
     Case {
         name: "a_double_press_approves_once",
         run: a_double_press_approves_once,
-        known: Some("https://github.com/isonomic-org/isonomic-views/issues/119"),
+        known: None,
     },
     Case {
         name: "approving_a_removed_order_shows_the_hosts_error",

@@ -64,6 +64,12 @@ impl ViewPane {
                 }
             });
         }
+        // A toast that is up when the window narrows narrows with it.
+        if self.fit.is_none() {
+            self.fit = Some(cx.observe_window_bounds(window, |_, window, cx| {
+                crate::style::fit_notifications(window, cx)
+            }));
+        }
         if self.outbox.is_empty() {
             return;
         }
@@ -85,6 +91,7 @@ impl ViewPane {
                         } else {
                             Notification::new().message(text)
                         };
+                        crate::style::fit_notifications(window, cx);
                         window.push_notification(note.with_type(kind), cx);
                     });
                 }
