@@ -162,6 +162,14 @@ name = "embed"
 harness = false
 
 [[test]]
+name = "bounds"
+harness = false
+
+[[test]]
+name = "streamed"
+harness = false
+
+[[test]]
 name = "stress"
 harness = false
 
