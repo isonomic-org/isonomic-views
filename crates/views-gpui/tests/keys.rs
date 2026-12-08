@@ -177,6 +177,26 @@ fn ctrl_with_a_shifted_character_is_named_by_what_it_types() {
     assert_eq!(s.local("keys"), ["ctrl+?", "ctrl+/", "ctrl+?", "ctrl+!"]);
 }
 
+/// Alt names the key, not what Option or AltGr makes it type: Option and `/` types `÷` and is
+/// `"alt+/"`; AltGr, sent as Ctrl and Alt, and `8` types `[` and is `"ctrl+alt+8"`.
+fn alt_is_named_by_the_key_not_what_it_types() {
+    let mut s = Shown::of(ALTS);
+    s.focus_view();
+    s.key("alt-/->÷");
+    s.key("alt-?->¿");
+    s.key("alt-shift-/->¿");
+    s.key("ctrl-alt-8->[");
+    s.key("alt-1->¡");
+    assert_eq!(
+        s.local("keys"),
+        ["alt+/", "alt+?", "alt+?", "ctrl+alt+8", "alt+1"]
+    );
+}
+
+const ALTS: &str = r#"<View version="0.1" local={{ keys: [] }} onKey={append(local.keys, event)} keys={["alt+/", "alt+?", "ctrl+alt+8", "alt+1", "alt+÷"]}>
+  <Text>Alts</Text>
+</View>"#;
+
 const CHORDS: &str = r#"<View version="0.1" local={{ keys: [] }} onKey={append(local.keys, event)} keys={["ctrl+?", "ctrl+/", "ctrl+!"]}>
   <Text>Chords</Text>
 </View>"#;
@@ -267,6 +287,10 @@ const TESTS: &[Test] = &[
     (
         "ctrl_with_a_shifted_character_is_named_by_what_it_types",
         ctrl_with_a_shifted_character_is_named_by_what_it_types,
+    ),
+    (
+        "alt_is_named_by_the_key_not_what_it_types",
+        alt_is_named_by_the_key_not_what_it_types,
     ),
     (
         "a_disabled_button_runs_no_hover",

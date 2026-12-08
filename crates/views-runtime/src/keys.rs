@@ -10,6 +10,7 @@
 //! `"escape"`, `"a"`. Letters are lower case, and a capital is `shift` with its letter:
 //! `"A"` is `"shift+a"`. Any other character is named by what it types, with no `shift`:
 //! Shift and `/` is `"?"`, Ctrl, Shift and `/` is `"ctrl+?"`, and `"shift+/"` names no key.
+//! Alt changes no name: Option and `/` is `"alt+/"`, though it types `÷`.
 //!
 //! The pointer passing over something is not a press, so `onHover` follows the `onLoad` rule:
 //! `call` and `open` need a `confirm` first. Focus and keys come from the reader's own hand.
@@ -111,6 +112,8 @@ fn cased(c: char) -> bool {
     c.is_lowercase() || c.is_uppercase()
 }
 
+/// Index of `alt` in [`MODIFIERS`].
+const ALT: usize = 1;
 /// Index of `shift` in [`MODIFIERS`].
 const SHIFT: usize = 2;
 
@@ -126,8 +129,9 @@ fn join(mods: [bool; 4], key: String) -> String {
 }
 
 /// Read a key as a view writes it, such as `"Ctrl+K"`, `"cmd+enter"` or `"Esc"`, and give its
-/// name. None when it names no key, only modifiers, or `shift` with a character that is no
-/// letter (write the character it types instead).
+/// name. None when it names no key, only modifiers, or a key no press is named: `shift` with
+/// a character that is no letter (write the character it types instead), or `alt` with a
+/// character only Option types (write the key, see [`option_key`]).
 pub fn parse_key(text: &str) -> Option<String> {
     let t = text.trim();
     let (mods, key) = match t {
@@ -149,6 +153,8 @@ pub fn parse_key(text: &str) -> Option<String> {
         Some(c) if c.is_uppercase() => on[SHIFT] = true,
         // Any other character already says what `shift` made of it: `"?"`, not `"shift+/"`.
         Some(c) if !cased(c) && on[SHIFT] => return None,
+        // With Alt a key is named by the key, not by what Option makes it type.
+        Some(c) if on[ALT] && option_key(c).is_some() => return None,
         _ => {}
     }
     Some(join(on, name))
@@ -184,10 +190,14 @@ fn shifted(c: char) -> Option<char> {
 }
 
 /// The name of a key the reader pressed: `key` as the platform names it, `typed` the
-/// character it types when the platform says, with the modifiers held. With `shift` on a key
-/// that is no letter, the name is the character typed (Shift and `/` is `"?"`, with Ctrl
-/// `"ctrl+?"`) without `shift`; when the platform gives the key unshifted and says nothing of
-/// what it types, the character is the one Shift types on that key on the US layout. None for a modifier on its own, or a key a view cannot name.
+/// character it types when the platform says, with the modifiers held. A key is named by
+/// the key it is and the modifiers held, never by what Alt (Option, AltGr) makes it type:
+/// Option and `/` is `"alt+/"`, though it types `÷`. Only Shift changes the name, of a key
+/// that is no letter: the name is then the character Shift makes it type, without `shift`
+/// (Shift and `/` is `"?"`, with Ctrl `"ctrl+?"`). When the platform gives that key unshifted
+/// and the typed character says nothing (none, or Alt is held too), the character is the one
+/// Shift types on that key on the US layout. None for a modifier on its own, or a key a view
+/// cannot name.
 pub fn key_name(
     key: &str,
     typed: Option<&str>,
@@ -197,27 +207,61 @@ pub fn key_name(
     meta: bool,
 ) -> Option<String> {
     let mut name = base(key)?;
-    let (shift_held, mut shift) = (shift, shift);
+    let mut shift = shift;
     if let Some(c) = single(&name).filter(|c| !cased(*c)) {
-        shift = false;
-        // What the key typed with `shift` held, when that is one character a view can name.
-        let t = typed.and_then(|t| single(t).filter(|_| base(t).is_some()));
-        match t.filter(|t| *t != c && !t.is_whitespace()) {
-            Some(t) => {
-                name = base(&t.to_string())?;
-                shift = t.is_uppercase();
-            }
-            // With ctrl, alt or meta held a platform may give the key unshifted and say
-            // nothing of what it types: Shift and `/` with Ctrl is then still `"ctrl+?"`.
-            None if typed.is_none() && shift_held => {
-                if let Some(s) = shifted(c) {
-                    name = s.to_string();
-                }
-            }
-            None => {}
+        let shift_held = std::mem::replace(&mut shift, false);
+        // With Alt held the typed character is what Alt made of the key, not what Shift did.
+        let shifted_to = match typed.filter(|_| !alt) {
+            Some(t) => single(t).filter(|t| *t != c && !t.is_whitespace() && !t.is_control()),
+            None => shifted(c),
+        };
+        if let Some(t) = shifted_to.filter(|_| shift_held) {
+            name = base(&t.to_string())?;
+            shift = t.is_uppercase();
         }
     }
     Some(join([ctrl, alt, shift, meta], name))
+}
+
+/// The key, as a view writes it, that types `c` with Option on the standard US Mac layout,
+/// when no common layout has a key that types `c` without Alt. A press with Alt is named by
+/// its key, so `"alt+÷"` names no key a reader can press: it is `"alt+/"`.
+pub fn option_key(c: char) -> Option<&'static str> {
+    const OPTION: &[(char, &str)] = &[
+        ('™', "2"),
+        ('∞', "5"),
+        ('¶', "7"),
+        ('•', "8"),
+        ('–', "-"),
+        ('≠', "="),
+        ('∑', "w"),
+        ('®', "r"),
+        ('†', "t"),
+        ('“', "["),
+        ('‘', "]"),
+        ('∂', "d"),
+        ('©', "g"),
+        ('∆', "j"),
+        ('…', ";"),
+        ('≈', "x"),
+        ('√', "v"),
+        ('∫', "b"),
+        ('≤', ","),
+        ('≥', "."),
+        ('÷', "/"),
+        ('⁄', "!"),
+        ('‹', "#"),
+        ('›', "$"),
+        ('‡', "&"),
+        ('—', "_"),
+        ('„', "W"),
+        ('‰', "R"),
+        ('∏', "P"),
+        ('”', "{"),
+        ('’', "}"),
+        ('◊', "V"),
+    ];
+    OPTION.iter().find(|(o, _)| *o == c).map(|(_, k)| *k)
 }
 
 /// A key that types a character: one character or space, with no modifier but `shift`.

@@ -1,12 +1,13 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The `keys` an `onKey` listens to: each written key must name a key, a list holds at most
-//! [`views_runtime::MAX_KEYS`] of them, and a list with no `onKey` beside it does nothing.
+//! The `keys` an `onKey` listens to: each written key must name a key a reader can press, a
+//! list holds at most [`views_runtime::MAX_KEYS`] of them, and a list with no `onKey` beside
+//! it does nothing.
 
 use views_expr::{Expr, Value};
 use views_ir::{Diagnostic, Node, Severity};
-use views_runtime::{MAX_KEYS, NAMED_KEYS, parse_key};
+use views_runtime::{MAX_KEYS, NAMED_KEYS, option_key, parse_key};
 
 fn bad(n: &Node, msg: String, hint: &str, out: &mut Vec<Diagnostic>) {
     out.push(
@@ -44,12 +45,27 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
     );
     for item in &items {
         match item {
-            Expr::Lit(Value::Str(k)) if parse_key(k).is_none() => {
-                bad(n, format!("\"{k}\" is no key"), &hint, out);
-            }
+            Expr::Lit(Value::Str(k)) if parse_key(k).is_none() => match by_option(k) {
+                Some(key) => {
+                    let msg = format!(
+                        "no press is named \"{k}\": with alt a key is named by the key, not by what Option types"
+                    );
+                    bad(n, msg, &format!("write \"{key}\""), out);
+                }
+                None => bad(n, format!("\"{k}\" is no key"), &hint, out),
+            },
             Expr::Lit(Value::Str(_)) => {}
             Expr::Lit(v) => bad(n, format!("{} is no key", v.to_text()), &hint, out),
             _ => {}
         }
     }
+}
+
+/// `k` with its last character, one only Option types, written as the key that types it,
+/// when that names a key: `"alt+÷"` is `"alt+/"`.
+fn by_option(k: &str) -> Option<String> {
+    let t = k.trim();
+    let c = t.chars().last()?;
+    let key = format!("{}{}", &t[..t.len() - c.len_utf8()], option_key(c)?);
+    parse_key(&key).map(|_| key)
 }

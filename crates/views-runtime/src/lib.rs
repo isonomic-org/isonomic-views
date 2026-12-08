@@ -36,7 +36,7 @@ pub use host::{DenyAll, FixtureHost, Host, HostError};
 pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};
 pub use keys::{
     MAX_KEYS, MODIFIERS, NAMED_KEYS, ON_BLUR, ON_FOCUS, ON_HOVER, ON_KEY, is_typing, key_name,
-    parse_key,
+    option_key, parse_key,
 };
 pub use load::ON_LOAD;
 pub use request::{MAX_WAITING, Reply, Request};

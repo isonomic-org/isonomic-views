@@ -132,6 +132,34 @@ fn keys_hover_and_focus_are_checked() {
         "{:?}",
         found[0].hint
     );
+    // Alt with a character only Option types: no press is named so; the key is written.
+    let src = view(
+        r#"onKey={set(local.n, 1)} keys={["alt+÷", "Option+„", "ctrl+alt+—", "alt+/", "alt+¿", "alt+£"]}"#,
+        "",
+    );
+    let found = check(&src).diagnostics;
+    let said: Vec<_> = found
+        .iter()
+        .map(|d| (d.message.as_str(), d.hint.as_deref().unwrap_or("")))
+        .collect();
+    let why = "with alt a key is named by the key, not by what Option types";
+    assert_eq!(
+        said,
+        [
+            (
+                format!("keys: no press is named \"alt+÷\": {why}").as_str(),
+                "write \"alt+/\""
+            ),
+            (
+                format!("keys: no press is named \"Option+„\": {why}").as_str(),
+                "write \"Option+W\""
+            ),
+            (
+                format!("keys: no press is named \"ctrl+alt+—\": {why}").as_str(),
+                "write \"ctrl+alt+_\""
+            ),
+        ]
+    );
     // Keys with nothing to run.
     assert_eq!(codes(&view(r#"keys={["escape"]}"#, "")), ["missing-prop"]);
     // Too many keys.

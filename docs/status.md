@@ -10,11 +10,14 @@ Parity step 3, last part; FEATURES.md item 82.
   or a control in it has the focus, with the key's name as `event`. A name lists the held
   modifiers in the order `ctrl`, `alt`, `shift`, `meta`, then the key, joined by `+`:
   "ctrl+k", "shift+enter", "escape", "?". Letters are lower case, and a capital is `shift`
-  with its letter ("A" is "shift+a"). Any other character is named by what it types, without
-  `shift`, whatever else is held: Shift and `/` is "?", Ctrl, Shift and `/` is "ctrl+?", and
-  "shift+/" in `keys` names no key. When the platform gives the key unshifted and says nothing
-  of what it types, the name uses the character Shift types on that key on the US layout. Common spellings are read
-  too ("Esc", "cmd+Enter", "ArrowUp"). With `keys` only the keys it lists run `onKey`;
+  with its letter ("A" is "shift+a"). Any other character is named by what Shift makes it
+  type, without `shift`, whatever else is held: Shift and `/` is "?", Ctrl, Shift and `/` is "ctrl+?", and
+  "shift+/" in `keys` names no key. Alt never changes the name: a press is named by its key
+  and modifiers, not by what Option or AltGr makes it type, so Option and `/` is "alt+/"
+  though it types `÷`, and Option, Shift and `/` is "alt+?". When the platform gives the key
+  unshifted and the typed character says nothing (none, or Alt is held), the name uses the
+  character Shift types on that key on the US layout. Common spellings are read too ("Esc",
+  "cmd+Enter", "ArrowUp"). With `keys` only the keys it lists run `onKey`;
   without it every key does except one that types a character. A key that types never runs
   it while a control in the view has the focus, so typing in a field stays typing. The key
   still goes on to the control. A press on the view's background gives the view the focus.
@@ -27,6 +30,8 @@ Parity step 3, last part; FEATURES.md item 82.
 - Only text in `keys` names a key: `keys={[1]}` runs on no key, and the validator reports it.
   A list from a formula is not checked: its entries that name no key run on no key.
 - A disabled `Button` runs no `onHover`, as a disabled field runs no `onFocus`.
+- The validator reports a written key no press is named, such as "alt+÷" (with a hint to
+  write the key, "alt+/") or "shift+/". A list from a formula is read up to its 32nd entry.
 - The validator reports a written key that names no key, a list of more than 32 keys
   (`bad-value`) and `keys` with no `onKey` beside it (`missing-prop`, a warning).
 - `ColorPicker`: an empty `colors` list, `colors={[]}`, is reported (`bad-value`): it offers
@@ -36,6 +41,8 @@ Parity step 3, last part; FEATURES.md item 82.
   a space.
 
 Deviations:
+- On Linux the platform reports AltGr with no Alt and gives the character AltGr types as the
+  key, so AltGr and `8` on a German layout is "[" there and "ctrl+alt+8" elsewhere.
 - `onKey` is on the root only, and it cannot stop a key from reaching the control. There are
   no key events on single controls, and no double click.
 - `onHover` is on the four components above only.
