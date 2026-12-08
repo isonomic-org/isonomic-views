@@ -268,6 +268,33 @@ fn the_reader_s_sort_and_page_outlast_an_update_of_rows() {
     assert_eq!((v.page, v.rows), (1, vec![4, 2]));
 }
 
+fn the_reader_s_sort_and_page_outlast_rows_that_are_briefly_empty() {
+    let mut s = Shown::of(SRC);
+    s.press(1, TablePart::Header(0));
+    s.press(1, TablePart::Later);
+    let v = s.view(1).expect("table");
+    assert_eq!((v.sort.clone(), v.page), (by("name", false), 1));
+    let items = s.get(&["shared", "items"]);
+    let pane = s.pane.clone();
+    let set = |s: &mut Shown, v: Value| {
+        s.cx.update(|cx| {
+            pane.update(cx, |p, cx| {
+                p.runtime()
+                    .set(&["shared".into(), "items".into()], v)
+                    .expect("set");
+                cx.notify();
+            })
+        });
+        s.frames();
+    };
+    set(&mut s, Value::List(Default::default()));
+    assert_eq!(s.view(1), None, "an empty table shows no rows");
+    set(&mut s, items);
+    // By name: apple, Date | Fig, kiwi | Pear; still the second page.
+    let v = s.view(1).expect("table");
+    assert_eq!((v.sort, v.page, v.rows), (by("name", false), 1, vec![2, 3]));
+}
+
 fn a_table_over_the_list_limit_shows_the_first_rows_and_says_so_once() {
     let limits = Limits {
         max_list: 3,
@@ -358,6 +385,10 @@ const TESTS: &[(&str, fn())] = &[
     (
         "the_reader_s_sort_and_page_outlast_an_update_of_rows",
         the_reader_s_sort_and_page_outlast_an_update_of_rows,
+    ),
+    (
+        "the_reader_s_sort_and_page_outlast_rows_that_are_briefly_empty",
+        the_reader_s_sort_and_page_outlast_rows_that_are_briefly_empty,
     ),
     (
         "a_table_over_the_list_limit_shows_the_first_rows_and_says_so_once",

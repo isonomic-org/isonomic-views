@@ -40,6 +40,8 @@ pub(crate) enum Slot {
     ),
     Time(Entity<TimePickerState>, crate::widgets::Clock),
     Combo(Entity<crate::widgets::ComboEntity>, crate::widgets::Made),
+    /// A one-time code, the number of its digits, and the digits last bound to it.
+    Code(Entity<ui::component::input::OtpState>, usize, String),
 }
 
 pub(crate) struct Held {
@@ -272,6 +274,17 @@ impl ViewPane {
             .find(|((n, _), _)| *n == id)
             .and_then(|(_, h)| match &h.slot {
                 Slot::Input(e) | Slot::Number(e) => Some(e.clone()),
+                _ => None,
+            })
+    }
+
+    /// The entity holding the digits of a `CodeInput` (its first instance).
+    pub fn code(&self, id: NodeId) -> Option<Entity<ui::component::input::OtpState>> {
+        self.held
+            .iter()
+            .find(|((n, _), _)| *n == id)
+            .and_then(|(_, h)| match &h.slot {
+                Slot::Code(e, ..) => Some(e.clone()),
                 _ => None,
             })
     }

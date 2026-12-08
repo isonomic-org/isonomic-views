@@ -41,6 +41,7 @@ file of their own and leave a pointer, as those files do.
 | `Select multiple` and `Combobox` (FEATURES.md 49) | | merged (#101) |
 | `TimePicker`, `DatePicker range`, `TagInput` (FEATURES.md 49, 50) | | merged (#102) |
 | `MonthPicker`, `DatePicker time`, limits checked by the validator (FEATURES.md 50) | | merged (#103) |
+| `ColorPicker`, `CodeInput` (FEATURES.md 51); a broken time is no moment | | merged (#105) |
 | `Table` sort, pages, row click and `Column` cells (FEATURES.md 70) | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
@@ -69,9 +70,10 @@ file of their own and leave a pointer, as those files do.
      remain.
    - Step 4: 4a (#53), `RadioGroup`, `Rating` and field types, `Form` with rules (4b,
      #55), multi-select and combobox, the tag input (FEATURES.md 49), and the time, range,
-     date-with-time and month pickers (FEATURES.md 50) are done. Next are the color picker
-     and the one-time code (FEATURES.md 51), then the invalid ring on number, select and
-     date fields (FEATURES.md 48), which needs an invalid state in the library first.
+     date-with-time and month pickers (FEATURES.md 50), the color picker and the one-time
+     code (FEATURES.md 51) are done. Next is the invalid ring on number, select, date,
+     color and code fields (FEATURES.md 48), which needs an invalid state in the library
+     first; until then, step 3's `onKey`, focus and hover events.
    - Step 7's interaction-state audit is done (`tests/cursors.rs`) and step 8's `else` is
      done (`Else`).
 

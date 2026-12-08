@@ -3,7 +3,9 @@
 
 //! The limits of the pickers, where they are written as constants: `min` and `max` on a
 //! `TimePicker` must read as a time of day and on a `MonthPicker` as a month, and `max` on a
-//! `TagInput` is a whole number of tags. A computed limit is read when the field is checked;
+//! `TagInput` is a whole number of tags. The `colors` of a `ColorPicker`, written as a list
+//! of texts, are palette names, and the `length` of a `CodeInput` is 1 to 12 digits. A
+//! computed limit is read when the field is checked;
 //! one that reads as nothing is no limit.
 
 use views_ir::{Diagnostic, Node, Severity};
@@ -27,7 +29,7 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
                         n,
                         prop,
                         msg,
-                        "write HH:MM, like \"09:00\" or \"17:30\"",
+                        "write a time on either clock, like \"09:00\", \"17:30\" or \"5:30 PM\"",
                         out,
                     );
                 }
@@ -53,6 +55,44 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
             if v < 0.0 || v.fract() != 0.0 || !v.is_finite() {
                 let msg = format!("{v} is not a number of tags");
                 bad(n, "max", msg, "use a whole number, 0 or more", out);
+            }
+        }
+        "ColorPicker" => {
+            let Some(Ok(views_expr::Expr::List(items))) =
+                n.bindings.get("colors").map(|s| views_expr::parse(s))
+            else {
+                return;
+            };
+            for item in items {
+                let views_expr::Expr::Lit(views_expr::Value::Str(name)) = item else {
+                    continue;
+                };
+                if !crate::tokens::PALETTE.contains(&name.trim()) {
+                    let msg =
+                        format!("'{name}' is not a palette color; raw colors are not allowed");
+                    let hint = format!("use one of: {}", crate::tokens::PALETTE.join(", "));
+                    bad(n, "colors", msg, &hint, out);
+                }
+            }
+        }
+        "CodeInput" => {
+            // A constant as it is written: `length="6"`, or a literal in `length={6}`. Text
+            // that is no number in `length="six"` is already reported as no number.
+            let written = match (n.props.get("length"), n.bindings.get("length")) {
+                (Some(s), _) if s.trim().parse::<f64>().is_err() => return,
+                (Some(s), _) => s.trim().to_string(),
+                (None, Some(src)) if src.trim().parse::<f64>().is_ok() => src.trim().to_string(),
+                (None, Some(src)) => match views_expr::parse(src) {
+                    Ok(views_expr::Expr::Lit(v)) => v.to_text().trim().to_string(),
+                    _ => return,
+                },
+                (None, None) => return,
+            };
+            let most = views_runtime::MAX_CODE_LENGTH as f64;
+            let whole = |v: &f64| (1.0..=most).contains(v) && v.fract() == 0.0;
+            if !written.parse::<f64>().is_ok_and(|v| whole(&v)) {
+                let msg = format!("'{written}' is not a number of digits");
+                bad(n, "length", msg, "use a whole number from 1 to 12", out);
             }
         }
         "DatePicker" => {

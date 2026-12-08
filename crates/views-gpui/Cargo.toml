@@ -106,5 +106,9 @@ name = "datetime"
 harness = false
 
 [[test]]
+name = "colors_codes"
+harness = false
+
+[[test]]
 name = "table"
 harness = false

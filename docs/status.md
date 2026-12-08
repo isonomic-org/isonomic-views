@@ -31,14 +31,47 @@ Parity step 5, FEATURES.md item 70.
   `Table` belongs inside one (and that `<Col>` is the stack of content).
 - The sort and paging rules live in the runtime (`order`, `page`, `Sort`), so they are
   tested without a window; the sort and page a reader picked are kept per table instance
-  in the renderer and outlast updates of `rows`. `rows` is evaluated once a frame; past
-  `max_list` the first rows are shown and the limit is reported once.
+  in the renderer and outlast updates of `rows`, also a moment in which `rows` is empty.
+  `rows` is evaluated once a frame; past `max_list` the first rows are shown and the limit
+  is reported once.
 - Corpus: new view `order-table`, sorted by total, five rows to a page, with a badge and a
   switch in cells.
 
 Deviations:
 - Text cells stay selectable, also in a row with `onRowClick`.
 - Headers that sort are not selectable text.
+
+## 2026-12-07 · A palette color and a one-time code
+
+Parity step 4, FEATURES.md item 51.
+
+- `ColorPicker`: a row of the library's color swatches. It stores the name of the color
+  ("blue", "chart-2"), never a raw color, so the value can go straight to any prop that
+  takes a palette color. `colors` picks which palette names it offers and in what order
+  (default blue, green, red, yellow, magenta, cyan and gray); a name outside the palette
+  is left out at run time, and the validator reports it when the list is written as
+  constants (`bad-value`). A value that is not one of the offered names, such as a raw
+  color, shows no swatch picked, and a `Form` treats it as empty.
+- `CodeInput`: the library's one-time code boxes. It stores the digits typed as text, so
+  leading zeros stay; `length` is 1 to 12 (default 6, a part is dropped, the validator
+  reports a constant outside that range or one that is no number), `groups` splits the boxes and `masked` hides
+  the digits. `onComplete` runs with the code when the last digit is typed. A bound value
+  shows its leading digits.
+- Both are fields of a `Form`: `required` on either. A code with fewer than `length`
+  digits says "Enter all 6 digits.", one with more says "Enter only 6 digits.", and one
+  with anything but digits says "Use digits only." A reset puts both back.
+- A `DatePicker` value whose time is not a time of day, such as "2027-03-14T25:00", is no
+  longer read as that whole day: a `Form` treats it as empty, and the picker shows none.
+- The hint for a `TimePicker` limit that is no time names both clocks; a month grid whose
+  host day is out of range opens on `min` or `max` instead of the first year.
+- Corpus: new views `label-colors` and `sign-in-code`.
+
+Deviations:
+- The library's full color picker also takes any color by hex or sliders, so it is not
+  used: a view stores palette names only. The swatches have no arrow keys; Tab moves
+  between them.
+- Neither field shows an invalid ring yet (FEATURES.md 48): the error text under the field
+  is shown as on the other fields. The code boxes take no paste.
 
 ## 2026-12-07 · A month, and a day with a time of day
 

@@ -165,7 +165,10 @@ fn a_time_limit_must_read_as_a_time_of_day() {
     );
     let (message, hint) = said(r#"<TimePicker bind={local.at} max="5 in the afternoon" />"#);
     assert_eq!(message, "max: '5 in the afternoon' is not a time of day");
-    assert!(hint.contains("HH:MM"), "{hint}");
+    assert!(
+        hint.contains("\"17:30\"") && hint.contains("\"5:30 PM\""),
+        "{hint}"
+    );
     assert!(!check(&view(r#"<TimePicker bind={local.at} min="9" />"#)).ok);
 }
 

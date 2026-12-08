@@ -61,6 +61,8 @@ fn catalog_covers_the_first_component_list() {
         "TimePicker",
         "MonthPicker",
         "TagInput",
+        "ColorPicker",
+        "CodeInput",
         "Stat",
         "Table",
         "List",

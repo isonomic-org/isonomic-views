@@ -25,6 +25,7 @@ pub use icons::{COMMON_ICONS, icons, is_icon, suggest_icons};
 pub use schema::json_schema;
 pub use tokens::{PALETTE, SIZES, SPACING, TONES, size_px};
 pub use validate::{MAX_LINES, Report, check, clamp_lines, validate};
+pub use views_runtime::PICKER_COLORS;
 
 /// Corpus views (file stems) quoted as examples at the end of the authoring guide.
 pub const GUIDE_EXAMPLES: &[&str] = &[

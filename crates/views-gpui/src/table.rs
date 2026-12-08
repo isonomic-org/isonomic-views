@@ -173,7 +173,11 @@ impl ViewPane {
         let cols = self.columns(id, frame, &rows);
         let key = self.key(id, frame);
         if rows.is_empty() {
-            self.tables.remove(&key);
+            // Keep the reader's sort and page: `rows` is often empty for a moment while it
+            // reloads. Only what the last frame showed goes.
+            if let Some(st) = self.tables.get_mut(&key) {
+                st.last = None;
+            }
             let empty = self
                 .s(id, "empty", frame)
                 .unwrap_or_else(|| "No rows.".into());
