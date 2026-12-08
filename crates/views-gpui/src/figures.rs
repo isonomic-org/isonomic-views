@@ -96,7 +96,7 @@ impl ViewPane {
         }
         let mut e = v_flex().w_full().gap_1p5();
         if let Some(l) = label {
-            let shown = v.map_or_else(|| "\u{2013}".to_string(), |v| format!("{}%", v.round()));
+            let shown = views_runtime::progress_text(v);
             e = e.child(
                 h_flex()
                     .justify_between()

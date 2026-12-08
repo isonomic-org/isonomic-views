@@ -8,6 +8,7 @@ mod actions;
 mod clamp;
 mod form;
 mod inline;
+mod layout;
 mod limits;
 mod scope;
 
@@ -16,7 +17,7 @@ pub use clamp::{MAX_LINES, lines as clamp_lines};
 use scope::scope_vars;
 use serde::Serialize;
 use views_expr::{Expr, FUNCTIONS};
-use views_ir::{Diagnostic, Doc, Kind, Limits, Node, NodeId, Severity};
+use views_ir::{Diagnostic, Doc, Kind, Limits, Node, Severity};
 
 use crate::{
     Children, Component, Prop, Type, UNIVERSAL, VERSION, classes, closest, component, icons, tokens,
@@ -288,27 +289,13 @@ fn check_children(doc: &Doc, n: &Node, c: &Component, out: &mut Vec<Diagnostic>)
             _ => None,
         };
         let bad = bad.or_else(|| {
-            (k.tag == "Sticky" && Some(k.id) != first_element(doc, n))
+            (k.tag == "Sticky" && Some(k.id) != layout::first_element(doc, n))
                 .then(|| "<Sticky> must be the first child of its <ScrollArea>".to_string())
         });
         if let Some(msg) = bad {
             out.push(Diagnostic::new("invalid-child", Severity::Error, msg).on(k));
         }
     }
-}
-
-/// Whether a `Grid tracks` value is 1 to 6 known shares.
-fn good_tracks(v: &str) -> bool {
-    let words: Vec<&str> = v.split_whitespace().collect();
-    (1..=6).contains(&words.len()) && words.iter().all(|w| crate::components::TRACKS.contains(w))
-}
-
-/// The first child of `n` that is an element.
-fn first_element(doc: &Doc, n: &Node) -> Option<NodeId> {
-    n.children
-        .iter()
-        .copied()
-        .find(|k| doc.nodes.get(k).is_some_and(|k| k.kind == Kind::Element))
 }
 
 fn unknown_prop(n: &Node, c: &Component, name: &str, out: &mut Vec<Diagnostic>) {
@@ -373,7 +360,7 @@ fn check_literal(n: &Node, p: &Prop, v: &str, out: &mut Vec<Diagnostic>) {
             format!("'{v}' is not a date"),
             "write YYYY-MM-DD".into(),
         ),
-        Type::Text if n.tag == "Grid" && p.name == "tracks" && !good_tracks(v) => bad(
+        Type::Text if n.tag == "Grid" && p.name == "tracks" && !layout::good_tracks(v) => bad(
             out,
             format!("'{v}' is not a list of shares"),
             format!(

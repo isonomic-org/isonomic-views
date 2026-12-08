@@ -23,6 +23,7 @@ mod layout;
 mod menu;
 mod overlay;
 mod pane;
+mod plot;
 mod render;
 mod select;
 mod slot;

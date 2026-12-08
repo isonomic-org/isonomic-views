@@ -222,6 +222,11 @@ pub fn sparkline_height() -> Pixels {
     size(8)
 }
 
+/// The width of a sparkline's stroke, and the room it keeps at the top and bottom.
+pub fn sparkline_stroke() -> Pixels {
+    px(UNIT / 2.)
+}
+
 /// The icons on the buttons that step back and forward.
 pub fn step_icons() -> (IconName, IconName) {
     (IconName::ChevronLeft, IconName::ChevronRight)
