@@ -1,0 +1,18 @@
+<View version="0.1" title="Sign-in code" local={{ code: "04", tries: 0, done: false }}>
+  <Card title="Check your email" description="We sent a six-digit code to ada@example.com.">
+    <If when={local.done}>
+      <Callout tone="success" title="Signed in">The code was accepted.</Callout>
+    </If>
+    <Else>
+      <Form onSubmit={set(local.done, true)}>
+        <CodeInput bind={local.code} label="Code" length={6} required description="The code works for ten minutes." onComplete={set(local.tries, local.tries + 1)} />
+        <Row class="gap-2 items-center">
+          <Button type="submit" variant="primary">Verify</Button>
+          <Button type="reset" variant="ghost">Clear</Button>
+          <Spacer />
+          <Text tone="muted" size="sm">{local.tries} codes typed</Text>
+        </Row>
+      </Form>
+    </Else>
+  </Card>
+</View>

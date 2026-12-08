@@ -14,6 +14,7 @@ mod actions;
 mod ask;
 mod branch;
 mod clock;
+mod colors;
 mod form;
 mod host;
 mod image;
@@ -28,14 +29,15 @@ pub use actions::{ACTIONS, Effect};
 pub use ask::{Ask, MAX_LABEL_CHARS, MAX_NOTICE_CHARS, MAX_NOTICES, Tone};
 pub use branch::Chain;
 pub use clock::{MAX_TIMERS, MIN_TIMER_SECONDS, Time};
+pub use colors::{PALETTE, PICKER_COLORS, offered_colors, picked_color};
 pub use form::{FORM_FIELDS, MAX_FORM_FIELDS, TOO_MANY_FIELDS_TEXT};
 pub use host::{DenyAll, FixtureHost, Host, HostError};
 pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};
 pub use load::ON_LOAD;
 pub use request::{MAX_WAITING, Reply, Request};
 pub use rules::{
-    Problem, REQUIRED_TEXT, day_of, format_time, moment_of, month_name, month_of, parse_time,
-    span_of, year_month,
+    CODE_LENGTH, MAX_CODE_LENGTH, Problem, REQUIRED_TEXT, code_digits, code_length, day_of,
+    format_time, moment_of, month_name, month_of, parse_time, span_of, year_month,
 };
 pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime};
 pub use slot::SlotRequest;

@@ -2,6 +2,38 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-07 · A palette color and a one-time code
+
+Parity step 4, FEATURES.md item 51.
+
+- `ColorPicker`: a row of the library's color swatches. It stores the name of the color
+  ("blue", "chart-2"), never a raw color, so the value can go straight to any prop that
+  takes a palette color. `colors` picks which palette names it offers and in what order
+  (default blue, green, red, yellow, magenta, cyan and gray); a name outside the palette
+  is left out at run time, and the validator reports it when the list is written as
+  constants (`bad-value`). A value that is not one of the offered names, such as a raw
+  color, shows no swatch picked, and a `Form` treats it as empty.
+- `CodeInput`: the library's one-time code boxes. It stores the digits typed as text, so
+  leading zeros stay; `length` is 1 to 12 (default 6, a part is dropped, the validator
+  reports a constant outside that range or one that is no number), `groups` splits the boxes and `masked` hides
+  the digits. `onComplete` runs with the code when the last digit is typed. A bound value
+  shows its leading digits.
+- Both are fields of a `Form`: `required` on either. A code with fewer than `length`
+  digits says "Enter all 6 digits.", one with more says "Enter only 6 digits.", and one
+  with anything but digits says "Use digits only." A reset puts both back.
+- A `DatePicker` value whose time is not a time of day, such as "2027-03-14T25:00", is no
+  longer read as that whole day: a `Form` treats it as empty, and the picker shows none.
+- The hint for a `TimePicker` limit that is no time names both clocks; a month grid whose
+  host day is out of range opens on `min` or `max` instead of the first year.
+- Corpus: new views `label-colors` and `sign-in-code`.
+
+Deviations:
+- The library's full color picker also takes any color by hex or sliders, so it is not
+  used: a view stores palette names only. The swatches have no arrow keys; Tab moves
+  between them.
+- Neither field shows an invalid ring yet (FEATURES.md 48): the error text under the field
+  is shown as on the other fields. The code boxes take no paste.
+
 ## 2026-12-07 · A month, and a day with a time of day
 
 Parity step 4, FEATURES.md item 50: the two pickers that were still missing.

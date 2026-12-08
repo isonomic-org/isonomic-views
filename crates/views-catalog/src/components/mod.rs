@@ -69,6 +69,8 @@ pub static COMPONENTS: &[Component] = &[
     TIME_PICKER,
     MONTH_PICKER,
     TAG_INPUT,
+    COLOR_PICKER,
+    CODE_INPUT,
     STAT,
     TABLE,
     LIST,

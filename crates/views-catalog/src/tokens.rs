@@ -7,10 +7,7 @@
 pub const TONES: &[&str] = &["neutral", "info", "success", "warning", "danger", "accent"];
 
 /// Named palette colors (charts, icons, badges).
-pub const PALETTE: &[&str] = &[
-    "blue", "green", "red", "yellow", "magenta", "cyan", "gray", "chart-1", "chart-2", "chart-3",
-    "chart-4", "chart-5",
-];
+pub use views_runtime::PALETTE;
 
 /// Spacing steps for gap and padding utilities. Step n is n × the base unit (4 px).
 pub const SPACING: &[u8] = &[0, 1, 2, 3, 4, 5, 6, 8, 10, 12];

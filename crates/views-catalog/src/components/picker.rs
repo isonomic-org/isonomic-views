@@ -1,7 +1,8 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! A time of day, a month, and a list of tags the reader types.
+//! A time of day, a month, a list of tags the reader types, a palette color and a one-time
+//! code.
 
 use super::layout_text::{
     DESCRIPTION, DISABLED, ERROR, LABEL, ON_CHANGE, PLACEHOLDER, REQUIRED, p,
@@ -108,4 +109,71 @@ pub const TAG_INPUT: Component = Component {
         ON_CHANGE,
     ],
     example: "<TagInput bind={local.labels} label=\"Labels\" placeholder=\"Add a label\" />",
+};
+
+pub const COLOR_PICKER: Component = Component {
+    tag: "ColorPicker",
+    category: C::Input,
+    role: "radiogroup",
+    children: Children::None,
+    parent: None,
+    doc: "Pick one color of the palette from a row of swatches. Stores the name of the color, like \"blue\", never a raw color, so it can be handed to any prop that takes a palette color.",
+    props: &[
+        p(
+            "bind",
+            Bind("text"),
+            "Where the name of the color is stored; null while none is picked. A value that is not one of the offered colors counts as none picked.",
+        ),
+        p(
+            "colors",
+            List,
+            "The palette colors offered, in order, like [\"blue\", \"green\", \"red\"] (default blue, green, red, yellow, magenta, cyan and gray). A name outside the palette is left out.",
+        ),
+        LABEL,
+        DESCRIPTION,
+        REQUIRED,
+        ERROR,
+        DISABLED,
+        ON_CHANGE,
+    ],
+    example: "<ColorPicker bind={local.color} label=\"Label color\" />",
+};
+
+pub const CODE_INPUT: Component = Component {
+    tag: "CodeInput",
+    category: C::Input,
+    role: "textbox",
+    children: Children::None,
+    parent: None,
+    doc: "Type a one-time code of digits, one per box, such as the code a sign-in sends. Stores the digits typed as text, like \"042917\"; Backspace removes the last one.",
+    props: &[
+        p(
+            "bind",
+            Bind("text"),
+            "Where the digits are stored, as text, so leading zeros stay.",
+        ),
+        p(
+            "length",
+            Number,
+            "How many digits the code has, 1 to 12 (default 6). A Form stops its submit while fewer, more or anything but digits are held.",
+        ),
+        p(
+            "groups",
+            Number,
+            "Show the boxes in this many groups with a gap between them (default 2).",
+        ),
+        p("masked", Bool, "Show a mark in place of each digit typed."),
+        LABEL,
+        DESCRIPTION,
+        REQUIRED,
+        ERROR,
+        DISABLED,
+        ON_CHANGE,
+        p(
+            "onComplete",
+            Action,
+            "Runs when the last digit is typed; the code is `event`.",
+        ),
+    ],
+    example: "<CodeInput bind={local.code} label=\"Code\" onComplete={call(\"verify\", {code: event})} />",
 };

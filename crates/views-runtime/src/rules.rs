@@ -3,8 +3,9 @@
 
 //! The rules a `Form` checks on its fields without a formula from the author: `required`,
 //! `minLength` and `maxLength` on text, `min` and `max` on a number, and the shape of an
-//! address in a `TextField` of type `email`, and `min` and `max` on a `TimePicker`, a
-//! `DatePicker` and a `MonthPicker`. An empty field that is not required breaks no rule.
+//! address in a `TextField` of type `email`, `min` and `max` on a `TimePicker`, a
+//! `DatePicker` and a `MonthPicker`, every digit of a `CodeInput`, and an offered color in a
+//! `ColorPicker`. An empty field that is not required breaks no rule.
 
 use views_expr::{
     Value, fmt_num, format_date, from_civil, is_email, iso_date, parse_clock, parse_date,
@@ -12,7 +13,7 @@ use views_expr::{
 };
 use views_ir::NodeId;
 
-use crate::{Frame, Runtime};
+use crate::{Frame, Runtime, picked_color};
 
 /// What an empty required field says after a stopped submit.
 pub const REQUIRED_TEXT: &str = "This field is required.";
@@ -36,6 +37,46 @@ pub enum Problem {
     Before(String),
     /// A time or a day after `max`.
     After(String),
+    /// A `CodeInput` with fewer digits than its `length`.
+    Incomplete(usize),
+    /// A `CodeInput` with more digits than its `length`.
+    ExtraDigits(usize),
+    /// A `CodeInput` that holds something other than digits.
+    NotDigits,
+}
+
+/// How many digits a `CodeInput` takes when it names no `length`.
+pub const CODE_LENGTH: usize = 6;
+
+/// The most digits a `CodeInput` takes.
+pub const MAX_CODE_LENGTH: usize = 12;
+
+/// The digits a `CodeInput` with this `length` takes: a whole number from 1 to 12, or 6 when
+/// it names none. A part of a digit is dropped.
+pub fn code_length(v: &Value) -> usize {
+    let n = match v {
+        Value::Num(n) => Some(*n),
+        Value::Str(s) => s.trim().parse().ok(),
+        _ => None,
+    };
+    match n.filter(|n| n.is_finite() && *n >= 1.0) {
+        Some(n) => (n as usize).min(MAX_CODE_LENGTH),
+        None => CODE_LENGTH,
+    }
+}
+
+/// The digits of a code that a `CodeInput` shows for a bound value: the leading digits of
+/// its text, at most `length` of them. A number is read as its digits.
+pub fn code_digits(v: &Value, length: usize) -> String {
+    let text = match v {
+        Value::Null => return String::new(),
+        v => v.to_text(),
+    };
+    text.trim()
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .take(length)
+        .collect()
 }
 
 /// The minutes since midnight of a time of day written "HH:MM" on the 24-hour clock, as a
@@ -75,10 +116,18 @@ pub fn span_of(v: &Value) -> Option<(i64, i64)> {
 
 /// A value as a day and, where it names one, a time of day in minutes: a date, text that
 /// reads as a day, or text like "2027-03-14T09:30", which a `DatePicker` with `time` stores.
+/// A day followed by `T` or a space and a time that is no time of day, such as
+/// "2027-03-14T25:00", is no moment at all.
 pub fn moment_of(v: &Value) -> Option<(i64, Option<u32>)> {
-    let at = v.as_str().and_then(parse_stamp);
     let day = day_of(v)?;
-    Some((day, at.map(|(_, minutes)| minutes)))
+    let Some(s) = v.as_str().map(str::trim) else {
+        return Some((day, None));
+    };
+    if !matches!(s.as_bytes().get(10), Some(b'T' | b' ')) {
+        return Some((day, None));
+    }
+    let (_, minutes) = parse_stamp(s)?;
+    Some((day, Some(minutes)))
 }
 
 /// A value as a month, counted in months from year 0: text "YYYY-MM" as a `MonthPicker`
@@ -118,6 +167,11 @@ impl Problem {
             Problem::NotEmail => "Enter an email address.".to_string(),
             Problem::Before(t) => format!("Pick {t} or later."),
             Problem::After(t) => format!("Pick {t} or earlier."),
+            Problem::Incomplete(1) => "Enter the digit.".to_string(),
+            Problem::Incomplete(n) => format!("Enter all {n} digits."),
+            Problem::ExtraDigits(1) => "Enter only one digit.".to_string(),
+            Problem::ExtraDigits(n) => format!("Enter only {n} digits."),
+            Problem::NotDigits => "Use digits only.".to_string(),
         }
     }
 }
@@ -130,7 +184,7 @@ fn blank(tag: &str, v: &Value) -> bool {
         ("TimePicker", v) => v.as_str().and_then(parse_time).is_none(),
         ("MonthPicker", v) => month_of(v).is_none(),
         // Neither a day nor a first and a last day.
-        ("DatePicker", v) => day_of(v).is_none() && span_of(v).is_none(),
+        ("DatePicker", v) => moment_of(v).is_none() && span_of(v).is_none(),
         (_, Value::Str(s)) => s.trim().is_empty(),
         (_, Value::List(l)) => l.is_empty(),
         // A box that must be ticked, a switch that must be on.
@@ -175,7 +229,12 @@ impl Runtime {
     pub fn field_problem(&self, id: NodeId, frame: &Frame) -> Option<Problem> {
         let tag = self.doc.node(id)?.tag.as_str();
         let value = self.eval(id, "bind", frame);
-        if blank(tag, &value) {
+        let empty = match tag {
+            // A raw color, or a name it does not offer, is no color.
+            "ColorPicker" => picked_color(&value, &self.eval(id, "colors", frame)).is_none(),
+            _ => blank(tag, &value),
+        };
+        if empty {
             return self
                 .flag(id, "required", frame)
                 .then_some(Problem::Required);
@@ -192,6 +251,19 @@ impl Runtime {
                 let email =
                     tag == "TextField" && self.eval(id, "type", frame).as_str() == Some("email");
                 (email && !is_email(s.trim())).then_some(Problem::NotEmail)
+            }
+            ("CodeInput", v) => {
+                let length = code_length(&self.eval(id, "length", frame));
+                let text = v.to_text();
+                let text = text.trim();
+                if !text.chars().all(|c| c.is_ascii_digit()) {
+                    return Some(Problem::NotDigits);
+                }
+                match text.len().cmp(&length) {
+                    std::cmp::Ordering::Less => Some(Problem::Incomplete(length)),
+                    std::cmp::Ordering::Greater => Some(Problem::ExtraDigits(length)),
+                    std::cmp::Ordering::Equal => None,
+                }
             }
             ("NumberInput", Value::Num(n)) => {
                 if let Some(min) = self.limit(id, "min", frame).filter(|m| n < m) {
@@ -243,7 +315,7 @@ impl Runtime {
                         .filter(late)
                         .map(|m| Problem::After(written(m)));
                 }
-                let (first, last) = span_of(v).or_else(|| day_of(v).map(|d| (d, d)))?;
+                let (first, last) = span_of(v).or_else(|| moment_of(v).map(|(d, _)| (d, d)))?;
                 if let Some(min) = limit("min").filter(|m| first < m.0) {
                     return Some(Problem::Before(iso_date(min.0)));
                 }
