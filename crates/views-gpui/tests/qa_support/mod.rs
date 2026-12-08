@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Helpers shared by the stress and keyboard tests: the corpus, a pane with the fixture
-//! host, what every node shows, and a runner that keeps cases for open issues aside.
+//! host, what every node shows, and a `main` that keeps cases for open issues aside.
 
 #![allow(dead_code)]
 
