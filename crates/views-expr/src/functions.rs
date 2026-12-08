@@ -118,7 +118,7 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
     (
         "slice",
         "slice(list_or_text, start, end?)",
-        "Part of a list or text.",
+        "Part of a list or text; a negative position counts from the end.",
     ),
     (
         "range",

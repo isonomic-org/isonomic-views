@@ -48,7 +48,9 @@ has the focus and the text is not a number, so a lone minus sign can be typed.
 A field's `placeholder`, and a `TextArea`'s `rows`, follow the source after the field is
 first drawn, so an edit or a value that streams in later shows; the text the reader typed
 stays. An `Accordion` opens the sections marked `open` on every frame until the reader
-presses one, so a section that streams in after the first frame opens too.
+presses one, so a section that streams in after the first frame opens too. Its box is drawn
+as a `Card`'s is, a rounded border in the border color over the sections, so the corners
+stay whole.
 
 Every form control's `label` is its accessible name. Controls that take a name themselves
 get it directly; a `RadioGroup`, `SegmentedControl`, `Rating`, `DatePicker`, `CodeInput` or

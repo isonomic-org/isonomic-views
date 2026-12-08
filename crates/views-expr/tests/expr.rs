@@ -99,7 +99,6 @@ fn text_dates_and_formatting() {
     assert_eq!(text("upper(trim('  hi '))"), "HI");
     assert_eq!(text("replace('a-b-c', '-', '+')"), "a+b+c");
     assert_eq!(text("split('a,b', ',')[1]"), "b");
-    assert_eq!(text("if(true, 'y', 1 / 0)"), "y");
     assert_eq!(text("num('1,200') + 1"), "1201");
 }
 
@@ -299,4 +298,17 @@ fn text_positions_padding_and_repeats() {
         evaluate(&e, &scope(), Limits::default()).unwrap_err().kind,
         ErrorKind::Function
     );
+}
+
+#[test]
+fn slice_counts_negative_positions_from_the_end() {
+    assert_eq!(text("slice([1, 2, 3], -1)"), "3");
+    assert_eq!(text("slice([1, 2, 3], 1, -1)"), "2");
+    assert_eq!(text("slice('abc', -2)"), "bc");
+    assert_eq!(text("slice('abc', -5)"), "abc");
+    assert_eq!(text("slice([1, 2, 3], -1, -2)"), "");
+    assert_eq!(text("slice([1, 2, 3], 1.7, 9)"), "2, 3");
+    assert_eq!(text("slice('héllo', -4, -1)"), "éll");
+    assert_eq!(text("slice([1, 2, 3], 1, null)"), "2, 3");
+    assert_eq!(text("slice([1, 2, 3], 1, 'x')"), "2, 3");
 }

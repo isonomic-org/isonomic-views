@@ -61,6 +61,10 @@ pub struct Tokens {
     pub chart: [Hsla; 5],
     /// The grid lines behind a chart.
     pub chart_grid: Hsla,
+    /// An accordion's surface.
+    pub accordion: Hsla,
+    /// No color at all, for the parts drawn on a surface.
+    pub clear: Hsla,
     pub blue: Hsla,
     pub green: Hsla,
     pub red: Hsla,
@@ -131,6 +135,8 @@ pub fn tokens(cx: &App) -> Tokens {
         table_foot_foreground: t.table_foot_foreground,
         chart: [t.chart_1, t.chart_2, t.chart_3, t.chart_4, t.chart_5],
         chart_grid: t.chart_grid,
+        accordion: *t.tokens.accordion,
+        clear: t.transparent,
         blue: t.blue,
         green: t.green,
         red: t.red,
