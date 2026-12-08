@@ -174,9 +174,8 @@ fn grid_columns_and_span() {
 }
 
 /// Given the six text size words, when each is applied, then the
-/// font size is 0.75, 0.875, 1, 1.125, 1.25 and 1.5 rem, the scale the references' utility
-/// classes agree on.
-fn text_sizes_follow_the_shared_scale() {
+/// font size is 0.75, 0.875, 1, 1.125, 1.25 and 1.5 rem.
+fn text_sizes_follow_the_scale() {
     for (w, r) in [
         ("xs", 0.75),
         ("sm", 0.875),
@@ -192,8 +191,8 @@ fn text_sizes_follow_the_shared_scale() {
 }
 
 /// Given the four weight words, when each is applied, then the weight
-/// is 400, 500, 600 and 700, as the references' utility classes have it.
-fn text_weights_follow_the_shared_scale() {
+/// is 400, 500, 600 and 700.
+fn text_weights_follow_the_scale() {
     for (w, n) in [
         ("normal", 400.0),
         ("medium", 500.0),
@@ -310,13 +309,10 @@ fn main() {
             ("cross_axis_alignment", cross_axis_alignment),
             ("main_axis_alignment", main_axis_alignment),
             ("grid_columns_and_span", grid_columns_and_span),
+            ("text_sizes_follow_the_scale", text_sizes_follow_the_scale),
             (
-                "text_sizes_follow_the_shared_scale",
-                text_sizes_follow_the_shared_scale,
-            ),
-            (
-                "text_weights_follow_the_shared_scale",
-                text_weights_follow_the_shared_scale,
+                "text_weights_follow_the_scale",
+                text_weights_follow_the_scale,
             ),
             (
                 "text_alignment_muted_and_truncate",
