@@ -139,7 +139,9 @@ names from `suggest_icons` (the closest spelling, then names sharing a word, so 
 - `authoring_guide(examples)`: plain text for a model: rules, every component and prop,
   functions, actions, class utilities, tokens, limits, and examples from the corpus.
 
-Both are written to `docs/` by `cargo xtask guide`; a test fails if they are stale.
+`cargo xtask guide` writes both, and the icon list, to `target/generated`. They are not
+committed (each is over the 20 KB file limit); tests check that they are complete and the
+same on every run.
 
 ## Validator
 

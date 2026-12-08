@@ -138,5 +138,21 @@ name = "scroll"
 harness = false
 
 [[test]]
+name = "tokens"
+harness = false
+
+[[test]]
+name = "icons"
+harness = false
+
+[[test]]
+name = "table_cells"
+harness = false
+
+[[test]]
+name = "changes"
+harness = false
+
+[[test]]
 name = "embed"
 harness = false
