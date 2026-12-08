@@ -154,7 +154,10 @@ named colors and chart series. Fields fill the width of a column and share the w
 buttons and toggles keep their natural size. An unknown tag renders as a visible placeholder.
 `Code` and `Markdown` keep line breaks; `Code` content is literal. One series of bars, a line
 or an area draws with the library's charts; several series, stacked charts and scatter charts
-draw on a canvas from the library's plot parts, with a legend under them. Charts have their appear
+draw on a canvas from the library's plot parts, with a legend under them. A sparkline is a
+canvas line per series with no axes. `format` and `xFormat` go through the runtime's
+`format_value`. `ProgressRing` is the library's progress circle with the node's children in
+its middle. Charts have their appear
 animation off (animation is out of scope for this milestone). `Kbd` key caps are drawn from
 theme tokens because the library's `Kbd` only accepts keys known at compile time.
 

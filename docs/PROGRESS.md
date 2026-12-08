@@ -43,7 +43,8 @@ file of their own and leave a pointer, as those files do.
 | `MonthPicker`, `DatePicker time`, limits checked by the validator (FEATURES.md 50) | | merged (#103) |
 | `ColorPicker`, `CodeInput` (FEATURES.md 51); a broken time is no moment | | merged (#105) |
 | `Table` sort, pages, row click and `Column` cells (FEATURES.md 70) | | merged (#104) |
-| Charts: several series, stacked, donut, scatter, legend (FEATURES.md 72); table page and row IDs | | this pull request |
+| Charts: several series, stacked, donut, scatter, legend (FEATURES.md 72); table page and row IDs | | merged (#107) |
+| Sparklines, value formats, `ProgressRing`, null `Stat` and `Progress` (FEATURES.md 71 to 73) | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -76,8 +77,10 @@ file of their own and leave a pointer, as those files do.
      color and code fields (FEATURES.md 48), which needs an invalid state in the library
      first; until then, step 3's `onKey`, focus and hover events.
    - Step 5: table sorting, paging, row clicks and cells (#104) and charts with several
-     series, stacked, donut, scatter and a legend (FEATURES.md 72) are done. Sparkline,
-     value formats and a value under the pointer on every chart remain.
+     series, stacked, donut, scatter and a legend (FEATURES.md 72) are done, and so are
+     sparklines, value formats and the progress ring. A value under the pointer on
+     charts drawn on the canvas, keyboard focus and a label on sortable table headers
+     remain; then step 6, layout.
    - Step 7's interaction-state audit is done (`tests/cursors.rs`) and step 8's `else` is
      done (`Else`).
 

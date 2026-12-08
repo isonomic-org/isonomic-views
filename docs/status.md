@@ -2,6 +2,44 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-08 · Sparklines, value formats, a progress ring, and null stats and progress
+
+Parity step 5, the rest (sparkline and formats); FEATURES.md items 71 to 73; and fixes from
+the review of the charts.
+
+- `Chart type="sparkline"` draws each series as a thin line from its lowest to its highest
+  value, with no axes, grid, labels or legend. It is small without a `height`. A `Stat`
+  takes a `Chart` as its child and draws it under its numbers; a sparkline also fits a
+  table cell.
+- `Chart format` and `xFormat` take `number`, `currency`, `percent`, `compact` or `date`,
+  the same text as the view's functions of those names (`date` shows a day as "Mar 4" and a
+  month as "Mar 2026"). `format` is used for the value under the pointer and for the y
+  axis of the charts that draw one; `xFormat` for the x labels and a scatter chart's x
+  axis. `colors` lists the series' palette colors in order, or a pie's slices; the
+  validator reports a name outside the palette.
+- `ProgressRing` is a ring filled to 0 to 100 with what it holds in its middle, a `size`
+  of `sm`, `md` or `lg` and a `tone`; `label` names it for assistive technology. A null
+  value is an empty ring.
+- `Stat`: a null or empty value shows a dash. `delta` takes a number as well as a text: a
+  number gets a sign, goes through `deltaFormat` and points up in the success tone or down
+  in the danger tone; zero is flat and muted. `deltaTone` overrides the tone. A text delta
+  gets the arrow of its sign and keeps its color.
+- `Progress`: a null value is still unknown; the bar moves and notes no number, and its
+  label shows a dash.
+- The rules live in the runtime (`format_value`, `stat_text`, `stat_delta`,
+  `progress_value`, `ring_value`) and are tested without a window.
+- Review fixes: chart ticks stay finite when the range overflows (values near the largest
+  number gave NaN ticks), and the canvas places values by halves for the same reason; the
+  pie's radius is a named constant; new tests cover ticks of negative-only and tiny ranges
+  and a table page turned while it was clamped.
+- `Stat`, `Progress`, `ProgressRing` and `Chart` moved to a catalog file of their own.
+- Corpus: new view `store-health`.
+
+Deviations:
+- One series of bars, a line or an area still draws with the library's charts, which have
+  no y axis: there `format` shows only in the value under the pointer.
+- A long stat value is not shrunk to fit its card.
+
 ## 2026-12-08 · Charts with several series, stacked, donut, scatter and a legend
 
 Parity step 5, FEATURES.md item 72; and two fixes to the table.
