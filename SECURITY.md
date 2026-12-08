@@ -15,8 +15,8 @@ problem, and do not disclose it publicly until a fix has been released.
 A view is untrusted text, usually written by a model, so the engine treats it as hostile:
 
 - **No script.** A view is markup and formulas from a fixed catalog. There is no script
-  tag and no `eval`; a formula calls only built-in functions, and every formula
-  runs within a step budget, and parsing never fails or recurses without bound
+  tag and no `eval`; a formula calls only built-in functions and runs within a step
+  budget, and parsing never fails or recurses without bound
   (`crates/views-markup/tests/markup.rs`, `crates/views-expr/tests/chains.rs`,
   `crates/views-runtime/tests/runtime.rs`).
 - **Nothing outside without the `Host`.** A view has no network, files, processes, data

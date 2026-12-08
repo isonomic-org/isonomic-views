@@ -110,7 +110,7 @@ impl Runtime {
             self.errors.borrow_mut().insert((id, prop.into()), d);
         }
         let mut seen: HashMap<String, usize> = HashMap::new();
-        items
+        let frames: Vec<Frame> = items
             .iter()
             .take(self.limits.max_list)
             .enumerate()
@@ -152,6 +152,41 @@ impl Runtime {
                 f.inst.0.push(h.finish());
                 f
             })
-            .collect()
+            .collect();
+        self.note_duplicate_keys(n, &seen, frame);
+        frames
+    }
+
+    /// One `duplicate-key` warning on a loop whose `key` gives the same text to two rows.
+    /// The rows still keep their own values and instances. Inside another loop, one row's
+    /// rows with no repeat do not clear what another row's rows reported.
+    fn note_duplicate_keys(
+        &self,
+        n: &views_ir::Node,
+        seen: &HashMap<String, usize>,
+        frame: &Frame,
+    ) {
+        let err_key = (n.id, "duplicate-key".to_string());
+        let mut repeated: Vec<&String> = seen
+            .iter()
+            .filter(|(_, c)| **c > 1)
+            .map(|(k, _)| k)
+            .collect();
+        repeated.sort();
+        match repeated.first() {
+            Some(k) => {
+                let d = Diagnostic::new(
+                    "duplicate-key",
+                    Severity::Warning,
+                    format!("key \"{k}\" is given to more than one row; give each row its own key"),
+                )
+                .on(n);
+                self.errors.borrow_mut().insert(err_key, d);
+            }
+            None if frame.inst.0.is_empty() => {
+                self.errors.borrow_mut().remove(&err_key);
+            }
+            None => {}
+        }
     }
 }
