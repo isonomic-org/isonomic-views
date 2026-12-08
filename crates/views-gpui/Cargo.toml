@@ -144,3 +144,7 @@ harness = false
 [[test]]
 name = "stress"
 harness = false
+
+[[test]]
+name = "qa"
+harness = false

@@ -171,7 +171,7 @@ fn deep_nesting_is_an_error_not_a_stack_overflow() {
 /// Long chains of a left-associative operator are not nesting to the parser, but evaluating
 /// them recurses once per operator. 8,000 terms fit in the text limit (16 KB).
 #[test]
-#[ignore = "stack overflow: CHAIN_ISSUE"]
+#[ignore = "stack overflow: https://github.com/isonomic-org/isonomic-views/issues/123"]
 fn long_operator_chains_do_not_overflow_the_stack() {
     let chains = [
         vec!["1"; 8_000].join("+"),
@@ -241,7 +241,7 @@ fn compact_moves_to_the_next_unit_when_rounding_reaches_it() {
 }
 
 #[test]
-#[ignore = "negative positions in slice are ignored: SLICE_ISSUE"]
+#[ignore = "negative positions in slice are ignored: https://github.com/isonomic-org/isonomic-views/issues/128"]
 fn slice_counts_negative_positions_from_the_end() {
     assert_eq!(text("slice([1, 2, 3], -1)"), "3");
     assert_eq!(text("slice([1, 2, 3], 1, -1)"), "2");
