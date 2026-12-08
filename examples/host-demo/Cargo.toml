@@ -1,0 +1,22 @@
+[package]
+name = "views-host-demo"
+description = "A small app that embeds an Isonomic View the way a host app does."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+ui.workspace = true
+views-gpui.workspace = true
+
+[dev-dependencies]
+ui = { workspace = true, features = ["test-support"] }
+
+# Runs on the main thread: see the comment at the top of the file.
+[[test]]
+name = "smoke"
+harness = false
+
+[lints]
+workspace = true

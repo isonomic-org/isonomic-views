@@ -1,18 +1,37 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Renders an Isonomic View into native components.
+//! Renders an Isonomic View into native components. This is the crate an app embeds.
 //!
 //! [`ViewPane`] is a component: give it a source (whole, streamed, or as edits) and it renders
 //! the view with real components from the `ui` crate. A keyed reconciler maps the node map to
 //! elements; component state (input text, slider position, selection, open sections) is kept
 //! per node ID and loop instance, so it survives re-renders, streaming and edits.
+//!
+//! The surface an app uses, all re-exported here so that it depends on this crate alone:
+//!
+//! - make a view: [`ViewPane::new`] or [`ViewPane::with_host`] with a [`Host`], a
+//!   [`SharedHandle`] (for example [`MemoryStore::handle`]) and [`Limits`];
+//! - feed it: [`ViewPane::append`] while the source streams, [`ViewPane::set_source`] to
+//!   replace it, [`ViewPane::apply_edits`] with [`Edit`]s; each returns the [`Patch`]es;
+//! - data and state: the host answers [`Host::data`]; [`ViewPane::reload_data`] when it
+//!   changes; [`ViewPane::state`] and [`ViewPane::set_state`] by dotted path;
+//! - actions and requests: the host answers [`Host::query`], [`Host::call`],
+//!   [`Host::open`] and the rest, all denied unless it grants them; [`ViewEvent::Acted`]
+//!   tells the app what every action did; a request answered later with [`Reply::Later`] is
+//!   settled with [`ViewPane::settle`];
+//! - theming: [`set_appearance`] with [`Appearance::Light`] or [`Appearance::Dark`];
+//! - errors: [`ViewPane::diagnostics`] lists every problem with a position; nothing panics
+//!   on a bad source.
+//!
+//! `docs/integration.md` walks through it, and `examples/host-demo` is an app that does it.
 
 mod chart;
 mod clamp;
 mod dates;
 mod dialog;
 mod display;
+mod embed;
 mod field;
 mod figures;
 pub mod fixtures;
@@ -37,9 +56,16 @@ mod widgets;
 #[cfg(feature = "headless")]
 pub mod headless;
 
+pub use embed::ViewEvent;
 pub use inline::LinkLook;
 pub use pane::{FrameClock, ViewPane};
 pub use slot::SlotContent;
+pub use style::{Appearance, appearance, set_appearance};
 pub use table::{TablePart, TableView};
+pub use views_ir::{Diagnostic, Edit, EditError, Limits, NodeId, Patch, Severity};
 pub use views_runtime::SlotRequest;
+pub use views_runtime::{
+    Ask, DenyAll, Effect, FixtureHost, Host, HostError, MemoryStore, Reply, Request, SharedHandle,
+    SharedStore, Time, Tone, Value,
+};
 pub use widgets::{ComboEntity, MonthPart};

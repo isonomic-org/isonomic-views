@@ -45,11 +45,15 @@ file of their own and leave a pointer, as those files do.
 | `Table` sort, pages, row click and `Column` cells (FEATURES.md 70) | | merged (#104) |
 | Charts: several series, stacked, donut, scatter, legend (FEATURES.md 72); table page and row IDs | | merged (#107) |
 | Sparklines, value formats, `ProgressRing`, null `Stat` and `Progress` (FEATURES.md 71 to 73) | | merged (#108) |
-| Layout: `Stack`, responsive prefixes, grid tracks, sideways and capped scroll (FEATURES.md 54 to 58) | | this pull request |
+| Layout: `Stack`, responsive prefixes, grid tracks, sideways and capped scroll (FEATURES.md 54 to 58) | | merged (#109) |
+| Ready to embed: host API, `docs/integration.md`, `examples/host-demo`, 1.0.0-rc.1 | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
 
+0. Embedding in the apps (from 9 December 2026): the host surface is `docs/integration.md`,
+   versioned 1.0.0-rc.1 (`CHANGELOG.md`). Keep it small and documented; a change to it goes
+   in the changelog. `examples/host-demo` and its smoke test must keep passing.
 1. Done 29 November: macOS green on a manual run; `UI_REF` at isonomic-ui `881f9dc`
    (moved to `a209149` and then `5c64ff5` later that day for text selection, Linux checks only); the
    catalog's icons widened to the library's whole set (2,380 names, see status.md). When

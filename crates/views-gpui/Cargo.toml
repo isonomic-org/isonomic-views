@@ -140,3 +140,7 @@ harness = false
 [[test]]
 name = "keys"
 harness = false
+
+[[test]]
+name = "embed"
+harness = false

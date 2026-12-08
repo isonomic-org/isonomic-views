@@ -8,6 +8,13 @@ component state of every rendered node. Feed it source three ways: `set_source` 
 and edits re-parse aligned with the previous node map; either way IDs and therefore component
 state survive (see [ir.md](ir.md)).
 
+An app embeds a pane through the surface in [../integration.md](../integration.md), all of it
+re-exported from `views-gpui`. Every list of actions the pane runs (a press, a change, a
+submit, `onLoad`, a timer, a settled request, an answered question) is emitted as
+`ViewEvent::Acted(effects)`. `reload_data`, `state`, `set_state`, `shared_changed`, `waiting`
+and `settle` let the app change the view from outside; each draws again. Accessors that only
+tests use are hidden from the documentation.
+
 ## The keyed reconciler
 
 Each frame walks the node map from the root and builds elements through the `ui` crate.
@@ -180,7 +187,8 @@ theme tokens because the library's `Kbd` only accepts keys known at compile time
 
 `style.rs` is the only file that touches the library's theme or icon set. `style::tokens`
 copies the theme values the renderer uses into a `Tokens` struct, and every other file draws
-with `Tokens`; a theme rename in the library changes that one function. `style::icon` is the
+with `Tokens`; a theme rename in the library changes that one function. `set_appearance` and
+`appearance` switch every view between light and dark through the library's theme. `style::icon` is the
 one place catalog icon names meet the library's icon set: a catalog name is the library's file
 name for the icon. One test checks that every name in the catalog's icon list has a library
 icon, and another that the catalog covers the library's set apart from a counted number of

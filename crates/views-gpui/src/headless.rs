@@ -6,11 +6,8 @@
 use std::{rc::Rc, sync::Arc, time::Instant};
 
 use ui::{
-    AppContext, Bounds, HeadlessAppContext, WindowBounds, WindowOptions,
-    assets::AllAssets,
-    component::{Theme, ThemeMode},
-    point, px, size,
-    test::TestWindowExt,
+    AppContext, Bounds, HeadlessAppContext, WindowBounds, WindowOptions, assets::AllAssets, point,
+    px, size, test::TestWindowExt,
 };
 use views_ir::Limits;
 use views_runtime::{Host, MemoryStore};
@@ -68,13 +65,12 @@ pub fn render_after(
     cx.update(|cx| {
         // What a press opens arrives at once, so the shot does not catch it half way in.
         cx.set_reduce_motion(drag.is_some());
-        Theme::change(
+        crate::style::set_appearance(
             if dark {
-                ThemeMode::Dark
+                crate::style::Appearance::Dark
             } else {
-                ThemeMode::Light
+                crate::style::Appearance::Light
             },
-            None,
             cx,
         )
     });

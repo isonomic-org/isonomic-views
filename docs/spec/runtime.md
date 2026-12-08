@@ -14,7 +14,14 @@ implementation (`MemoryStore`); a collaborative store implements the same trait 
 viewer holds the same store; `Runtime::sync` picks up other viewers' changes by version.
 
 `data.<name>` is requested from the host once per name; a denied request yields null and a
-`host-denied` diagnostic.
+`host-denied` diagnostic. When the host's data changes it calls `Runtime::reload_data(name)`
+(`None` for every name): the cached answer is dropped, the host is asked again for the names
+the view reads, formulas that read them are recomputed and a stale `host-denied` is cleared;
+`local` and `shared` are kept.
+
+`Runtime::state(path)` reads any scope by a dotted path (`shared.seats`); `set_state(path,
+value)` writes `local.*` and `shared.*` and refuses anything else, an empty segment, or a list
+over the limit.
 
 ## Reactive cache
 

@@ -11,30 +11,27 @@ use crate::{
     ask::{MAX_NOTICE_CHARS, MAX_NOTICES, Paused, cut},
 };
 
-/// What an action did. Returned for logging and tests.
+/// What an action did, in the order the actions ran. The renderer shows notifications and
+/// questions; an app hears all of them (see the renderer's `ViewEvent`).
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum Effect {
-    Set {
-        path: String,
-        value: Value,
-    },
+    /// A value was stored at a state path (`local.open`).
+    Set { path: String, value: Value },
+    /// A request to the host (`query name`, `call name`, `open target`): granted or not,
+    /// and why not.
     Host {
         request: String,
         ok: bool,
         message: Option<String>,
     },
     /// Show a short notification. The host allowed it.
-    Notify {
-        text: String,
-        tone: Tone,
-    },
+    Notify { text: String, tone: Tone },
     /// The host took a request for later; the rest of the list waits for [`Runtime::settle`].
-    Waiting {
-        request: String,
-        ticket: u64,
-    },
+    Waiting { request: String, ticket: u64 },
     /// Ask the reader; the rest of the list waits for [`Runtime::answer`].
     Confirm(Ask),
+    /// An action could not run: a bad path, a bad value, an unknown name.
     Error(String),
 }
 
