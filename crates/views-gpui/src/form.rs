@@ -90,9 +90,19 @@ impl ViewPane {
         true
     }
 
-    /// Press the button `id` as the reader does (its first instance; for tests and hosts).
+    /// Press the button `id` (its first instance; for tests and hosts). Every call runs the
+    /// button's actions, also when no frame came between.
     pub fn press(&mut self, id: NodeId, cx: &mut Context<Self>) {
         self.pressed(id, &Frame::root(), cx);
+    }
+
+    /// A click of the reader on a button. A second click before the view has drawn again
+    /// is on what the first one changed (the row it acted on may be gone): the reader presses
+    /// what they see, so it is dropped. A press from the host (`press`) always runs.
+    pub(crate) fn clicked(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) {
+        if self.pressed.insert(self.key(id, frame)) {
+            self.pressed(id, frame, cx);
+        }
     }
 
     /// A press on a button: its own actions, then what its `type` asks of the form.

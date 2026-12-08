@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Numbers drawn: a `Stat` with its change and a sparkline under it, a `Progress` bar that
-//! moves while its value is unknown, and a `ProgressRing` with content in its middle.
+//! moves while its value is unknown, a `ProgressRing` with content in its middle, and the
+//! count under a list cut at the list limit.
 
 use ui::{
-    AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, Window,
+    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled,
+    TestSupportExt, Window,
     component::{
         Icon, Sizable, h_flex,
         progress::{Progress, ProgressCircle},
@@ -30,6 +32,8 @@ impl ViewPane {
         let tone = self.s(id, "tone", frame);
         let label = self.s(id, "label", frame).unwrap_or_default();
         let value = stat_text(&self.rt.eval(id, "value", frame));
+        // A value whose expression failed says so, rather than looking merely empty.
+        let failed = self.rt.failed(id, "value");
         self.note(id, frame, &value);
         let mut e = v_flex()
             .gap_1()
@@ -41,7 +45,9 @@ impl ViewPane {
                     .child(self.text_el(id, frame, 0, label, cx)),
             )
             .child(
+                // A number is never broken over two lines: too narrow, it ends in an ellipsis.
                 div()
+                    .truncate()
                     .text_2xl()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(
@@ -66,12 +72,52 @@ impl ViewPane {
             }
             e = e.child(row.child(d.text));
         }
+        if failed {
+            let note = self.text_el(id, frame, 2, "Could not be worked out", cx);
+            e = e.child(
+                div()
+                    .id(self.stat_failed_id(id, frame))
+                    .test_support()
+                    .text_xs()
+                    .text_color(theme.danger)
+                    .child(note),
+            );
+        }
         if let Some(c) = self.s(id, "caption", frame) {
             e = e.child(div().text_xs().text_color(theme.muted_foreground).child(c));
         }
         // A sparkline inside draws last, under the numbers.
         e.children(self.kids(id, frame, window, cx))
             .into_any_element()
+    }
+
+    /// The line under a list that shows only its first `max_list` of `all` items.
+    pub(crate) fn cut_note(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        all: usize,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let shown = self.rt.limits().max_list;
+        let text = format!(
+            "Showing the first {} of {}.",
+            views_expr::grouped(shown as f64, 0),
+            views_expr::grouped(all as f64, 0)
+        );
+        self.note(id, frame, &text);
+        let theme = style::tokens(cx);
+        div()
+            .text_sm()
+            .text_color(theme.muted_foreground)
+            .child(self.text_el(id, frame, 0, text, cx))
+            .into_any_element()
+    }
+
+    /// The element of the line that says a `Stat`'s value could not be worked out. For tests.
+    #[doc(hidden)]
+    pub fn stat_failed_id(&self, id: NodeId, frame: &Frame) -> ui::ElementId {
+        self.eid_as("failed", id, frame)
     }
 
     pub(crate) fn progress(

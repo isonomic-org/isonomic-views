@@ -19,8 +19,17 @@ pub struct Limits {
     pub max_list: usize,
     /// Work units per expression evaluation.
     pub max_expr_steps: u64,
-    /// Rendering time per frame, in microseconds. Past it the rest of the view is skipped.
+    /// Elements built per frame. Past it the rest of the view is skipped, the same on every
+    /// machine.
+    #[serde(default = "default_render_elements")]
+    pub max_render_elements: usize,
+    /// Rendering time per frame, in microseconds: a guard against a frame that would hold
+    /// the app up. Past it the rest of the view is skipped.
     pub max_render_us: u64,
+}
+
+fn default_render_elements() -> usize {
+    Limits::default().max_render_elements
 }
 
 impl Default for Limits {
@@ -31,8 +40,9 @@ impl Default for Limits {
             max_source: 256 * 1024,
             max_text: 16 * 1024,
             max_list: 500,
-            max_expr_steps: 20_000,
-            max_render_us: 8_000,
+            max_expr_steps: 100_000,
+            max_render_elements: 10_000,
+            max_render_us: 50_000,
         }
     }
 }
