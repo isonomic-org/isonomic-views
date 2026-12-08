@@ -145,6 +145,21 @@ fn a_second_press_before_the_next_frame_is_dropped() {
     assert_eq!(s.get(&["local", "n"]), Value::Num(3.0), "a frame between");
 }
 
+/// Given a button that counts its presses, when the host presses it
+/// twice with no frame between, then both count: only the reader's clicks wait for a frame.
+fn a_host_press_always_runs() {
+    let src = r#"<View version="0.1" local={{ n: 0 }}><Button onClick={set(local.n, local.n + 1)}>Add</Button></View>"#;
+    let mut s = open(src.to_string(), Limits::default());
+    let (pane, button) = (s.pane.clone(), s.node("Button", 0));
+    s.cx.update(|cx| {
+        pane.update(cx, |p, cx| {
+            p.press(button, cx);
+            p.press(button, cx);
+        })
+    });
+    assert_eq!(s.get(&["local", "n"]), Value::Num(2.0));
+}
+
 /// `n` orders of the host, each with a total.
 fn orders(n: usize) -> Rc<dyn Host> {
     let items = (0..n)
@@ -230,6 +245,7 @@ fn main() {
                 "a_second_press_before_the_next_frame_is_dropped",
                 a_second_press_before_the_next_frame_is_dropped,
             ),
+            ("a_host_press_always_runs", a_host_press_always_runs),
             (
                 "a_long_list_says_it_is_cut_and_its_sum_is_worked_out",
                 a_long_list_says_it_is_cut_and_its_sum_is_worked_out,

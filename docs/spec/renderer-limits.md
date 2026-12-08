@@ -17,12 +17,16 @@ expression or one out of steps) shows its dash and under it "Could not be worked
 
 ## Presses
 
-A button takes one press per frame: a second press on the same instance before the view has
-drawn again is dropped, since the first may have removed or changed the row the reader saw.
-Presses with a frame between them, as in a double click, each count.
+A button takes one click of the reader per frame: a second click on the same instance before
+the view has drawn again is dropped, since the first may have removed or changed the row the
+reader saw. Clicks with a frame between them, as in a double click, each count. A press from
+the host (`ViewPane::press`) always runs.
 
 ## Notifications in a narrow window
 
 A notification is never wider than the window between the notification margins: in a narrow
 window, and when the window narrows while one is up, it takes that width
-(`style::fit_notifications`), and a wide window gives it the library's width again.
+(`style::fit_notifications`), and a wide window gives it the theme's width again. The
+component library keeps one notification width for the whole app, so with several windows it
+is the narrowest one's, until that window widens or closes. A width the theme is given later
+is the one a wide window gets back.

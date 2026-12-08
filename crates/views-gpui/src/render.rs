@@ -77,11 +77,12 @@ impl ViewPane {
             match (n.kind, n.tag.as_str()) {
                 (Kind::Element, "For") => {
                     let kids = n.children.clone();
-                    for f in self.rt.for_frames(id, frame) {
+                    let (frames, cut) = self.rt.for_items(id, frame);
+                    for f in frames {
                         self.children_into(&kids, &f, window, cx, out);
                     }
                     // A list longer than the list limit says that it shows only part.
-                    if let Some(all) = self.rt.for_cut(id, frame) {
+                    if let Some(all) = cut {
                         out.push((id, self.cut_note(id, frame, all, cx)));
                     }
                 }

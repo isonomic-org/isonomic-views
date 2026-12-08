@@ -20,13 +20,15 @@ Issues #114 to #121.
 - #118, 10,000 orders: the step limit is 100,000, so the total is worked out; a cut list says
   "Showing the first 500 of 10,000." under its items; a `Stat` whose value failed says
   "Could not be worked out".
-- #119, a double press: a second press on the same button before the next frame is dropped.
+- #119, a double press: a second click on the same button before the next frame is dropped;
+  a press from the host always runs.
   The demo's Approve is also disabled for an order already in `shared.approved`, which
   covers a frame drawn before the app's reload has landed.
 - #120: "1 problem".
 - #121, toasts in a narrow window: a notification is no wider than the window between its
-  margins, also when the window narrows while it is up. It still covers the top of the view,
-  as a toast does.
+  margins, also when the window narrows while it is up. The library has one notification
+  width per app, so with several windows it fits the narrowest. It still covers the top of
+  the view, as a toast does.
 ## 2026-12-08 · Long formula chains, crossed bounds, streamed props, accessible names
 
 Fixes #123, #124, #125, #126 and #127.

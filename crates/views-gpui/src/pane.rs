@@ -102,7 +102,7 @@ pub struct ViewPane {
     pub(crate) outbox: Vec<views_runtime::Effect>,
     /// Keeps notifications inside the window as it is resized.
     pub(crate) fit: Option<Subscription>,
-    /// The buttons pressed since the last frame.
+    /// The buttons the reader clicked since the last frame.
     pub(crate) pressed: HashSet<StateKey>,
     /// Whether a question's dialog is open, and how many of each were shown.
     pub(crate) asked: bool,

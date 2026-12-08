@@ -18,9 +18,10 @@ workspace shares one version.
   would hold the app up; `max_expr_steps` defaults to 100,000 (was 20,000), so a pass over a
   host list of 10,000 items fits.
 - The view pane scrolls vertically when the view is taller than it.
-- A second press on the same button before the view has drawn again is dropped.
+- A second click of the reader on the same button before the view has drawn again is
+  dropped; `ViewPane::press` always runs.
 - A `Stat` value stays on one line and ends in an ellipsis when too narrow.
-- Notifications are no wider than the window between their margins.
+- Notifications are no wider than the narrowest window between its margins.
 - `examples/host-demo`: Tab works from a window with nothing focused, the stat cards wrap
   in a narrow window, an approved order's button is disabled until the list reloads, and
   the status line says "1 problem".
