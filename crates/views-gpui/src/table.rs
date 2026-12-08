@@ -27,7 +27,7 @@ use crate::{ViewPane, style};
 pub enum TablePart {
     /// The header of the column at this position.
     Header(usize),
-    /// The row at this position of `rows`.
+    /// The row at this position of `rows`; its element ID follows the row's `key`.
     Row(usize),
     /// The buttons for the previous and the next page.
     Earlier,
@@ -38,12 +38,15 @@ impl TablePart {
     fn tag(self) -> String {
         match self {
             TablePart::Header(i) => format!("th{i}-"),
-            TablePart::Row(i) => format!("tr{i}-"),
+            TablePart::Row(_) => ROW.into(),
             TablePart::Earlier => "tp-".into(),
             TablePart::Later => "tn-".into(),
         }
     }
 }
+
+/// The tag of a row's element ID; the row's frame tells the rows apart.
+const ROW: &str = "tr-";
 
 /// What a reader chose for one table, and what it showed last.
 #[derive(Clone, Debug, Default)]
@@ -202,10 +205,11 @@ impl ViewPane {
             .map_or(0, |n| n.min(max as f64) as usize);
         let page = views_runtime::page(order.len(), size, state.page);
         let shown: Vec<usize> = order[page.start..page.end].to_vec();
+        // Keep the page the reader asked for, not the one it was clamped to: when `rows`
+        // shrinks for a moment, the reader's page comes back with them.
         self.tables.insert(
             key.clone(),
             TableState {
-                page: page.page,
                 last: Some(TableView {
                     sort: sort.clone(),
                     page: page.page,
@@ -269,7 +273,8 @@ impl ViewPane {
             };
             let r = &rows[i];
             let mut row = h_flex()
-                .id(self.eid_as(&TablePart::Row(i).tag(), id, frame))
+                // On the row's frame, so hover and press follow the row's `key`.
+                .id(self.eid_as(ROW, id, &rf))
                 .items_center()
                 .text_sm()
                 .border_t_1()
@@ -399,11 +404,18 @@ impl ViewPane {
 
     fn turn_page(&mut self, id: NodeId, frame: &Frame, by: isize) {
         let st = self.tables.entry(self.key(id, frame)).or_default();
-        st.page = st.page.saturating_add_signed(by);
+        // Step from the page shown, which may sit before the one asked for.
+        let from = st.last.as_ref().map_or(st.page, |l| l.page);
+        st.page = from.saturating_add_signed(by);
     }
 
     /// The element ID of a part of the `Table` node `id`. For tests.
     pub fn table_part_id(&self, id: NodeId, frame: &Frame, part: TablePart) -> ui::ElementId {
+        if let TablePart::Row(i) = part
+            && let Some(rf) = self.rt.row_frames(id, frame).get(i)
+        {
+            return self.eid_as(ROW, id, rf);
+        }
         self.eid_as(&part.tag(), id, frame)
     }
 

@@ -361,6 +361,65 @@ fn a_text_cell_s_id_follows_its_row_not_its_place() {
     assert!(!before.contains(&after[0]));
 }
 
+fn the_reader_s_page_outlasts_rows_that_shrink_for_a_moment() {
+    let mut s = Shown::of(SRC);
+    s.press(1, TablePart::Later);
+    s.press(1, TablePart::Later);
+    assert_eq!(s.view(1).expect("table").page, 2);
+    let items = s.get(&["shared", "items"]);
+    let pane = s.pane.clone();
+    let set = |s: &mut Shown, v: Value| {
+        s.cx.update(|cx| {
+            pane.update(cx, |p, cx| {
+                p.runtime()
+                    .set(&["shared".into(), "items".into()], v)
+                    .expect("set");
+                cx.notify();
+            })
+        });
+        s.frames();
+    };
+    let two = items.as_list().expect("list")[..2].to_vec();
+    set(&mut s, Value::list(two));
+    let v = s.view(1).expect("table");
+    assert_eq!((v.page, v.pages), (0, 1), "two rows fit on the first page");
+    set(&mut s, items);
+    let v = s.view(1).expect("table");
+    assert_eq!((v.page, v.rows), (2, vec![3]), "the third page again");
+    // A press steps from the page shown.
+    s.press(1, TablePart::Earlier);
+    assert_eq!(s.view(1).expect("table").page, 1);
+}
+
+fn a_row_s_id_follows_its_key_not_its_place() {
+    let mut s = Shown::of(SRC);
+    let ids = |s: &mut Shown| -> Vec<ui::ElementId> {
+        (0..s.get(&["shared", "items"]).as_list().expect("list").len())
+            .map(|i| s.id(1, TablePart::Row(i)))
+            .collect()
+    };
+    let before = ids(&mut s);
+    let pane = s.pane.clone();
+    s.cx.update(|cx| {
+        pane.update(cx, |p, cx| {
+            let items = p.runtime().get(&["shared".into(), "items".into()]);
+            let mut list = items.as_list().expect("list").to_vec();
+            list.insert(0, Value::map([("id".to_string(), Value::str("z"))].into()));
+            p.runtime()
+                .set(&["shared".into(), "items".into()], Value::list(list))
+                .expect("set");
+            cx.notify();
+        })
+    });
+    s.frames();
+    let after = ids(&mut s);
+    assert_eq!(&after[1..], &before[..]);
+    assert!(!before.contains(&after[0]));
+    // apple, on the first page, now third in rows, is pressed by its ID.
+    s.press(1, TablePart::Row(2));
+    assert_eq!(s.get(&["local", "picked"]), Value::str("b"));
+}
+
 const TESTS: &[(&str, fn())] = &[
     (
         "a_header_press_sorts_up_then_down_then_back",
@@ -397,6 +456,14 @@ const TESTS: &[(&str, fn())] = &[
     (
         "a_text_cell_s_id_follows_its_row_not_its_place",
         a_text_cell_s_id_follows_its_row_not_its_place,
+    ),
+    (
+        "the_reader_s_page_outlasts_rows_that_shrink_for_a_moment",
+        the_reader_s_page_outlasts_rows_that_shrink_for_a_moment,
+    ),
+    (
+        "a_row_s_id_follows_its_key_not_its_place",
+        a_row_s_id_follows_its_key_not_its_place,
     ),
 ];
 
