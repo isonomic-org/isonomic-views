@@ -5,5 +5,7 @@
 //! replay mode that feeds the source in a few characters at a time, like a model streaming.
 
 mod app;
+mod plan;
 
 pub use app::{EXAMPLES, Playground};
+pub use plan::{MAX_LISTED, diagnostic_lines, replay_chunks};
