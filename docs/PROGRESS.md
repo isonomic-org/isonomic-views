@@ -8,9 +8,9 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 (Milestone 0 in docs/status-milestone-0.md, Milestone 1 in docs/status-milestone-1.md, parity
 steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md, the entries of
 29 November for steps 2 to 4 in docs/status-parity-3.md, those of 4 December in
-docs/status-forms-1.md, those of 6 and 7 December in docs/status-forms-2.md and the parity
-entries of 7 December in docs/status-parity-4.md). When docs/status.md nears 20 KB, move its oldest entries into a
-file of their own and leave a pointer, as those files do.
+docs/status-forms-1.md, those of 6 and 7 December in docs/status-forms-2.md and the
+remaining ones of 7 December in docs/status-forms-3.md). When docs/status.md nears 20 KB,
+move its oldest entries into a file of their own and leave a pointer, as those files do.
 
 | Step | Issue | State |
 | --- | --- | --- |
@@ -76,14 +76,14 @@ file of their own and leave a pointer, as those files do.
      and line clamp (#30, #32, #34, #36).
    - Step 2, overlays and feedback, is done: `notify` and `confirm` (#38), `Dialog` (#41),
      `Popover` and `Menu` (#43), pending and error state of `query` and `call` (#47).
-   - Step 3 has `onLoad`, Enter and timers (#49, #51); `onKey`, focus and hover events
-     remain.
+   - Step 3 is done: `onLoad`, Enter and timers (#49, #51), and `onKey` with `keys`,
+     `onHover`, `onFocus` and `onBlur`.
    - Step 4: 4a (#53), `RadioGroup`, `Rating` and field types, `Form` with rules (4b,
      #55), multi-select and combobox, the tag input (FEATURES.md 49), and the time, range,
      date-with-time and month pickers (FEATURES.md 50), the color picker and the one-time
      code (FEATURES.md 51) are done. Next is the invalid ring on number, select, date,
      color and code fields (FEATURES.md 48), which needs an invalid state in the library
-     first; until then, step 3's `onKey`, focus and hover events.
+     first; until then, the file through the host (FEATURES.md 52).
    - Step 5: table sorting, paging, row clicks and cells (#104) and charts with several
      series, stacked, donut, scatter and a legend (FEATURES.md 72) are done, and so are
      sparklines, value formats and the progress ring. A value under the pointer on

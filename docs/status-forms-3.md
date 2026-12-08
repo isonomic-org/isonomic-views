@@ -1,7 +1,7 @@
-# Status: parity steps 4 and 5, 7 December 2026
+# Status: tables, a palette color and days with a time
 
-The entries of 7 December 2026 (a month and a day with a time of day, a palette color and a
-one-time code, tables a reader sorts and pages), newest first, moved out of
+The entries of 7 December 2026 (tables a reader sorts and pages, a palette color and a
+one-time code, a month and a day with a time of day), newest first, moved out of
 [status.md](status.md) to keep both files under the size limit. Every deviation from the
 issues is stated here.
 

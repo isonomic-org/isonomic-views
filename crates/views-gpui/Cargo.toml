@@ -138,6 +138,10 @@ name = "scroll"
 harness = false
 
 [[test]]
+name = "keys"
+harness = false
+
+[[test]]
 name = "tokens"
 harness = false
 
