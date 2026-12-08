@@ -63,16 +63,28 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
             else {
                 return;
             };
-            for item in items {
+            let mut named = 0;
+            let mut other = false;
+            for item in &items {
                 let views_expr::Expr::Lit(views_expr::Value::Str(name)) = item else {
+                    other = true;
                     continue;
                 };
-                if !crate::tokens::PALETTE.contains(&name.trim()) {
+                if crate::tokens::PALETTE.contains(&name.trim()) {
+                    named += 1;
+                } else {
                     let msg =
                         format!("'{name}' is not a palette color; raw colors are not allowed");
                     let hint = format!("use one of: {}", crate::tokens::PALETTE.join(", "));
                     bad(n, "colors", msg, &hint, out);
                 }
+            }
+            // A constant list with no palette name offers no swatch, so nothing can be picked.
+            if named == 0 && !other {
+                let msg = "the list names no palette color, so there is nothing to pick";
+                let hint =
+                    "name at least one palette color, or leave colors out for the default ones";
+                bad(n, "colors", msg.into(), hint, out);
             }
         }
         "CodeInput" => {
