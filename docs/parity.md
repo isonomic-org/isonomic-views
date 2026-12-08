@@ -89,7 +89,7 @@ actions and the host. It does not mean running arbitrary code.
 | Feature | Today | Mark | Missing |
 | --- | --- | --- | --- |
 | Table | Columns, formats, alignment, empty text; sort by a header, pages, row click, components in `Column` cells | part | filter, row selection, sticky header, totals row |
-| Charts | Bar, line, area, pie, one series | part | several series, stacked, donut, scatter, sparkline, gauge, heat map, legend, axis and value formats, hover values, appear animation |
+| Charts | Bar, line, area, pie, donut, scatter; several series, stacked, legend | part | sparkline, gauge, heat map, axis and value formats, hover values with several series, appear animation |
 | Stat, progress, badge, avatar, callout | Yes | yes | circular progress, avatar group |
 | Tree, timeline, steps, breadcrumb, pagination, calendar, board, carousel | | no | one component each |
 | Large tables and grids | | no | a grid block through an adapter where both engines are linked |
@@ -138,7 +138,7 @@ actions and the host. It does not mean running arbitrary code.
    `Rating` (done); `Form` with rules (done, #55); multi-select and combobox (done); tag input (done); time and range
    pickers (done); a date with a time and a month picker (done).
 5. **Tables and charts**: sorting, paging, row actions and cells with components (done); several
-   series, stacked, donut, scatter, sparkline, legend and formats.
+   series, stacked, donut, scatter and legend (done); sparkline and formats.
 6. **Layout**: responsive utilities; grid tracks; `Stack`; horizontal scroll; sticky header;
    aspect ratio.
 7. **Accessibility** and the interaction-state audit.

@@ -2,13 +2,13 @@
 
 A successor session can resume from this file alone.
 
-## Where things stand (7 December 2026)
+## Where things stand (8 December 2026)
 
 Milestones 0 and 1 are merged. The build log, with every deviation, is docs/status.md
 (Milestone 0 in docs/status-milestone-0.md, Milestone 1 in docs/status-milestone-1.md, parity
 steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md, the entries of
-29 November for steps 2 to 4 in docs/status-parity-3.md and those of 4 December in
-docs/status-forms-1.md). When docs/status.md nears 20 KB, move its oldest entries into a
+29 November for steps 2 to 4 in docs/status-parity-3.md, those of 4 December in
+docs/status-forms-1.md and those of 6 and 7 December in docs/status-forms-2.md). When docs/status.md nears 20 KB, move its oldest entries into a
 file of their own and leave a pointer, as those files do.
 
 | Step | Issue | State |
@@ -42,7 +42,8 @@ file of their own and leave a pointer, as those files do.
 | `TimePicker`, `DatePicker range`, `TagInput` (FEATURES.md 49, 50) | | merged (#102) |
 | `MonthPicker`, `DatePicker time`, limits checked by the validator (FEATURES.md 50) | | merged (#103) |
 | `ColorPicker`, `CodeInput` (FEATURES.md 51); a broken time is no moment | | merged (#105) |
-| `Table` sort, pages, row click and `Column` cells (FEATURES.md 70) | | this pull request |
+| `Table` sort, pages, row click and `Column` cells (FEATURES.md 70) | | merged (#104) |
+| Charts: several series, stacked, donut, scatter, legend (FEATURES.md 72); table page and row IDs | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -74,6 +75,9 @@ file of their own and leave a pointer, as those files do.
      code (FEATURES.md 51) are done. Next is the invalid ring on number, select, date,
      color and code fields (FEATURES.md 48), which needs an invalid state in the library
      first; until then, step 3's `onKey`, focus and hover events.
+   - Step 5: table sorting, paging, row clicks and cells (#104) and charts with several
+     series, stacked, donut, scatter and a legend (FEATURES.md 72) are done. Sparkline,
+     value formats and a value under the pointer on every chart remain.
    - Step 7's interaction-state audit is done (`tests/cursors.rs`) and step 8's `else` is
      done (`Else`).
 
