@@ -22,15 +22,30 @@ fn draw(s: &mut Shown) {
         .expect("frame");
 }
 
-/// Views that stream to a different result because of an open issue (https://github.com/isonomic-org/isonomic-views/issues/125).
+/// Views that stream to a different result because of an open issue
+/// (https://github.com/isonomic-org/isonomic-views/issues/125); the ignored case
+/// `the_views_with_an_open_accordion_stream_like_the_whole` streams them.
 const STREAM_KNOWN: &[&str] = &["faq", "photosynthesis-explainer", "release-notes"];
 
 fn every_corpus_view_streams_in_small_chunks_with_a_frame_after_each() {
+    stream_corpus(|name| !STREAM_KNOWN.contains(&name));
+}
+
+/// The views left out above, streamed the same way: fails until the issue is fixed.
+fn the_views_with_an_open_accordion_stream_like_the_whole() {
+    stream_corpus(|name| STREAM_KNOWN.contains(&name));
+}
+
+/// Stream each corpus view `pick` accepts in small chunks, a frame after each, and compare
+/// the result with the view given whole.
+fn stream_corpus(pick: impl Fn(&str) -> bool) {
     let mut g = Gen::new(7);
+    let mut ran = 0;
     for (name, src) in corpus() {
-        if STREAM_KNOWN.contains(&name.as_str()) {
+        if !pick(&name) {
             continue;
         }
+        ran += 1;
         let mut s = with_fixtures("", 720., 900.);
         let mut i = 0;
         while i < src.len() {
@@ -54,6 +69,7 @@ fn every_corpus_view_streams_in_small_chunks_with_a_frame_after_each() {
         );
         eprintln!("{name}: {} bytes streamed", src.len());
     }
+    assert!(ran > 0, "no corpus view picked");
 }
 
 fn replacing_the_source_rapidly_keeps_state_bounded() {
@@ -302,6 +318,11 @@ const CASES: &[Case] = &[
 
 /// Cases that show an open issue, with its link: run with `--ignored`.
 const IGNORED: &[(&str, &str, fn())] = &[
+    (
+        "the_views_with_an_open_accordion_stream_like_the_whole",
+        "https://github.com/isonomic-org/isonomic-views/issues/125",
+        the_views_with_an_open_accordion_stream_like_the_whole,
+    ),
     (
         "a_slider_with_its_bounds_reversed_does_not_panic",
         "https://github.com/isonomic-org/isonomic-views/issues/124",

@@ -4,9 +4,10 @@ What is built, newest first. Every deviation from the issues is stated here.
 
 ## 2026-12-08 · Stress and integration tests
 
-Tests only; no product code changes. No test reads real time: cost is checked as counts
-(evaluator steps, evaluations per click or batch, full reparses, held component state), and
-the renderer's frame budget runs on a stopped or pretend clock.
+Tests only; no product code changes. None of these tests reads real time: cost is checked
+as counts (evaluator steps, evaluations per click or batch, full reparses, held component
+state), and every pane they open, the demo app's included, times its frames on a stopped or
+pretend clock.
 
 - `stress.rs` in views-ir, views-expr and views-runtime: sources at the size limit, nesting far
   past the depth limit, hostile bytes and token soup, hostile function arguments, a 2,000-edit
@@ -22,7 +23,8 @@ the renderer's frame budget runs on a stopped or pretend clock.
 
 Cases that show an open issue are ignored and name it (`--ignored` runs them): #123
 (a long operator chain overflows the stack), #124 (crossed slider bounds panic), #125
-(a streamed accordion loses its open section), #126 (a placeholder never changes), #127
+(a streamed accordion loses its open section; the three corpus views it affects stream in
+their own ignored case), #126 (a placeholder never changes), #127
 (controls without an accessible name), #128 (`slice` and negative positions), #61 and #86.
 The screenshots show #129: an accordion's border is drawn without its corners.
 

@@ -4,7 +4,8 @@
 //! End-to-end tests of the demo app through the public surface only: every order approved in
 //! turn, a call the app refuses, hundreds of orders, a long session of new orders and
 //! approvals, streaming the view into a pane with the app's host, and the frame budget on a
-//! pretend clock (no test reads real time).
+//! pretend clock. Every pane here runs on a stopped or pretend clock, so no case reads real
+//! time.
 //!
 //! Like `smoke.rs`, this file has its own `main`: the UI platform must be created on the main
 //! thread. Cases marked ignored run with `--ignored`; each names the issue it shows.
@@ -69,7 +70,12 @@ impl Demo {
             .update(|cx| {
                 cx.set_reduce_motion(true);
                 ui::open_window(window_options(720., 640.), cx, |_, cx| {
-                    cx.new(|cx| DemoApp::new(host, cx))
+                    let app = cx.new(|cx| DemoApp::new(host, cx));
+                    // Every frame, the first included, is timed on a stopped clock, so a
+                    // busy machine never cuts one.
+                    let pane = app.read(cx).pane().clone();
+                    pane.update(cx, |p, _| p.set_clock(Box::new(PretendClock::stopped())));
+                    app
                 })
             })
             .expect("window");
@@ -209,6 +215,12 @@ impl PretendClock {
     }
 }
 
+/// Put a pane on a stopped clock before its first frame.
+fn stopped(mut pane: ViewPane) -> ViewPane {
+    pane.set_clock(Box::new(PretendClock::stopped()));
+    pane
+}
+
 impl FrameClock for PretendClock {
     fn start(&mut self) {
         self.now.set(0);
@@ -337,16 +349,22 @@ fn a_long_session_of_new_orders_and_approvals_stays_flat() {
         d.press("new-order");
         assert!(d.press_label("Approve"));
         if round % 20 == 19 {
-            held.push(d.cx.update(|cx| pane.read(cx).state_count()));
+            // Held component state, rows drawn and texts shown: none may grow while the
+            // number of open orders stays the same.
+            let state = d.cx.update(|cx| pane.read(cx).state_count());
+            held.push((state, d.labelled("Approve"), d.shown_texts().len()));
         }
     }
-    eprintln!("held states every 20 rounds: {held:?}");
+    eprintln!("(held states, rows, texts) every 20 rounds: {held:?}");
     assert_eq!(d.len("data.orders"), 3);
     assert_eq!(d.len("shared.approved"), 120);
     assert_eq!(d.log().len(), 120);
     assert!(d.errors().is_empty(), "{:?}", d.errors());
-    let (first, last) = (held[0], *held.last().unwrap());
-    assert!(last <= first + 130, "held component state grows: {held:?}");
+    assert_eq!(held[0].1, 3, "one row per open order: {held:?}");
+    assert!(
+        held.iter().all(|&n| n == held[0]),
+        "held state, rows or texts grow across the session: {held:?}"
+    );
 }
 
 /// The app streams the view into a pane with its host, the way a chat shows a view being
@@ -358,7 +376,14 @@ fn streaming_the_view_with_the_apps_host_matches_the_whole() {
     let (h, pane) = cx
         .update(|cx| {
             ui::open_window(window_options(720., 640.), cx, |_, cx| {
-                cx.new(|_| ViewPane::with_host("", h2, MemoryStore::handle(), Limits::default()))
+                cx.new(|_| {
+                    stopped(ViewPane::with_host(
+                        "",
+                        h2,
+                        MemoryStore::handle(),
+                        Limits::default(),
+                    ))
+                })
             })
         })
         .expect("window");
@@ -391,7 +416,12 @@ fn streaming_the_view_with_the_apps_host_matches_the_whole() {
         .update(|cx| {
             ui::open_window(window_options(720., 640.), cx, |_, cx| {
                 cx.new(|_| {
-                    ViewPane::with_host(VIEW, host, MemoryStore::handle(), Limits::default())
+                    stopped(ViewPane::with_host(
+                        VIEW,
+                        host,
+                        MemoryStore::handle(),
+                        Limits::default(),
+                    ))
                 })
             })
         })
