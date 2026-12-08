@@ -18,8 +18,6 @@ What is built, newest first. Every deviation from the issues is stated here.
   listed Linux, macOS and Windows machines and GitHub's Linux and Windows machines; each
   machine's output is a run artifact.
 - `.gitattributes` keeps shell scripts LF for bash on Windows.
-- This file had grown past its size limit: the entries of 7 December are now in
-  status-forms-3.md.
 
 Deviations:
 - Five cases wait on product bugs and are skipped by default, each naming its issue: Tab
@@ -30,6 +28,58 @@ Deviations:
   ("1 problems").
 - Checked on Linux arm64 only. The workflow has not run yet: it does not start on pull
   requests.
+
+## 2026-12-08 · Key presses, hover and focus
+
+Parity step 3, last part; FEATURES.md item 82.
+
+- `onKey` and `keys` on the `View`: `onKey` runs when the reader presses a key while the view
+  or something in it has the focus, with the key's name as `event`. A name lists the held
+  modifiers in the order `ctrl`, `alt`, `shift`, `meta`, then the key, joined by `+`:
+  "ctrl+k", "shift+enter", "escape", "?". Letters are lower case, and a capital is `shift`
+  with its letter ("A" is "shift+a"). Any other character is named by what Shift makes it
+  type, without `shift`, whatever else is held: Shift and `/` is "?", Ctrl, Shift and `/` is
+  "ctrl+?", and "shift+/" in `keys` names no key. Alt never changes the name: a press is named by its key
+  and modifiers, not by what Option or AltGr makes it type, so Option and `/` is "alt+/"
+  though it types `÷`, and Option, Shift and `/` is "alt+?". When the platform gives the key
+  unshifted and the typed character says nothing (none, Alt is held, or the key itself with
+  Ctrl or Meta), the name uses the character Shift types on that key on the US layout; a
+  key the platform gives as `?` with Shift held is "ctrl+?" with Ctrl, and a chord on a key
+  that layout does not know keeps `shift`, so Ctrl, Shift and `/` is never "ctrl+/". A key
+  that runs nothing draws nothing again. Common spellings are read too ("Esc", "cmd+Enter", "ArrowUp"). With `keys` only
+  the keys it lists run `onKey`; without it every key does except one that may type a
+  character: no modifier, Shift, Alt (Option), or Ctrl and Alt (AltGr on Windows). A key that
+  may type never runs it while a field has the focus (a text, number, tags or code field, or
+  a combobox), listed or not, so typing in a field stays typing, with Option and AltGr too.
+  A focused button, checkbox or select takes no typing, so `?` there still runs `onKey`. The key still goes on to the control. A press on the view's background gives the view the focus.
+- `onHover` on `Card`, `Row`, `Col` and `Button`: `event` is true when the pointer comes
+  over it and false when it leaves. The pointer passing over is no press, so `onHover`
+  follows the `onLoad` rule: `call` and `open` need a `confirm` before them (the validator
+  says `bad-action`, the runtime refuses them).
+- `onFocus` and `onBlur` on `TextField`, `TextArea` and `NumberInput`, with the field's value
+  as `event`. A disabled field runs neither.
+- Only text in `keys` names a key: `keys={[1]}` runs on no key, and the validator reports it.
+  A list from a formula is not checked: its entries that name no key run on no key.
+- A disabled `Button` runs no `onHover`, as a disabled field runs no `onFocus`.
+- The validator reports a written key no press is named, such as "alt+÷" (with a hint to
+  write the key, "alt+/") or "shift+/", also as one text, `keys={"shift+/"}`. A list from a
+  formula is read up to its 32nd entry.
+- The validator reports a written key that names no key, a list of more than 32 keys
+  (`bad-value`) and `keys` with no `onKey` beside it (`missing-prop`, a warning).
+- `ColorPicker`: an empty `colors` list, `colors={[]}`, is reported (`bad-value`): it offers
+  nothing to pick. A name that is no palette color is reported once, as before.
+- New tests pin a `CodeInput` bound to a number (it is read as its digits, so it has no
+  leading zeros), a bound code with a letter in the UI, and day-and-time stamps written with
+  a space.
+
+Deviations:
+- On Linux the platform reports AltGr with no Alt and gives the character AltGr types as the
+  key, so AltGr and `8` on a German layout is "[" there and "ctrl+alt+8" elsewhere.
+- `onKey` is on the root only, and it cannot stop a key from reaching the control. There are
+  no key events on single controls, and no double click.
+- `onHover` is on the four components above only.
+- Ctrl and Alt with a character is taken for AltGr, so in a field it is the field's: on
+  Linux, where it is no AltGr, such a chord runs `onKey` only out of a field.
 
 ## 2026-12-08 · Tests for the built surface, line ends, rule checks
 
@@ -178,10 +228,10 @@ Deviations:
   canvas from the library's plot parts and show no value under the pointer yet.
 - Legend entries are not buttons: a series cannot be hidden from the legend.
 
-## Tables, a palette color, the last pickers (7 December 2026)
+## Tables, a palette color and days with a time (7 December 2026)
 
-Tables a reader sorts and pages with components in cells, `ColorPicker` and `CodeInput`,
-and `MonthPicker` and `DatePicker time` are in [status-forms-3.md](status-forms-3.md).
+Tables a reader sorts and pages, `ColorPicker` palette colors, `CodeInput`, `MonthPicker`
+and days with a time of day are in [status-forms-3.md](status-forms-3.md).
 
 ## Form controls, second part (6 and 7 December 2026)
 

@@ -153,6 +153,14 @@ A view is markup. Tags are components, attributes are props.
 - Event props (onClick, onChange, onSubmit) take actions: onClick={set(local.n, local.n + 1); toggle(local.open)}.
   In onChange and onSubmit the value is `event`. onSubmit runs on Enter in a TextField or
   NumberInput, and on Ctrl+Enter or Cmd+Enter in a TextArea.
+- <View onKey={...} keys={["ctrl+k", "escape"]}> runs when the reader presses one of those
+  keys; `event` is the key's name. Write modifiers ctrl, alt, shift and meta before the key,
+  joined by +; a character that is no letter is written as Shift makes it type, "?" or
+  "ctrl+?", never "shift+/". With alt write the key, "alt+/", not what Option types ("÷").
+  Without keys every key but one that types runs it. onFocus and onBlur on a
+  TextField, TextArea or NumberInput get its value as `event`. onHover on a Card, Row, Col
+  or Button gets true when the pointer comes over it and false when it leaves; it follows the
+  onLoad rule below.
 - today() is the reader's date and now() is seconds since 1970; both come from the host and
   are null without its clock. Show them with formatDate(today()) and formatTime(now(), "h:mm a");
   duration(seconds) gives 4:05. A value that uses them is fresh in every frame, and a

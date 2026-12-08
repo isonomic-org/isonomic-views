@@ -307,6 +307,11 @@ fn a_form_waits_for_the_whole_code_and_a_color() {
         Some("Enter all 4 digits.")
     );
     assert_eq!(s.error("ColorPicker", 0).as_deref(), Some(REQUIRED_TEXT));
+    // A bound code with a letter shows the digits before it, and the form says why it waits.
+    s.set("code", Value::str("12a4"));
+    assert_eq!(s.digits(0), "12");
+    assert_eq!(s.error("CodeInput", 0).as_deref(), Some("Use digits only."));
+    s.set("code", Value::str("12"));
     s.type_code(0, &["3", "4"]);
     assert_eq!(s.error("CodeInput", 0), None);
     s.pick(0, "red");

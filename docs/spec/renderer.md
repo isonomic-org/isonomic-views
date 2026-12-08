@@ -46,6 +46,15 @@ drew per node (`ViewPane::field`) for tests. A `NumberInput` leaves the text alo
 has the focus and the text is not a number, so a lone minus sign can be typed.
 `Checkbox` and `Switch` keep their label beside the box and take only the line under it.
 
+The pane's root listens to key presses (`keys.rs`): it names the key and asks the runtime to
+run `onKey`, passing whether a control that takes typed text has the focus
+(`typing_has_focus`: a text, number, tags or code field, or a combobox; a button, checkbox or
+select does not count); the key always goes on to the control, and the pane draws again only
+when `onKey` did something. A left press anywhere in the view gives the pane the focus unless something in
+it took it. `Card`, `Row` and `Col` with `onHover` get an element ID of their own
+(`ViewPane::hover_id`) and the library's hover listener; a `Button` uses its own. The text and
+number fields run `onFocus` and `onBlur` from the input's focus events.
+
 `RadioGroup` and `Rating` are the library's controls (`widgets/pick.rs`), so they bring the
 pointing hand, the hover and pressed look and the focus ring; the arrow keys move a radio
 group's choice. Each radio's element ID is its index inside the group's, and its help line is
