@@ -149,6 +149,7 @@ impl Runtime {
         self.errors
             .borrow_mut()
             .retain(|(id, _), _| self.doc.nodes.contains_key(id));
+        self.end_orphaned();
         let removed: Vec<NodeId> = self
             .parsed
             .borrow()

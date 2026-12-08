@@ -22,6 +22,7 @@ mod host;
 mod image;
 mod load;
 mod request;
+mod request_end;
 mod rules;
 mod runtime;
 mod slot;
