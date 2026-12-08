@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Numbers drawn: a `Stat` with its change and a sparkline under it, a `Progress` bar that
-//! moves while its value is unknown, and a `ProgressRing` with content in its middle.
+//! moves while its value is unknown, a `ProgressRing` with content in its middle, and the
+//! count under a list cut at the list limit.
 
 use ui::{
     AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled,
@@ -87,6 +88,29 @@ impl ViewPane {
         }
         // A sparkline inside draws last, under the numbers.
         e.children(self.kids(id, frame, window, cx))
+            .into_any_element()
+    }
+
+    /// The line under a list that shows only its first `max_list` of `all` items.
+    pub(crate) fn cut_note(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        all: usize,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let shown = self.rt.limits().max_list;
+        let text = format!(
+            "Showing the first {} of {}.",
+            views_expr::grouped(shown as f64, 0),
+            views_expr::grouped(all as f64, 0)
+        );
+        self.note(id, frame, &text);
+        let theme = style::tokens(cx);
+        div()
+            .text_sm()
+            .text_color(theme.muted_foreground)
+            .child(self.text_el(id, frame, 0, text, cx))
             .into_any_element()
     }
 

@@ -31,7 +31,7 @@ Each frame walks the node map from the root and builds elements through the `ui`
 | TimePicker | time picker entity (rebuilt only when `step` or `hours` changes) |
 | MonthPicker | whether its grid is open, and the year the grid shows |
 | TagInput | input entity of the box the reader types in |
-| Tabs, Accordion | selected tab, open sections |
+| Tabs, Accordion | selected tab; the open sections once the reader has pressed one |
 
 State for a node is dropped when the node leaves the document, and for loop instances that
 were not rendered in the frame. Bound values flow in every render (the widget is updated only
@@ -45,6 +45,20 @@ fields also take the library's invalid ring while there is an error. The pane ke
 drew per node (`ViewPane::field`) for tests. A `NumberInput` leaves the text alone while it
 has the focus and the text is not a number, so a lone minus sign can be typed.
 `Checkbox` and `Switch` keep their label beside the box and take only the line under it.
+A field's `placeholder`, and a `TextArea`'s `rows`, follow the source after the field is
+first drawn, so an edit or a value that streams in later shows; the text the reader typed
+stays. An `Accordion` opens the sections marked `open` on every frame until the reader
+presses one, so a section that streams in after the first frame opens too.
+
+Every form control's `label` is its accessible name. Controls that take a name themselves
+get it directly; a `RadioGroup`, `SegmentedControl`, `Rating`, `DatePicker`, `CodeInput` or
+`ColorPicker` sits in a group that carries it. A `MonthPicker`'s button says its label and
+the month it holds ("Start: March 2026").
+
+`Slider` and `NumberInput` read `min` and `max` through one rule: a bound that is not a
+finite number is no bound (the slider's 0 and 100 stand in), and crossed bounds are swapped,
+so a value is always clamped to a real range. The validator warns (`bad-value`) when both
+bounds are constants and crossed. A slider's `step` that is not a positive number is 1.
 
 The pane's root listens to key presses (`keys.rs`): it names the key and asks the runtime to
 run `onKey`, passing whether a control that takes typed text has the focus
@@ -210,14 +224,8 @@ dialog with the two labels and, for `danger`, `warning` and `success`, an OK but
 tone. OK or Enter agrees; Cancel, Escape or the dialog closing in any other way declines, and
 each dialog answers once. A question whose dialog the host closed is declined on the next
 frame, so a view is never left waiting. The dialog and the notification are the library's, so
-their buttons keep its cursors, hover and pressed states. A notification is never wider than
-the window between the notification margins: in a narrow window, and when the window
-narrows while one is up, it takes that width (`style::fit_notifications`), and a wide window
-gives it the library's width again.
-
-A button takes one press per frame: a second press on the same instance before the view has
-drawn again is dropped, since the first may have removed or changed the row the reader saw.
-Presses with a frame between them, as in a double click, each count.
+their buttons keep its cursors, hover and pressed states. A notification fits a narrow window
+([renderer-limits.md](renderer-limits.md)).
 
 `ViewPane::settle(ticket, answer, cx)` is how a host gives the answer to a request it took
 for later: the actions that waited run, their notifications and questions are shown, and the
@@ -269,16 +277,8 @@ playground grant `notes` and draw sample text (`fixtures::SampleSlots`).
 
 ## Limits
 
-The pane counts the elements it builds and checks a `FrameClock` before each node. Past
-`Limits::max_render_elements` elements or `Limits::max_render_us` the rest of the frame is
-skipped, a notice is shown, and `truncated()` is true; a dialog or popover starts its own
-count and clock. The count cuts a view at the same place on every machine, and a list as long
-as the list limit fits it; the clock is a guard against a frame that would hold the app up.
-Tests inject a fake clock. A `For` over a list longer than `max_list` draws its first
-`max_list` items and under them a muted line, "Showing the first 500 of 10,000.", which is
-also what `shown` gives for the `For`. A `Stat` whose value failed to evaluate (a broken
-expression or one out of steps) shows its dash and under it "Could not be worked out" in the
-`danger` tone; a value that is merely null shows only the dash.
+The budget of a frame, what a cut list and a failed `Stat` show, and one press per
+frame: [renderer-limits.md](renderer-limits.md).
 
 ## Headless rendering
 

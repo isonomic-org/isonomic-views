@@ -164,3 +164,11 @@ harness = false
 [[test]]
 name = "embed"
 harness = false
+
+[[test]]
+name = "bounds"
+harness = false
+
+[[test]]
+name = "streamed"
+harness = false
