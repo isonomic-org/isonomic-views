@@ -122,9 +122,12 @@ impl ViewPane {
         let state: Entity<InputState> = state.clone();
         let disabled = self.flag(id, "disabled", frame);
         let full = tags.len() >= most(self.num(id, "max", frame));
-        let field = Input::new(&state)
+        let mut field = Input::new(&state)
             .disabled(disabled || full)
             .invalid(self.field_error(id, frame).is_some());
+        if let Some(name) = self.name(id, frame) {
+            field = field.aria_label(name);
+        }
         if tags.is_empty() {
             return field.into_any_element();
         }
