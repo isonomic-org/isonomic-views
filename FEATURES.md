@@ -85,11 +85,11 @@ Updated 8 December 2026: 64 done, 11 partial, 25 missing.
 | # | Feature | Mark | Notes |
 | --- | --- | --- | --- |
 | 53 | Rows, columns, gap, padding, alignment, wrap | done | |
-| 54 | Grid | partial | equal columns only |
+| 54 | Grid | done | equal columns, `tracks` from 1fr to 6fr, `min` column width, `col-span-N` and `row-span-N`; no per-cell alignment or dense packing |
 | 55 | Cards, tabs, accordion, dividers, spacer | done | |
-| 56 | Scroll area | partial | vertical only |
-| 57 | Responsive rules by pane width | missing | |
-| 58 | `Stack` (overlap), aspect ratio, min and max height | missing | |
+| 56 | Scroll area | done | `direction` vertical, horizontal or both; `max-h-N` grows then scrolls; a `Sticky` first child; no pinned end while streaming, no scroll to an item, no sticky table header |
+| 57 | Responsive rules by pane width | done | `sm:` `md:` `lg:` (480, 720, 1024 px) on any class; `Grid cols={{ base, md, lg }}`; the pane's width is measured |
+| 58 | `Stack` (overlap), aspect ratio, min and max height | done | `place-*` in nine places; `aspect-W/H` from the `Image ratio` list; `min-h-N`, `max-h-N` |
 | 59 | Split panes | missing | |
 
 ## Overlays and feedback
