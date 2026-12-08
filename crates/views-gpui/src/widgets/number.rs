@@ -42,6 +42,10 @@ impl ViewPane {
                     match (ev, n) {
                         (InputEvent::Change, Some(n)) => this.set_number(id, &f, n, cx),
                         (InputEvent::PressEnter { .. }, n) => this.number_entered(id, &f, n, cx),
+                        (InputEvent::Focus | InputEvent::Blur, _) => {
+                            let v = this.rt.eval(id, "bind", &f);
+                            this.focused(id, &f, matches!(ev, InputEvent::Focus), v, cx);
+                        }
                         _ => {}
                     }
                 });
