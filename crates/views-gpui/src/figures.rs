@@ -1,0 +1,137 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Numbers drawn: a `Stat` with its change and a sparkline under it, a `Progress` bar that
+//! moves while its value is unknown, and a `ProgressRing` with content in its middle.
+
+use ui::{
+    AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, Window,
+    component::{
+        Icon, Sizable, h_flex,
+        progress::{Progress, ProgressCircle},
+        v_flex,
+    },
+    div,
+};
+use views_ir::NodeId;
+use views_runtime::{Frame, Trend, progress_value, ring_value, stat_delta, stat_text};
+
+use crate::{ViewPane, style};
+
+impl ViewPane {
+    pub(crate) fn stat(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let theme = style::tokens(cx);
+        let tone = self.s(id, "tone", frame);
+        let label = self.s(id, "label", frame).unwrap_or_default();
+        let value = stat_text(&self.rt.eval(id, "value", frame));
+        self.note(id, frame, &value);
+        let mut e = v_flex()
+            .gap_1()
+            .min_w_0()
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(theme.muted_foreground)
+                    .child(self.text_el(id, frame, 0, label, cx)),
+            )
+            .child(
+                div()
+                    .text_2xl()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(
+                        tone.as_deref()
+                            .map_or(theme.foreground, |t| style::tone(&theme, t)),
+                    )
+                    .child(self.text_el(id, frame, 1, value, cx)),
+            );
+        let delta = stat_delta(
+            &self.rt.eval(id, "delta", frame),
+            self.s(id, "deltaFormat", frame).as_deref(),
+            self.s(id, "deltaTone", frame).as_deref(),
+        );
+        if let Some(d) = delta {
+            let color = d
+                .tone
+                .as_deref()
+                .map_or(theme.muted_foreground, |t| style::tone(&theme, t));
+            let mut row = h_flex().gap_1().items_center().text_sm().text_color(color);
+            if let Some(icon) = style::trend_icon(d.trend == Trend::Up, d.trend == Trend::Down) {
+                row = row.child(Icon::new(icon).xsmall().text_color(color));
+            }
+            e = e.child(row.child(d.text));
+        }
+        if let Some(c) = self.s(id, "caption", frame) {
+            e = e.child(div().text_xs().text_color(theme.muted_foreground).child(c));
+        }
+        // A sparkline inside draws last, under the numbers.
+        e.children(self.kids(id, frame, window, cx))
+            .into_any_element()
+    }
+
+    pub(crate) fn progress(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let theme = style::tokens(cx);
+        let v = progress_value(&self.rt.eval(id, "value", frame));
+        // A value still unknown notes no number.
+        self.note(id, frame, &v.map(views_expr::fmt_num).unwrap_or_default());
+        let label = self.s(id, "label", frame);
+        let mut p = Progress::new(self.eid(id, frame))
+            .value(v.unwrap_or(0.0) as f32)
+            .loading(v.is_none());
+        if let Some(l) = &label {
+            p = p.accessibility_label(l.clone());
+        }
+        if let Some(t) = self.s(id, "tone", frame) {
+            p = p.color(style::tone(&theme, &t));
+        }
+        let mut e = v_flex().w_full().gap_1p5();
+        if let Some(l) = label {
+            let shown = views_runtime::progress_text(v);
+            e = e.child(
+                h_flex()
+                    .justify_between()
+                    .text_sm()
+                    .child(l)
+                    .child(div().text_color(theme.muted_foreground).child(shown)),
+            );
+        }
+        e.child(p).into_any_element()
+    }
+
+    pub(crate) fn ring(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let theme = style::tokens(cx);
+        let v = ring_value(&self.rt.eval(id, "value", frame));
+        self.note(id, frame, &views_expr::fmt_num(v));
+        let side = style::ring_size(self.s(id, "size", frame).as_deref().unwrap_or("md"));
+        let kids = self.kids(id, frame, window, cx);
+        let mut c = ProgressCircle::new(self.eid(id, frame))
+            .value(v as f32)
+            .size(side)
+            .flex_none()
+            .text_sm()
+            .children(kids);
+        if let Some(l) = self.s(id, "label", frame) {
+            c = c.accessibility_label(l);
+        }
+        if let Some(t) = self.s(id, "tone", frame) {
+            c = c.color(style::tone(&theme, &t));
+        }
+        c.into_any_element()
+    }
+}

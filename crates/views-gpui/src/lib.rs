@@ -8,22 +8,27 @@
 //! elements; component state (input text, slider position, selection, open sections) is kept
 //! per node ID and loop instance, so it survives re-renders, streaming and edits.
 
+mod chart;
 mod clamp;
 mod dates;
 mod dialog;
 mod display;
 mod field;
+mod figures;
 pub mod fixtures;
 mod form;
 mod image;
 mod inline;
 mod keys;
+mod layout;
 mod menu;
 mod overlay;
 mod pane;
+mod plot;
 mod render;
 mod select;
 mod slot;
+mod spark;
 pub mod style;
 mod table;
 mod timers;
@@ -35,5 +40,6 @@ pub mod headless;
 pub use inline::LinkLook;
 pub use pane::{FrameClock, ViewPane};
 pub use slot::SlotContent;
+pub use table::{TablePart, TableView};
 pub use views_runtime::SlotRequest;
 pub use widgets::{ComboEntity, MonthPart};

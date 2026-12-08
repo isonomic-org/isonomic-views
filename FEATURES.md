@@ -6,7 +6,7 @@ list against HTML blocks (docs/parity.md) and the build log (docs/status.md). Or
 limit is named), **missing**. Things a view deliberately never does (scripts, URLs, raw
 colors) are not features here; see docs/parity.md.
 
-Updated 8 December 2026: 65 done, 11 partial, 24 missing.
+Updated 8 December 2026: 71 done, 9 partial, 20 missing.
 
 ## Engine
 
@@ -85,11 +85,11 @@ Updated 8 December 2026: 65 done, 11 partial, 24 missing.
 | # | Feature | Mark | Notes |
 | --- | --- | --- | --- |
 | 53 | Rows, columns, gap, padding, alignment, wrap | done | |
-| 54 | Grid | partial | equal columns only |
+| 54 | Grid | done | equal columns, `tracks` from 1fr to 6fr, `min` column width, `col-span-N` and `row-span-N`; no per-cell alignment or dense packing |
 | 55 | Cards, tabs, accordion, dividers, spacer | done | |
-| 56 | Scroll area | partial | vertical only |
-| 57 | Responsive rules by pane width | missing | |
-| 58 | `Stack` (overlap), aspect ratio, min and max height | missing | |
+| 56 | Scroll area | done | `direction` vertical, horizontal or both; `max-h-N` grows then scrolls; a `Sticky` first child; no pinned end while streaming, no scroll to an item, no sticky table header |
+| 57 | Responsive rules by pane width | done | `sm:` `md:` `lg:` (480, 720, 1024 px) on any class; `Grid cols={{ base, md, lg }}`; the pane's width is measured |
+| 58 | `Stack` (overlap), aspect ratio, min and max height | done | `place-*` in nine places; `aspect-W/H` from the `Image ratio` list; `min-h-N`, `max-h-N` |
 | 59 | Split panes | missing | |
 
 ## Overlays and feedback
@@ -111,10 +111,10 @@ Updated 8 December 2026: 65 done, 11 partial, 24 missing.
 | # | Feature | Mark | Notes |
 | --- | --- | --- | --- |
 | 69 | Table with columns, formats, alignment | done | |
-| 70 | Table sort, paging, row click, components in cells | missing | step 5 |
-| 71 | Charts: bar, line, area, pie | done | one series |
-| 72 | Charts: several series, stacked, donut, scatter, legend | missing | step 5 |
-| 73 | Stat, progress | done | no circular progress |
+| 70 | Table sort, paging, row click, components in cells | done | `sortable` and `sort`; `pageSize` with a range and two buttons; `onRowClick` with `row` and `index`; `Column` children draw components in cells |
+| 71 | Charts: bar, line, area, pie | done | one series; `format`, `xFormat`, `colors`; `type="sparkline"`, also inside a `Stat` |
+| 72 | Charts: several series, stacked, donut, scatter, legend | done | `y` takes a list of series; `stacked` for bars and areas; no value under the pointer with several series |
+| 73 | Stat, progress | done | `ProgressRing`; a null `Stat` shows a dash and a number `delta` an arrow and a tone; a null `Progress` moves |
 | 74 | Tree, timeline, steps, breadcrumb, pagination | missing | step 11 |
 | 75 | Calendar, board, carousel | missing | step 11 |
 

@@ -112,12 +112,18 @@ pub struct ViewPane {
     pub(crate) popovers_met: HashSet<StateKey>,
     /// The month pickers whose grid is open, each with the year it shows.
     pub(crate) months: HashMap<StateKey, i64>,
+    /// The sort and page a reader picked in each table, and what it showed last.
+    pub(crate) tables: HashMap<StateKey, crate::table::TableState>,
     pub(crate) slot_content: Option<Box<dyn crate::SlotContent>>,
     pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
     /// What each field showed around its control in the last frame.
     pub(crate) field_notes: crate::field::FieldNotes,
     /// Text fields drawn as passwords, so a change of `type` masks or unmasks them once.
     pub(crate) masked: HashSet<StateKey>,
+    /// The pane's width this frame, which the responsive class prefixes read, and the widths
+    /// the last paint measured.
+    pub(crate) width: f32,
+    pub(crate) widths: crate::layout::Widths,
     /// The forms being drawn, innermost last, and the form of each field and button.
     pub(crate) forms: Vec<crate::form::Met>,
     pub(crate) form_of: crate::form::FormOf,
@@ -176,11 +182,14 @@ impl ViewPane {
             popovers: HashMap::new(),
             popovers_met: HashSet::new(),
             months: HashMap::new(),
+            tables: HashMap::new(),
             slot_content: None,
             slots_shown: Vec::new(),
             wake: None,
             field_notes: Default::default(),
             masked: HashSet::new(),
+            width: 0.0,
+            widths: Default::default(),
             forms: Vec::new(),
             form_of: Default::default(),
             form_notes: Default::default(),
@@ -388,6 +397,11 @@ impl Render for ViewPane {
         self.dialogs_wanted.clear();
         self.sweep_popovers();
         let focus = self.focus.get_or_insert_with(|| cx.focus_handle()).clone();
+        let viewport = window.viewport_size().width.as_f32();
+        self.width = self.width_of(&None).min(viewport).max(0.0);
+        if !self.widths.borrow().contains_key(&None) {
+            self.width = viewport;
+        }
         self.clock.start();
         let body: Vec<AnyElement> = match self.rt.doc().root {
             Some(root) => self.children_of_list(&[root], &Frame::root(), window, cx),
@@ -410,8 +424,11 @@ impl Render for ViewPane {
         self.masked.retain(|k| held.contains_key(k));
         self.tabs.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.open.retain(|k, _| doc.nodes.contains_key(&k.0));
+        self.tables.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.expanded.retain(|k| doc.nodes.contains_key(&k.0));
         self.cut.retain(|k| doc.nodes.contains_key(&k.0));
+        (self.widths.borrow_mut())
+            .retain(|k, _| k.as_ref().is_none_or(|k| doc.nodes.contains_key(&k.0)));
         let theme = crate::style::tokens(cx);
         let mut root = div()
             .track_focus(&focus)
@@ -420,6 +437,8 @@ impl Render for ViewPane {
                 ui::MouseButton::Left,
                 cx.listener(|this, _, window, cx| this.pressed_in(window, cx)),
             )
+            .relative()
+            .child(self.measure(None, cx))
             .size_full()
             .bg(theme.background)
             .text_color(theme.foreground)

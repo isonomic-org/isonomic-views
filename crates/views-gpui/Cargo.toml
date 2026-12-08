@@ -110,5 +110,33 @@ name = "colors_codes"
 harness = false
 
 [[test]]
+name = "table"
+harness = false
+
+[[test]]
+name = "chart"
+harness = false
+
+[[test]]
+name = "figures"
+harness = false
+
+[[test]]
+name = "stack"
+harness = false
+
+[[test]]
+name = "responsive"
+harness = false
+
+[[test]]
+name = "grid"
+harness = false
+
+[[test]]
+name = "scroll"
+harness = false
+
+[[test]]
 name = "keys"
 harness = false

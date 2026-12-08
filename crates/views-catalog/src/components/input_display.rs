@@ -296,42 +296,6 @@ pub const DATE_PICKER: Component = Component {
     example: "<DatePicker bind={shared.due} />",
 };
 
-pub const STAT: Component = Component {
-    tag: "Stat",
-    category: C::Display,
-    role: "group",
-    children: Children::None,
-    parent: None,
-    doc: "A headline number with a label.",
-    props: &[
-        p("label", Text, "What the number is.").required(),
-        p("value", Any, "The number or text shown large.").required(),
-        p("delta", Text, "Change, like +4%."),
-        p("caption", Text, "Small note under the value."),
-        TONE,
-    ],
-    example: "<Stat label=\"Revenue\" value={currency(data.sales.total)} delta=\"+4%\" tone=\"success\" />",
-};
-
-pub const TABLE: Component = Component {
-    tag: "Table",
-    category: C::Display,
-    role: "table",
-    children: Children::None,
-    parent: None,
-    doc: "Rows of records in columns.",
-    props: &[
-        p("rows", List, "List of records.").required(),
-        p(
-            "columns",
-            List,
-            "Field names, or records {key, label, format: number|currency|percent|date, align: left|right}. Default: the first row's fields.",
-        ),
-        p("empty", Text, "Shown when there are no rows."),
-    ],
-    example: "<Table rows={shared.orders} columns={[{key: \"name\", label: \"Item\"}, {key: \"price\", format: \"currency\", align: \"right\"}]} />",
-};
-
 pub const LIST: Component = Component {
     tag: "List",
     category: C::Display,
@@ -350,36 +314,6 @@ pub const LIST: Component = Component {
         p("empty", Text, "Shown when there are no items."),
     ],
     example: "<List items={[\"Bread\", \"Milk\"]} />",
-};
-
-pub const PROGRESS: Component = Component {
-    tag: "Progress",
-    category: C::Display,
-    role: "progressbar",
-    children: Children::None,
-    parent: None,
-    doc: "A bar filled to a percentage.",
-    props: &[p("value", Number, "0 to 100.").required(), LABEL, TONE],
-    example: "<Progress value={local.done / local.total * 100} label=\"Done\" />",
-};
-
-pub const CHART: Component = Component {
-    tag: "Chart",
-    category: C::Display,
-    role: "img",
-    children: Children::None,
-    parent: None,
-    doc: "A bar, line, area or pie chart of a list of records.",
-    props: &[
-        p("type", Enum(&["bar", "line", "area", "pie"]), "Chart type.").required(),
-        p("data", List, "List of records.").required(),
-        p("x", Text, "Field for categories or labels.").required(),
-        p("y", Text, "Field for values.").required(),
-        p("color", Color, "Series color (default chart-1)."),
-        p("height", HEIGHT, "Height token (default md)."),
-        LABEL,
-    ],
-    example: "<Chart type=\"bar\" data={data.sales.months} x=\"month\" y=\"revenue\" />",
 };
 
 pub const ICON: Component = Component {

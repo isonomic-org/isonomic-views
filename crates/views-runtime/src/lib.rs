@@ -13,8 +13,10 @@
 mod actions;
 mod ask;
 mod branch;
+mod chart;
 mod clock;
 mod colors;
+mod figures;
 mod form;
 mod host;
 mod image;
@@ -25,12 +27,20 @@ mod rules;
 mod runtime;
 mod slot;
 mod store;
+mod table;
 
 pub use actions::{ACTIONS, Effect};
 pub use ask::{Ask, MAX_LABEL_CHARS, MAX_NOTICE_CHARS, MAX_NOTICES, Tone};
 pub use branch::Chain;
+pub use chart::{
+    ChartData, Series, chart_data, extent, series_of, span_extent, spans, tick_text, ticks,
+};
 pub use clock::{MAX_TIMERS, MIN_TIMER_SECONDS, Time};
 pub use colors::{PALETTE, PICKER_COLORS, offered_colors, picked_color};
+pub use figures::{
+    Delta, FORMATS, Trend, format_or_text, format_value, progress_text, progress_value, ring_value,
+    series_color, stat_delta, stat_text,
+};
 pub use form::{FORM_FIELDS, MAX_FORM_FIELDS, TOO_MANY_FIELDS_TEXT};
 pub use host::{DenyAll, FixtureHost, Host, HostError};
 pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};
@@ -47,4 +57,5 @@ pub use rules::{
 pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime};
 pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};
+pub use table::{Page, Sort, order, page, page_text};
 pub use views_expr::Value;

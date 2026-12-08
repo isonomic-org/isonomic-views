@@ -7,8 +7,8 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use ui::{
-    AnyElement, Context, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    SharedString, StatefulInteractiveElement, Styled, Window,
+    AnyElement, Context, ElementId, FontWeight, IntoElement, ParentElement, SharedString, Styled,
+    Window,
     component::{
         accordion::Accordion,
         h_flex,
@@ -17,7 +17,7 @@ use ui::{
         text::TextView,
         v_flex,
     },
-    div, px,
+    div,
 };
 use views_expr::Value;
 use views_ir::{Kind, NodeId};
@@ -35,6 +35,19 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let mut out = Vec::new();
+        self.children_into(ids, frame, window, cx, &mut out);
+        out.into_iter().map(|(_, e)| e).collect()
+    }
+
+    /// The elements of `ids` as `children_of_list` makes them, each with its node.
+    pub(crate) fn children_into(
+        &mut self,
+        ids: &[NodeId],
+        frame: &Frame,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        out: &mut Vec<(NodeId, AnyElement)>,
+    ) {
         let mut chain = Chain::default();
         for &id in ids {
             let Some(n) = self.rt.doc().node(id) else {
@@ -43,7 +56,7 @@ impl ViewPane {
             if let Some(shown) = self.rt.branch(id, frame, &mut chain) {
                 if shown {
                     let kids = n.children.clone();
-                    out.extend(self.children_of_list(&kids, frame, window, cx));
+                    self.children_into(&kids, frame, window, cx, out);
                 }
                 continue;
             }
@@ -51,16 +64,15 @@ impl ViewPane {
                 (Kind::Element, "For") => {
                     let kids = n.children.clone();
                     for f in self.rt.for_frames(id, frame) {
-                        out.extend(self.children_of_list(&kids, &f, window, cx));
+                        self.children_into(&kids, &f, window, cx, out);
                     }
                 }
                 (Kind::Element, "Dialog") => self.dialog_met(id, frame),
                 // A timer draws nothing; naming it to the runtime keeps it running.
                 (Kind::Element, "Timer") => self.rt.timer(id, frame),
-                _ => out.push(self.element(id, frame, window, cx)),
+                _ => out.push((id, self.element(id, frame, window, cx))),
             }
         }
-        out
     }
 
     pub(crate) fn kids(
@@ -118,12 +130,13 @@ impl ViewPane {
         }
     }
 
+    /// The node's class words that hold at the pane's width, without their prefixes.
     pub(crate) fn class(&self, id: NodeId) -> Option<String> {
         self.rt
             .doc()
             .node(id)
             .and_then(|n| n.prop("class"))
-            .map(str::to_string)
+            .map(|c| views_catalog::resolve_class(c, self.width))
     }
 
     pub(crate) fn note(&mut self, id: NodeId, frame: &Frame, text: &str) {
@@ -232,17 +245,8 @@ impl ViewPane {
                 self.hovered(e, id, frame, cx)
             }
             "Form" => self.form_el(id, frame, class.as_deref(), window, cx),
-            "Grid" => {
-                let kids = self.kids(id, frame, window, cx);
-                let cols = self.num(id, "cols", frame).unwrap_or(2.0).clamp(1.0, 6.0) as u16;
-                style::apply(
-                    div().grid().grid_cols(cols).gap_3().w_full(),
-                    class.as_deref(),
-                    cx,
-                )
-                .children(kids)
-                .into_any_element()
-            }
+            "Grid" => self.grid_el(id, frame, class.as_deref(), window, cx),
+            "Stack" => self.stack_el(id, frame, class.as_deref(), window, cx),
             "Card" => {
                 let kids = self.kids(id, frame, window, cx);
                 let mut e = v_flex()
@@ -284,17 +288,12 @@ impl ViewPane {
             }
             .into_any_element(),
             "Spacer" => div().flex_1().into_any_element(),
-            "ScrollArea" => {
+            "ScrollArea" => self.scroll_el(id, frame, class.as_deref(), window, cx),
+            "Sticky" => {
                 let kids = self.kids(id, frame, window, cx);
-                let h =
-                    views_catalog::size_px(self.s(id, "height", frame).as_deref().unwrap_or("md"));
-                let e = div()
-                    .id(self.eid(id, frame))
-                    .h(px(h))
-                    .w_full()
-                    .overflow_y_scroll()
-                    .child(v_flex().gap_2().children(kids));
-                style::apply(e, class.as_deref(), cx).into_any_element()
+                style::apply(v_flex().gap_2(), class.as_deref(), cx)
+                    .children(kids)
+                    .into_any_element()
             }
             "Heading" => {
                 let clamp = self.clamp(id, frame, cx);

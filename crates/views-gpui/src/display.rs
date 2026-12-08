@@ -4,15 +4,13 @@
 //! Display components.
 
 use ui::{
-    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
+    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, Window,
     component::{
         Icon, Sizable,
         alert::{Alert, AlertVariant},
         avatar::Avatar,
-        chart::{AreaChart, BarChart, LineChart, PieChart},
         h_flex,
-        progress::Progress,
         skeleton::Skeleton,
         spinner::Spinner,
         tag::Tag,
@@ -22,7 +20,7 @@ use ui::{
     div, px,
 };
 use views_expr::Value;
-use views_ir::{Node, NodeId};
+use views_ir::Node;
 use views_runtime::Frame;
 
 use crate::{ViewPane, style};
@@ -73,43 +71,8 @@ impl ViewPane {
                     }))
                     .into_any_element()
             }
-            "Stat" => {
-                let label = self.s(id, "label", frame).unwrap_or_default();
-                let value = self.s(id, "value", frame).unwrap_or_default();
-                self.note(id, frame, &value);
-                let mut e = v_flex()
-                    .gap_1()
-                    .min_w_0()
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(theme.muted_foreground)
-                            .child(self.text_el(id, frame, 0, label, cx)),
-                    )
-                    .child(
-                        div()
-                            .text_2xl()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(
-                                tone.as_deref()
-                                    .map_or(theme.foreground, |t| style::tone(&theme, t)),
-                            )
-                            .child(self.text_el(id, frame, 1, value, cx)),
-                    );
-                if let Some(d) = self.s(id, "delta", frame) {
-                    let c = if d.starts_with('-') {
-                        theme.danger
-                    } else {
-                        theme.success
-                    };
-                    e = e.child(div().text_sm().text_color(c).child(d));
-                }
-                if let Some(c) = self.s(id, "caption", frame) {
-                    e = e.child(div().text_xs().text_color(theme.muted_foreground).child(c));
-                }
-                e.into_any_element()
-            }
-            "Table" => self.table(id, frame, cx),
+            "Stat" => self.stat(id, frame, window, cx),
+            "Table" => self.table(id, frame, window, cx),
             "List" => {
                 let items = self.rt.eval(id, "items", frame);
                 let items = items.as_list().unwrap_or(&[]);
@@ -170,28 +133,8 @@ impl ViewPane {
                 }
                 list.into_any_element()
             }
-            "Progress" => {
-                let v = self
-                    .num(id, "value", frame)
-                    .unwrap_or(0.0)
-                    .clamp(0.0, 100.0);
-                self.note(id, frame, &views_expr::fmt_num(v));
-                let mut p = Progress::new(self.eid(id, frame)).value(v as f32);
-                if let Some(t) = tone.as_deref() {
-                    p = p.color(style::tone(&theme, t));
-                }
-                let mut e = v_flex().w_full().gap_1p5();
-                if let Some(l) = self.s(id, "label", frame) {
-                    e = e.child(
-                        h_flex().justify_between().text_sm().child(l).child(
-                            div()
-                                .text_color(theme.muted_foreground)
-                                .child(format!("{}%", v.round())),
-                        ),
-                    );
-                }
-                e.child(p).into_any_element()
-            }
+            "Progress" => self.progress(id, frame, cx),
+            "ProgressRing" => self.ring(id, frame, window, cx),
             "Chart" => self.chart(id, frame, cx),
             "Icon" => {
                 let name = self
@@ -310,71 +253,6 @@ impl ViewPane {
                     .into_any_element()
             }
         }
-    }
-
-    fn chart(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) -> AnyElement {
-        let theme = style::tokens(cx);
-        let data = self.rt.eval(id, "data", frame);
-        let x = self.s(id, "x", frame).unwrap_or_default();
-        let y = self.s(id, "y", frame).unwrap_or_default();
-        let points: Vec<(SharedString, f64)> = data
-            .as_list()
-            .unwrap_or(&[])
-            .iter()
-            .take(self.rt.limits().max_list)
-            .map(|r| {
-                (
-                    SharedString::from(r.field(&x).to_text()),
-                    r.field(&y).as_num().unwrap_or(0.0),
-                )
-            })
-            .collect();
-        let color = self
-            .s(id, "color", frame)
-            .map_or(theme.chart[0], |c| style::palette(&theme, &c));
-        let h = views_catalog::size_px(self.s(id, "height", frame).as_deref().unwrap_or("md"));
-        self.note(id, frame, &format!("{} points", points.len()));
-        let chart: AnyElement = match self.s(id, "type", frame).as_deref() {
-            Some("line") => LineChart::new(points)
-                .appear(false)
-                .x(|p| p.0.clone())
-                .y(|p| p.1)
-                .stroke(color)
-                .into_any_element(),
-            Some("area") => AreaChart::new(points)
-                .appear(false)
-                .x(|p| p.0.clone())
-                .y(|p| p.1)
-                .stroke(color)
-                .fill(color.opacity(0.3))
-                .into_any_element(),
-            Some("pie") => {
-                let t = theme.clone();
-                let idx: Vec<(usize, SharedString, f64)> = points
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, (l, v))| (i, l, v))
-                    .collect();
-                PieChart::new(idx)
-                    .appear(false)
-                    .value(|p| p.2 as f32)
-                    .color(move |p| style::series(&t, p.0))
-                    .outer_radius(h * 0.42)
-                    .into_any_element()
-            }
-            _ => BarChart::new(points)
-                .appear(false)
-                .band(|p| p.0.clone())
-                .value(|p| p.1)
-                .fill(move |_, _, _, _| color)
-                .into_any_element(),
-        };
-        let mut e = v_flex().w_full().gap_2();
-        if let Some(l) = self.s(id, "label", frame) {
-            e = e.child(div().text_sm().font_weight(FontWeight::MEDIUM).child(l));
-        }
-        e.child(div().w_full().h(px(h)).child(chart))
-            .into_any_element()
     }
 }
 

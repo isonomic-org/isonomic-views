@@ -47,6 +47,148 @@ Deviations:
   no key events on single controls, and no double click.
 - `onHover` is on the four components above only.
 
+## 2026-12-08 · Layout: Stack, responsive prefixes, grid tracks, sideways and capped scroll
+
+Parity step 6 (FEATURES.md 54, 56 to 58), and fixes from the review of the sparklines.
+
+- `Stack` draws its later children over its first, each where its `place-*` class says
+  (`top-start` to `bottom-end`, or `center`); the last drawn is on top and takes a press,
+  and only the child itself covers what is under it. A stack is as wide as its container,
+  or as its first child when that child has a `w-N` class.
+- `sm:`, `md:` and `lg:` prefixes (480, 720 and 1024 px, `BREAKPOINTS`) on any class hold
+  from that pane width up and win over the bare class. The pane measures its width each
+  paint; a drag across a breakpoint keeps every node and its state. `Grid cols` takes a
+  record by breakpoint, `{ base: 1, md: 2, lg: 4 }`.
+- `Grid min` (a size step) shows as many columns as fit at that least width; `Grid tracks`
+  gives the columns shares from `1fr` to `6fr`; `row-span-N` makes a cell taller.
+- `ScrollArea direction` scrolls `horizontal` or `both` ways; sideways the content keeps
+  its own width and, with no `height`, the area is as tall as its content. With a
+  `max-h-N` class and no `height` the area grows to the cap, then scrolls. A first child
+  `Sticky` stays in place; a second or later `Sticky` is an `invalid-child`.
+- Classes `min-h-N`, `max-h-N` (clips) and `aspect-W/H` (the `Image ratio` list).
+- Review fixes: a `sparkline_stroke` token; `progress_text` and `series_color` (a series'
+  own color, then `colors`, then `color`) live in the runtime with tests, and the catalog
+  states that order; the canvas chart moved from `chart.rs` to `plot.rs`.
+- Corpus: new view `trip-board`, checked in light and dark.
+
+Deviations:
+- Not built: per-cell grid alignment and dense packing, a sticky `Table` header, a scroll
+  area pinned to its end while content streams, scrolling to an item, `Split`, and a `Row`
+  that becomes a `Col` at a narrow width.
+- A grid with `tracks` places its children row by row and ignores their spans. `Grid min`
+  counts the default gap, not a `gap-N` class.
+- The first frame of a pane uses the window's width until its own is measured.
+
+## 2026-12-08 · Sparklines, value formats, a progress ring, and null stats and progress
+
+Parity step 5, the rest (sparkline and formats); FEATURES.md items 71 to 73; and fixes from
+the review of the charts.
+
+- `Chart type="sparkline"` draws each series as a thin line from its lowest to its highest
+  value, with no axes, grid, labels or legend. It is small without a `height`. A `Stat`
+  takes a `Chart` as its child and draws it under its numbers; a sparkline also fits a
+  table cell.
+- `Chart format` and `xFormat` take `number`, `currency`, `percent`, `compact` or `date`,
+  the same text as the view's functions of those names (`date` shows a day as "Mar 4" and a
+  month as "Mar 2026"). `format` is used for the value under the pointer and for the y
+  axis of the charts that draw one; `xFormat` for the x labels and a scatter chart's x
+  axis. `colors` lists the series' palette colors in order, or a pie's slices; the
+  validator reports a name outside the palette.
+- `ProgressRing` is a ring filled to 0 to 100 with what it holds in its middle, a `size`
+  of `sm`, `md` or `lg` and a `tone`; `label` names it for assistive technology. A null
+  value is an empty ring.
+- `Stat`: a null or empty value shows a dash. `delta` takes a number as well as a text: a
+  number gets a sign, goes through `deltaFormat` and points up in the success tone or down
+  in the danger tone; zero is flat and muted. `deltaTone` overrides the tone. A text delta
+  gets the arrow of its sign and keeps its color.
+- `Progress`: a null value is still unknown; the bar moves and notes no number, and its
+  label shows a dash.
+- The rules live in the runtime (`format_value`, `stat_text`, `stat_delta`,
+  `progress_value`, `ring_value`) and are tested without a window.
+- Review fixes: chart ticks stay finite when the range overflows (values near the largest
+  number gave NaN ticks), and the canvas places values by halves for the same reason; the
+  pie's radius is a named constant; new tests cover ticks of negative-only and tiny ranges
+  and a table page turned while it was clamped.
+- `Stat`, `Progress`, `ProgressRing` and `Chart` moved to a catalog file of their own.
+- Corpus: new view `store-health`.
+
+Deviations:
+- One series of bars, a line or an area still draws with the library's charts, which have
+  no y axis: there `format` shows only in the value under the pointer.
+- A long stat value is not shrunk to fit its card.
+
+## 2026-12-08 · Charts with several series, stacked, donut, scatter and a legend
+
+Parity step 5, FEATURES.md item 72; and two fixes to the table.
+
+- `Chart y` takes a field, as before, or a list of fields and `{key, label, color}`
+  records, one series each. Series colors run through the chart palette unless a record
+  names a palette color; `color` still colors a single series. An entry without a key is
+  left out, and a value that is no number (numeric text counts) draws as nothing in a line
+  or a scatter chart and as zero in bars and areas.
+- Several series draw side by side as bars, as lines, or as areas over each other.
+  `stacked` stacks bars and areas, values above zero on those above zero and values below
+  on those below; it does nothing on other types.
+- `type="donut"` is a pie with a hole. `type="scatter"` plots `x` as a number against each
+  series, with round ticks on both axes; records whose `x` is no number are left out.
+- A legend under the chart names the series. It is on by default with several series;
+  `legend` turns it on for one series or for a pie or donut, where it names the slices,
+  and `legend={false}` turns it off.
+- The numbers (series from `y`, stacked spans, round ticks and their text) live in the
+  runtime (`chart_data`, `spans`, `ticks`, `tick_text`) and are tested without a window.
+- Table: the page a reader turned to now outlasts `rows` that shrink for a moment, not only
+  `rows` that are empty for one; a page button steps from the page shown. A row's element
+  ID follows its `key`, so its hover and press state stay with it when rows are added or
+  removed.
+- Corpus: new view `channel-revenue` with each kind.
+
+Deviations:
+- One series of bars, a line or an area still draws with the library's charts and shows its
+  value under the pointer; several series, stacked charts and scatter charts draw on a
+  canvas from the library's plot parts and show no value under the pointer yet.
+- Legend entries are not buttons: a series cannot be hidden from the legend.
+
+## 2026-12-07 · Tables a reader sorts and pages, with components in cells
+
+Parity step 5, FEATURES.md item 70.
+
+- `Table sortable` lets every column sort when its header is pressed: up, then down, then
+  back to the order of `rows`. An arrow beside the header shows the sort. A column's own
+  `sortable` wins, in a `columns` record or on a `Column`. `sort="-total"` sets the order
+  when the table is first shown. Numbers sort by size; dates, and text that starts with a
+  `YYYY-MM-DD` day, sort by day (other date text, such as "Nov 2, 2026", sorts as text);
+  text ignores case and reads the numbers in it by size ("Item 9" before "Item 10"). Rows with no value in
+  the column come last both ways, and rows that tie keep their order.
+- `pageSize` shows that many rows and, under them, the range ("6–10 of 42") with buttons
+  for the previous and next page, which switch off at the ends. A new sort goes back to the
+  first page, and a page past the end after the rows shrink shows the last page.
+- `onRowClick` runs when a row is pressed, with the row as `row` and its position in
+  `rows` as `index` (`as` and `index` rename them, as on `For`); `event` is the row.
+- `Column` children set the columns. A `Column` with children draws them in each of its
+  cells with the row in scope, so `<Checkbox bind={row.done} />` writes into the stored
+  list. A press on a component in a cell is not a press on the row. `key` names each row,
+  so the state of its components, and a text selection in its cells, follows it when rows
+  are added or removed; sorting and paging never move it. A blank key counts as none (the
+  row goes by its position), and a repeated key is told apart by how often it came before,
+  in `For` as well.
+- The validator puts `row` and `index` in scope in `Column` cells, in `key` and in
+  `onRowClick`, but not in a `Column`'s own props (`key`, `label`, `format`), which are
+  read once for the table, allows text in a `Column`, and says that a `Column` outside a
+  `Table` belongs inside one (and that `<Col>` is the stack of content).
+- The sort and paging rules live in the runtime (`order`, `page`, `Sort`), so they are
+  tested without a window; the sort and page a reader picked are kept per table instance
+  in the renderer and outlast updates of `rows`, also a moment in which `rows` is empty.
+  `rows` is evaluated once a frame; past `max_list` the first rows are shown and the limit
+  is reported once.
+- Corpus: new view `order-table`, sorted by total, five rows to a page, with a badge and a
+  switch in cells.
+
+Deviations:
+- Text cells stay selectable, also in a row with `onRowClick`.
+- Headers that sort are not selectable text.
+- Keyed `For` items now hash the key with how often it came before, so on upgrade every
+  keyed `For` instance gets a new ID once and the state of components under it starts over.
+
 ## 2026-12-07 · A palette color and a one-time code
 
 Parity step 4, FEATURES.md item 51.
@@ -121,122 +263,10 @@ Deviations:
   first or the last day is caught by the `Form`.
 - No invalid ring on the `DatePicker` or the `MonthPicker` (FEATURES.md 48 stands).
 
-## 2026-12-07 · Time of day, a range of days and typed tags
+## Form controls, second part (6 and 7 December 2026)
 
-Parity step 4, FEATURES.md items 49 (the tag input) and 50.
-
-- `TimePicker`: a time of day, typed or chosen from a column of hours and one of minutes.
-  It stores text on the 24-hour clock ("09:30"), so two times compare with `<` and `>`.
-  `step` lists every so many minutes, `hours="12"` shows AM and PM (the stored text stays
-  the same), and it takes the invalid ring while it has an error.
-- `DatePicker` takes `range`: two presses in a calendar of two months pick a first and a
-  last day, stored as the record `{start, end}` of two dates; the first press alone stores
-  nothing yet, and clearing stores null. `min` and `max` grey out the days outside them, with
-  or without `range`. A picker that is not `required` has a button that clears it, and
-  `disabled` now reaches the picker.
-- `TagInput`: Enter, a comma or leaving the field adds what is typed as a tag; each tag has
-  a button that removes it. It stores the list of texts. A tag that is there already is
-  not added twice, `max` is the most the list takes (at that number the box stops taking
-  text), and Enter in an empty box submits the form around it.
-- All three are fields of a `Form`. New rules: a `TimePicker` before `min` or after `max`
-  says "Pick 09:00 or later." / "Pick 17:00 or earlier."; a `DatePicker` does the same with
-  days, and a range must lie inside both. `required` holds for text that is no time, a
-  value that is neither a day nor a first and a last day, and an empty list of tags.
-- A `Select multiple` or a `Combobox` whose options change keeps its dropdown: a list that
-  is open stays open and shows the new options. Before, it was built again and closed.
-- The text a `Combobox` shows when no option matches is now a label assistive technology
-  reads.
-- A date far outside any calendar (billions of years out) no longer overflows when it is
-  written as text; a picker treats it as no day.
-- Corpus: new view `room-booking`.
-
-Deviations:
-- A `TimePicker` that holds no time shows 00:00 and stores nothing until the reader changes
-  it; the library's picker has no empty state. A view declares the time to start from.
-- `min` and `max` on a `TimePicker` are checked by the `Form` only; the columns still list
-  every hour.
-- No date with a time and no month picker (docs/parity.md).
-- No invalid ring on the `DatePicker` (FEATURES.md 48 stands); the `TimePicker` and the
-  `TagInput` have it.
-- Tags sit in a row above the text box, not inside it.
-
-## 2026-12-07 · Select several, and a combobox
-
-Parity step 4, FEATURES.md item 49 (multi-select and combobox; the tag input is not in it).
-
-- `Select` takes `multiple`: the dropdown stays open, each option is ticked or cleared, and
-  the bound value is the list of chosen values in the order they were chosen. `onChange`
-  gets that list as `event`.
-- `Combobox`: a select for a long list. Its dropdown has a search box that narrows the
-  options as the reader types, and `empty` is what it says when none matches. One value, or
-  a list with `multiple`. It takes `label`, `description`, `required`, `error`,
-  `placeholder`, `disabled` and `onChange` like a `Select`.
-- Both are fields of a `Form`: a required one with an empty list (or no value) stops the
-  submit and says "This field is required.", and a reset puts the declared list back.
-- A held value that is not among the options is kept when the reader ticks another one.
-- Enter in a `NumberInput` that is empty, or holds text that is not a number, now does what
-  Enter in an empty text field does: inside a `Form`, and without an `onSubmit` of its own,
-  it stores null and submits the form, so a required number field stops the submit and
-  shows its line. Before, nothing happened.
-- Corpus: new view `trip-request`, shot with its list of days open.
-- Docs: deviations are listed against issue numbers throughout.
-
-Deviations:
-- No tag input: the component library exports none through the crate this repository uses.
-- The trigger of a list that takes several shows the chosen labels in one line, cut to fit,
-  not one chip per value.
-- No invalid ring on either control (FEATURES.md 48 stands).
-- A `Combobox` that stores one value has no button to clear it; `required` aside, a view
-  can offer a "None" option.
-
-## 2026-12-06 · Form with one submit, a reset and rules (#55)
-
-Parity step 4b, FEATURES.md item 47.
-
-- `Form` (`onSubmit`, `onReset`) lays fields out in a column. `Button` takes `type`: inside
-  a form, submit and reset act on it after `onClick`. Enter in a field without its own
-  `onSubmit` submits the form (Ctrl+Enter or Cmd+Enter in a `TextArea`).
-- A submit first checks every field the form shows, through `If`, `Else` and `For`:
-  `required` (on every control; a `Checkbox` or `Switch` must be on, a `Rating` above 0),
-  `minLength` and `maxLength` on `TextField` and `TextArea` (new props, in characters),
-  `min` and `max` on `NumberInput`, and the shape of an address in `TextField type="email"`.
-  A field whose own `error` is not empty stops the submit too. Disabled fields are skipped.
-- After a stopped submit each field that breaks a rule shows a standard line under it
-  ("This field is required.", "Use at least 2 characters.", "Enter 1 or more.", "Enter an
-  email address.") until it is put right, so a view needs no `tried` flag in state.
-- A reset puts fields bound to `local` state back to the declared values and forgets the
-  stop.
-- What stands in a `Dialog`, `Popover` or `Menu` inside a form is not the form's: its fields
-  are neither checked nor reset nor given a line, and a submit or reset button there gets
-  the validator's warning. The runtime, the renderer and the validator agree on this.
-- A form of more than 500 fields is not submitted; after the try it says so in a line under
-  its fields (`Runtime::form_note`).
-- The rules live in the runtime (`rules.rs`: `Runtime::field_problem`, `Problem`), the check
-  and the reset in `form.rs`; both are tested without a window.
-- `Checkbox` and `Switch` take `required`; the mark stands after their label.
-- The validator reports a form inside a form, and a submit or reset button outside one.
-- Corpus: new view `invite-teammate`, shot after a press on its submit button.
-
-Deviations from #55:
-- A field in a tab that is not selected, or in a closed accordion section, is checked and
-  reset with its form, though its line is seen only once that tab or section is opened.
-- #55 left rules beyond `required` and `error` out; FEATURES.md 47 asks for them, so
-  lengths, ranges and the email shape are in.
-- The screenshots show the form after a stopped submit only; before it a form looks like
-  any column of fields.
-- `onSubmit` gets no `event`: actions read the fields' state.
-- A reset leaves fields bound to shared state alone, and also the fields of a list row
-  added after the view loaded: the view declared no value for them, so they keep what they
-  hold. A key that a declared row or the declared state lacks resets to null.
-- The standard lines are English and cannot be changed; a view that wants its own words
-  writes them in `error`, which is shown at once and not only after a try.
-- A field with its own `onSubmit` does not submit the form on Enter.
-- Outside a `Form` the rules check nothing.
-- Fields in a tab or an accordion panel that is not open are checked too: the form follows
-  `If`, `Else` and `For` only.
-- A `SegmentedControl` bound to null draws its first option as chosen, yet a required one
-  still counts as empty until the reader picks.
-- `views-expr` now exports `is_email`, so the runtime's rule and `isEmail()` are one check.
+`Form` with one submit, a reset and rules, select several and the combobox, and time of
+day, a range of days and typed tags are in [status-forms-2.md](status-forms-2.md).
 
 ## Form controls, first part (4 December 2026)
 

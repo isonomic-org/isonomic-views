@@ -15,6 +15,10 @@ pub const SPACING: &[u8] = &[0, 1, 2, 3, 4, 5, 6, 8, 10, 12];
 /// Size steps for width and height utilities, in base units.
 pub const SIZES: &[u16] = &[8, 12, 16, 20, 24, 32, 40, 48, 56, 64, 72, 80, 96, 128];
 
+/// Breakpoints of the responsive prefixes: a `md:` class holds when the pane is at least
+/// this many pixels wide.
+pub const BREAKPOINTS: &[(&str, f32)] = &[("sm", 480.0), ("md", 720.0), ("lg", 1024.0)];
+
 /// Height of a size word used by ScrollArea, Chart and Skeleton.
 pub fn size_px(word: &str) -> f32 {
     match word {

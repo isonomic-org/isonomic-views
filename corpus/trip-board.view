@@ -1,0 +1,46 @@
+<View version="0.1" title="Trip board" local={{ picked: "Harbour", places: [
+  {name: "Harbour", asset: "harbour", tag: "New", nights: 3},
+  {name: "Dunes", asset: "dunes", tag: "Quiet", nights: 2},
+  {name: "Forest", asset: "forest", tag: "Cool", nights: 4},
+  {name: "Lighthouse", asset: "lighthouse", tag: "Views", nights: 2}
+], days: ["Fri 12", "Sat 13", "Sun 14", "Mon 15", "Tue 16", "Wed 17", "Thu 18", "Fri 19", "Sat 20", "Sun 21", "Mon 22", "Tue 23"] }}>
+  <Col class="gap-4 md:gap-5">
+    <Heading>Trip board</Heading>
+    <Grid cols={{ base: 1, sm: 2, lg: 4 }} class="gap-3">
+      <For each={local.places} as="p">
+        <Card>
+          <Stack>
+            <Image asset={p.asset} alt={p.name} ratio="4/3" />
+            <Col class="place-top-end p-2"><Badge tone="accent">{p.tag}</Badge></Col>
+            <Col class="place-bottom-start p-2"><Button size="sm" variant="secondary" onClick={set(local.picked, p.name)}>Pick</Button></Col>
+          </Stack>
+          <Row justify="between"><Text weight="semibold">{p.name}</Text><Text tone="muted">{p.nights} nights</Text></Row>
+        </Card>
+      </For>
+    </Grid>
+    <Grid tracks="2fr 1fr" class="gap-4">
+      <Card title="Dates">
+        <ScrollArea direction="horizontal">
+          <Row class="shrink-0 gap-2 p-1">
+            <For each={local.days} as="d"><Button variant="secondary">{d}</Button></For>
+          </Row>
+        </ScrollArea>
+      </Card>
+      <Card title="Picked">
+        <Text weight="semibold">{local.picked}</Text>
+      </Card>
+    </Grid>
+    <Card title="Packing list">
+      <ScrollArea class="max-h-40">
+        <Sticky><Row justify="between" class="pb-1"><Text weight="semibold">Item</Text><Text weight="semibold">For</Text></Row></Sticky>
+        <Row justify="between"><Text>Rain jacket</Text><Text tone="muted">Forest</Text></Row>
+        <Row justify="between"><Text>Sun hat</Text><Text tone="muted">Dunes</Text></Row>
+        <Row justify="between"><Text>Binoculars</Text><Text tone="muted">Lighthouse</Text></Row>
+        <Row justify="between"><Text>Walking boots</Text><Text tone="muted">Forest</Text></Row>
+        <Row justify="between"><Text>Swimsuit</Text><Text tone="muted">Harbour</Text></Row>
+        <Row justify="between"><Text>Torch</Text><Text tone="muted">Lighthouse</Text></Row>
+        <Row justify="between"><Text>Water bottle</Text><Text tone="muted">Dunes</Text></Row>
+      </ScrollArea>
+    </Card>
+  </Col>
+</View>

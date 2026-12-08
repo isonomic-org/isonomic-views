@@ -155,11 +155,24 @@ there; both are `pressable` in the library's source.
 
 ## Mapping
 
-Layout maps to flex and grid containers; utility classes map to the theme's spacing scale,
+Layout maps to flex and grid containers. The pane measures its own width each paint (and
+draws again when it changed); a node's class words are resolved for that width before they
+are applied (`resolve_class`), so a pane dragged across a breakpoint keeps every node and
+its state. A `Grid` with `min` measures its own width to fit columns; one with `tracks`
+draws rows whose cells grow by their shares. A `Stack` is a box as wide as its container
+(as its first child when that child has a `w-N` class) with each later child over it in a
+layer aligned by `place-*`; only the child itself takes the pointer, so the topmost wins a
+press. A `ScrollArea` draws a `Sticky` first child above the part that scrolls; sideways,
+its content keeps its own width. Utility classes map to the theme's spacing scale,
 radii and colors (`style.rs`). Tones map to the theme's semantic colors, palette names to its
 named colors and chart series. Fields fill the width of a column and share the width of a row;
 buttons and toggles keep their natural size. An unknown tag renders as a visible placeholder.
-`Code` and `Markdown` keep line breaks; `Code` content is literal. Charts have their appear
+`Code` and `Markdown` keep line breaks; `Code` content is literal. One series of bars, a line
+or an area draws with the library's charts; several series, stacked charts and scatter charts
+draw on a canvas from the library's plot parts, with a legend under them. A sparkline is a
+canvas line per series with no axes. `format` and `xFormat` go through the runtime's
+`format_value`. `ProgressRing` is the library's progress circle with the node's children in
+its middle. Charts have their appear
 animation off (animation is out of scope for this milestone). `Kbd` key caps are drawn from
 theme tokens because the library's `Kbd` only accepts keys known at compile time.
 

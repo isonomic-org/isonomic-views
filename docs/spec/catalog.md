@@ -7,10 +7,10 @@ A static registry: tag → category, description, typed props (required, literal
 Every element also accepts `class` and `key`. A view declares `<View version="0.1">`.
 
 Components: layout (View, Row, Col, Grid, Card, Tabs + Tab, Accordion + Section, Divider,
-Spacer, ScrollArea, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
+Spacer, ScrollArea + Sticky, Stack, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
 Strike, Mono, Link); input (Form, Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
-RadioGroup, Rating, Combobox, DatePicker, TimePicker, MonthPicker, TagInput); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
+RadioGroup, Rating, Combobox, DatePicker, TimePicker, MonthPicker, TagInput); display (Stat (a dash for null, a number delta with an arrow, a sparkline inside), Table, Column, List, Progress (moves while null), ProgressRing, Chart (bar, line, area, pie, donut, scatter, sparkline; one series or several, stacked, legend; value and x formats; series colors), Icon, Avatar,
 Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, Else, For, Timer). `Tab` and `Section` are child tags of
 Tabs and Accordion (a deviation recorded in status.md). `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal
@@ -126,7 +126,15 @@ Tones (`neutral info success warning danger accent`), a named palette, spacing s
 (0 1 2 3 4 5 6 8 10 12 × 4 px), size steps for width and height, height words
 (`xs sm md lg xl`), and the icon list. The class subset covers layout, spacing and whether
 text can be selected (`select-none`, `select-text`) or is cut after some lines
-(`line-clamp-N`, 1 to 6); anything else, including bracketed arbitrary values, is a `bad-class` error.
+(`line-clamp-N`, 1 to 6), plus `min-h-N` and `max-h-N` (size steps), `aspect-W/H` (the
+ratios `Image ratio` takes), `row-span-N` and `place-*` (where a child of a `Stack` sits:
+`top-start` to `bottom-end`, or `center`). Any class may carry a breakpoint prefix, `sm:`,
+`md:` or `lg:` (`BREAKPOINTS`: 480, 720 and 1024 px); it holds when the pane is at least
+that wide and wins over the bare class. `Grid cols` also takes a record by breakpoint
+(`{ base: 1, md: 2 }`, read with `at_width`), `Grid min` a size step and `Grid tracks`
+one to six shares from `1fr` to `6fr` (a `bad-value` otherwise). A `Sticky` must be the
+first child of a `ScrollArea` (`invalid-child`). Anything else, including bracketed
+arbitrary values and other prefixes, is a `bad-class` error.
 
 Icons: `icons()` is the component library's icon set (2,380 names, kept one per line in
 `src/icons/*.txt`), without brand and product marks and without icons whose drawing does not

@@ -5,22 +5,28 @@
 
 mod choice;
 mod control;
+mod figures;
 mod form;
 mod inline;
 mod input_display;
 mod layout_text;
 mod overlay;
 mod picker;
+mod table;
 
 use crate::Component;
 use choice::*;
 use control::*;
+use figures::*;
 use form::*;
 use inline::*;
+pub(crate) use input_display::RATIOS;
 use input_display::*;
+pub use layout_text::TRACKS;
 use layout_text::*;
 use overlay::*;
 use picker::*;
+use table::*;
 
 /// Every component, in guide order.
 pub static COMPONENTS: &[Component] = &[
@@ -28,6 +34,7 @@ pub static COMPONENTS: &[Component] = &[
     ROW,
     COL,
     GRID,
+    STACK,
     CARD,
     TABS,
     TAB,
@@ -36,6 +43,7 @@ pub static COMPONENTS: &[Component] = &[
     DIVIDER,
     SPACER,
     SCROLL_AREA,
+    STICKY,
     DIALOG,
     POPOVER,
     HEADING,
@@ -73,8 +81,10 @@ pub static COMPONENTS: &[Component] = &[
     CODE_INPUT,
     STAT,
     TABLE,
+    COLUMN,
     LIST,
     PROGRESS,
+    PROGRESS_RING,
     CHART,
     ICON,
     AVATAR,

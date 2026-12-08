@@ -57,7 +57,7 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
                 bad(n, "max", msg, "use a whole number, 0 or more", out);
             }
         }
-        "ColorPicker" => {
+        "ColorPicker" | "Chart" => {
             let Some(Ok(views_expr::Expr::List(items))) =
                 n.bindings.get("colors").map(|s| views_expr::parse(s))
             else {

@@ -50,7 +50,12 @@ pub struct Tokens {
     pub table_head_foreground: Hsla,
     pub table_row_border: Hsla,
     pub table_even: Hsla,
+    pub table_hover: Hsla,
+    pub table_foot: Hsla,
+    pub table_foot_foreground: Hsla,
     pub chart: [Hsla; 5],
+    /// The grid lines behind a chart.
+    pub chart_grid: Hsla,
     pub blue: Hsla,
     pub green: Hsla,
     pub red: Hsla,
@@ -89,7 +94,11 @@ pub fn tokens(cx: &App) -> Tokens {
         table_head_foreground: t.table_head_foreground,
         table_row_border: t.table_row_border,
         table_even: t.table_even,
+        table_hover: t.table_hover,
+        table_foot: t.table_foot,
+        table_foot_foreground: t.table_foot_foreground,
         chart: [t.chart_1, t.chart_2, t.chart_3, t.chart_4, t.chart_5],
+        chart_grid: t.chart_grid,
         blue: t.blue,
         green: t.green,
         red: t.red,
@@ -183,6 +192,41 @@ pub fn remove_icon() -> IconName {
     IconName::Close
 }
 
+/// The arrow beside the header of the column a table is sorted by: up, or down for
+/// largest first.
+pub fn sort_icon(desc: bool) -> IconName {
+    icon(if desc { "arrow-down" } else { "arrow-up" }).unwrap_or_else(fallback_icon)
+}
+
+/// The arrow beside a stat's change: up, down, or none when it is flat.
+pub fn trend_icon(up: bool, down: bool) -> Option<IconName> {
+    let name = match (up, down) {
+        (true, _) => "arrow-up",
+        (_, true) => "arrow-down",
+        _ => return None,
+    };
+    Some(icon(name).unwrap_or_else(fallback_icon))
+}
+
+/// The side of a `ProgressRing` of size `sm`, `md` or `lg`.
+pub fn ring_size(word: &str) -> Pixels {
+    match word {
+        "sm" => size(10),
+        "lg" => size(24),
+        _ => size(16),
+    }
+}
+
+/// The height of a sparkline without a `height`.
+pub fn sparkline_height() -> Pixels {
+    size(8)
+}
+
+/// The width of a sparkline's stroke, and the room it keeps at the top and bottom.
+pub fn sparkline_stroke() -> Pixels {
+    px(UNIT / 2.)
+}
+
 /// The icons on the buttons that step back and forward.
 pub fn step_icons() -> (IconName, IconName) {
     (IconName::ChevronLeft, IconName::ChevronRight)
@@ -229,6 +273,17 @@ pub fn apply<E: Styled>(mut e: E, class: Option<&str>, cx: &App) -> E {
             Utility::MaxW(n) => e.max_w(size(n)),
             Utility::HFull => e.h_full(),
             Utility::H(n) => e.h(size(n)),
+            Utility::MinH(n) => e.min_h(size(n)),
+            Utility::MaxH(n) => e.max_h(size(n)).overflow_hidden(),
+            Utility::Aspect(r) => match r.split_once('/') {
+                Some((w, h)) => match (w.parse::<f32>(), h.parse::<f32>()) {
+                    (Ok(w), Ok(h)) if w > 0. && h > 0. => e.aspect_ratio(w / h),
+                    _ => e,
+                },
+                None => e,
+            },
+            // Read by the `Stack` the element is in.
+            Utility::Place(_) => e,
             Utility::Flex1 => e.flex_1(),
             Utility::Grow => e.flex_grow_1(),
             Utility::Shrink0 => e.flex_shrink_0(),
@@ -243,6 +298,7 @@ pub fn apply<E: Styled>(mut e: E, class: Option<&str>, cx: &App) -> E {
             Utility::JustifyBetween => e.justify_between(),
             Utility::GridCols(n) => e.grid().grid_cols(n as u16),
             Utility::ColSpan(n) => e.col_span(n as u16),
+            Utility::RowSpan(n) => e.row_span(n as u16),
             Utility::TextSize(s) => text_size(e, s),
             Utility::Font(w) => weight(e, w),
             Utility::TextLeft => e.text_left(),
