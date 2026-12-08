@@ -154,6 +154,22 @@ pub fn ring() -> Pixels {
     px(UNIT / 2.)
 }
 
+/// The least width of a key cap in `Kbd`, so one-letter keys are square: five spacing steps.
+pub fn key_cap_width() -> Pixels {
+    px(UNIT * 5.)
+}
+
+/// The height of one text line of a `Skeleton`: three and a half spacing steps.
+pub fn skeleton_line() -> Pixels {
+    px(UNIT * 3.5)
+}
+
+/// The least width of the number beside a `Slider`, so the track does not move as it
+/// changes: ten spacing steps.
+pub fn slider_value_width() -> Pixels {
+    px(UNIT * 10.)
+}
+
 /// The radius that makes any box fully round.
 pub fn round() -> Pixels {
     px(9999.)
