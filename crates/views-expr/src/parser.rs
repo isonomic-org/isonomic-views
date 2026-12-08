@@ -11,6 +11,13 @@ use crate::{
 /// Deepest nesting the parser accepts. Keeps hostile input off the stack.
 pub const MAX_DEPTH: usize = 48;
 
+/// Tallest tree the parser builds. A chain of operators or member reads (`1+1+1…`,
+/// `a.b.b…`) adds one level per link without nesting, so it is counted here; the evaluator,
+/// `deps`, the validator and dropping the tree all recurse at most this deep.
+pub const MAX_HEIGHT: usize = 256;
+
+const TOO_DEEP: &str = "expression nested too deeply";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UnOp {
     Not,
@@ -82,6 +89,7 @@ pub fn parse(src: &str) -> Result<Expr, ParseError> {
         toks: lex(src)?,
         pos: 0,
         depth: 0,
+        height: 0,
     };
     let e = p.expr()?;
     p.expect_eof()?;
@@ -94,6 +102,7 @@ pub fn parse_seq(src: &str) -> Result<Vec<Expr>, ParseError> {
         toks: lex(src)?,
         pos: 0,
         depth: 0,
+        height: 0,
     };
     let mut out = Vec::new();
     loop {
@@ -114,6 +123,7 @@ struct Parser {
     toks: Vec<Token>,
     pos: usize,
     depth: usize,
+    height: usize,
 }
 
 impl Parser {
@@ -180,15 +190,24 @@ impl Parser {
         }
     }
 
+    /// Count one more level of the tree on the current path; refuse past [`MAX_HEIGHT`].
+    fn grow(&mut self) -> Result<(), ParseError> {
+        self.height += 1;
+        if self.height > MAX_HEIGHT {
+            Err(ParseError::new(TOO_DEEP, self.offset()))
+        } else {
+            Ok(())
+        }
+    }
+
     fn expr(&mut self) -> Result<Expr, ParseError> {
         self.depth += 1;
         if self.depth > MAX_DEPTH {
-            return Err(ParseError::new(
-                "expression nested too deeply",
-                self.offset(),
-            ));
+            return Err(ParseError::new(TOO_DEEP, self.offset()));
         }
-        let r = self.lambda_or_cond();
+        let height = self.height;
+        let r = self.grow().and_then(|()| self.lambda_or_cond());
+        self.height = height;
         self.depth -= 1;
         r
     }
@@ -233,6 +252,9 @@ impl Parser {
         }
     }
 
+    /// A left-leaning chain: each link puts the tree so far one level lower, so each counts
+    /// towards [`MAX_HEIGHT`]. Within one [`Parser::expr`] the count only grows, which may
+    /// overcount a little but never undercounts.
     fn binary(&mut self, min_prec: u8) -> Result<Expr, ParseError> {
         let mut lhs = self.unary()?;
         while let Tok::Punct(p) = self.peek() {
@@ -241,12 +263,10 @@ impl Parser {
                 break;
             }
             self.bump();
+            self.grow()?;
             self.depth += 1;
             if self.depth > MAX_DEPTH {
-                return Err(ParseError::new(
-                    "expression nested too deeply",
-                    self.offset(),
-                ));
+                return Err(ParseError::new(TOO_DEEP, self.offset()));
             }
             let rhs = self.binary(prec + 1);
             self.depth -= 1;
@@ -265,19 +285,20 @@ impl Parser {
         };
         self.depth += 1;
         if self.depth > MAX_DEPTH {
-            return Err(ParseError::new(
-                "expression nested too deeply",
-                self.offset(),
-            ));
+            return Err(ParseError::new(TOO_DEEP, self.offset()));
         }
-        let e = self.unary();
+        let e = self.grow().and_then(|()| self.unary());
         self.depth -= 1;
         Ok(Expr::Unary(op, Box::new(e?)))
     }
 
+    /// Member reads, indexes and calls after a primary; each link counts like a binary one.
     fn postfix(&mut self) -> Result<Expr, ParseError> {
         let mut e = self.primary()?;
         loop {
+            if matches!(self.peek(), Tok::Punct("." | "[" | "(")) {
+                self.grow()?;
+            }
             if self.eat(".") {
                 e = Expr::Member(Box::new(e), self.ident()?);
             } else if self.eat("[") {

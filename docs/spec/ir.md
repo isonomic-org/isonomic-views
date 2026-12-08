@@ -56,4 +56,6 @@ them; tests check `apply(old, diff(old, new)) == new` across streaming and rando
 `Limits` (defaults): 2,000 nodes, depth 32, 256 KB source, 16 KB per text, 500 list items,
 20,000 expression steps, 8 ms render time per frame. The builder enforces nodes, depth, source
 and text by cutting, with `limit-*` diagnostics; the runtime enforces list and steps; the
-renderer enforces render time.
+renderer enforces render time. While streaming, `Artifact::append` keeps no more source than
+the limit: the rest of the stream is dropped (counted by `dropped()`), later chunks return no
+patches, and the map says `limit-source` as a build of the whole stream would.
