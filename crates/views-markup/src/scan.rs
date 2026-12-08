@@ -8,7 +8,7 @@
 //! opening tag, or anything held back) is never added to the state: it is returned as
 //! [`Pending`], and the next run starts again at its first byte.
 
-use crate::lex::{collapse, decode_entities, is_attr_byte, is_name_byte, match_brace};
+use crate::lex::{collapse, decode_entities, is_attr_byte, is_name_byte, line_ends, match_brace};
 use crate::{
     Attr, AttrValue, Diagnostic, Element, ExprChild, MAX_DEPTH, Node, Severity, Span, Text,
 };
@@ -53,6 +53,10 @@ pub(crate) struct Pending {
 
 /// Scan `src` from `st.i` to the end. `src` must extend the input of earlier runs on `st`.
 pub(crate) fn run(src: &str, st: &mut State) -> Pending {
+    // A byte-order mark at the very start is not content.
+    if st.i == 0 && src.starts_with('\u{feff}') {
+        st.i = '\u{feff}'.len_utf8();
+    }
     let mut p = Scanner {
         src,
         b: src.as_bytes(),
@@ -185,7 +189,7 @@ impl<'a> Scanner<'a> {
                 .last()
                 .is_some_and(|e| crate::PRESERVE_WHITESPACE.contains(&e.tag.as_str()));
             let text = if keep {
-                decode_entities(raw)
+                line_ends(decode_entities(raw))
             } else {
                 collapse(&decode_entities(raw))
             };
@@ -417,7 +421,7 @@ impl<'a> Scanner<'a> {
                 match self.b[vs..].iter().position(|&c| c == q) {
                     Some(len) => {
                         self.st.i = vs + len + 1;
-                        let v = decode_entities(&self.src[vs..vs + len]);
+                        let v = line_ends(decode_entities(&self.src[vs..vs + len]));
                         Ok(Some(Attr {
                             name,
                             value: AttrValue::Str(v),
@@ -480,7 +484,7 @@ impl<'a> Scanner<'a> {
             }
         };
         let node = (end > start).then(|| Text {
-            text: decode_entities(&self.src[start..end]),
+            text: line_ends(decode_entities(&self.src[start..end])),
             span: Span::new(start, end),
             complete,
         });
