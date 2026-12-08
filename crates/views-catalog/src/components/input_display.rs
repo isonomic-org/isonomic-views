@@ -343,13 +343,40 @@ pub const CHART: Component = Component {
     role: "img",
     children: Children::None,
     parent: None,
-    doc: "A bar, line, area or pie chart of a list of records.",
+    doc: "A bar, line, area, pie, donut or scatter chart of a list of records, with one \
+          series or several.",
     props: &[
-        p("type", Enum(&["bar", "line", "area", "pie"]), "Chart type.").required(),
+        p(
+            "type",
+            Enum(&["bar", "line", "area", "pie", "donut", "scatter"]),
+            "Chart type.",
+        )
+        .required(),
         p("data", List, "List of records.").required(),
-        p("x", Text, "Field for categories or labels.").required(),
-        p("y", Text, "Field for values.").required(),
-        p("color", Color, "Series color (default chart-1)."),
+        p(
+            "x",
+            Text,
+            "Field for categories or labels; a number field for scatter.",
+        )
+        .required(),
+        p(
+            "y",
+            Any,
+            "Field for values, or a list of fields or {key, label, color} records for \
+             several series.",
+        )
+        .required(),
+        p(
+            "color",
+            Color,
+            "Color of a single series (default chart-1).",
+        ),
+        p("stacked", Bool, "Stack the series of a bar or area chart."),
+        p(
+            "legend",
+            Bool,
+            "Show the legend (default: with several series).",
+        ),
         p("height", HEIGHT, "Height token (default md)."),
         LABEL,
     ],

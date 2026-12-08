@@ -10,7 +10,6 @@ use ui::{
         Icon, Sizable,
         alert::{Alert, AlertVariant},
         avatar::Avatar,
-        chart::{AreaChart, BarChart, LineChart, PieChart},
         h_flex,
         progress::Progress,
         skeleton::Skeleton,
@@ -22,7 +21,7 @@ use ui::{
     div, px,
 };
 use views_expr::Value;
-use views_ir::{Node, NodeId};
+use views_ir::Node;
 use views_runtime::Frame;
 
 use crate::{ViewPane, style};
@@ -310,71 +309,6 @@ impl ViewPane {
                     .into_any_element()
             }
         }
-    }
-
-    fn chart(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) -> AnyElement {
-        let theme = style::tokens(cx);
-        let data = self.rt.eval(id, "data", frame);
-        let x = self.s(id, "x", frame).unwrap_or_default();
-        let y = self.s(id, "y", frame).unwrap_or_default();
-        let points: Vec<(SharedString, f64)> = data
-            .as_list()
-            .unwrap_or(&[])
-            .iter()
-            .take(self.rt.limits().max_list)
-            .map(|r| {
-                (
-                    SharedString::from(r.field(&x).to_text()),
-                    r.field(&y).as_num().unwrap_or(0.0),
-                )
-            })
-            .collect();
-        let color = self
-            .s(id, "color", frame)
-            .map_or(theme.chart[0], |c| style::palette(&theme, &c));
-        let h = views_catalog::size_px(self.s(id, "height", frame).as_deref().unwrap_or("md"));
-        self.note(id, frame, &format!("{} points", points.len()));
-        let chart: AnyElement = match self.s(id, "type", frame).as_deref() {
-            Some("line") => LineChart::new(points)
-                .appear(false)
-                .x(|p| p.0.clone())
-                .y(|p| p.1)
-                .stroke(color)
-                .into_any_element(),
-            Some("area") => AreaChart::new(points)
-                .appear(false)
-                .x(|p| p.0.clone())
-                .y(|p| p.1)
-                .stroke(color)
-                .fill(color.opacity(0.3))
-                .into_any_element(),
-            Some("pie") => {
-                let t = theme.clone();
-                let idx: Vec<(usize, SharedString, f64)> = points
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, (l, v))| (i, l, v))
-                    .collect();
-                PieChart::new(idx)
-                    .appear(false)
-                    .value(|p| p.2 as f32)
-                    .color(move |p| style::series(&t, p.0))
-                    .outer_radius(h * 0.42)
-                    .into_any_element()
-            }
-            _ => BarChart::new(points)
-                .appear(false)
-                .band(|p| p.0.clone())
-                .value(|p| p.1)
-                .fill(move |_, _, _, _| color)
-                .into_any_element(),
-        };
-        let mut e = v_flex().w_full().gap_2();
-        if let Some(l) = self.s(id, "label", frame) {
-            e = e.child(div().text_sm().font_weight(FontWeight::MEDIUM).child(l));
-        }
-        e.child(div().w_full().h(px(h)).child(chart))
-            .into_any_element()
     }
 }
 

@@ -13,6 +13,7 @@
 mod actions;
 mod ask;
 mod branch;
+mod chart;
 mod clock;
 mod colors;
 mod form;
@@ -29,6 +30,9 @@ mod table;
 pub use actions::{ACTIONS, Effect};
 pub use ask::{Ask, MAX_LABEL_CHARS, MAX_NOTICE_CHARS, MAX_NOTICES, Tone};
 pub use branch::Chain;
+pub use chart::{
+    ChartData, Series, chart_data, extent, series_of, span_extent, spans, tick_text, ticks,
+};
 pub use clock::{MAX_TIMERS, MIN_TIMER_SECONDS, Time};
 pub use colors::{PALETTE, PICKER_COLORS, offered_colors, picked_color};
 pub use form::{FORM_FIELDS, MAX_FORM_FIELDS, TOO_MANY_FIELDS_TEXT};
