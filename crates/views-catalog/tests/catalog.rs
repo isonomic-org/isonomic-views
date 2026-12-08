@@ -162,7 +162,7 @@ fn catches_what_a_model_gets_wrong() {
         .iter()
         .filter_map(|d| d.hint.clone())
         .collect();
-    assert!(hints.iter().any(|h| h.contains("<Col>")), "{hints:?}");
+    assert!(hints.iter().any(|h| h.contains("<Column>")), "{hints:?}");
     assert!(hints.iter().any(|h| h.contains("'star'")), "{hints:?}");
 }
 

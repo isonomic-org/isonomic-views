@@ -50,6 +50,9 @@ pub struct Tokens {
     pub table_head_foreground: Hsla,
     pub table_row_border: Hsla,
     pub table_even: Hsla,
+    pub table_hover: Hsla,
+    pub table_foot: Hsla,
+    pub table_foot_foreground: Hsla,
     pub chart: [Hsla; 5],
     pub blue: Hsla,
     pub green: Hsla,
@@ -89,6 +92,9 @@ pub fn tokens(cx: &App) -> Tokens {
         table_head_foreground: t.table_head_foreground,
         table_row_border: t.table_row_border,
         table_even: t.table_even,
+        table_hover: t.table_hover,
+        table_foot: t.table_foot,
+        table_foot_foreground: t.table_foot_foreground,
         chart: [t.chart_1, t.chart_2, t.chart_3, t.chart_4, t.chart_5],
         blue: t.blue,
         green: t.green,
@@ -181,6 +187,12 @@ pub fn fallback_icon() -> IconName {
 /// The icon on the button that takes a tag out of a list.
 pub fn remove_icon() -> IconName {
     IconName::Close
+}
+
+/// The arrow beside the header of the column a table is sorted by: up, or down for
+/// largest first.
+pub fn sort_icon(desc: bool) -> IconName {
+    icon(if desc { "arrow-down" } else { "arrow-up" }).unwrap_or_else(fallback_icon)
 }
 
 /// The icons on the buttons that step back and forward.

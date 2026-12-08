@@ -1,10 +1,10 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Text content and `For` expansion.
+//! Text content, and the items of `For` and the rows of `Table`.
 
 use std::{
-    collections::hash_map::DefaultHasher,
+    collections::{HashMap, hash_map::DefaultHasher},
     hash::{Hash, Hasher},
 };
 
@@ -61,20 +61,43 @@ impl Runtime {
     /// Frames for the items of a `For` node: `each`, `as` (default `item`), `index`
     /// (default `index`), optional `key`. At most `max_list` items.
     pub fn for_frames(&self, id: NodeId, frame: &Frame) -> Vec<Frame> {
-        let list = self.eval(id, "each", frame);
+        self.frames_over(id, "each", "item", frame)
+    }
+
+    /// Frames for the rows of a `Table`, in the order of `rows`: each row as `row` (or the
+    /// table's `as`) and its position in `rows` as `index`, keyed by `key` when given. A row
+    /// keeps its frame, and the state of the components in its cells, when the table is
+    /// sorted or paged.
+    pub fn row_frames(&self, id: NodeId, frame: &Frame) -> Vec<Frame> {
+        self.frames_over(id, "rows", "row", frame)
+    }
+
+    /// Frames for the items of list prop `prop` of `id`: each item under the node's `as`
+    /// name (default `item_name`) and its position under `index`, keyed by `key` when the
+    /// node has one. At most `max_list` items.
+    pub(super) fn frames_over(
+        &self,
+        id: NodeId,
+        prop: &str,
+        item_name: &str,
+        frame: &Frame,
+    ) -> Vec<Frame> {
+        let list = self.eval(id, prop, frame);
         let items = match &list {
             Value::List(l) => l.clone(),
             _ => return vec![],
         };
-        let n = &self.doc.nodes[&id];
-        let item_name = n.prop("as").unwrap_or("item").to_string();
+        let Some(n) = self.doc.nodes.get(&id) else {
+            return vec![];
+        };
+        let item_name = n.prop("as").unwrap_or(item_name).to_string();
         let index_name = n.prop("index").unwrap_or("index").to_string();
         let source = self
-            .parsed(id, "each")
+            .parsed(id, prop)
             .and_then(|p| p.expr.as_ref().ok().and_then(Expr::as_path))
             .and_then(|p| self.resolve(&p, frame));
         let mut deps = frame.deps.clone();
-        if let Some(p) = self.parsed(id, "each") {
+        if let Some(p) = self.parsed(id, prop) {
             deps.extend(self.state_deps(&p.deps, frame));
         }
         if items.len() > self.limits.max_list {
@@ -84,8 +107,9 @@ impl Runtime {
                 format!("only the first {} items are shown", self.limits.max_list),
             )
             .on(n);
-            self.errors.borrow_mut().insert((id, "each".into()), d);
+            self.errors.borrow_mut().insert((id, prop.into()), d);
         }
+        let mut seen: HashMap<String, usize> = HashMap::new();
         items
             .iter()
             .take(self.limits.max_list)
@@ -110,13 +134,21 @@ impl Runtime {
                     value: Value::Num(i as f64),
                     source: None,
                 });
-                let key = if n.has("key") {
-                    self.eval_in(id, "key", &f).to_text()
-                } else {
-                    i.to_string()
-                };
+                // A blank key counts as none, and a key seen before gets its count, so
+                // every item has its own instance and keeps it while the rest move.
+                let key = n
+                    .has("key")
+                    .then(|| self.eval_in(id, "key", &f).to_text())
+                    .filter(|k| !k.trim().is_empty());
                 let mut h = DefaultHasher::new();
-                (id, key).hash(&mut h);
+                match key {
+                    Some(k) => {
+                        let count = seen.entry(k.clone()).or_default();
+                        (id, "key", &k, *count).hash(&mut h);
+                        *count += 1;
+                    }
+                    None => (id, i.to_string()).hash(&mut h),
+                }
                 f.inst.0.push(h.finish());
                 f
             })

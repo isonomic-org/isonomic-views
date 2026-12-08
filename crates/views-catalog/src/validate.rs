@@ -9,9 +9,11 @@ mod clamp;
 mod form;
 mod inline;
 mod limits;
+mod scope;
 
 pub use clamp::{MAX_LINES, lines as clamp_lines};
 
+use scope::scope_vars;
 use serde::Serialize;
 use views_expr::{Expr, FUNCTIONS};
 use views_ir::{Diagnostic, Doc, Kind, Limits, Node, Severity};
@@ -122,14 +124,16 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
         if let Some(want) = c.parent
             && parent_tag != Some(want)
         {
-            out.push(
-                Diagnostic::new(
-                    "misplaced",
-                    Severity::Error,
-                    format!("<{}> must be directly inside <{want}>", c.tag),
-                )
-                .on(n),
-            );
+            let mut d = Diagnostic::new(
+                "misplaced",
+                Severity::Error,
+                format!("<{}> must be directly inside <{want}>", c.tag),
+            )
+            .on(n);
+            if c.tag == "Column" {
+                d = d.hint("for a vertical stack of content, use <Col>");
+            }
+            out.push(d);
         }
         if c.tag == "Else" && !after_branch(doc, n) {
             out.push(
@@ -202,17 +206,18 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
             }
         }
         let mut key_vars = vars.clone();
-        if n.is("For") {
-            key_vars.push(n.prop("as").unwrap_or("item").to_string());
-            key_vars.push(n.prop("index").unwrap_or("index").to_string());
-        }
+        key_vars.extend(scope::own_vars(n));
         for (name, src) in n.bindings.iter() {
             match c.prop(name) {
                 Some(p) => check_binding(
                     n,
                     p,
                     src,
-                    if name == "key" { &key_vars } else { &vars },
+                    if scope::sees_own(n, name) {
+                        &key_vars
+                    } else {
+                        &vars
+                    },
                     &mut out,
                 ),
                 None => unknown_prop(n, c, name, &mut out),
@@ -239,7 +244,10 @@ fn check_inline(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
     };
     if let Some(c) = component(&parent.tag)
         && matches!(c.children, Children::Any)
-        && !matches!(c.tag, "If" | "Else" | "For" | "Tab" | "Section" | "Tooltip")
+        && !matches!(
+            c.tag,
+            "If" | "Else" | "For" | "Tab" | "Section" | "Tooltip" | "Column"
+        )
     {
         out.push(
             Diagnostic::new(
@@ -541,19 +549,6 @@ fn walk(e: &Expr, bound: &mut Vec<String>, f: &mut dyn FnMut(Use, &str, &[String
             bound.truncate(k);
         }
     }
-}
-
-/// Loop variables visible at a node: `as` and `index` names of enclosing `For`s.
-fn scope_vars(doc: &Doc, n: &Node) -> Vec<String> {
-    doc.ancestors(n.id)
-        .filter(|a| a.is("For"))
-        .flat_map(|f| {
-            [
-                f.prop("as").unwrap_or("item").to_string(),
-                f.prop("index").unwrap_or("index").to_string(),
-            ]
-        })
-        .collect()
 }
 
 /// Whether some ancestor of `n` has this tag.

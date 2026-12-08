@@ -41,7 +41,8 @@ file of their own and leave a pointer, as those files do.
 | `Select multiple` and `Combobox` (FEATURES.md 49) | | merged (#101) |
 | `TimePicker`, `DatePicker range`, `TagInput` (FEATURES.md 49, 50) | | merged (#102) |
 | `MonthPicker`, `DatePicker time`, limits checked by the validator (FEATURES.md 50) | | merged (#103) |
-| `ColorPicker`, `CodeInput` (FEATURES.md 51); a broken time is no moment | | this pull request |
+| `ColorPicker`, `CodeInput` (FEATURES.md 51); a broken time is no moment | | merged (#105) |
+| `Table` sort, pages, row click and `Column` cells (FEATURES.md 70) | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
