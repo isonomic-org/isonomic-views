@@ -3,16 +3,17 @@
 
 //! End-to-end tests of the demo app through the public surface only: every order approved in
 //! turn, a call the app refuses, hundreds of orders, a long session of new orders and
-//! approvals, streaming the view into a pane with the app's host, and what each frame costs.
+//! approvals, streaming the view into a pane with the app's host, and the frame budget on a
+//! pretend clock (no test reads real time).
 //!
 //! Like `smoke.rs`, this file has its own `main`: the UI platform must be created on the main
 //! thread. Cases marked ignored run with `--ignored`; each names the issue it shows.
 
 use std::{
+    cell::Cell,
     panic::{self, AssertUnwindSafe},
     rc::Rc,
     sync::Arc,
-    time::Instant,
 };
 
 use ui::{
@@ -21,7 +22,7 @@ use ui::{
     px, size,
     test::{TestQueryExt, TestWindowExt},
 };
-use views_gpui::{Host, Limits, MemoryStore, Severity, Value, ViewPane};
+use views_gpui::{FrameClock, Host, Limits, MemoryStore, Severity, Value, ViewPane};
 use views_host_demo::{DemoApp, Order, OrdersHost, VIEW};
 
 struct Demo {
@@ -168,15 +169,54 @@ impl Demo {
         })
     }
 
-    /// Microseconds for one more frame with nothing changed, and the pane's own build time.
-    fn frame_us(&mut self) -> (u128, u64) {
-        let t = Instant::now();
-        self.cx
-            .update_window(self.h, |_, window, cx| window.render_frame(cx))
-            .expect("frame");
-        let all = t.elapsed().as_micros();
+    /// Give the pane a pretend clock and draw again.
+    fn use_clock(&mut self, clock: PretendClock) {
         let pane = self.pane();
-        (all, self.cx.update(|cx| pane.read(cx).build_us()))
+        self.cx.update(|cx| {
+            pane.update(cx, |p, cx| {
+                p.set_clock(Box::new(clock));
+                cx.notify();
+            })
+        });
+        self.frames();
+    }
+
+    fn truncated(&mut self) -> bool {
+        let pane = self.pane();
+        self.cx.update(|cx| pane.read(cx).truncated())
+    }
+}
+
+/// A frame clock that never reads real time: each check adds `step` microseconds.
+struct PretendClock {
+    now: Cell<u64>,
+    step: u64,
+}
+
+impl PretendClock {
+    fn stopped() -> PretendClock {
+        PretendClock {
+            now: Cell::new(0),
+            step: 0,
+        }
+    }
+
+    fn ticking(step: u64) -> PretendClock {
+        PretendClock {
+            now: Cell::new(0),
+            step,
+        }
+    }
+}
+
+impl FrameClock for PretendClock {
+    fn start(&mut self) {
+        self.now.set(0);
+    }
+
+    fn elapsed_us(&self) -> u64 {
+        self.now.set(self.now.get() + self.step);
+        self.now.get()
     }
 }
 
@@ -246,30 +286,45 @@ fn hundreds_of_orders_render_within_the_limits() {
         .map(|i| order(format!("C-{i:04}"), i as f64))
         .collect();
     let mut d = Demo::with(OrdersHost::with_orders(orders));
-    let (all, build) = d.frame_us();
-    let pane = d.pane();
-    let truncated = d.cx.update(|cx| pane.read(cx).truncated());
-    let warned = d.cx.update(|cx| {
-        pane.read(cx)
-            .diagnostics()
-            .into_iter()
-            .any(|x| x.code.contains("render"))
-    });
-    eprintln!(
-        "800 orders: frame {all} us, build {build} us, truncated {truncated}, diagnostic {warned}"
-    );
+
+    // With all the time in the world, every row the list limit allows is drawn and nothing
+    // is cut.
+    d.use_clock(PretendClock::stopped());
     let buttons = d.labelled("Approve");
-    assert!(
-        buttons <= Limits::default().max_list,
-        "{buttons} rows drawn"
+    let texts = d.shown_texts().join(" | ");
+    eprintln!(
+        "800 orders, stopped clock: {buttons} rows, truncated {}",
+        d.truncated()
     );
-    assert!(buttons > 0);
-    let pane = d.pane();
-    let open = d.cx.update(|cx| {
-        let p = pane.read(cx);
-        p.find("Stat").and_then(|id| p.shown(id)).map(String::from)
-    });
-    eprintln!("Open stat: {open:?}, buttons {buttons}");
+    assert!(!d.truncated(), "nothing is cut without a slow frame");
+    assert_eq!(
+        buttons,
+        Limits::default().max_list,
+        "rows drawn up to the list limit"
+    );
+    assert!(texts.starts_with("Open orders | 800 |"), "{texts}");
+
+    // When every check costs a millisecond, the frame budget runs out: part of the view is
+    // hidden and the reader is told.
+    d.use_clock(PretendClock::ticking(1_000));
+    let slow_buttons = d.labelled("Approve");
+    let slow_texts = d.shown_texts().join(" | ");
+    eprintln!(
+        "800 orders, slow clock: {slow_buttons} rows, truncated {}",
+        d.truncated()
+    );
+    // The pane shows its notice whenever this flag is set.
+    assert!(d.truncated(), "a slow frame is cut");
+    assert!(
+        slow_buttons < buttons,
+        "{slow_buttons} rows drawn in a slow frame"
+    );
+    assert!(
+        slow_texts.starts_with("Open orders | 800 |"),
+        "{slow_texts}"
+    );
+
+    d.use_clock(PretendClock::stopped());
     assert!(d.press_label("Approve"));
     assert_eq!(d.host().approved(), ["C-0000"]);
 }
@@ -277,23 +332,16 @@ fn hundreds_of_orders_render_within_the_limits() {
 fn a_long_session_of_new_orders_and_approvals_stays_flat() {
     let mut d = Demo::with(OrdersHost::sample());
     let pane = d.pane();
-    let mut times = Vec::new();
     let mut held = Vec::new();
     for round in 0..120 {
         d.press("new-order");
         assert!(d.press_label("Approve"));
         if round % 20 == 19 {
-            times.push(d.frame_us().0);
             held.push(d.cx.update(|cx| pane.read(cx).state_count()));
         }
     }
-    eprintln!("frame us every 20 rounds: {times:?}; held states: {held:?}");
+    eprintln!("held states every 20 rounds: {held:?}");
     assert_eq!(d.len("data.orders"), 3);
-    let (first_t, last_t) = (times[0], *times.last().unwrap());
-    assert!(
-        last_t < first_t * 3 + 2_000,
-        "frames slow down over the session: {times:?}"
-    );
     assert_eq!(d.len("shared.approved"), 120);
     assert_eq!(d.log().len(), 120);
     assert!(d.errors().is_empty(), "{:?}", d.errors());

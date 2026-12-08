@@ -2,12 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Stress tests for the runtime: long sessions of actions, lists at their limit, many viewers
-//! of one store and big loops. Time bounds are generous and only catch blow-ups.
+//! of one store and big loops. Cost is measured in evaluations, never on a clock.
 
-use std::{
-    rc::Rc,
-    time::{Duration, Instant},
-};
+use std::rc::Rc;
 
 use views_ir::{Doc, Limits, NodeId};
 use views_runtime::{DenyAll, Frame, MemoryStore, Runtime, SharedHandle, Value};
@@ -73,11 +70,11 @@ const COUNTER: &str = r#"<View local={{ n: 0, log: [] }} shared={{ total: 0 }}>
 </View>"#;
 
 #[test]
-fn a_long_session_of_clicks_stays_fast_and_correct() {
+fn a_long_session_of_clicks_keeps_a_flat_cost_and_stays_correct() {
     let rt = rt_on(COUNTER, MemoryStore::handle());
     let mut batches = Vec::new();
     for batch in 0..20 {
-        let t = Instant::now();
+        let before = rt.evals();
         for i in 0..500 {
             click(&rt, 0);
             if i % 50 == 49 {
@@ -85,17 +82,17 @@ fn a_long_session_of_clicks_stays_fast_and_correct() {
             }
             paint(&rt);
         }
-        batches.push(t.elapsed());
+        batches.push(rt.evals() - before);
         assert_eq!(rt.state("local.n"), Value::Num(((batch + 1) * 500) as f64));
     }
     eprintln!("batches: {batches:?}, evals {}", rt.evals());
     assert_eq!(rt.state("shared.total"), Value::Num(20_000.0));
-    let first = batches[1].max(Duration::from_millis(1));
+    // Every batch repeats the same clicks on a log that is cleared every 50, so every batch
+    // after the first costs the same number of evaluations.
+    let first = batches[1];
     let last = *batches.last().unwrap();
-    assert!(
-        last < first * 4,
-        "the session slows down: {first:?} then {last:?}"
-    );
+    assert!(first > 0);
+    assert_eq!(first, last, "the session grows in cost: {batches:?}");
 }
 
 #[test]
@@ -131,24 +128,27 @@ fn a_hundred_viewers_of_one_store_agree() {
 }
 
 #[test]
-fn a_loop_at_the_list_limit_paints_quickly() {
+fn a_loop_at_the_list_limit_paints_with_bounded_work() {
     let src = r#"<View local={{ rows: map(range(500), (i) => { n: i, name: "row " + i, done: i % 3 == 0 }) }}>
   <For each={filter(local.rows, (r) => !r.done)} as="r"><Text>{r.name}: {r.n * 2} {upper(r.name)}</Text></For>
   <Text>{sum(local.rows, (r) => r.n)} {count(local.rows, (r) => r.done)}</Text>
 </View>"#;
     let rt = rt_on(src, MemoryStore::handle());
-    let t = Instant::now();
+    let before = rt.evals();
     let n = paint(&rt);
-    let cold = t.elapsed();
-    let t = Instant::now();
+    let cold = rt.evals() - before;
+    let before = rt.evals();
     for _ in 0..20 {
-        paint(&rt);
+        assert_eq!(paint(&rt), n);
     }
-    let warm = t.elapsed() / 20;
-    eprintln!("cold {cold:?}, warm {warm:?}, {n} bytes");
+    let warm = (rt.evals() - before) / 20;
+    eprintln!("cold {cold} evals, warm {warm} evals, {n} bytes");
     assert!(n > 1000);
-    assert!(cold < Duration::from_secs(2), "cold paint {cold:?}");
-    assert!(warm < Duration::from_millis(200), "warm paint {warm:?}");
+    assert!(cold > 0);
+    assert_eq!(
+        warm, 0,
+        "a repaint of unchanged state should be all cache hits"
+    );
 }
 
 #[test]

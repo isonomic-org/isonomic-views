@@ -3,10 +3,11 @@
 
 //! Helpers shared by the stress and keyboard tests: the corpus, a pane with the fixture
 //! host, what every node shows, and a `main` that keeps cases for open issues aside.
+//! Every pane opened here runs on a stopped frame clock, so no frame is cut by real time.
 
 #![allow(dead_code)]
 
-use views_gpui::ViewPane;
+use views_gpui::{FrameClock, ViewPane};
 use views_ir::{Limits, NodeId};
 use views_runtime::{FixtureHost, MemoryStore};
 
@@ -28,16 +29,38 @@ pub fn corpus() -> Vec<(String, String)> {
     out
 }
 
+/// A frame clock that never moves: the frame budget never runs out.
+struct Stopped;
+
+impl FrameClock for Stopped {
+    fn start(&mut self) {}
+
+    fn elapsed_us(&self) -> u64 {
+        0
+    }
+}
+
+fn stopped(mut pane: ViewPane) -> ViewPane {
+    pane.set_clock(Box::new(Stopped));
+    pane
+}
+
+/// A pane with no host, like `Shown::open`, on a stopped clock.
+pub fn open(src: &str, w: f32, h: f32) -> Shown {
+    let src = src.to_string();
+    Shown::with(move || stopped(ViewPane::new(&src)), w, h)
+}
+
 pub fn with_fixtures(src: &str, w: f32, h: f32) -> Shown {
     let src = src.to_string();
     Shown::with(
         move || {
-            ViewPane::with_host(
+            stopped(ViewPane::with_host(
                 &src,
                 std::rc::Rc::new(FixtureHost::default()),
                 MemoryStore::handle(),
                 Limits::default(),
-            )
+            ))
         },
         w,
         h,

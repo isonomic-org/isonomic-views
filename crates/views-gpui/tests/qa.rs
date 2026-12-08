@@ -50,7 +50,7 @@ fn focus_field(s: &mut Shown, id: NodeId) {
 }
 
 fn tab_moves_through_the_fields_in_order() {
-    let mut s = Shown::open(FORM, 720., 600.);
+    let mut s = qa_support::open(FORM, 720., 600.);
     let fields = [s.node("TextField", 0), s.node("TextField", 1)];
     focus_field(&mut s, fields[0]);
     assert_eq!(focused_field(&mut s, &fields), Some(0));
@@ -69,7 +69,7 @@ fn tab_moves_through_the_fields_in_order() {
 }
 
 fn a_focused_checkbox_and_button_answer_the_keyboard() {
-    let mut s = Shown::open(FORM, 720., 600.);
+    let mut s = qa_support::open(FORM, 720., 600.);
     let fields = [s.node("TextField", 0), s.node("TextField", 1)];
     focus_field(&mut s, fields[1]);
     // Past the second field: the checkbox, then the button.
@@ -98,13 +98,13 @@ const FAQ: &str = r#"<View version="0.1">
 
 /// A section marked `open` is open whether the view arrives whole or streamed.
 fn a_section_marked_open_is_open_after_streaming() {
-    let mut whole = Shown::open(FAQ, 720., 600.);
+    let mut whole = qa_support::open(FAQ, 720., 600.);
     let expected = shown_all(&mut whole);
     assert!(
         expected.iter().any(|(_, t)| t == "second body"),
         "{expected:?}"
     );
-    let mut s = Shown::open("", 720., 600.);
+    let mut s = qa_support::open("", 720., 600.);
     for line in FAQ.split_inclusive('\n') {
         s.append(line);
     }
@@ -129,7 +129,7 @@ fn placeholder(s: &mut Shown) -> String {
 
 /// An edit to a field's placeholder shows, as an edit to any other prop does.
 fn an_edited_placeholder_shows() {
-    let mut s = Shown::open(FIELD, 720., 600.);
+    let mut s = qa_support::open(FIELD, 720., 600.);
     assert_eq!(placeholder(&mut s), "Search orders");
     s.edit("Search orders", "Find a customer");
     assert_eq!(placeholder(&mut s), "Find a customer");
@@ -137,7 +137,7 @@ fn an_edited_placeholder_shows() {
 
 /// A placeholder that arrives in pieces shows whole.
 fn a_streamed_placeholder_shows_whole() {
-    let mut s = Shown::open("", 720., 600.);
+    let mut s = qa_support::open("", 720., 600.);
     let cut = FIELD.find("orders").expect("cut");
     s.append(&FIELD[..cut]);
     s.append(&FIELD[cut..]);
@@ -146,7 +146,7 @@ fn a_streamed_placeholder_shows_whole() {
 
 /// Every control a reader can operate has an accessible name.
 fn controls_carry_their_labels_for_assistive_technology() {
-    let mut s = Shown::open(FORM, 720., 600.);
+    let mut s = qa_support::open(FORM, 720., 600.);
     let missing: Vec<&str> = ["First", "Second", "Agree", "Send"]
         .into_iter()
         .filter(|label| {
@@ -183,7 +183,7 @@ const LABELLED: &str = r#"<View version="0.1" local={{ t: "", n: 1, on: false, s
 
 /// Every form control's `label` is its accessible name.
 fn every_labelled_control_has_its_label_as_its_accessible_name() {
-    let mut s = Shown::open(LABELLED, 720., 1600.);
+    let mut s = qa_support::open(LABELLED, 720., 1600.);
     let tags = [
         "TextField",
         "TextArea",

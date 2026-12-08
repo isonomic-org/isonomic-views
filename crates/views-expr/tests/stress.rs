@@ -4,12 +4,9 @@
 //! Stress tests for the formula language: hostile arguments, huge sizes and token soup must
 //! give a value or an error, never a panic, and stay inside the step and size limits.
 
-use std::{
-    collections::BTreeMap,
-    time::{Duration, Instant},
-};
+use std::collections::BTreeMap;
 
-use views_expr::{Limits, Value, eval_str, parse, parse_seq};
+use views_expr::{Evaluator, Limits, Value, eval_str, parse, parse_seq};
 
 fn scope() -> BTreeMap<String, Value> {
     let mut m = BTreeMap::new();
@@ -23,13 +20,24 @@ fn scope() -> BTreeMap<String, Value> {
     m
 }
 
-fn run(src: &str) -> (Result<Value, String>, Duration) {
-    let t = Instant::now();
-    let r = eval_str(src, &scope(), Limits::default());
-    (r, t.elapsed())
+/// The result and the steps the evaluation used. Steps, not time, are what bound the work.
+fn run(src: &str) -> (Result<Value, String>, u64) {
+    let e = match parse(src) {
+        Ok(e) => e,
+        Err(e) => return (Err(e.to_string()), 0),
+    };
+    let scope = scope();
+    let mut ev = Evaluator::new(&scope, Limits::default());
+    let r = ev.eval(&e).map_err(|e| e.to_string());
+    (r, ev.steps())
 }
 
-/// Every one of these evaluates to a value or an error within a second.
+/// Most steps a single evaluation may report: the limit plus the last tick that crossed it.
+fn step_ceiling() -> u64 {
+    Limits::default().max_steps * 2
+}
+
+/// Every one of these evaluates to a value or an error within the step limit.
 const HOSTILE: &[&str] = &[
     "range(1000000000)",
     "range(-5)",
@@ -111,12 +119,12 @@ const HOSTILE: &[&str] = &[
 ];
 
 #[test]
-fn hostile_arguments_give_a_value_or_an_error_quickly() {
+fn hostile_arguments_give_a_value_or_an_error_within_the_limits() {
     let mut report = Vec::new();
     for src in HOSTILE {
-        let (r, took) = run(src);
+        let (r, steps) = run(src);
         report.push(format!(
-            "{src:60} {took:>12?} {:?}",
+            "{src:60} {steps:>8} {:?}",
             r.as_ref().map(|v| {
                 let t = v.to_text();
                 if t.len() > 40 {
@@ -126,7 +134,7 @@ fn hostile_arguments_give_a_value_or_an_error_quickly() {
                 }
             })
         ));
-        assert!(took < Duration::from_secs(2), "{src} took {took:?}");
+        assert!(steps <= step_ceiling(), "{src} used {steps} steps");
         if let Ok(v) = &r {
             assert!(
                 v.to_text().len() <= Limits::default().max_text * 4,
@@ -218,12 +226,13 @@ fn token_soup_never_panics() {
 }
 
 #[test]
-fn the_step_limit_bounds_time() {
+fn the_step_limit_bounds_the_work() {
     let src = "sum(map(range(500), (i) => sum(map(range(500), (j) => sum(range(500))))))";
-    let (r, took) = run(src);
-    eprintln!("{took:?} {r:?}");
-    assert!(r.is_err(), "500^3 work should hit the step limit");
-    assert!(took < Duration::from_millis(500), "took {took:?}");
+    let (r, steps) = run(src);
+    eprintln!("{steps} steps {r:?}");
+    let err = r.expect_err("500^3 work should hit the step limit");
+    assert!(err.contains("steps"), "{err}");
+    assert!(steps <= step_ceiling(), "used {steps} steps");
 }
 
 fn text(src: &str) -> String {

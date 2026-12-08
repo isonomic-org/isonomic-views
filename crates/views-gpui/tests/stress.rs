@@ -12,8 +12,6 @@
 mod layout_support;
 mod qa_support;
 
-use std::time::Instant;
-
 use layout_support::{Gen, Shown};
 use qa_support::{Case, corpus, shown_all, with_fixtures};
 use ui::{component::input::InputEvent, test::TestWindowExt};
@@ -34,7 +32,6 @@ fn every_corpus_view_streams_in_small_chunks_with_a_frame_after_each() {
             continue;
         }
         let mut s = with_fixtures("", 720., 900.);
-        let t = Instant::now();
         let mut i = 0;
         while i < src.len() {
             let mut j = (i + 1 + g.below(9) as usize).min(src.len());
@@ -49,14 +46,13 @@ fn every_corpus_view_streams_in_small_chunks_with_a_frame_after_each() {
         }
         s.frames();
         let streamed = shown_all(&mut s);
-        let took = t.elapsed();
         let mut whole = with_fixtures(&src, 720., 900.);
         assert_eq!(
             streamed,
             shown_all(&mut whole),
             "{name}: streamed differs from whole"
         );
-        eprintln!("{name}: {} bytes streamed in {took:?}", src.len());
+        eprintln!("{name}: {} bytes streamed", src.len());
     }
 }
 
@@ -84,7 +80,6 @@ fn replacing_the_source_rapidly_keeps_state_bounded() {
 
 fn forty_windows_open_at_once() {
     let views = corpus();
-    let t = Instant::now();
     let mut open = Vec::new();
     for (_, src) in views.iter().cycle().take(40) {
         open.push(with_fixtures(src, 480., 640.));
@@ -92,7 +87,11 @@ fn forty_windows_open_at_once() {
     for s in &mut open {
         s.frames();
     }
-    eprintln!("40 windows: {:?}", t.elapsed());
+    for s in &mut open {
+        let pane = s.pane.clone();
+        let frames = s.cx.update(|cx| pane.read(cx).frames());
+        assert!(frames > 0, "a window drew no frame");
+    }
 }
 
 const TYPED: &str = r#"<View version="0.1" local={{ note: "" }}>
@@ -102,7 +101,7 @@ const TYPED: &str = r#"<View version="0.1" local={{ note: "" }}>
 "#;
 
 fn typed_text_survives_streaming_and_edits() {
-    let mut s = Shown::open(TYPED, 720., 600.);
+    let mut s = qa_support::open(TYPED, 720., 600.);
     let field = s.node("TextField", 0);
     let pane = s.pane.clone();
     s.window(move |window, cx| {
@@ -137,26 +136,38 @@ const COUNTER: &str = r#"<View version="0.1" local={{ n: 0 }}>
 </View>"#;
 
 fn a_long_session_of_clicks_and_resizes_stays_flat() {
-    let mut s = Shown::open(COUNTER, 720., 600.);
+    let mut s = qa_support::open(COUNTER, 720., 600.);
     let button = s.eid("Button", 0);
     let widths = [320., 500., 800., 1100., 700., 470.];
-    let mut times = Vec::new();
+    let pane = s.pane.clone();
+    let evals = |s: &mut Shown| s.cx.update(|cx| pane.read(cx).runtime().evals());
+    let held = |s: &mut Shown| s.cx.update(|cx| pane.read(cx).state_count());
+    // Cost is counted, never timed: evaluations per click and component state held.
+    let mut costs = Vec::new();
+    let mut holds = Vec::new();
     for round in 0..300 {
-        let t = Instant::now();
+        let before = evals(&mut s);
         s.click(button.clone());
+        let cost = evals(&mut s) - before;
         if round % 10 == 0 {
             let w = widths[(round / 10) % widths.len()];
             s.resize(w, 600.);
         }
         if round % 50 == 49 {
-            times.push(t.elapsed().as_micros());
+            costs.push(cost);
+            holds.push(held(&mut s));
         }
     }
-    eprintln!("click with frames, every 50 rounds (us): {times:?}");
+    eprintln!("evals per click, every 50 rounds: {costs:?}; held: {holds:?}");
     assert_eq!(s.get(&["local", "n"]), Value::Num(300.0));
+    assert!(costs[0] > 0);
     assert!(
-        times.last().unwrap() < &(times[0] * 4 + 5_000),
-        "the session slows: {times:?}"
+        costs.iter().all(|c| *c == costs[0]),
+        "a click grows in cost: {costs:?}"
+    );
+    assert!(
+        holds.iter().all(|h| *h == holds[0]),
+        "held state grows: {holds:?}"
     );
 }
 
@@ -169,7 +180,7 @@ const ROWS: &str = r#"<View version="0.1" local={{ rows: [], next: 0 }}>
 </View>"#;
 
 fn rows_that_come_and_go_release_their_component_state() {
-    let mut s = Shown::open(ROWS, 720., 900.);
+    let mut s = qa_support::open(ROWS, 720., 900.);
     let add = s.eid("Button", 0);
     let drop = s.eid("Button", 1);
     let pane = s.pane.clone();
@@ -238,7 +249,7 @@ fn a_slider_with_its_bounds_reversed_does_not_panic() {
         let src = format!(
             "<View version=\"0.1\" local={{{{ x: 3 }}}}><Slider bind={{local.x}} min={{{lo}}} max={{{hi}}} /></View>"
         );
-        let mut s = Shown::open(&src, 720., 400.);
+        let mut s = qa_support::open(&src, 720., 400.);
         s.frames();
     }
 }
@@ -246,7 +257,7 @@ fn a_slider_with_its_bounds_reversed_does_not_panic() {
 /// A number typed into a field whose bounds are the wrong way round is stored, not a panic.
 fn a_number_input_with_its_bounds_reversed_does_not_panic() {
     let src = "<View version=\"0.1\" local={{ x: 3 }}><NumberInput bind={local.x} min={10} max={1} /></View>";
-    let mut s = Shown::open(src, 720., 400.);
+    let mut s = qa_support::open(src, 720., 400.);
     let id = s.node("NumberInput", 0);
     let pane = s.pane.clone();
     s.window(move |window, cx| {

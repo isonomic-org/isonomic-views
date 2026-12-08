@@ -2,10 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Stress tests for the node map: large sources, deep nesting, hostile input and long
-//! streaming sessions. Times are generous bounds that only catch blow-ups (quadratic work,
-//! runaway recursion), not small slowdowns.
-
-use std::time::{Duration, Instant};
+//! streaming sessions. Nothing here reads a clock: cost is bounded by the parser's limits and
+//! checked through counts (nodes, full reparses, next id).
 
 use views_ir::{Artifact, Doc, Edit, Limits};
 
@@ -24,22 +22,11 @@ fn big_list(rows: usize) -> String {
     s
 }
 
-fn timed<T>(what: &str, max: Duration, f: impl FnOnce() -> T) -> T {
-    let t = Instant::now();
-    let out = f();
-    let took = t.elapsed();
-    eprintln!("{what}: {took:?}");
-    assert!(took < max, "{what} took {took:?}, more than {max:?}");
-    out
-}
-
 #[test]
-fn a_source_at_the_size_limit_parses_quickly() {
+fn a_source_at_the_size_limit_parses_within_the_limits() {
     let mut src = big_list(5_000);
     src.truncate(lim().max_source);
-    let doc = timed("parse 256 KB", Duration::from_secs(5), || {
-        Doc::parse(&src, &lim())
-    });
+    let doc = Doc::parse(&src, &lim());
     assert!(doc.len() <= lim().max_nodes);
     assert!(
         doc.diagnostics
@@ -52,24 +39,21 @@ fn a_source_at_the_size_limit_parses_quickly() {
 fn streaming_a_large_view_in_small_chunks_stays_linear() {
     let src = big_list(300);
     let mut a = Artifact::create("", lim());
-    timed(
-        "stream 300 rows by 7 bytes",
-        Duration::from_secs(20),
-        || {
-            let mut i = 0;
-            while i < src.len() {
-                let mut j = (i + 7).min(src.len());
-                while !src.is_char_boundary(j) {
-                    j += 1;
-                }
-                a.append(&src[i..j]);
-                i = j;
-            }
-        },
-    );
+    let mut chunks = 0;
+    let mut i = 0;
+    while i < src.len() {
+        let mut j = (i + 7).min(src.len());
+        while !src.is_char_boundary(j) {
+            j += 1;
+        }
+        a.append(&src[i..j]);
+        chunks += 1;
+        i = j;
+    }
     let full = Doc::parse(&src, &lim());
     assert_eq!(a.doc().len(), full.len());
-    eprintln!("full reparses: {}", a.full_reparses());
+    eprintln!("full reparses: {} of {chunks} chunks", a.full_reparses());
+    assert_eq!(a.full_reparses(), 0, "streaming fell back to full reparses");
 }
 
 #[test]
@@ -190,7 +174,7 @@ fn many_long_text_nodes_are_capped() {
 #[test]
 fn a_long_editing_session_keeps_ids_bounded() {
     let mut a = Artifact::create(&big_list(20), lim());
-    timed("2000 edits", Duration::from_secs(30), || {
+    {
         for i in 0..2_000 {
             let r = if i % 20 == 3 { 4 } else { i % 20 };
             let edits = [Edit::new(
@@ -205,7 +189,7 @@ fn a_long_editing_session_keeps_ids_bounded() {
             };
             a.apply_edits(&[Edit::new(f, t)]).unwrap();
         }
-    });
+    }
     eprintln!("next id after session: {}", a.doc().next_id);
     assert!(
         a.doc().next_id < 10_000,
