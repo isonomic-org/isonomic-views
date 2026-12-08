@@ -148,3 +148,7 @@ harness = false
 [[test]]
 name = "table_cells"
 harness = false
+
+[[test]]
+name = "changes"
+harness = false
