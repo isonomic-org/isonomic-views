@@ -1,0 +1,175 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Events that come from the pointer and the keyboard rather than from a press on a control:
+//! `onHover` on containers and buttons, `onFocus` and `onBlur` on text fields, and `onKey` on
+//! the root.
+//!
+//! A key is named as a view writes it: the modifiers that are held, in the order `ctrl`,
+//! `alt`, `shift`, `meta`, then the key, joined by `+`: `"ctrl+k"`, `"shift+enter"`,
+//! `"escape"`, `"a"`. Letters are lower case; `shift` is a modifier like the others.
+//!
+//! The pointer passing over something is not a press, so `onHover` follows the `onLoad` rule:
+//! `call` and `open` need a `confirm` first. Focus and keys come from the reader's own hand.
+
+use views_expr::Value;
+use views_ir::NodeId;
+
+use crate::{Effect, Frame, Runtime};
+
+pub const ON_HOVER: &str = "onHover";
+pub const ON_FOCUS: &str = "onFocus";
+pub const ON_BLUR: &str = "onBlur";
+pub const ON_KEY: &str = "onKey";
+
+/// Keys with a name, as a view writes them.
+pub const NAMED_KEYS: &[&str] = &[
+    "enter",
+    "escape",
+    "tab",
+    "backspace",
+    "delete",
+    "space",
+    "up",
+    "down",
+    "left",
+    "right",
+    "home",
+    "end",
+    "pageup",
+    "pagedown",
+    "insert",
+    "f1",
+    "f2",
+    "f3",
+    "f4",
+    "f5",
+    "f6",
+    "f7",
+    "f8",
+    "f9",
+    "f10",
+    "f11",
+    "f12",
+];
+
+/// Modifiers in the order a key name lists them.
+pub const MODIFIERS: &[&str] = &["ctrl", "alt", "shift", "meta"];
+
+/// Most keys one `keys` list may name.
+pub const MAX_KEYS: usize = 32;
+
+fn modifier(word: &str) -> Option<usize> {
+    let m = match word {
+        "ctrl" | "control" => "ctrl",
+        "alt" | "option" | "opt" => "alt",
+        "shift" => "shift",
+        "meta" | "cmd" | "command" | "super" | "win" | "platform" => "meta",
+        _ => return None,
+    };
+    MODIFIERS.iter().position(|x| *x == m)
+}
+
+/// The name of a key without modifiers, or None when it is no key a view can name.
+fn base(word: &str) -> Option<String> {
+    let w = word.to_lowercase();
+    let named = match w.as_str() {
+        "esc" => "escape",
+        "return" => "enter",
+        "del" => "delete",
+        " " => "space",
+        "arrowup" => "up",
+        "arrowdown" => "down",
+        "arrowleft" => "left",
+        "arrowright" => "right",
+        "pgup" => "pageup",
+        "pgdn" | "pgdown" => "pagedown",
+        other => other,
+    };
+    if NAMED_KEYS.contains(&named) {
+        return Some(named.to_string());
+    }
+    let mut chars = named.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) if !c.is_whitespace() && !c.is_control() => Some(c.to_string()),
+        _ => None,
+    }
+}
+
+fn join(mods: [bool; 4], key: String) -> String {
+    let mut out: Vec<&str> = MODIFIERS
+        .iter()
+        .zip(mods)
+        .filter(|(_, on)| *on)
+        .map(|(m, _)| *m)
+        .collect();
+    out.push(&key);
+    out.join("+")
+}
+
+/// Read a key as a view writes it, such as `"Ctrl+K"`, `"cmd+enter"` or `"Esc"`, and give its
+/// name. None when it names no key, or only modifiers.
+pub fn parse_key(text: &str) -> Option<String> {
+    let t = text.trim();
+    let (mods, key) = match t {
+        "+" => ("", "+"),
+        _ if t.ends_with("++") => (&t[..t.len() - 2], "+"),
+        _ => match t.rsplit_once('+') {
+            Some((m, k)) => (m, k),
+            None => ("", t),
+        },
+    };
+    let mut on = [false; 4];
+    for word in mods.split('+').filter(|w| !w.is_empty()) {
+        on[modifier(&word.trim().to_lowercase())?] = true;
+    }
+    Some(join(on, base(key.trim())?))
+}
+
+/// The name of a key the reader pressed: `key` as the platform names it, with the modifiers
+/// held. None for a modifier on its own, or a key a view cannot name.
+pub fn key_name(key: &str, ctrl: bool, alt: bool, shift: bool, meta: bool) -> Option<String> {
+    Some(join([ctrl, alt, shift, meta], base(key)?))
+}
+
+/// A key that types a character: one character or space, with no modifier but `shift`.
+pub fn is_typing(name: &str) -> bool {
+    let key = name.strip_prefix("shift+").unwrap_or(name);
+    key == "space" || key.chars().count() == 1
+}
+
+impl Runtime {
+    /// The pointer came over `id` (`inside` true) or left it: run its `onHover` with `inside`
+    /// as `event`. Nobody pressed anything, so `call` and `open` need a `confirm` first.
+    pub fn hover(&self, id: NodeId, frame: &Frame, inside: bool) -> Vec<Effect> {
+        let _by = self.started(true);
+        self.dispatch_list(id, ON_HOVER, frame, Value::Bool(inside))
+    }
+
+    /// Whether the `onKey` of `id` runs for the key `name`. With a `keys` list only the keys
+    /// it names run it; without one every key does but those that type a character. A key
+    /// that types never runs it while a field has the focus (`in_field`): the field takes it.
+    pub fn wants_key(&self, id: NodeId, frame: &Frame, name: &str, in_field: bool) -> bool {
+        if !self.has(id, ON_KEY) || (in_field && is_typing(name)) {
+            return false;
+        }
+        match self.eval(id, "keys", frame) {
+            Value::Null => !is_typing(name),
+            Value::Str(s) => parse_key(&s).as_deref() == Some(name),
+            v => v.as_list().is_some_and(|list| {
+                list.iter()
+                    .take(MAX_KEYS)
+                    .any(|k| parse_key(&k.to_text()).as_deref() == Some(name))
+            }),
+        }
+    }
+
+    /// The reader pressed the key `name`: run the `onKey` of `id` with the name as `event`,
+    /// if it wants that key (see [`Runtime::wants_key`]).
+    pub fn key(&self, id: NodeId, frame: &Frame, name: &str, in_field: bool) -> Vec<Effect> {
+        if !self.wants_key(id, frame, name, in_field) {
+            return vec![];
+        }
+        self.dispatch(id, ON_KEY, frame, Value::str(name))
+    }
+}

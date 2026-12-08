@@ -1,0 +1,264 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Headless UI tests for the events of the pointer and the keyboard: `onKey` on the root with
+//! its `keys`, `onHover` on a card, a row and a button, and `onFocus` and `onBlur` on the text
+//! and number fields, driven as a reader would.
+//!
+//! Like `live.rs`, this file has its own `main`: the UI platform must be created on the main
+//! thread.
+
+use std::{rc::Rc, sync::Arc};
+
+use ui::{
+    AnyWindowHandle, AppContext, Bounds, Entity, Focusable, HeadlessAppContext, WindowBounds,
+    WindowOptions, assets::AllAssets, px, size, test::TestWindowExt,
+};
+use views_expr::Value;
+use views_gpui::ViewPane;
+use views_ir::{Limits, NodeId};
+use views_runtime::{FixtureHost, Frame, MemoryStore};
+
+const SRC: &str = r#"<View version="0.1" local={{ keys: [], over: [], seen: [], q: "hi", n: 4, r: null }} onKey={append(local.keys, event)} keys={["ctrl+k", "escape", "?"]}>
+  <Card title="Card" onHover={append(local.over, event ? "card in" : "card out")}><Text>Inside</Text></Card>
+  <Row onHover={call("save", {}, local.r)}><Text>Row</Text></Row>
+  <Button onHover={append(local.over, event ? "button in" : "button out")}>Hover me</Button>
+  <TextField bind={local.q} onFocus={append(local.seen, "focus " + event)} onBlur={append(local.seen, "blur " + event)} />
+  <NumberInput bind={local.n} onFocus={append(local.seen, "focus " + event)} onBlur={append(local.seen, "blur " + event)} />
+  <TextArea bind={local.q} disabled onFocus={append(local.seen, "never")} />
+</View>"#;
+
+struct Shown {
+    cx: HeadlessAppContext,
+    h: AnyWindowHandle,
+    pane: Entity<ViewPane>,
+}
+
+impl Shown {
+    fn of(src: &'static str) -> Self {
+        let mut cx = HeadlessAppContext::with_platform(
+            ui::platform::current_platform(true).text_system(),
+            Arc::new(AllAssets),
+            ui::platform::current_headless_renderer,
+        );
+        cx.update(ui::init);
+        let host = Rc::new(FixtureHost::default().with_result("save", Value::str("saved")));
+        let (h, pane) = cx
+            .update(|cx| {
+                cx.set_reduce_motion(true);
+                ui::open_window(
+                    WindowOptions {
+                        window_bounds: Some(WindowBounds::Windowed(Bounds {
+                            origin: Default::default(),
+                            size: size(px(720.), px(700.)),
+                        })),
+                        focus: false,
+                        show: false,
+                        ..Default::default()
+                    },
+                    cx,
+                    |_, cx| {
+                        cx.new(|_| {
+                            ViewPane::with_host(src, host, MemoryStore::handle(), Limits::default())
+                        })
+                    },
+                )
+            })
+            .expect("window");
+        let mut s = Self { cx, h, pane };
+        s.cx.update_window(s.h, |_, window, _| window.activate_window())
+            .expect("window");
+        s.frames();
+        s
+    }
+
+    fn frames(&mut self) {
+        for _ in 0..4 {
+            self.cx
+                .update_window(self.h, |_, window, cx| window.render_frame(cx))
+                .expect("frame");
+            self.cx.run_until_parked();
+        }
+    }
+
+    fn window(&mut self, act: impl FnOnce(&mut ui::Window, &mut ui::App)) {
+        self.cx
+            .update_window(self.h, |_, window, cx| act(window, cx))
+            .expect("window");
+        self.frames();
+    }
+
+    fn key(&mut self, key: &'static str) {
+        self.window(|window, cx| window.press(key, cx));
+    }
+
+    fn local(&mut self, field: &str) -> Vec<String> {
+        let pane = self.pane.clone();
+        let v = self
+            .cx
+            .update(|cx| pane.read(cx).runtime().get(&["local".into(), field.into()]));
+        v.as_list()
+            .map(|l| l.iter().map(Value::to_text).collect())
+            .unwrap_or_else(|| vec![v.to_text()])
+    }
+
+    fn node(&mut self, tag: &str, nth: usize) -> NodeId {
+        let pane = self.pane.clone();
+        self.cx.update(|cx| {
+            let doc = pane.read(cx).runtime().doc();
+            doc.preorder()
+                .into_iter()
+                .filter(|id| doc.nodes[id].tag == tag)
+                .nth(nth)
+                .expect("node")
+        })
+    }
+
+    fn hover(&mut self, tag: &str) {
+        let (pane, id) = (self.pane.clone(), self.node(tag, 0));
+        let eid = self
+            .cx
+            .update(|cx| pane.read(cx).hover_id(id, &Frame::root()));
+        self.window(move |window, cx| window.hover(eid, cx));
+    }
+
+    fn focus_view(&mut self) {
+        let pane = self.pane.clone();
+        self.window(move |window, cx| pane.update(cx, |p, cx| p.focus_view(window, cx)));
+    }
+
+    /// Put the focus in the field `tag`, as a press on it does.
+    fn focus_field(&mut self, tag: &str) {
+        let (pane, id) = (self.pane.clone(), self.node(tag, 0));
+        self.window(move |window, cx| {
+            let input = pane.read(cx).input(id).expect("input");
+            let handle = input.read(cx).focus_handle(cx);
+            handle.focus(window, cx);
+        });
+    }
+}
+
+fn listed_keys_run_on_key_with_their_names() {
+    let mut s = Shown::of(SRC);
+    s.focus_view();
+    s.key("ctrl-k");
+    s.key("escape");
+    s.key("a");
+    s.key("ctrl-j");
+    s.key("shift-/");
+    s.key("?");
+    let got = s.local("keys");
+    assert_eq!(&got[..2], ["ctrl+k", "escape"], "{got:?}");
+    // How the platform names a question mark varies; it arrives once at most.
+    assert!(
+        got.len() <= 3 && got[2..].iter().all(|k| k == "?"),
+        "{got:?}"
+    );
+}
+
+fn a_press_on_the_view_gives_it_the_keys() {
+    let mut s = Shown::of(SRC);
+    s.key("escape");
+    assert!(s.local("keys").is_empty(), "nothing has the focus yet");
+    let (pane, id) = (s.pane.clone(), s.node("Card", 0));
+    let eid = s.cx.update(|cx| pane.read(cx).hover_id(id, &Frame::root()));
+    s.window(move |window, cx| window.click(eid, cx));
+    s.key("escape");
+    assert_eq!(s.local("keys"), ["escape"]);
+}
+
+fn a_key_that_types_is_the_fields() {
+    let mut s = Shown::of(SRC);
+    s.focus_field("TextField");
+    s.key("?");
+    s.key("ctrl-k");
+    let got = s.local("keys");
+    assert_eq!(got, ["ctrl+k"], "a chord still reaches the view");
+}
+
+fn hover_runs_on_the_way_in_and_out() {
+    let mut s = Shown::of(SRC);
+    s.hover("Card");
+    assert_eq!(s.local("over"), ["card in"]);
+    // Leaving one and coming over the next arrive in the order they were drawn.
+    let sorted = |mut v: Vec<String>| {
+        v.sort();
+        v
+    };
+    s.hover("Button");
+    let got = s.local("over");
+    assert_eq!(got[0], "card in");
+    assert_eq!(sorted(got[1..].to_vec()), ["button in", "card out"]);
+    s.hover("Card");
+    let got = s.local("over");
+    assert_eq!(got.len(), 5, "{got:?}");
+    assert_eq!(sorted(got[3..].to_vec()), ["button out", "card in"]);
+    // The pointer passing over is no press: the row's call does not run.
+    s.hover("Row");
+    assert_eq!(s.local("r"), [""]);
+}
+
+fn fields_say_when_they_take_and_lose_the_focus() {
+    let mut s = Shown::of(SRC);
+    s.focus_field("TextField");
+    assert_eq!(s.local("seen"), ["focus hi"]);
+    s.focus_field("NumberInput");
+    assert_eq!(s.local("seen"), ["focus hi", "blur hi", "focus 4"]);
+    s.focus_view();
+    assert_eq!(
+        s.local("seen"),
+        ["focus hi", "blur hi", "focus 4", "blur 4"]
+    );
+}
+
+type Test = (&'static str, fn());
+
+const TESTS: &[Test] = &[
+    (
+        "listed_keys_run_on_key_with_their_names",
+        listed_keys_run_on_key_with_their_names,
+    ),
+    (
+        "a_press_on_the_view_gives_it_the_keys",
+        a_press_on_the_view_gives_it_the_keys,
+    ),
+    (
+        "a_key_that_types_is_the_fields",
+        a_key_that_types_is_the_fields,
+    ),
+    (
+        "hover_runs_on_the_way_in_and_out",
+        hover_runs_on_the_way_in_and_out,
+    ),
+    (
+        "fields_say_when_they_take_and_lose_the_focus",
+        fields_say_when_they_take_and_lose_the_focus,
+    ),
+];
+
+/// Runs every test whose name contains the first non-flag argument, like the standard harness.
+fn main() {
+    let filter = std::env::args().skip(1).find(|a| !a.starts_with('-'));
+    let mut failed = Vec::new();
+    let mut ran = 0;
+    for (name, test) in TESTS {
+        if filter.as_deref().is_some_and(|f| !name.contains(f)) {
+            continue;
+        }
+        ran += 1;
+        let ok = std::panic::catch_unwind(test).is_ok();
+        println!("test {name} ... {}", if ok { "ok" } else { "FAILED" });
+        if !ok {
+            failed.push(*name);
+        }
+    }
+    let verdict = if failed.is_empty() { "ok" } else { "FAILED" };
+    println!(
+        "\ntest result: {verdict}. {} passed; {} failed",
+        ran - failed.len(),
+        failed.len()
+    );
+    if !failed.is_empty() {
+        std::process::exit(1);
+    }
+}

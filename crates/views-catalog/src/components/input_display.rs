@@ -4,8 +4,8 @@
 //! Input, display and control components.
 
 use super::layout_text::{
-    DESCRIPTION, DISABLED, ERROR, HEIGHT, LABEL, ON_CHANGE, ON_SUBMIT, PLACEHOLDER, REQUIRED,
-    SIZE3, TONE, p,
+    DESCRIPTION, DISABLED, ERROR, HEIGHT, LABEL, ON_BLUR, ON_CHANGE, ON_FOCUS, ON_HOVER, ON_SUBMIT,
+    PLACEHOLDER, REQUIRED, SIZE3, TONE, p,
 };
 use crate::{Category as C, Children, Component, Prop, Type::*};
 
@@ -31,6 +31,7 @@ pub const BUTTON: Component = Component {
         ),
         DISABLED,
         p("onClick", Action, "Actions to run."),
+        ON_HOVER,
     ],
     example: "<Button variant=\"primary\" onClick={set(local.n, local.n + 1)}>Add</Button>",
 };
@@ -71,6 +72,8 @@ pub const TEXT_FIELD: Component = Component {
         DISABLED,
         ON_CHANGE,
         ON_SUBMIT,
+        ON_FOCUS,
+        ON_BLUR,
     ],
     example: "<TextField bind={local.q} placeholder=\"Search\" onSubmit={query(\"search\", {q: local.q}, local.rows)} />",
 };
@@ -99,6 +102,8 @@ pub const TEXT_AREA: Component = Component {
             Action,
             "Runs on Ctrl+Enter or Cmd+Enter (plain Enter adds a line); the text is `event`.",
         ),
+        ON_FOCUS,
+        ON_BLUR,
     ],
     example: "<TextArea bind={shared.notes} rows={4} />",
 };
@@ -124,6 +129,8 @@ pub const NUMBER_INPUT: Component = Component {
         DISABLED,
         ON_CHANGE,
         ON_SUBMIT,
+        ON_FOCUS,
+        ON_BLUR,
     ],
     example: "<NumberInput bind={shared.price} min={0} prefix=\"$\" />",
 };

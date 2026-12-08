@@ -76,3 +76,75 @@ fn timers_and_the_clock_are_checked() {
     let guide = views_catalog::authoring_guide(&[]);
     assert!(guide.contains("<Timer") && guide.contains("today()"));
 }
+
+#[test]
+fn keys_hover_and_focus_are_checked() {
+    let view = |root: &str, body: &str| {
+        format!(
+            r#"<View version="0.1" local={{{{ n: 0, q: "", over: false, r: null }}}} {root}>{body}</View>"#
+        )
+    };
+    let body = r#"<Card onHover={set(local.over, event)}><Row onHover={set(local.n, 1)}><Text>a</Text></Row><Col onHover={notify("hi")}><Text>b</Text></Col></Card><Button onHover={set(local.over, event)} onClick={call("save")}>Save</Button><TextField bind={local.q} onFocus={set(local.n, 1)} onBlur={query("find", {q: event}, local.r)} /><TextArea bind={local.q} onBlur={set(local.q, "")} /><NumberInput bind={local.n} onFocus={call("save")} />"#;
+    for root in [
+        r#"onKey={set(local.n, local.n + 1)}"#,
+        r#"onKey={call("save"); open("orders:1")} keys={["ctrl+s", "Escape", "?", "cmd+Enter", "ctrl++"]}"#,
+        r#"onKey={append(local.r, event)} keys={local.keys}"#,
+    ] {
+        let got = codes(&view(root, body));
+        assert!(got.is_empty(), "{root}: {got:?}");
+    }
+    // A written key that names no key.
+    let src = view(
+        r#"onKey={set(local.n, 1)} keys={["ctrl+k", "hyper+x", "enterr", 3]}"#,
+        "",
+    );
+    let found = check(&src).diagnostics;
+    let said: Vec<_> = found
+        .iter()
+        .map(|d| (d.code.as_str(), d.message.as_str()))
+        .collect();
+    assert_eq!(
+        said,
+        [
+            ("bad-value", "keys: \"hyper+x\" is no key"),
+            ("bad-value", "keys: \"enterr\" is no key"),
+            ("bad-value", "keys: 3 is no key"),
+        ]
+    );
+    assert!(found[0].hint.as_deref().unwrap_or("").contains("escape"));
+    // Keys with nothing to run.
+    assert_eq!(codes(&view(r#"keys={["escape"]}"#, "")), ["missing-prop"]);
+    // Too many keys.
+    let many: Vec<String> = (0..33)
+        .map(|i| format!("\"ctrl+{}\"", (b'a' + (i % 26) as u8) as char))
+        .collect();
+    let src = view(
+        &format!("onKey={{set(local.n, 1)}} keys={{[{}]}}", many.join(", ")),
+        "",
+    );
+    assert_eq!(codes(&src), ["bad-value"]);
+    // The pointer passing over is no press.
+    for hover in [r#"call("save")"#, r#"open("orders:1")"#] {
+        let src = view(
+            "",
+            &format!("<Card onHover={{{hover}}}><Text>a</Text></Card>"),
+        );
+        assert_eq!(codes(&src), ["bad-action"], "{hover}");
+    }
+    let asked = view(
+        "",
+        r#"<Row onHover={confirm("Save?"); call("save")}><Text>a</Text></Row>"#,
+    );
+    assert!(codes(&asked).is_empty());
+    // Only where they belong.
+    for wrong in [
+        r#"<Text onHover={set(local.n, 1)}>a</Text>"#,
+        r#"<Checkbox bind={local.over} label="x" onFocus={set(local.n, 1)} />"#,
+        r#"<Card onKey={set(local.n, 1)}><Text>a</Text></Card>"#,
+        r#"<Row keys={["a"]}><Text>a</Text></Row>"#,
+    ] {
+        assert_eq!(codes(&view("", wrong)), ["unknown-prop"], "{wrong}");
+    }
+    let guide = views_catalog::authoring_guide(&[]);
+    assert!(guide.contains("onKey") && guide.contains("onHover") && guide.contains("onBlur"));
+}

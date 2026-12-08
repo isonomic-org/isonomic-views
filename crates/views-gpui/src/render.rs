@@ -215,9 +215,8 @@ impl ViewPane {
                 if self.flag(id, "wrap", frame) {
                     e = e.flex_wrap();
                 }
-                style::apply(e, class.as_deref(), cx)
-                    .children(kids)
-                    .into_any_element()
+                let e = style::apply(e, class.as_deref(), cx).children(kids);
+                self.hovered(e, id, frame, cx)
             }
             "Col" => {
                 let kids = self.kids(id, frame, window, cx);
@@ -229,9 +228,8 @@ impl ViewPane {
                     _ => e,
                 };
                 e = justify(e, self.s(id, "justify", frame).as_deref());
-                style::apply(e, class.as_deref(), cx)
-                    .children(kids)
-                    .into_any_element()
+                let e = style::apply(e, class.as_deref(), cx).children(kids);
+                self.hovered(e, id, frame, cx)
             }
             "Form" => self.form_el(id, frame, class.as_deref(), window, cx),
             "Grid" => {
@@ -270,9 +268,8 @@ impl ViewPane {
                     }
                     e = e.child(head);
                 }
-                style::apply(e, class.as_deref(), cx)
-                    .children(kids)
-                    .into_any_element()
+                let e = style::apply(e, class.as_deref(), cx).children(kids);
+                self.hovered(e, id, frame, cx)
             }
             "Tabs" => self.tabs_el(id, frame, window, cx),
             "Accordion" => self.accordion_el(id, frame, window, cx),
