@@ -2,6 +2,38 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-08 · Layout: Stack, responsive prefixes, grid tracks, sideways and capped scroll
+
+Parity step 6 (FEATURES.md 54, 56 to 58), and fixes from the review of the sparklines.
+
+- `Stack` draws its later children over its first, each where its `place-*` class says
+  (`top-start` to `bottom-end`, or `center`); the last drawn is on top and takes a press,
+  and only the child itself covers what is under it. A stack is as wide as its container,
+  or as its first child when that child has a `w-N` class.
+- `sm:`, `md:` and `lg:` prefixes (480, 720 and 1024 px, `BREAKPOINTS`) on any class hold
+  from that pane width up and win over the bare class. The pane measures its width each
+  paint; a drag across a breakpoint keeps every node and its state. `Grid cols` takes a
+  record by breakpoint, `{ base: 1, md: 2, lg: 4 }`.
+- `Grid min` (a size step) shows as many columns as fit at that least width; `Grid tracks`
+  gives the columns shares from `1fr` to `6fr`; `row-span-N` makes a cell taller.
+- `ScrollArea direction` scrolls `horizontal` or `both` ways; sideways the content keeps
+  its own width and, with no `height`, the area is as tall as its content. With a
+  `max-h-N` class and no `height` the area grows to the cap, then scrolls. A first child
+  `Sticky` stays in place; a second or later `Sticky` is an `invalid-child`.
+- Classes `min-h-N`, `max-h-N` (clips) and `aspect-W/H` (the `Image ratio` list).
+- Review fixes: a `sparkline_stroke` token; `progress_text` and `series_color` (a series'
+  own color, then `colors`, then `color`) live in the runtime with tests, and the catalog
+  states that order; the canvas chart moved from `chart.rs` to `plot.rs`.
+- Corpus: new view `trip-board`, checked in light and dark.
+
+Deviations:
+- Not built: per-cell grid alignment and dense packing, a sticky `Table` header, a scroll
+  area pinned to its end while content streams, scrolling to an item, `Split`, and a `Row`
+  that becomes a `Col` at a narrow width.
+- A grid with `tracks` places its children row by row and ignores their spans. `Grid min`
+  counts the default gap, not a `gap-N` class.
+- The first frame of a pane uses the window's width until its own is measured.
+
 ## 2026-12-08 · Sparklines, value formats, a progress ring, and null stats and progress
 
 Parity step 5, the rest (sparkline and formats); FEATURES.md items 71 to 73; and fixes from

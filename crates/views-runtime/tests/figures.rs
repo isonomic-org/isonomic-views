@@ -6,7 +6,8 @@
 
 use views_expr::Value;
 use views_runtime::{
-    FORMATS, Trend, format_or_text, format_value, progress_value, ring_value, stat_delta, stat_text,
+    FORMATS, Trend, format_or_text, format_value, progress_text, progress_value, ring_value,
+    series_color, stat_delta, stat_text,
 };
 
 #[test]
@@ -152,4 +153,32 @@ fn ring_values_are_clamped_and_null_is_empty() {
     .map(ring_value)
     .collect();
     assert_eq!(got, [0.0, 0.0, 40.0, 100.0]);
+}
+
+#[test]
+fn progress_text_is_a_percent_or_a_dash() {
+    assert_eq!(progress_text(Some(42.4)), "42%");
+    assert_eq!(progress_text(Some(0.0)), "0%");
+    assert_eq!(progress_text(None), "\u{2013}");
+    assert_eq!(progress_text(Some(f64::NAN)), "\u{2013}");
+}
+
+#[test]
+fn a_series_color_comes_from_the_series_then_the_list_then_color() {
+    assert_eq!(
+        series_color(Some("red"), Some("blue"), Some("green"), false),
+        Some("red")
+    );
+    // With one series, a listed color wins over `color`.
+    assert_eq!(
+        series_color(None, Some("blue"), Some("green"), false),
+        Some("blue")
+    );
+    assert_eq!(
+        series_color(None, None, Some("green"), false),
+        Some("green")
+    );
+    // With several, `color` is not used: each takes the next series color.
+    assert_eq!(series_color(None, None, Some("green"), true), None);
+    assert_eq!(series_color(None, Some("blue"), None, true), Some("blue"));
 }

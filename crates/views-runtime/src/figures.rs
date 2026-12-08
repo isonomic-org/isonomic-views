@@ -77,6 +77,27 @@ pub fn stat_text(value: &Value) -> String {
     }
 }
 
+/// The text beside a `Progress` label: the value as a whole percent, or a dash while it is
+/// unknown (null).
+pub fn progress_text(value: Option<f64>) -> String {
+    match value {
+        Some(v) if v.is_finite() => format!("{}%", v.round()),
+        _ => "\u{2013}".into(),
+    }
+}
+
+/// The palette name a chart series is drawn in, if any: the series' own color first, then
+/// the entry of `colors` at its place; a chart of one series falls back on its `color`. None
+/// means the next of the theme's series colors.
+pub fn series_color<'a>(
+    own: Option<&'a str>,
+    listed: Option<&'a str>,
+    color: Option<&'a str>,
+    several: bool,
+) -> Option<&'a str> {
+    own.or(listed).or(if several { None } else { color })
+}
+
 /// Which way a stat's change points.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Trend {

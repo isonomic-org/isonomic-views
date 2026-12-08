@@ -44,7 +44,8 @@ file of their own and leave a pointer, as those files do.
 | `ColorPicker`, `CodeInput` (FEATURES.md 51); a broken time is no moment | | merged (#105) |
 | `Table` sort, pages, row click and `Column` cells (FEATURES.md 70) | | merged (#104) |
 | Charts: several series, stacked, donut, scatter, legend (FEATURES.md 72); table page and row IDs | | merged (#107) |
-| Sparklines, value formats, `ProgressRing`, null `Stat` and `Progress` (FEATURES.md 71 to 73) | | this pull request |
+| Sparklines, value formats, `ProgressRing`, null `Stat` and `Progress` (FEATURES.md 71 to 73) | | merged (#108) |
+| Layout: `Stack`, responsive prefixes, grid tracks, sideways and capped scroll (FEATURES.md 54 to 58) | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -80,7 +81,10 @@ file of their own and leave a pointer, as those files do.
      series, stacked, donut, scatter and a legend (FEATURES.md 72) are done, and so are
      sparklines, value formats and the progress ring. A value under the pointer on
      charts drawn on the canvas, keyboard focus and a label on sortable table headers
-     remain; then step 6, layout.
+     remain.
+   - Step 6, layout: responsive prefixes, grid tracks and spans, `Stack`, sideways and
+     capped scroll areas and a `Sticky` header are done. A sticky `Table` header, a pinned
+     end while streaming, scrolling to an item, dense grids and `Split` remain.
    - Step 7's interaction-state audit is done (`tests/cursors.rs`) and step 8's `else` is
      done (`Else`).
 

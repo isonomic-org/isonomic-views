@@ -114,12 +114,12 @@ pub const CHART: Component = Component {
         p(
             "color",
             Color,
-            "Color of a single series (default chart-1).",
+            "Color of a single series (default chart-1). A series' own color and an entry of `colors` win over it.",
         ),
         p(
             "colors",
             List,
-            "Palette colors of the series in order, like [\"chart-2\", \"chart-4\"].",
+            "Palette colors of the series in order, like [\"chart-2\", \"chart-4\"]. With one series, its first entry wins over `color`.",
         ),
         p(
             "format",

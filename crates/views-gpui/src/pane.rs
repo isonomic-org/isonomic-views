@@ -120,6 +120,10 @@ pub struct ViewPane {
     pub(crate) field_notes: crate::field::FieldNotes,
     /// Text fields drawn as passwords, so a change of `type` masks or unmasks them once.
     pub(crate) masked: HashSet<StateKey>,
+    /// The pane's width this frame, which the responsive class prefixes read, and the widths
+    /// the last paint measured.
+    pub(crate) width: f32,
+    pub(crate) widths: crate::layout::Widths,
     /// The forms being drawn, innermost last, and the form of each field and button.
     pub(crate) forms: Vec<crate::form::Met>,
     pub(crate) form_of: crate::form::FormOf,
@@ -184,6 +188,8 @@ impl ViewPane {
             wake: None,
             field_notes: Default::default(),
             masked: HashSet::new(),
+            width: 0.0,
+            widths: Default::default(),
             forms: Vec::new(),
             form_of: Default::default(),
             form_notes: Default::default(),
@@ -391,6 +397,11 @@ impl Render for ViewPane {
         self.dialogs_wanted.clear();
         self.sweep_popovers();
         let focus = self.focus.get_or_insert_with(|| cx.focus_handle()).clone();
+        let viewport = window.viewport_size().width.as_f32();
+        self.width = self.width_of(&None).min(viewport).max(0.0);
+        if !self.widths.borrow().contains_key(&None) {
+            self.width = viewport;
+        }
         self.clock.start();
         let body: Vec<AnyElement> = match self.rt.doc().root {
             Some(root) => self.children_of_list(&[root], &Frame::root(), window, cx),
@@ -416,9 +427,13 @@ impl Render for ViewPane {
         self.tables.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.expanded.retain(|k| doc.nodes.contains_key(&k.0));
         self.cut.retain(|k| doc.nodes.contains_key(&k.0));
+        (self.widths.borrow_mut())
+            .retain(|k, _| k.as_ref().is_none_or(|k| doc.nodes.contains_key(&k.0)));
         let theme = crate::style::tokens(cx);
         let mut root = div()
             .track_focus(&focus)
+            .relative()
+            .child(self.measure(None, cx))
             .size_full()
             .bg(theme.background)
             .text_color(theme.foreground)

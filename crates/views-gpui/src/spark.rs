@@ -43,7 +43,7 @@ fn paint(
         return;
     };
     // Room for the stroke at the top and bottom.
-    let pad = style::ring().as_f32();
+    let pad = style::sparkline_stroke().as_f32();
     let w = bounds.size.width.as_f32();
     let h = (bounds.size.height.as_f32() - pad * 2.).max(1.);
     for (color, values) in lines {
@@ -63,7 +63,7 @@ fn paint(
             .x(|p| Some(p.0))
             .y(|p| Some(p.1))
             .stroke(*color)
-            .stroke_width(style::ring())
+            .stroke_width(style::sparkline_stroke())
             .paint(&bounds, window);
     }
 }

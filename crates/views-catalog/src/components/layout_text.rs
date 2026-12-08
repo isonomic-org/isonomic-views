@@ -113,9 +113,55 @@ pub const GRID: Component = Component {
     role: "group",
     children: Children::Any,
     parent: None,
-    doc: "Equal-width columns; children fill rows in order.",
-    props: &[p("cols", Number, "Number of columns, 1 to 6 (default 2).")],
+    doc: "Columns of equal width (or the widths in `tracks`); children fill rows in order. A cell takes more columns with `col-span-N` and more rows with `row-span-N`.",
+    props: &[
+        p(
+            "cols",
+            Number,
+            "Number of columns, 1 to 6 (default 2). A record such as {{ base: 1, md: 2, lg: 4 }} picks the number by the pane's width (sm, md and lg as in the class prefixes).",
+        ),
+        p(
+            "min",
+            Enum(SIZE_STEPS),
+            "Least width of a column, as a size step (× 4 px): the grid shows as many of its columns as fit, at least one.",
+        ),
+        p(
+            "tracks",
+            Text,
+            "Column widths as shares, one word per column from 1fr to 6fr, such as \"1fr 2fr\". Sets the number of columns.",
+        ),
+    ],
     example: "<Grid cols={3} class=\"gap-3\">...</Grid>",
+};
+
+/// The size steps as words, for props that take one.
+pub(crate) const SIZE_STEPS: &[&str] = &[
+    "8", "12", "16", "20", "24", "32", "40", "48", "56", "64", "72", "80", "96", "128",
+];
+
+/// The shares a `Grid` track may take.
+pub const TRACKS: &[&str] = &["1fr", "2fr", "3fr", "4fr", "5fr", "6fr"];
+
+pub const STACK: Component = Component {
+    tag: "Stack",
+    category: C::Layout,
+    role: "group",
+    children: Children::Any,
+    parent: None,
+    doc: "Children drawn over each other. The first sets the height, and the width when it has a `w-N` class (else the stack is as wide as its container); each later one sits over it where its `place-*` class says (default top-start), and the last drawn is on top and takes a press.",
+    props: &[],
+    example: "<Stack><Image asset=\"cover\" alt=\"Cover\" ratio=\"16/9\" /><Col class=\"place-top-end p-2\"><Badge tone=\"accent\">New</Badge></Col></Stack>",
+};
+
+pub const STICKY: Component = Component {
+    tag: "Sticky",
+    category: C::Layout,
+    role: "group",
+    children: Children::Any,
+    parent: Some("ScrollArea"),
+    doc: "The first child of a ScrollArea that stays in place while the rest scrolls, such as a header. One per ScrollArea.",
+    props: &[],
+    example: "<ScrollArea><Sticky><Text weight=\"semibold\">Name</Text></Sticky>...</ScrollArea>",
 };
 
 pub const CARD: Component = Component {
@@ -217,8 +263,15 @@ pub const SCROLL_AREA: Component = Component {
     role: "region",
     children: Children::Any,
     parent: None,
-    doc: "Scrolls its content vertically within a fixed height.",
-    props: &[p("height", HEIGHT, "Height token (default md).")],
+    doc: "Scrolls its content within a fixed height. With a `max-h-N` class and no `height` it grows with its content up to that height, then scrolls. A first child `Sticky` stays in place.",
+    props: &[
+        p("height", HEIGHT, "Height token (default md)."),
+        p(
+            "direction",
+            Enum(&["vertical", "horizontal", "both"]),
+            "Which way the content scrolls (default vertical). Sideways, the content keeps its own width, and with no `height` the area is as tall as its content.",
+        ),
+    ],
     example: "<ScrollArea height=\"sm\">...</ScrollArea>",
 };
 

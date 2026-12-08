@@ -20,7 +20,9 @@ use control::*;
 use figures::*;
 use form::*;
 use inline::*;
+pub(crate) use input_display::RATIOS;
 use input_display::*;
+pub use layout_text::TRACKS;
 use layout_text::*;
 use overlay::*;
 use picker::*;
@@ -32,6 +34,7 @@ pub static COMPONENTS: &[Component] = &[
     ROW,
     COL,
     GRID,
+    STACK,
     CARD,
     TABS,
     TAB,
@@ -40,6 +43,7 @@ pub static COMPONENTS: &[Component] = &[
     DIVIDER,
     SPACER,
     SCROLL_AREA,
+    STICKY,
     DIALOG,
     POPOVER,
     HEADING,

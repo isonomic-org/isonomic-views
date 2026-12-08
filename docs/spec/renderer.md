@@ -148,7 +148,15 @@ there; both are `pressable` in the library's source.
 
 ## Mapping
 
-Layout maps to flex and grid containers; utility classes map to the theme's spacing scale,
+Layout maps to flex and grid containers. The pane measures its own width each paint (and
+draws again when it changed); a node's class words are resolved for that width before they
+are applied (`resolve_class`), so a pane dragged across a breakpoint keeps every node and
+its state. A `Grid` with `min` measures its own width to fit columns; one with `tracks`
+draws rows whose cells grow by their shares. A `Stack` is a box as wide as its container
+(as its first child when that child has a `w-N` class) with each later child over it in a
+layer aligned by `place-*`; only the child itself takes the pointer, so the topmost wins a
+press. A `ScrollArea` draws a `Sticky` first child above the part that scrolls; sideways,
+its content keeps its own width. Utility classes map to the theme's spacing scale,
 radii and colors (`style.rs`). Tones map to the theme's semantic colors, palette names to its
 named colors and chart series. Fields fill the width of a column and share the width of a row;
 buttons and toggles keep their natural size. An unknown tag renders as a visible placeholder.

@@ -8,6 +8,7 @@ mod actions;
 mod clamp;
 mod form;
 mod inline;
+mod layout;
 mod limits;
 mod scope;
 
@@ -287,6 +288,10 @@ fn check_children(doc: &Doc, n: &Node, c: &Component, out: &mut Vec<Diagnostic>)
             }
             _ => None,
         };
+        let bad = bad.or_else(|| {
+            (k.tag == "Sticky" && Some(k.id) != layout::first_element(doc, n))
+                .then(|| "<Sticky> must be the first child of its <ScrollArea>".to_string())
+        });
         if let Some(msg) = bad {
             out.push(Diagnostic::new("invalid-child", Severity::Error, msg).on(k));
         }
@@ -354,6 +359,14 @@ fn check_literal(n: &Node, p: &Prop, v: &str, out: &mut Vec<Diagnostic>) {
             out,
             format!("'{v}' is not a date"),
             "write YYYY-MM-DD".into(),
+        ),
+        Type::Text if n.tag == "Grid" && p.name == "tracks" && !layout::good_tracks(v) => bad(
+            out,
+            format!("'{v}' is not a list of shares"),
+            format!(
+                "write one word per column, 1 to 6 of them, from: {}",
+                crate::components::TRACKS.join(", ")
+            ),
         ),
         Type::Class => {
             let (_, words) = classes::parse_class(v);

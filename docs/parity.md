@@ -65,11 +65,11 @@ actions and the host. It does not mean running arbitrary code.
 | Feature | Today | Mark | Missing |
 | --- | --- | --- | --- |
 | Flex rows and columns, gap, padding, alignment, wrap | `Row`, `Col`, utilities | yes | margin is replaced by gap (by design) |
-| Grid | Equal columns 1 to 6, `col-span` | part | auto-fit columns, row span, unequal tracks |
-| Responsive layout | | no | rules by the pane's width (`sm:` `md:` `lg:` utilities) |
-| Scrolling | Vertical, fixed height | part | horizontal scroll, max-height, sticky header |
-| Aspect ratio, min and max height | Width and height steps | part | `aspect-*`, `min-h-*`, `max-h-*` |
-| Layering (absolute, z-index) | | no | `Stack` (overlap children), badges on corners |
+| Grid | Equal columns 1 to 6, `col-span`, `row-span`, `min`, `tracks` | yes | per-cell alignment, dense packing |
+| Responsive layout | `sm:` `md:` `lg:` prefixes, `Grid cols` by width | yes | a `Row` that becomes a `Col` |
+| Scrolling | Vertical, horizontal, both; `max-h-*`; `Sticky` | part | sticky table header, pinned end, scroll to an item |
+| Aspect ratio, min and max height | `aspect-*`, `min-h-*`, `max-h-*` | yes | |
+| Layering (absolute, z-index) | `Stack` with `place-*` | yes | |
 | Tabs, accordion, cards, dividers | Yes | yes | vertical tabs, card footer and actions |
 | Split panes, sidebars | | no | `Split` |
 
@@ -139,8 +139,8 @@ actions and the host. It does not mean running arbitrary code.
    pickers (done); a date with a time and a month picker (done).
 5. **Tables and charts**: sorting, paging, row actions and cells with components (done); several
    series, stacked, donut, scatter and legend (done); sparkline and formats (done).
-6. **Layout**: responsive utilities; grid tracks; `Stack`; horizontal scroll; sticky header;
-   aspect ratio.
+6. **Layout**: responsive utilities (done); grid tracks (done); `Stack` (done); horizontal
+   scroll (done); sticky header (done, not yet for `Table`); aspect ratio (done).
 7. **Accessibility** and the interaction-state audit.
 8. **Reuse and structure**: `Define`; `else` (done); `Pages`; reorderable lists; saved per-viewer
    state.
