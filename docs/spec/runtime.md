@@ -75,6 +75,22 @@ and a diagnostic. A refused `call` ends the list as a failed one does. What foll
 `confirm` the reader agreed to is theirs and may do both. The standing of a list is kept
 with the actions that wait for a request, so it holds across `Runtime::settle`.
 
+## Pointer and keyboard events
+
+`Runtime::hover(id, frame, inside)` runs `onHover` with `inside` as `event`. The pointer
+passing over is no press, so the list stands as `onLoad` does: `call` and `open` need a
+`confirm` first. `onFocus` and `onBlur` are dispatched as other events, with the field's value.
+
+`Runtime::key(id, frame, name, in_field)` runs the root's `onKey` with the key's name as
+`event` when `Runtime::wants_key` says so. A name lists the held modifiers in the order
+`ctrl`, `alt`, `shift`, `meta`, then the key, joined by `+` ("ctrl+shift+k", "escape", "?").
+`parse_key` reads a key as a view writes it, also "Esc", "cmd+Enter" or "ArrowUp", and
+`key_name` names a key from what the platform reports; both give None for no key. With a
+`keys` list (or one text) only the keys it names run `onKey`, at most `MAX_KEYS` (32) of them;
+without one every key runs it but one that types a character (`is_typing`: one character or
+space, with no modifier but `shift`). A key that types never runs it while a control has the
+focus (`in_field`).
+
 ## Forms
 
 `form.rs` and `rules.rs`. The fields of a `Form` are the `TextField`, `TextArea`,

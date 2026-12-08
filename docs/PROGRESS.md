@@ -65,14 +65,15 @@ file of their own and leave a pointer, as those files do.
      and line clamp (#30, #32, #34, #36).
    - Step 2, overlays and feedback, is done: `notify` and `confirm` (#38), `Dialog` (#41),
      `Popover` and `Menu` (#43), pending and error state of `query` and `call` (#47).
-   - Step 3 has `onLoad`, Enter and timers (#49, #51); `onKey`, focus and hover events
-     remain.
+   - Step 3 is done: `onLoad`, Enter and timers (#49, #51), and `onKey` with `keys`,
+     `onHover`, `onFocus` and `onBlur`.
    - Step 4: 4a (#53), `RadioGroup`, `Rating` and field types, `Form` with rules (4b,
      #55), multi-select and combobox, the tag input (FEATURES.md 49), and the time, range,
      date-with-time and month pickers (FEATURES.md 50), the color picker and the one-time
      code (FEATURES.md 51) are done. Next is the invalid ring on number, select, date,
      color and code fields (FEATURES.md 48), which needs an invalid state in the library
-     first; until then, step 3's `onKey`, focus and hover events.
+     first; until then, step 5 (tables and charts) once the table work is merged, or the
+     file through the host (FEATURES.md 52).
    - Step 7's interaction-state audit is done (`tests/cursors.rs`) and step 8's `else` is
      done (`Else`).
 

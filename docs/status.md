@@ -2,6 +2,37 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-08 · Key presses, hover and focus
+
+Parity step 3, last part; FEATURES.md item 82.
+
+- `onKey` and `keys` on the `View`: `onKey` runs when the reader presses a key while the view
+  or a control in it has the focus, with the key's name as `event`. A name lists the held
+  modifiers in the order `ctrl`, `alt`, `shift`, `meta`, then the key, joined by `+`:
+  "ctrl+k", "shift+enter", "escape", "?". Letters are lower case. Common spellings are read
+  too ("Esc", "cmd+Enter", "ArrowUp"). With `keys` only the keys it lists run `onKey`;
+  without it every key does except one that types a character. A key that types never runs
+  it while a control in the view has the focus, so typing in a field stays typing. The key
+  still goes on to the control. A press on the view's background gives the view the focus.
+- `onHover` on `Card`, `Row`, `Col` and `Button`: `event` is true when the pointer comes
+  over it and false when it leaves. The pointer passing over is no press, so `onHover`
+  follows the `onLoad` rule: `call` and `open` need a `confirm` before them (the validator
+  says `bad-action`, the runtime refuses them).
+- `onFocus` and `onBlur` on `TextField`, `TextArea` and `NumberInput`, with the field's value
+  as `event`. A disabled field runs neither.
+- The validator reports a written key that names no key, a list of more than 32 keys
+  (`bad-value`) and `keys` with no `onKey` beside it (`missing-prop`, a warning).
+- `ColorPicker`: a `colors` list written as constants that names no palette color, such as
+  `colors={[]}`, is reported (`bad-value`): it offers nothing to pick.
+- New tests pin a `CodeInput` bound to a number (it is read as its digits, so it has no
+  leading zeros), a bound code with a letter in the UI, and day-and-time stamps written with
+  a space.
+
+Deviations:
+- `onKey` is on the root only, and it cannot stop a key from reaching the control. There are
+  no key events on single controls, and no double click.
+- `onHover` is on the four components above only.
+
 ## 2026-12-07 · A palette color and a one-time code
 
 Parity step 4, FEATURES.md item 51.

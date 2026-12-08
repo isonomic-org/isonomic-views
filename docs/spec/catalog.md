@@ -77,7 +77,13 @@ What a submit checks is in
 [runtime.md](runtime.md).
 
 `TextField`, `TextArea` and `NumberInput` take `onSubmit` (Enter; Ctrl+Enter or Cmd+Enter
-in a `TextArea`), with the value as `event`.
+in a `TextArea`), with the value as `event`, and `onFocus` and `onBlur`, also with the value.
+
+`View` takes `onKey` and `keys`, a list of keys such as `["ctrl+k", "escape", "?"]`. A written
+key that names no key, or more than 32 keys, is a `bad-value`; `keys` without `onKey` is a
+`missing-prop` warning. `Card`, `Row`, `Col` and `Button` take `onHover`; like `onLoad`, a
+`call` or an `open` in it with no `confirm` before it is a `bad-action`. A `ColorPicker`
+whose `colors` are written as a list that names no palette color is a `bad-value`.
 
 `Timer` (control) draws nothing and runs `onTick` every `every` seconds while it is shown;
 `running` pauses it and `repeat` false runs it a single time. A `call` or an `open` in `onTick` with
