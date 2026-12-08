@@ -84,9 +84,13 @@ passing over is no press, so the list stands as `onLoad` does: `call` and `open`
 `Runtime::key(id, frame, name, in_field)` runs the root's `onKey` with the key's name as
 `event` when `Runtime::wants_key` says so. A name lists the held modifiers in the order
 `ctrl`, `alt`, `shift`, `meta`, then the key, joined by `+` ("ctrl+shift+k", "escape", "?").
+Letters are lower case and a capital is `shift` with its letter ("A" is "shift+a"); any other
+character is named by what it types, without `shift` (Shift and `/` is "?").
 `parse_key` reads a key as a view writes it, also "Esc", "cmd+Enter" or "ArrowUp", and
-`key_name` names a key from what the platform reports; both give None for no key. With a
-`keys` list (or one text) only the keys it names run `onKey`, at most `MAX_KEYS` (32) of them;
+`key_name` names a key from what the platform reports, the key and the character it types;
+both give None for no key, and `parse_key` for `shift` with a character that is no letter
+("shift+/"). With a `keys` list (or one text) only the keys it names run `onKey`, at most
+`MAX_KEYS` (32) of them, and only text in the list names a key;
 without one every key runs it but one that types a character (`is_typing`: one character or
 space, with no modifier but `shift`). A key that types never runs it while a control has the
 focus (`in_field`).

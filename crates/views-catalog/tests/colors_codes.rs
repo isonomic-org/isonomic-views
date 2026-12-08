@@ -68,13 +68,23 @@ fn a_color_picker_offers_palette_names_only() {
     assert!(hint.starts_with("use one of: blue, green"), "{hint}");
     assert_eq!(
         codes(r#"<ColorPicker bind={local.color} colors={["teal", "navy"]} />"#),
-        ["bad-value", "bad-value", "bad-value"]
+        ["bad-value", "bad-value"],
+        "one report for each name that is no palette color, and no second one for the list"
     );
-    // A list that names no palette color offers nothing to pick.
+    let (msg, _) = said(r##"<ColorPicker bind={local.color} colors={["#fff"]} />"##);
+    assert_eq!(
+        msg,
+        "colors: '#fff' is not a palette color; raw colors are not allowed"
+    );
+    assert_eq!(
+        codes(r##"<ColorPicker bind={local.color} colors={["#fff"]} />"##),
+        ["bad-value"]
+    );
+    // An empty list offers nothing to pick.
     let (msg, hint) = said(r#"<ColorPicker bind={local.color} colors={[]} required />"#);
     assert_eq!(
         msg,
-        "colors: the list names no palette color, so there is nothing to pick"
+        "colors: the list is empty, so there is nothing to pick"
     );
     assert!(hint.contains("leave colors out"), "{hint}");
     assert!(codes(r#"<ColorPicker bind={local.color} colors={["blue"]} />"#).is_empty());

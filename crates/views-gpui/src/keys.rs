@@ -31,7 +31,14 @@ impl ViewPane {
             return;
         }
         let (k, m) = (&ev.keystroke, ev.keystroke.modifiers);
-        let Some(name) = key_name(&k.key, m.control, m.alt, m.shift, m.platform) else {
+        let Some(name) = key_name(
+            &k.key,
+            k.key_char.as_deref(),
+            m.control,
+            m.alt,
+            m.shift,
+            m.platform,
+        ) else {
             return;
         };
         let in_field = self

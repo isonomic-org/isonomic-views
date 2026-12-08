@@ -9,7 +9,9 @@ Parity step 3, last part; FEATURES.md item 82.
 - `onKey` and `keys` on the `View`: `onKey` runs when the reader presses a key while the view
   or a control in it has the focus, with the key's name as `event`. A name lists the held
   modifiers in the order `ctrl`, `alt`, `shift`, `meta`, then the key, joined by `+`:
-  "ctrl+k", "shift+enter", "escape", "?". Letters are lower case. Common spellings are read
+  "ctrl+k", "shift+enter", "escape", "?". Letters are lower case, and a capital is `shift`
+  with its letter ("A" is "shift+a"). Any other character is named by what it types, without
+  `shift`: Shift and `/` is "?", and "shift+/" in `keys` names no key. Common spellings are read
   too ("Esc", "cmd+Enter", "ArrowUp"). With `keys` only the keys it lists run `onKey`;
   without it every key does except one that types a character. A key that types never runs
   it while a control in the view has the focus, so typing in a field stays typing. The key
@@ -20,10 +22,11 @@ Parity step 3, last part; FEATURES.md item 82.
   says `bad-action`, the runtime refuses them).
 - `onFocus` and `onBlur` on `TextField`, `TextArea` and `NumberInput`, with the field's value
   as `event`. A disabled field runs neither.
+- Only text in `keys` names a key: `keys={[1]}` runs on no key, and the validator reports it.
 - The validator reports a written key that names no key, a list of more than 32 keys
   (`bad-value`) and `keys` with no `onKey` beside it (`missing-prop`, a warning).
-- `ColorPicker`: a `colors` list written as constants that names no palette color, such as
-  `colors={[]}`, is reported (`bad-value`): it offers nothing to pick.
+- `ColorPicker`: an empty `colors` list, `colors={[]}`, is reported (`bad-value`): it offers
+  nothing to pick. A name that is no palette color is reported once, as before.
 - New tests pin a `CodeInput` bound to a number (it is read as its digits, so it has no
   leading zeros), a bound code with a letter in the UI, and day-and-time stamps written with
   a space.

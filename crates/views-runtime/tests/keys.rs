@@ -36,7 +36,16 @@ fn local(rt: &Runtime, field: &str) -> Value {
 fn a_key_is_named_with_its_modifiers_in_order() {
     let k = |t: &str| parse_key(t);
     assert_eq!(k("ctrl+k").as_deref(), Some("ctrl+k"));
-    assert_eq!(k("K").as_deref(), Some("k"));
+    assert_eq!(k("k").as_deref(), Some("k"));
+    // A capital is its letter with shift; another character is what shift types.
+    assert_eq!(k("K").as_deref(), Some("shift+k"));
+    assert_eq!(k("ctrl+A").as_deref(), Some("ctrl+shift+a"));
+    assert_eq!(k("shift+a").as_deref(), Some("shift+a"));
+    assert_eq!(k("shift+?"), None);
+    assert_eq!(k("shift+/"), None);
+    assert_eq!(k("ctrl+shift+1"), None);
+    assert_eq!(k("shift+enter").as_deref(), Some("shift+enter"));
+    assert_eq!(k("É").as_deref(), Some("shift+é"));
     assert_eq!(k("Shift+Ctrl+K").as_deref(), Some("ctrl+shift+k"));
     assert_eq!(k("cmd+Enter").as_deref(), Some("meta+enter"));
     assert_eq!(k("Control+Option+Del").as_deref(), Some("ctrl+alt+delete"));
@@ -56,18 +65,52 @@ fn a_key_is_named_with_its_modifiers_in_order() {
     }
     // What the reader pressed, as the platform names it.
     assert_eq!(
-        key_name("a", true, false, true, false).as_deref(),
+        key_name("a", None, true, false, true, false).as_deref(),
         Some("ctrl+shift+a")
     );
     assert_eq!(
-        key_name("escape", false, false, false, false).as_deref(),
+        key_name("escape", None, false, false, false, false).as_deref(),
         Some("escape")
     );
     assert_eq!(
-        key_name("up", false, true, false, true).as_deref(),
+        key_name("up", None, false, true, false, true).as_deref(),
         Some("alt+meta+up")
     );
-    assert_eq!(key_name("shift", false, false, true, false), None);
+    assert_eq!(key_name("shift", None, false, false, true, false), None);
+    // Shift on a key that is no letter: the name is the character it types, with no shift,
+    // whether the platform gives the key unshifted with what it types, or the typed key.
+    let pressed = |key, typed, ctrl, shift| key_name(key, typed, ctrl, false, shift, false);
+    assert_eq!(pressed("/", Some("?"), false, true).as_deref(), Some("?"));
+    assert_eq!(pressed("?", Some("?"), false, true).as_deref(), Some("?"));
+    assert_eq!(pressed("?", None, false, true).as_deref(), Some("?"));
+    assert_eq!(pressed("1", Some("!"), false, true).as_deref(), Some("!"));
+    assert_eq!(pressed("/", None, true, true).as_deref(), Some("ctrl+/"));
+    assert_eq!(pressed("/", Some("/"), false, false).as_deref(), Some("/"));
+    // A letter keeps shift, whichever case the platform reports it in.
+    assert_eq!(
+        pressed("a", Some("A"), false, true).as_deref(),
+        Some("shift+a")
+    );
+    assert_eq!(
+        pressed("A", Some("A"), false, true).as_deref(),
+        Some("shift+a")
+    );
+    assert_eq!(
+        pressed("enter", None, false, true).as_deref(),
+        Some("shift+enter")
+    );
+    // What a press is named, a view can write, and the two match.
+    for (written, key, typed, shift) in [
+        ("?", "/", Some("?"), true),
+        ("A", "a", Some("A"), true),
+        ("shift+a", "a", None, true),
+        ("!", "1", Some("!"), true),
+    ] {
+        assert_eq!(
+            parse_key(written),
+            key_name(key, typed, false, false, shift, false)
+        );
+    }
     assert!(is_typing("a") && is_typing("shift+a") && is_typing("space"));
     assert!(!is_typing("ctrl+a") && !is_typing("escape") && !is_typing("shift+enter"));
 }
@@ -131,6 +174,15 @@ fn without_keys_every_key_but_typing_runs_on_key() {
     assert!(!one.0.wants_key(one.1, &f, "escape", false));
     let none = rt_one(r#"keys={[]}"#);
     assert!(!none.0.wants_key(none.1, &f, "escape", false));
+    // A capital in the list runs on shift with its letter.
+    let cap = rt_one(r#"keys={["A"]}"#);
+    assert!(cap.0.wants_key(cap.1, &f, "shift+a", false));
+    assert!(!cap.0.wants_key(cap.1, &f, "a", false));
+    // Only text names a key, as the validator says: 1 and true in the list name none.
+    let odd = rt_one(r#"keys={[1, true, "2"]}"#);
+    assert!(!odd.0.wants_key(odd.1, &f, "1", false));
+    assert!(!odd.0.wants_key(odd.1, &f, "true", false));
+    assert!(odd.0.wants_key(odd.1, &f, "2", false));
     // No onKey: no key is wanted.
     let rt = rt_plain();
     let root = node(&rt, "View", 0);

@@ -7,7 +7,9 @@
 //!
 //! A key is named as a view writes it: the modifiers that are held, in the order `ctrl`,
 //! `alt`, `shift`, `meta`, then the key, joined by `+`: `"ctrl+k"`, `"shift+enter"`,
-//! `"escape"`, `"a"`. Letters are lower case; `shift` is a modifier like the others.
+//! `"escape"`, `"a"`. Letters are lower case, and a capital is `shift` with its letter:
+//! `"A"` is `"shift+a"`. Any other character is named by what it types, with no `shift`:
+//! Shift and `/` is `"?"`, and `"shift+/"` names no key.
 //!
 //! The pointer passing over something is not a press, so `onHover` follows the `onLoad` rule:
 //! `call` and `open` need a `confirm` first. Focus and keys come from the reader's own hand.
@@ -89,12 +91,28 @@ fn base(word: &str) -> Option<String> {
     if NAMED_KEYS.contains(&named) {
         return Some(named.to_string());
     }
-    let mut chars = named.chars();
-    match (chars.next(), chars.next()) {
-        (Some(c), None) if !c.is_whitespace() && !c.is_control() => Some(c.to_string()),
+    match single(named) {
+        Some(c) if !c.is_whitespace() && !c.is_control() => Some(c.to_string()),
         _ => None,
     }
 }
+
+/// The one character of `name`, when it is a single character.
+fn single(name: &str) -> Option<char> {
+    let mut chars = name.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) => Some(c),
+        _ => None,
+    }
+}
+
+/// A letter with an upper and a lower case, which `shift` tells apart.
+fn cased(c: char) -> bool {
+    c.is_lowercase() || c.is_uppercase()
+}
+
+/// Index of `shift` in [`MODIFIERS`].
+const SHIFT: usize = 2;
 
 fn join(mods: [bool; 4], key: String) -> String {
     let mut out: Vec<&str> = MODIFIERS
@@ -108,7 +126,8 @@ fn join(mods: [bool; 4], key: String) -> String {
 }
 
 /// Read a key as a view writes it, such as `"Ctrl+K"`, `"cmd+enter"` or `"Esc"`, and give its
-/// name. None when it names no key, or only modifiers.
+/// name. None when it names no key, only modifiers, or `shift` with a character that is no
+/// letter (write the character it types instead).
 pub fn parse_key(text: &str) -> Option<String> {
     let t = text.trim();
     let (mods, key) = match t {
@@ -123,13 +142,42 @@ pub fn parse_key(text: &str) -> Option<String> {
     for word in mods.split('+').filter(|w| !w.is_empty()) {
         on[modifier(&word.trim().to_lowercase())?] = true;
     }
-    Some(join(on, base(key.trim())?))
+    let key = key.trim();
+    let name = base(key)?;
+    match single(key) {
+        // A capital is its letter with `shift`.
+        Some(c) if c.is_uppercase() => on[SHIFT] = true,
+        // Any other character already says what `shift` made of it: `"?"`, not `"shift+/"`.
+        Some(c) if !cased(c) && on[SHIFT] => return None,
+        _ => {}
+    }
+    Some(join(on, name))
 }
 
-/// The name of a key the reader pressed: `key` as the platform names it, with the modifiers
-/// held. None for a modifier on its own, or a key a view cannot name.
-pub fn key_name(key: &str, ctrl: bool, alt: bool, shift: bool, meta: bool) -> Option<String> {
-    Some(join([ctrl, alt, shift, meta], base(key)?))
+/// The name of a key the reader pressed: `key` as the platform names it, `typed` the
+/// character it types when the platform says, with the modifiers held. With `shift` on a key
+/// that is no letter, the name is the character typed (Shift and `/` is `"?"`) without
+/// `shift`. None for a modifier on its own, or a key a view cannot name.
+pub fn key_name(
+    key: &str,
+    typed: Option<&str>,
+    ctrl: bool,
+    alt: bool,
+    shift: bool,
+    meta: bool,
+) -> Option<String> {
+    let mut name = base(key)?;
+    let mut shift = shift;
+    if let Some(c) = single(&name).filter(|c| !cased(*c)) {
+        shift = false;
+        // What the key typed with `shift` held, when that is one character a view can name.
+        let t = typed.and_then(|t| single(t).filter(|_| base(t).is_some()));
+        if let Some(t) = t.filter(|t| *t != c && !t.is_whitespace()) {
+            name = base(&t.to_string())?;
+            shift = t.is_uppercase();
+        }
+    }
+    Some(join([ctrl, alt, shift, meta], name))
 }
 
 /// A key that types a character: one character or space, with no modifier but `shift`.
@@ -156,10 +204,12 @@ impl Runtime {
         match self.eval(id, "keys", frame) {
             Value::Null => !is_typing(name),
             Value::Str(s) => parse_key(&s).as_deref() == Some(name),
+            // Only text names a key: the validator reports `1` or `true` in the list.
             v => v.as_list().is_some_and(|list| {
-                list.iter()
-                    .take(MAX_KEYS)
-                    .any(|k| parse_key(&k.to_text()).as_deref() == Some(name))
+                list.iter().take(MAX_KEYS).any(|k| match k {
+                    Value::Str(s) => parse_key(s).as_deref() == Some(name),
+                    _ => false,
+                })
             }),
         }
     }

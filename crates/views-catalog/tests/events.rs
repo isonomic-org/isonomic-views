@@ -87,7 +87,7 @@ fn keys_hover_and_focus_are_checked() {
     let body = r#"<Card onHover={set(local.over, event)}><Row onHover={set(local.n, 1)}><Text>a</Text></Row><Col onHover={notify("hi")}><Text>b</Text></Col></Card><Button onHover={set(local.over, event)} onClick={call("save")}>Save</Button><TextField bind={local.q} onFocus={set(local.n, 1)} onBlur={query("find", {q: event}, local.r)} /><TextArea bind={local.q} onBlur={set(local.q, "")} /><NumberInput bind={local.n} onFocus={call("save")} />"#;
     for root in [
         r#"onKey={set(local.n, local.n + 1)}"#,
-        r#"onKey={call("save"); open("orders:1")} keys={["ctrl+s", "Escape", "?", "cmd+Enter", "ctrl++"]}"#,
+        r#"onKey={call("save"); open("orders:1")} keys={["ctrl+s", "Escape", "?", "cmd+Enter", "ctrl++", "A", "shift+a"]}"#,
         r#"onKey={append(local.r, event)} keys={local.keys}"#,
     ] {
         let got = codes(&view(root, body));
@@ -112,6 +112,26 @@ fn keys_hover_and_focus_are_checked() {
         ]
     );
     assert!(found[0].hint.as_deref().unwrap_or("").contains("escape"));
+    // Shift with a character that is no letter: the character shift types is written instead.
+    let src = view(
+        r#"onKey={set(local.n, 1)} keys={["shift+/", "shift+?", "?"]}"#,
+        "",
+    );
+    let found = check(&src).diagnostics;
+    let said: Vec<_> = found.iter().map(|d| d.message.as_str()).collect();
+    assert_eq!(
+        said,
+        ["keys: \"shift+/\" is no key", "keys: \"shift+?\" is no key"]
+    );
+    assert!(
+        found[0]
+            .hint
+            .as_deref()
+            .unwrap_or("")
+            .contains("like \"?\""),
+        "{:?}",
+        found[0].hint
+    );
     // Keys with nothing to run.
     assert_eq!(codes(&view(r#"keys={["escape"]}"#, "")), ["missing-prop"]);
     // Too many keys.

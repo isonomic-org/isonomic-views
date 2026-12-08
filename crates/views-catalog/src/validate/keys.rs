@@ -39,7 +39,7 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
         bad(n, msg, "list fewer keys", out);
     }
     let hint = format!(
-        "write modifiers (ctrl, alt, shift, meta) and a key joined by +, like \"ctrl+k\"; a key is one character or one of {}",
+        "write modifiers (ctrl, alt, shift, meta) and a key joined by +, like \"ctrl+k\"; a key is one character or one of {}; for a character that is no letter write what shift types, like \"?\", not \"shift+/\"",
         NAMED_KEYS.join(", ")
     );
     for item in &items {

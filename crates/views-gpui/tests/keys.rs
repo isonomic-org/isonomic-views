@@ -145,16 +145,29 @@ fn listed_keys_run_on_key_with_their_names() {
     s.key("escape");
     s.key("a");
     s.key("ctrl-j");
-    s.key("shift-/");
     s.key("?");
-    let got = s.local("keys");
-    assert_eq!(&got[..2], ["ctrl+k", "escape"], "{got:?}");
-    // How the platform names a question mark varies; it arrives once at most.
-    assert!(
-        got.len() <= 3 && got[2..].iter().all(|k| k == "?"),
-        "{got:?}"
-    );
+    assert_eq!(s.local("keys"), ["ctrl+k", "escape", "?"]);
+    // Shift and `/` as a keyboard sends it: the key `/` with shift held, typing `?`.
+    s.key("shift-/->?");
+    assert_eq!(s.local("keys"), ["ctrl+k", "escape", "?", "?"]);
+    // Plain `/` is not listed.
+    s.key("/");
+    assert_eq!(s.local("keys").len(), 4);
 }
+
+/// A capital in `keys` runs on shift with its letter, not on the letter alone.
+fn a_capital_is_shift_with_its_letter() {
+    let mut s = Shown::of(CAPS);
+    s.focus_view();
+    s.key("a");
+    s.key("shift-a");
+    s.key("A");
+    assert_eq!(s.local("keys"), ["shift+a", "shift+a"]);
+}
+
+const CAPS: &str = r#"<View version="0.1" local={{ keys: [] }} onKey={append(local.keys, event)} keys={["A"]}>
+  <Text>Caps</Text>
+</View>"#;
 
 fn a_press_on_the_view_gives_it_the_keys() {
     let mut s = Shown::of(SRC);
@@ -217,6 +230,10 @@ const TESTS: &[Test] = &[
     (
         "listed_keys_run_on_key_with_their_names",
         listed_keys_run_on_key_with_their_names,
+    ),
+    (
+        "a_capital_is_shift_with_its_letter",
+        a_capital_is_shift_with_its_letter,
     ),
     (
         "a_press_on_the_view_gives_it_the_keys",
