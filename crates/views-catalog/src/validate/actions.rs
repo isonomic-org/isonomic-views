@@ -117,7 +117,9 @@ pub(super) fn check(n: &Node, prop: &str, src: &str, vars: &[String], out: &mut 
         let asked = seq[..i]
             .iter()
             .any(|c| matches!(c, Expr::Call(n, _) if n == "confirm"));
-        let alone = prop == views_runtime::ON_LOAD || (prop == "onTick" && n.is("Timer"));
+        let alone = prop == views_runtime::ON_LOAD
+            || prop == views_runtime::ON_HOVER
+            || (prop == "onTick" && n.is("Timer"));
         if alone && matches!(name.as_str(), "call" | "open") && !asked {
             out.push(
                 bad(

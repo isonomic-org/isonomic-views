@@ -196,11 +196,21 @@ fn a_day_with_a_time_is_checked_to_the_minute() {
     // Not required, so a broken time breaks no rule; it is not read as the day before min.
     put(&rt, "b", Value::str("2027-03-13T24:00"));
     assert_eq!(at(&rt, 1), None);
+    // A space may stand for the `T`, in the value and in a limit alike.
+    put(&rt, "b", Value::str("2027-03-14 08:59"));
+    assert_eq!(at(&rt, 1), Some(Problem::Before("2027-03-14 09:00".into())));
+    put(&rt, "b", Value::str("2027-03-14 09:00:30"));
+    assert_eq!(at(&rt, 1), None);
+    put(&rt, "b", Value::str("2027-03-14 9am"));
+    assert_eq!(at(&rt, 1), None, "no time of day, so not before min");
 
     // A latest day without a time takes the whole of that day.
     assert_eq!(at(&rt, 2), Some(Problem::After("2027-03-19".into())));
     put(&rt, "c", Value::str("2027-03-19T23:59"));
     assert_eq!(at(&rt, 2), None);
+    put(&rt, "c", Value::str("2027-03-20 00:00"));
+    assert_eq!(at(&rt, 2), Some(Problem::After("2027-03-19".into())));
+    put(&rt, "c", Value::str("2027-03-19T23:59"));
 
     // An earliest day without a time starts at midnight.
     assert_eq!(at(&rt, 3), None);

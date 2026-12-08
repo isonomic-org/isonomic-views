@@ -20,6 +20,7 @@ mod figures;
 mod form;
 mod host;
 mod image;
+mod keys;
 mod load;
 mod request;
 mod request_end;
@@ -44,6 +45,10 @@ pub use figures::{
 pub use form::{FORM_FIELDS, MAX_FORM_FIELDS, TOO_MANY_FIELDS_TEXT};
 pub use host::{DenyAll, FixtureHost, Host, HostError};
 pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};
+pub use keys::{
+    MAX_KEYS, MODIFIERS, NAMED_KEYS, ON_BLUR, ON_FOCUS, ON_HOVER, ON_KEY, is_typing, key_name,
+    option_key, parse_key,
+};
 pub use load::ON_LOAD;
 pub use request::{MAX_WAITING, Reply, Request};
 pub use rules::{

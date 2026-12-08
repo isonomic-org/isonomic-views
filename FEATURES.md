@@ -6,7 +6,7 @@ list against HTML blocks (docs/parity.md) and the build log (docs/status.md). Or
 limit is named), **missing**. Things a view deliberately never does (scripts, URLs, raw
 colors) are not features here; see docs/parity.md.
 
-Updated 8 December 2026: 64 done, 11 partial, 25 missing.
+Updated 8 December 2026: 71 done, 9 partial, 20 missing.
 
 ## Engine
 
@@ -128,7 +128,7 @@ Updated 8 December 2026: 64 done, 11 partial, 25 missing.
 | 79 | `Timer` | done | #51 |
 | 80 | `If`, `For` | done | |
 | 81 | `else`, `Switch`/`Case` | done | this branch: `Else`, with `when` for else-if; a chain stands in for `Switch` |
-| 82 | `onKey`, focus, blur, hover events | missing | step 3, last part |
+| 82 | `onKey`, focus, blur, hover events | done | `onKey` with `keys` on the `View`; `onHover` on `Card`, `Row`, `Col`, `Button`; `onFocus`, `onBlur` on text and number fields; no double click |
 | 83 | Drag and drop, reorder | missing | |
 | 84 | `Define`: reusable templates | missing | step 8 |
 | 85 | `Pages` with history | partial | tabs or state with `If` |
