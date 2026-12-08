@@ -216,8 +216,13 @@ pub fn component(tag: &str) -> Option<&'static Component> {
 
 /// The closest known tag, for "did you mean" hints.
 pub fn closest<'a>(word: &str, candidates: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+    let word = word.to_lowercase();
+    let len = word.chars().count();
     candidates
-        .map(|c| (distance(&word.to_lowercase(), &c.to_lowercase()), c))
+        // The distance is at least the difference in length, so a candidate far shorter or
+        // longer than the word is skipped without computing it.
+        .filter(|c| len.abs_diff(c.chars().count()) <= 2.max(c.len() / 3))
+        .map(|c| (distance(&word, &c.to_lowercase()), c))
         .filter(|(d, c)| *d <= 2.max(c.len() / 3))
         .min_by_key(|(d, _)| *d)
         .map(|(_, c)| c)

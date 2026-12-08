@@ -2,6 +2,27 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-08 · Argument counts, the sum of nothing, menu items in the schema, long names
+
+Fixes #93, #95, #96 and #97.
+
+- Formulas: the argument count of every standard function is checked before its values, so
+  `abs(null, 1, 2)` or `keys(null, 1)` is a `Function` error while the data is missing, as it
+  is once the data arrives. `date` takes one or three arguments; `date(2026, 1)` is an error
+  ("date() takes 1 or 3 arguments, got 2"), not null.
+- `sum` of an empty or missing list is plain zero, not negative zero, so `text({total:
+  sum([])})` writes `0.0` like the literal `0`.
+- JSON Schema: the children of `If`, `Else` and `For` are a new `branch` definition, the
+  `child` definition plus `MenuItem`, so a menu item inside a branch or loop of a `Menu`, which
+  the validator accepts, is valid against the schema.
+- Validator hints: a candidate whose length differs from the written name by more than the
+  allowed distance is skipped before the edit distance is computed, and the name is lowercased
+  once. A 10,000 byte wrong icon name is checked in milliseconds; no hint changes.
+
+Deviations:
+- The schema allows a `MenuItem` in an `If`, `Else` or `For` anywhere, not only inside a
+  `Menu`; the validator still reports one outside a menu as `misplaced`.
+
 ## 2026-12-08 · Long formula chains, crossed bounds, streamed props, accessible names
 
 Fixes #123, #124, #125, #126 and #127.
