@@ -1,9 +1,11 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The pane's budget per frame: a count of elements that cuts a view at the same place on
-//! every machine, with the clock only as a guard against a frame that would hold the app up.
-//! The clock here never moves, so no case depends on how fast the machine is.
+//! What one frame holds: the pane's budget, a count of elements that cuts a view at the same
+//! place on every machine with the clock only as a guard against a frame that would hold the
+//! app up; one press per button between frames; and what a view shows when a limit cut a
+//! list or stopped a value. The clock here never moves, so no case depends on how fast the
+//! machine is.
 //!
 //! Like `live.rs`, this file has its own `main`: the UI platform must be created on the main
 //! thread.
@@ -14,9 +16,11 @@ mod layout_support;
 use std::rc::Rc;
 
 use layout_support::{Shown, run};
+use ui::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, PlatformInput};
+use views_expr::Value;
 use views_gpui::{FrameClock, ViewPane};
 use views_ir::Limits;
-use views_runtime::{DenyAll, MemoryStore};
+use views_runtime::{DenyAll, FixtureHost, Frame, Host, MemoryStore};
 
 /// A clock that never moves.
 struct Stopped;
@@ -30,10 +34,13 @@ impl FrameClock for Stopped {
 }
 
 fn open(src: String, limits: Limits) -> Shown {
+    open_with(src, limits, Rc::new(DenyAll))
+}
+
+fn open_with(src: String, limits: Limits, host: Rc<dyn Host>) -> Shown {
     Shown::with(
         move || {
-            let mut pane =
-                ViewPane::with_host(&src, Rc::new(DenyAll), MemoryStore::handle(), limits);
+            let mut pane = ViewPane::with_host(&src, host, MemoryStore::handle(), limits);
             pane.set_clock(Box::new(Stopped));
             pane
         },
@@ -107,6 +114,101 @@ fn limits_without_the_element_budget_still_read() {
     assert_eq!(back, Limits::default());
 }
 
+/// Given a button that counts its presses, when two presses reach it
+/// before the view has drawn again, then only the first counts; presses with a frame
+/// between them (a double click) each count.
+fn a_second_press_before_the_next_frame_is_dropped() {
+    let src = r#"<View version="0.1" local={{ n: 0 }}><Button onClick={set(local.n, local.n + 1)}>Add</Button></View>"#;
+    let mut s = open(src.to_string(), Limits::default());
+    let at = s.bounds("Button", 0).center();
+    s.window(move |w, cx| {
+        for _ in 0..2 {
+            let down = PlatformInput::MouseDown(MouseDownEvent {
+                button: MouseButton::Left,
+                position: at,
+                modifiers: Modifiers::default(),
+                click_count: 1,
+                first_mouse: false,
+            });
+            let up = PlatformInput::MouseUp(MouseUpEvent {
+                button: MouseButton::Left,
+                position: at,
+                modifiers: Modifiers::default(),
+                click_count: 1,
+            });
+            w.dispatch_event(down, cx);
+            w.dispatch_event(up, cx);
+        }
+    });
+    assert_eq!(s.get(&["local", "n"]), Value::Num(1.0), "one press counted");
+    s.double_click_at(at);
+    assert_eq!(s.get(&["local", "n"]), Value::Num(3.0), "a frame between");
+}
+
+/// `n` orders of the host, each with a total.
+fn orders(n: usize) -> Rc<dyn Host> {
+    let items = (0..n)
+        .map(|i| {
+            Value::map(
+                [
+                    ("id".to_string(), Value::str(format!("C-{i}"))),
+                    ("total".to_string(), Value::Num(10.0)),
+                ]
+                .into(),
+            )
+        })
+        .collect();
+    Rc::new(FixtureHost::default().with_data("orders", Value::list(items)))
+}
+
+/// Given 10,000 orders from the host, when a list shows them and a
+/// Stat sums them, then the list shows the first 500 and says so under them, and the sum
+/// is worked out within the default step limit.
+fn a_long_list_says_it_is_cut_and_its_sum_is_worked_out() {
+    let src = r#"<View version="0.1"><Stat label="Open value" value={sum(data.orders, o => o.total)} /><For each={data.orders} as="o"><Text>{o.id}</Text></For></View>"#;
+    let mut s = open_with(src.to_string(), Limits::default(), orders(10_000));
+    assert_eq!(s.shown("Stat", 0).as_deref(), Some("100000"));
+    assert_eq!(
+        s.shown("For", 0).as_deref(),
+        Some("Showing the first 500 of 10,000.")
+    );
+    assert_eq!(s.loop_frames(0).len(), 500);
+}
+
+/// Given a list the list limit holds, when it is drawn, then nothing
+/// is said under it.
+fn a_whole_list_says_nothing() {
+    let src =
+        r#"<View version="0.1"><For each={data.orders} as="o"><Text>{o.id}</Text></For></View>"#;
+    let mut s = open_with(src.to_string(), Limits::default(), orders(500));
+    assert_eq!(s.shown("For", 0), None);
+}
+
+/// Given a Stat whose value runs out of expression steps and one
+/// whose value is merely null, when they are drawn, then the first says it could not be
+/// worked out and the second shows only its dash.
+fn a_stat_whose_value_failed_says_so() {
+    let src = r#"<View version="0.1"><Stat label="Total" value={sum(data.orders, o => o.total)} /><Stat label="None" value={null} /></View>"#;
+    let tight = Limits {
+        max_expr_steps: 100,
+        ..Limits::default()
+    };
+    let mut s = open_with(src.to_string(), tight, orders(200));
+    let pane = s.pane.clone();
+    let (failed, plain) = (s.node("Stat", 0), s.node("Stat", 1));
+    let ids = s.cx.update(|cx| {
+        let p = pane.read(cx);
+        [failed, plain].map(|id| p.stat_failed_id(id, &Frame::root()))
+    });
+    let [failed_note, plain_note] = ids;
+    assert!(s.snap(failed_note).is_some(), "the failed value says so");
+    assert!(
+        s.snap(plain_note).is_none(),
+        "a null value says nothing more"
+    );
+    assert_eq!(s.shown("Stat", 0).as_deref(), Some("\u{2013}"));
+}
+
 fn main() {
     run(
         "budget",
@@ -123,6 +225,19 @@ fn main() {
             (
                 "limits_without_the_element_budget_still_read",
                 limits_without_the_element_budget_still_read,
+            ),
+            (
+                "a_second_press_before_the_next_frame_is_dropped",
+                a_second_press_before_the_next_frame_is_dropped,
+            ),
+            (
+                "a_long_list_says_it_is_cut_and_its_sum_is_worked_out",
+                a_long_list_says_it_is_cut_and_its_sum_is_worked_out,
+            ),
+            ("a_whole_list_says_nothing", a_whole_list_says_nothing),
+            (
+                "a_stat_whose_value_failed_says_so",
+                a_stat_whose_value_failed_says_so,
             ),
         ],
     );

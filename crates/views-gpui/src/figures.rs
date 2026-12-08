@@ -5,7 +5,8 @@
 //! moves while its value is unknown, and a `ProgressRing` with content in its middle.
 
 use ui::{
-    AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, Window,
+    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled,
+    TestSupportExt, Window,
     component::{
         Icon, Sizable, h_flex,
         progress::{Progress, ProgressCircle},
@@ -30,6 +31,8 @@ impl ViewPane {
         let tone = self.s(id, "tone", frame);
         let label = self.s(id, "label", frame).unwrap_or_default();
         let value = stat_text(&self.rt.eval(id, "value", frame));
+        // A value whose expression failed says so, rather than looking merely empty.
+        let failed = self.rt.failed(id, "value");
         self.note(id, frame, &value);
         let mut e = v_flex()
             .gap_1()
@@ -68,12 +71,29 @@ impl ViewPane {
             }
             e = e.child(row.child(d.text));
         }
+        if failed {
+            let note = self.text_el(id, frame, 2, "Could not be worked out", cx);
+            e = e.child(
+                div()
+                    .id(self.stat_failed_id(id, frame))
+                    .test_support()
+                    .text_xs()
+                    .text_color(theme.danger)
+                    .child(note),
+            );
+        }
         if let Some(c) = self.s(id, "caption", frame) {
             e = e.child(div().text_xs().text_color(theme.muted_foreground).child(c));
         }
         // A sparkline inside draws last, under the numbers.
         e.children(self.kids(id, frame, window, cx))
             .into_any_element()
+    }
+
+    /// The element of the line that says a `Stat`'s value could not be worked out. For tests.
+    #[doc(hidden)]
+    pub fn stat_failed_id(&self, id: NodeId, frame: &Frame) -> ui::ElementId {
+        self.eid_as("failed", id, frame)
     }
 
     pub(crate) fn progress(

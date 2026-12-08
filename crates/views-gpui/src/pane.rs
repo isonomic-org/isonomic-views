@@ -101,6 +101,8 @@ pub struct ViewPane {
     pub(crate) outbox: Vec<views_runtime::Effect>,
     /// Keeps notifications inside the window as it is resized.
     pub(crate) fit: Option<Subscription>,
+    /// The buttons pressed since the last frame.
+    pub(crate) pressed: HashSet<StateKey>,
     /// Whether a question's dialog is open, and how many of each were shown.
     pub(crate) asked: bool,
     pub(crate) overlays: (u64, u64),
@@ -183,6 +185,7 @@ impl ViewPane {
             truncated: false,
             outbox: Vec::new(),
             fit: None,
+            pressed: HashSet::new(),
             asked: false,
             overlays: (0, 0),
             dialogs: Vec::new(),
@@ -422,6 +425,7 @@ impl Render for ViewPane {
         self.form_notes.clear();
         self.slots_shown.clear();
         self.truncated = false;
+        self.pressed.clear();
         self.no_select = false;
         self.dialogs_wanted.clear();
         self.sweep_popovers();

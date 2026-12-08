@@ -64,6 +64,15 @@ impl Runtime {
         self.frames_over(id, "each", "item", frame)
     }
 
+    /// How many items the list of a `For` node holds, when that is more than it shows
+    /// (`max_list`); None when it shows them all.
+    pub fn for_cut(&self, id: NodeId, frame: &Frame) -> Option<usize> {
+        match self.eval(id, "each", frame) {
+            Value::List(l) if l.len() > self.limits.max_list => Some(l.len()),
+            _ => None,
+        }
+    }
+
     /// Frames for the rows of a `Table`, in the order of `rows`: each row as `row` (or the
     /// table's `as`) and its position in `rows` as `index`, keyed by `key` when given. A row
     /// keeps its frame, and the state of the components in its cells, when the table is

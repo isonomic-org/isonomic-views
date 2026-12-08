@@ -172,7 +172,10 @@ draws rows whose cells grow by their shares. A `Stack` is a box as wide as its c
 (as its first child when that child has a `w-N` class) with each later child over it in a
 layer aligned by `place-*`; only the child itself takes the pointer, so the topmost wins a
 press. A `ScrollArea` draws a `Sticky` first child above the part that scrolls; sideways,
-its content keeps its own width. Utility classes map to the theme's spacing scale,
+its content keeps its own width. The pane itself scrolls vertically when the view is taller
+than the space the app gives it, so a long view is reachable with the wheel. A `Stat` value
+stays on one line and ends in an ellipsis when its box is too narrow; its label wraps between
+words. Utility classes map to the theme's spacing scale,
 radii and colors (`style.rs`). Tones map to the theme's semantic colors, palette names to its
 named colors and chart series. Fields fill the width of a column and share the width of a row;
 buttons and toggles keep their natural size. An unknown tag renders as a visible placeholder.
@@ -207,7 +210,14 @@ dialog with the two labels and, for `danger`, `warning` and `success`, an OK but
 tone. OK or Enter agrees; Cancel, Escape or the dialog closing in any other way declines, and
 each dialog answers once. A question whose dialog the host closed is declined on the next
 frame, so a view is never left waiting. The dialog and the notification are the library's, so
-their buttons keep its cursors, hover and pressed states.
+their buttons keep its cursors, hover and pressed states. A notification is never wider than
+the window between the notification margins: in a narrow window, and when the window
+narrows while one is up, it takes that width (`style::fit_notifications`), and a wide window
+gives it the library's width again.
+
+A button takes one press per frame: a second press on the same instance before the view has
+drawn again is dropped, since the first may have removed or changed the row the reader saw.
+Presses with a frame between them, as in a double click, each count.
 
 `ViewPane::settle(ticket, answer, cx)` is how a host gives the answer to a request it took
 for later: the actions that waited run, their notifications and questions are shown, and the
@@ -259,8 +269,16 @@ playground grant `notes` and draw sample text (`fixtures::SampleSlots`).
 
 ## Limits
 
-The pane checks a `FrameClock` before each node. Past `Limits::max_render_us` the rest of the
-frame is skipped, a notice is shown, and `truncated()` is true. Tests inject a fake clock.
+The pane counts the elements it builds and checks a `FrameClock` before each node. Past
+`Limits::max_render_elements` elements or `Limits::max_render_us` the rest of the frame is
+skipped, a notice is shown, and `truncated()` is true; a dialog or popover starts its own
+count and clock. The count cuts a view at the same place on every machine, and a list as long
+as the list limit fits it; the clock is a guard against a frame that would hold the app up.
+Tests inject a fake clock. A `For` over a list longer than `max_list` draws its first
+`max_list` items and under them a muted line, "Showing the first 500 of 10,000.", which is
+also what `shown` gives for the `For`. A `Stat` whose value failed to evaluate (a broken
+expression or one out of steps) shows its dash and under it "Could not be worked out" in the
+`danger` tone; a value that is merely null shows only the dash.
 
 ## Headless rendering
 

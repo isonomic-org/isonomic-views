@@ -13,7 +13,7 @@
       <Row class="gap-2 items-center">
         <Text class="flex-1">{o.id} · {o.customer}</Text>
         <Text>{currency(o.total, "USD", 0)}</Text>
-        <Button variant="primary" disabled={request.approve.pending} onClick={call("approve", {id: o.id}); append(shared.approved, o.id); set(local.last, o.id); notify("Approved " + o.id, "success")}>Approve</Button>
+        <Button variant="primary" disabled={request.approve.pending || contains(shared.approved, o.id)} onClick={call("approve", {id: o.id}); append(shared.approved, o.id); set(local.last, o.id); notify("Approved " + o.id, "success")}>Approve</Button>
       </Row>
     </For>
     <If when={request.approve.error}>

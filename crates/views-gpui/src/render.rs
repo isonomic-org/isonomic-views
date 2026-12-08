@@ -26,7 +26,6 @@ use views_runtime::{Chain, Frame};
 use crate::{ViewPane, style};
 
 impl ViewPane {
-    /// Elements for a list of sibling nodes. `If`, `Else` and `For` expand in place.
     /// Start the budget of a surface: its clock and its count of elements.
     pub(crate) fn start_budget(&mut self) {
         self.clock.start();
@@ -41,6 +40,7 @@ impl ViewPane {
         self.built > limits.max_render_elements || self.clock.elapsed_us() > limits.max_render_us
     }
 
+    /// Elements for a list of sibling nodes. `If`, `Else` and `For` expand in place.
     pub(crate) fn children_of_list(
         &mut self,
         ids: &[NodeId],
@@ -80,6 +80,10 @@ impl ViewPane {
                     for f in self.rt.for_frames(id, frame) {
                         self.children_into(&kids, &f, window, cx, out);
                     }
+                    // A list longer than the list limit says that it shows only part.
+                    if let Some(all) = self.rt.for_cut(id, frame) {
+                        out.push((id, self.cut_note(id, frame, all, cx)));
+                    }
                 }
                 (Kind::Element, "Dialog") => self.dialog_met(id, frame),
                 // A timer draws nothing; naming it to the runtime keeps it running.
@@ -87,6 +91,29 @@ impl ViewPane {
                 _ => out.push((id, self.element(id, frame, window, cx))),
             }
         }
+    }
+
+    /// The line under a list that shows only its first `max_list` of `all` items.
+    fn cut_note(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        all: usize,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let shown = self.rt.limits().max_list;
+        let text = format!(
+            "Showing the first {} of {}.",
+            views_expr::grouped(shown as f64, 0),
+            views_expr::grouped(all as f64, 0)
+        );
+        self.note(id, frame, &text);
+        let theme = style::tokens(cx);
+        div()
+            .text_sm()
+            .text_color(theme.muted_foreground)
+            .child(self.text_el(id, frame, 0, text, cx))
+            .into_any_element()
     }
 
     pub(crate) fn kids(

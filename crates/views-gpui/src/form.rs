@@ -97,6 +97,11 @@ impl ViewPane {
 
     /// A press on a button: its own actions, then what its `type` asks of the form.
     pub(crate) fn pressed(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) {
+        // A second press before the view has drawn again is on what the first one changed:
+        // the row it acted on may be gone. The reader presses what they see, so it is dropped.
+        if !self.pressed.insert(self.key(id, frame)) {
+            return;
+        }
         self.fire(id, "onClick", frame, views_expr::Value::Null, cx);
         match self.s(id, "type", frame).as_deref() {
             Some("submit") => {

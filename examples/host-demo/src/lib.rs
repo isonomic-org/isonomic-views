@@ -186,6 +186,18 @@ impl DemoApp {
         &self.log
     }
 
+    /// The status line under the view: the last action and the view's problems.
+    pub fn status(&self, problems: usize) -> String {
+        let problems = match problems {
+            1 => "1 problem".to_string(),
+            n => format!("{n} problems"),
+        };
+        match self.log.last() {
+            Some(last) => format!("{last} · {problems}"),
+            None => format!("No actions yet · {problems}"),
+        }
+    }
+
     /// An order arrives: the app tells the view its data changed.
     pub fn new_order(&mut self, cx: &mut Context<Self>) {
         self.host.add(Order {
@@ -241,14 +253,7 @@ impl Render for DemoApp {
                     .label(if dark { "Light" } else { "Dark" })
                     .on_click(cx.listener(|this, _, _, cx| this.toggle_theme(cx))),
             );
-        let problems = match problems {
-            1 => "1 problem".to_string(),
-            n => format!("{n} problems"),
-        };
-        let status = match self.log.last() {
-            Some(last) => format!("{last} · {problems}"),
-            None => format!("No actions yet · {problems}"),
-        };
+        let status = self.status(problems);
         v_flex()
             .track_focus(&self.focus)
             .size_full()

@@ -32,6 +32,10 @@ struct Shown {
 
 impl Shown {
     fn with(host: Rc<dyn Host>) -> Self {
+        Self::sized(host, 720.)
+    }
+
+    fn sized(host: Rc<dyn Host>, width: f32) -> Self {
         let mut cx = HeadlessAppContext::with_platform(
             ui::platform::current_platform(true).text_system(),
             Arc::new(AllAssets),
@@ -44,7 +48,7 @@ impl Shown {
                     WindowOptions {
                         window_bounds: Some(WindowBounds::Windowed(Bounds {
                             origin: Default::default(),
-                            size: size(px(720.), px(600.)),
+                            size: size(px(width), px(600.)),
                         })),
                         focus: false,
                         show: false,
@@ -208,6 +212,31 @@ fn an_answer_that_comes_later_runs_the_rest_and_shows_its_notification() {
     assert_eq!((s.rows(), s.state().2), (Value::Num(9.0), 1));
 }
 
+/// Given a window 360 px wide, when the view shows a notification,
+/// then the toast lies inside the window, and the width it gets is the room between the
+/// window's margins.
+fn a_toast_fits_a_narrow_window() {
+    let mut s = Shown::sized(Rc::new(FixtureHost::default()), 360.);
+    s.press_remove();
+    s.dialog(|window, cx| window.click("ok", cx));
+    assert_eq!(s.state(), (false, false, 1));
+    let toasts =
+        s.cx.update_window(s.h, |_, window, _| window.find_all("notification"))
+            .expect("window");
+    assert!(!toasts.is_empty(), "the toast was drawn");
+    for t in toasts {
+        let b = t.bounds();
+        assert!(
+            b.origin.x >= px(0.) && b.origin.x + b.size.width <= px(360.),
+            "toast at {b:?}"
+        );
+    }
+    let fit = views_gpui::style::notification_width;
+    assert_eq!(fit(px(360.), px(32.), px(382.)), px(328.));
+    assert_eq!(fit(px(1200.), px(32.), px(382.)), px(382.));
+    assert_eq!(fit(px(10.), px(32.), px(382.)), px(0.));
+}
+
 type Test = (&'static str, fn());
 
 const TESTS: &[Test] = &[
@@ -232,6 +261,7 @@ const TESTS: &[Test] = &[
         "a_host_that_says_no_shows_nothing_and_runs_nothing",
         a_host_that_says_no_shows_nothing_and_runs_nothing,
     ),
+    ("a_toast_fits_a_narrow_window", a_toast_fits_a_narrow_window),
 ];
 
 fn main() {

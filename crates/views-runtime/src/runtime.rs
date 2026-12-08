@@ -274,6 +274,11 @@ impl Runtime {
         self.errors.borrow().values().cloned().collect()
     }
 
+    /// Whether the last evaluation of `prop` on `id` failed with an error.
+    pub fn failed(&self, id: NodeId, prop: &str) -> bool {
+        self.errors.borrow().contains_key(&(id, prop.to_string()))
+    }
+
     pub(crate) fn parsed(&self, id: NodeId, prop: &str) -> Option<Rc<Parsed>> {
         let src = self.doc.nodes.get(&id)?.bindings.get(prop)?;
         let key = (id, prop.to_string());
