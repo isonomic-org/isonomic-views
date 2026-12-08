@@ -156,7 +156,7 @@ impl ViewPane {
     ) {
         if self.rt.has(id, prop) {
             let effects = self.rt.dispatch(id, prop, frame, event);
-            self.took(effects);
+            self.took(effects, cx);
         }
         cx.notify();
     }

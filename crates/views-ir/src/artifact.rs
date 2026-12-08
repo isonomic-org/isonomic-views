@@ -28,6 +28,34 @@ pub enum EditError {
     TooLarge { bytes: usize },
 }
 
+impl Edit {
+    /// Replace the one place `find` occurs with `replace`.
+    pub fn new(find: impl Into<String>, replace: impl Into<String>) -> Edit {
+        Edit {
+            find: find.into(),
+            replace: replace.into(),
+        }
+    }
+}
+
+impl std::fmt::Display for EditError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            EditError::NotFound { index } => write!(f, "edit {index} found nothing to replace"),
+            EditError::Ambiguous { index, count } => write!(
+                f,
+                "edit {index} matched {count} places; make its text unique"
+            ),
+            EditError::Empty { index } => write!(f, "edit {index} has nothing to find"),
+            EditError::TooLarge { bytes } => {
+                write!(f, "the source would be {bytes} bytes, over the limit")
+            }
+        }
+    }
+}
+
+impl std::error::Error for EditError {}
+
 /// A view's source and node map, kept in step.
 ///
 /// While the source only grows, each change re-parses only from the construct the previous

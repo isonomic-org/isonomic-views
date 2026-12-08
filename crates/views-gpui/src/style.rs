@@ -10,7 +10,12 @@
 
 use std::{collections::HashMap, sync::OnceLock};
 
-use ui::{App, Hsla, Pixels, SharedString, Styled, assets::IconName, component::ActiveTheme, px};
+use ui::{
+    App, Hsla, Pixels, SharedString, Styled,
+    assets::IconName,
+    component::{ActiveTheme, Theme, ThemeMode},
+    px,
+};
 use views_catalog::{Utility, parse_class};
 
 /// One spacing step in pixels.
@@ -66,6 +71,33 @@ pub struct Tokens {
     pub radius_lg: Pixels,
     pub font_family: SharedString,
     pub mono_font_family: SharedString,
+}
+
+/// Light or dark, for every view in the app: an app switches with this and every window is
+/// drawn again. Views only use tokens, so nothing in a view changes but its colors.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Appearance {
+    #[default]
+    Light,
+    Dark,
+}
+
+/// Show every view in light or dark.
+pub fn set_appearance(appearance: Appearance, cx: &mut App) {
+    let mode = match appearance {
+        Appearance::Light => ThemeMode::Light,
+        Appearance::Dark => ThemeMode::Dark,
+    };
+    Theme::change(mode, None, cx);
+}
+
+/// Whether views are shown in light or dark now.
+pub fn appearance(cx: &App) -> Appearance {
+    if cx.theme().is_dark() {
+        Appearance::Dark
+    } else {
+        Appearance::Light
+    }
 }
 
 /// The current theme as tokens.

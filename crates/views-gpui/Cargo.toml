@@ -136,3 +136,7 @@ harness = false
 [[test]]
 name = "scroll"
 harness = false
+
+[[test]]
+name = "embed"
+harness = false

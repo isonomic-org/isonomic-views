@@ -31,12 +31,16 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) {
         let effects = self.rt.settle(ticket, answer);
-        self.took(effects);
+        self.took(effects, cx);
         cx.notify();
     }
 
-    /// Keep the effects that need the window; the next frame shows them.
-    pub(crate) fn took(&mut self, effects: Vec<Effect>) {
+    /// Tell the app what the actions did, and keep the effects that need the window; the
+    /// next frame shows them.
+    pub(crate) fn took(&mut self, effects: Vec<Effect>, cx: &mut Context<Self>) {
+        if !effects.is_empty() {
+            cx.emit(crate::ViewEvent::Acted(effects.clone()));
+        }
         self.outbox.extend(
             effects
                 .into_iter()
@@ -101,7 +105,7 @@ fn answer(pane: &WeakEntity<ViewPane>, agree: bool, cx: &mut App) {
     let _ = pane.update(cx, |pane, cx| {
         pane.asked = false;
         let effects = pane.rt.answer(agree);
-        pane.took(effects);
+        pane.took(effects, cx);
         cx.notify();
     });
 }
