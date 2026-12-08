@@ -7,13 +7,15 @@ What is built, newest first. Every deviation from the issues is stated here.
 - A request stops waiting without its answer when a list runs `cancel(name)`, when the node
   that started it leaves the view, or when it waited past `set_request_timeout` (host time,
   checked each frame; `request.NAME.error` says it timed out). The host hears each ticket
-  through `Host::cancel`; `cancel` and a timeout give `Effect::Cancelled`.
+  through `Host::cancel`; `cancel` and a timeout also give `Effect::Cancelled`, a node
+  that left gives no effect.
 - The height cap on formula trees (128, from #131) also refuses 16 KB chains of `+`, `.b`,
   `[0]`, `&&` and `??`; a test parses, evaluates and drops them on a 256 KB stack.
 - `Artifact::append` keeps at most the source limit; the map still says `limit-source` as a
   build of the whole stream would, and later chunks return no patches.
 - Rows of a `For` whose keys repeat keep their own values and state (they already did) and
-  the loop now warns `duplicate-key` once.
+  the loop now warns `duplicate-key` once. Inside another loop the warning stays while any
+  outer row repeats a key and clears once none does or those rows leave the list.
 - `cargo xtask deps` also checks that no test file reads the real clock, sleeps or opens a
   socket.
 - `SECURITY.md` says what a view cannot do, what a host must do, and which tests hold each.
@@ -25,8 +27,6 @@ What is built, newest first. Every deviation from the issues is stated here.
 
 Deviations:
 - The timing checks for these limits are not tests here (rule 8): only the outcome is tested.
-- A `duplicate-key` warning on a loop inside another loop is not cleared when the repeat goes
-  away; it stays while the loop node is in the view.
 - Inline tags inside `Callout` and `Badge` are not built: the alert component takes plain text.
 
 ## 2026-12-08 · Long formula chains, crossed bounds, streamed props, accessible names

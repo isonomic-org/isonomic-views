@@ -213,6 +213,29 @@ fn a_request_ends_when_the_node_that_started_it_leaves() {
     assert_eq!(done(&rt), Value::Num(0.0));
 }
 
+/// Given a request started by a button, when an edit removes that button and the next frame
+/// starts, then the host heard the ticket through `Host::cancel` and no effect names it: only
+/// `cancel` and a timeout give `Effect::Cancelled`.
+#[test]
+fn a_request_whose_node_left_gives_no_effect() {
+    let host = host();
+    let mut rt = rt(host.clone());
+    rt.set_request_timeout(Some(5.0));
+    rt.tick();
+    let t = ticket(&press(&rt, 0));
+    rt.set_doc(edited(&rt, WITHOUT_LOAD));
+    assert_eq!(*host.cancelled.borrow(), [t]);
+    host.advance(10.0);
+    let effects = rt.tick();
+    assert!(
+        !effects
+            .iter()
+            .any(|e| matches!(e, Effect::Cancelled { .. })),
+        "{effects:?}"
+    );
+    assert_eq!(*host.cancelled.borrow(), [t], "heard once");
+}
+
 /// Given a request started by a button, when an edit adds text but keeps that button, then the
 /// request still waits and its answer runs the rest.
 #[test]
@@ -233,7 +256,7 @@ fn the_action_list_names_cancel() {
 }
 
 /// Given a waiting request, when it is cancelled, times out or its node leaves, then the host
-/// hears its ticket once, and the effect names it.
+/// hears its ticket once, and for a cancel and a timeout the effect names it.
 #[test]
 fn the_host_hears_of_every_request_that_stopped_waiting() {
     let host = host();

@@ -139,3 +139,74 @@ fn the_warning_clears_once_keys_stop_repeating() {
     rt.for_frames(each, &Frame::root());
     assert!(codes(&rt).iter().any(|c| c == "duplicate-key"));
 }
+
+/// A loop over groups, each with a loop over its rows keyed by `k`.
+const NESTED: &str = r#"<View local={{ gs: [] }}><For each={local.gs} as="g"><For each={g.xs} as="x" key={x.k}><Text>{x.v}</Text></For></For></View>"#;
+
+/// Build every row of the inner loop in every group.
+fn build_nested(rt: &Runtime) {
+    let outer = find(rt, "For", 0);
+    let inner = find(rt, "For", 1);
+    for f in rt.for_frames(outer, &Frame::root()) {
+        rt.for_frames(inner, &f);
+    }
+}
+
+fn groups(rt: &Runtime, groups: &[&[&str]]) {
+    let gs = groups
+        .iter()
+        .map(|keys| {
+            let mut m = BTreeMap::new();
+            m.insert("xs".to_string(), keyed(keys));
+            Value::map(m)
+        })
+        .collect();
+    rt.set(&["local".into(), "gs".into()], Value::list(gs))
+        .expect("set");
+    build_nested(rt);
+}
+
+fn warned(rt: &Runtime) -> usize {
+    codes(rt).iter().filter(|c| *c == "duplicate-key").count()
+}
+
+/// Given a loop inside a loop whose first group repeats a key, when that group's keys stop
+/// repeating, then the warning is gone.
+#[test]
+fn a_nested_loop_clears_the_warning_once_keys_stop_repeating() {
+    let rt = runtime(NESTED);
+    groups(&rt, &[&["a", "a"], &["b"]]);
+    assert_eq!(warned(&rt), 1);
+    groups(&rt, &[&["a", "c"], &["b"]]);
+    assert_eq!(warned(&rt), 0);
+}
+
+/// Given two groups that both repeat a key, when only one of them is fixed, then the warning
+/// stays, and it goes once both are.
+#[test]
+fn a_nested_loop_warns_while_any_group_repeats() {
+    let rt = runtime(NESTED);
+    groups(&rt, &[&["a", "a"], &["b", "b"]]);
+    assert_eq!(warned(&rt), 1);
+    groups(&rt, &[&["a", "c"], &["b", "b"]]);
+    assert_eq!(warned(&rt), 1);
+    groups(&rt, &[&["a", "c"], &["b", "d"]]);
+    assert_eq!(warned(&rt), 0);
+}
+
+/// Given a group that repeats a key, when that group leaves the list, then the warning is
+/// gone; when the list of groups is no list at all, it is gone too.
+#[test]
+fn a_nested_loop_forgets_groups_that_left() {
+    let rt = runtime(NESTED);
+    groups(&rt, &[&["b"], &["a", "a"]]);
+    assert_eq!(warned(&rt), 1);
+    groups(&rt, &[&["b"]]);
+    assert_eq!(warned(&rt), 0);
+    groups(&rt, &[&["a", "a"]]);
+    assert_eq!(warned(&rt), 1);
+    rt.set(&["local".into(), "gs".into()], Value::Null)
+        .expect("set");
+    build_nested(&rt);
+    assert_eq!(warned(&rt), 0);
+}

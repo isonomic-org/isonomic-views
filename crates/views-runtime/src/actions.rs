@@ -31,9 +31,11 @@ pub enum Effect {
     Waiting { request: String, ticket: u64 },
     /// Ask the reader; the rest of the list waits for [`Runtime::answer`].
     Confirm(Ask),
-    /// Requests that stopped waiting before their answer came: `cancel(name)` ran, they
-    /// timed out, or the node that started them left the view. Each `query name` or
-    /// `call name` with its ticket; their answers, if they come, are ignored.
+    /// Requests that stopped waiting before their answer came because `cancel(name)` ran or
+    /// they timed out. Each `query name` or `call name` with its ticket; their answers, if they
+    /// come, are ignored. A request whose node left the view gives no effect: it ends inside
+    /// [`Runtime::set_doc`], which returns nothing, and the host hears it through
+    /// `Host::cancel` alone.
     Cancelled { requests: Vec<(u64, String)> },
     /// An action could not run: a bad path, a bad value, an unknown name.
     Error(String),

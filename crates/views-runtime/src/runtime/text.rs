@@ -85,7 +85,7 @@ impl Runtime {
         let list = self.eval(id, prop, frame);
         let items = match &list {
             Value::List(l) => l.clone(),
-            _ => return vec![],
+            _ => Default::default(),
         };
         let Some(n) = self.doc.nodes.get(&id) else {
             return vec![];
@@ -154,27 +154,74 @@ impl Runtime {
             })
             .collect();
         self.note_duplicate_keys(n, &seen, frame);
+        self.forget_gone_rows(id, frame, &frames);
         frames
     }
 
     /// One `duplicate-key` warning on a loop whose `key` gives the same text to two rows.
-    /// The rows still keep their own values and instances. Inside another loop, one row's
-    /// rows with no repeat do not clear what another row's rows reported.
+    /// The rows still keep their own values and instances. Inside another loop each row of
+    /// the outer loop counts on its own: the warning stays while any of them repeats a key.
     fn note_duplicate_keys(
         &self,
         n: &views_ir::Node,
         seen: &HashMap<String, usize>,
         frame: &Frame,
     ) {
-        let err_key = (n.id, "duplicate-key".to_string());
-        let mut repeated: Vec<&String> = seen
+        let repeated = seen
             .iter()
             .filter(|(_, c)| **c > 1)
             .map(|(k, _)| k)
+            .min()
+            .cloned();
+        {
+            let mut dups = self.dup_keys.borrow_mut();
+            let per = dups.entry(n.id).or_default();
+            match repeated {
+                Some(k) => {
+                    per.insert(frame.inst.clone(), k);
+                }
+                None => {
+                    per.remove(&frame.inst);
+                }
+            }
+        }
+        self.show_duplicate_key(n.id);
+    }
+
+    /// After the rows of loop `outer` in `frame` are built: forget what loops inside it noted
+    /// for rows that are no longer in the list.
+    fn forget_gone_rows(&self, outer: NodeId, frame: &Frame, rows: &[Frame]) {
+        let depth = frame.inst.0.len();
+        let inner: Vec<NodeId> = self
+            .dup_keys
+            .borrow()
+            .iter()
+            .filter(|(_, per)| !per.is_empty())
+            .map(|(id, _)| *id)
+            .filter(|id| *id != outer && self.doc.ancestors(*id).any(|a| a.id == outer))
             .collect();
-        repeated.sort();
-        match repeated.first() {
-            Some(k) => {
+        for id in inner {
+            if let Some(per) = self.dup_keys.borrow_mut().get_mut(&id) {
+                per.retain(|inst, _| {
+                    inst.0.len() <= depth
+                        || inst.0[..depth] != frame.inst.0[..]
+                        || rows.iter().any(|r| inst.0.starts_with(&r.inst.0))
+                });
+            }
+            self.show_duplicate_key(id);
+        }
+    }
+
+    /// Set or clear the `duplicate-key` warning of loop `id` from what its instances noted.
+    fn show_duplicate_key(&self, id: NodeId) {
+        let err_key = (id, "duplicate-key".to_string());
+        let first = self
+            .dup_keys
+            .borrow()
+            .get(&id)
+            .and_then(|per| per.values().min().cloned());
+        match (first, self.doc.nodes.get(&id)) {
+            (Some(k), Some(n)) => {
                 let d = Diagnostic::new(
                     "duplicate-key",
                     Severity::Warning,
@@ -183,10 +230,9 @@ impl Runtime {
                 .on(n);
                 self.errors.borrow_mut().insert(err_key, d);
             }
-            None if frame.inst.0.is_empty() => {
+            _ => {
                 self.errors.borrow_mut().remove(&err_key);
             }
-            None => {}
         }
     }
 }
