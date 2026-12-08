@@ -51,7 +51,7 @@ move its oldest entries into a file of their own and leave a pointer, as those f
 | Tests for the built surface; CR LF and byte-order mark; rules 5 and 6 as tests | | merged (#111) |
 | Key presses, hover and focus events (FEATURES.md 82); an empty color list reported | | merged (#106) |
 | Long formula chains, crossed slider bounds, streamed accordion and placeholder, accessible names | #123 to #127 | merged (#131) |
-| Stress and integration tests; issues #123 to #129 | | this pull request |
+| Stress and integration tests; issues #128 and #129 | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

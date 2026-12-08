@@ -179,7 +179,6 @@ fn deep_nesting_is_an_error_not_a_stack_overflow() {
 /// Long chains of a left-associative operator are not nesting to the parser, but evaluating
 /// them recurses once per operator. 8,000 terms fit in the text limit (16 KB).
 #[test]
-#[ignore = "stack overflow: https://github.com/isonomic-org/isonomic-views/issues/123"]
 fn long_operator_chains_do_not_overflow_the_stack() {
     let chains = [
         vec!["1"; 8_000].join("+"),

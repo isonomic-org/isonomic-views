@@ -21,12 +21,12 @@ pretend clock.
   refuses, 800 orders, 120 rounds of new orders and approvals, the view streamed with the
   app's host, and two apps side by side.
 
-Cases that show an open issue are ignored and name it (`--ignored` runs them): #123
-(a long operator chain overflows the stack), #124 (crossed slider bounds panic), #125
-(a streamed accordion loses its open section; the three corpus views it affects stream in
-their own ignored case), #126 (a placeholder never changes), #127
-(controls without an accessible name), #128 (`slice` and negative positions), #61 and #86.
-The screenshots show #129: an accordion's border is drawn without its corners.
+The cases for #123 to #127 (long operator chains, crossed slider bounds, a streamed
+accordion, placeholders, accessible names) run by default; every corpus view streams,
+`faq`, `photosynthesis-explainer` and `release-notes` included. `MonthPicker`'s name is its
+label and the month it holds. Cases that show an open issue are ignored and name it
+(`--ignored` runs them): #128 (`slice` and negative positions), #61 and #86. The
+screenshots show #129: an accordion's border is drawn without its corners.
 
 ## 2026-12-08 · Long formula chains, crossed bounds, streamed props, accessible names
 

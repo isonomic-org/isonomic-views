@@ -181,7 +181,8 @@ const LABELLED: &str = r#"<View version="0.1" local={{ t: "", n: 1, on: false, s
   </Col>
 </View>"#;
 
-/// Every form control's `label` is its accessible name.
+/// Every form control's `label` is its accessible name. `MonthPicker` adds the month it
+/// holds after a colon.
 fn every_labelled_control_has_its_label_as_its_accessible_name() {
     let mut s = qa_support::open(LABELLED, 720., 1600.);
     let tags = [
@@ -206,7 +207,10 @@ fn every_labelled_control_has_its_label_as_its_accessible_name() {
     let missing: Vec<&str> = tags
         .into_iter()
         .filter(|tag| {
-            let label = format!("Name of {tag}");
+            let label = match *tag {
+                "MonthPicker" => format!("Name of {tag}: March 2026"),
+                _ => format!("Name of {tag}"),
+            };
             s.cx.update_window(s.h, |_, window, _| {
                 window.find_all_by_label(&label).is_empty()
             })
@@ -239,41 +243,31 @@ const CASES: &[Case] = &[
         "a_focused_checkbox_and_button_answer_the_keyboard",
         a_focused_checkbox_and_button_answer_the_keyboard,
     ),
-];
-
-/// Cases that show an open issue, with its link: run with `--ignored`.
-const IGNORED: &[(&str, &str, fn())] = &[
     (
         "a_section_marked_open_is_open_after_streaming",
-        "https://github.com/isonomic-org/isonomic-views/issues/125",
         a_section_marked_open_is_open_after_streaming,
     ),
-    (
-        "an_edited_placeholder_shows",
-        "https://github.com/isonomic-org/isonomic-views/issues/126",
-        an_edited_placeholder_shows,
-    ),
+    ("an_edited_placeholder_shows", an_edited_placeholder_shows),
     (
         "a_streamed_placeholder_shows_whole",
-        "https://github.com/isonomic-org/isonomic-views/issues/126",
         a_streamed_placeholder_shows_whole,
     ),
     (
         "controls_carry_their_labels_for_assistive_technology",
-        "https://github.com/isonomic-org/isonomic-views/issues/127",
         controls_carry_their_labels_for_assistive_technology,
     ),
     (
         "every_labelled_control_has_its_label_as_its_accessible_name",
-        "https://github.com/isonomic-org/isonomic-views/issues/127",
         every_labelled_control_has_its_label_as_its_accessible_name,
     ),
     (
         "faq_streams_like_it_reads_whole",
-        "https://github.com/isonomic-org/isonomic-views/issues/125",
         faq_streams_like_it_reads_whole,
     ),
 ];
+
+/// Cases that show an open issue, with its link: run with `--ignored`.
+const IGNORED: &[(&str, &str, fn())] = &[];
 
 fn main() {
     qa_support::run("qa", CASES, IGNORED);
