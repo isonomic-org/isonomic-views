@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to Isonomic Views. Versions follow semantic versioning; every crate in the
+workspace shares one version.
+
+## 1.0.0-rc.1 (2026-12-08)
+
+The first release candidate: the engine is ready to embed in an app. The surface an app uses
+is described in [docs/integration.md](docs/integration.md) and shown working in
+`examples/host-demo`.
+
+### Added
+
+- `views-gpui` re-exports every type an app needs (`Host`, `HostError`, `Reply`, `Request`,
+  `SharedStore`, `MemoryStore`, `Value`, `Effect`, `Edit`, `EditError`, `Diagnostic`,
+  `Limits` and the rest), so an app depends on that one crate.
+- `ViewEvent::Acted(effects)`: a pane tells the app what each list of actions did.
+- `ViewPane::reload_data` and `Runtime::reload_data`: the host's data changed, so the view
+  asks for it again and keeps its state.
+- `ViewPane::state` and `set_state` (and the same on `Runtime`): read any scope and write
+  `local` or `shared` by a dotted path.
+- `ViewPane::shared_changed` and `ViewPane::waiting`.
+- `set_appearance` and `appearance` switch every view between light and dark.
+- `Edit::new`; `EditError` and `HostError` implement `Display` and `std::error::Error`.
+- `examples/host-demo`: an app that loads a view, gives it data, answers its action, reloads
+  the data and switches theme, with a headless smoke test that runs in CI.
+- `docs/integration.md`: the guide to embedding a view.
+
+### Changed
+
+- `Effect` is `#[non_exhaustive]`; a match on it needs a `_` arm.
+- Accessors of `ViewPane` that only tests use (widget state entities, frame counters, the
+  render clock) are hidden from the documentation. They still exist and may change.
+
+### Before 1.0.0-rc.1
+
+Milestones 0 and 1 and the parity steps since: see [docs/status.md](docs/status.md) and the
+files it points to.

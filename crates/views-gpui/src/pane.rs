@@ -146,6 +146,10 @@ impl ViewPane {
         )
     }
 
+    /// A pane over `source` whose outside world is `host` (it denies whatever it does not
+    /// override), whose `shared` state lives in `store` (give viewers of the same view the
+    /// same store) and which keeps to `limits`. The source may be empty or partial: a pane
+    /// that is streamed into starts from `""`.
     pub fn with_host(
         source: &str,
         host: Rc<dyn Host>,
@@ -198,34 +202,39 @@ impl ViewPane {
         }
     }
 
+    #[doc(hidden)]
     /// Replace the render clock (tests).
     pub fn set_clock(&mut self, clock: Box<dyn FrameClock>) {
         self.clock = clock;
     }
 
+    /// The source as it stands now.
     pub fn source(&self) -> &str {
         self.artifact.source()
     }
 
+    /// The view's live state, for reading what [`ViewPane::state`] does not cover.
     pub fn runtime(&self) -> &Runtime {
         &self.rt
     }
 
-    /// Streaming: append a chunk of source.
+    /// Streaming: append a chunk of source. Every prefix renders; IDs of nodes already shown
+    /// do not change as more arrives.
     pub fn append(&mut self, chunk: &str, cx: &mut Context<Self>) -> Vec<Patch> {
         let p = self.artifact.append(chunk);
         self.refresh(cx);
         p
     }
 
-    /// Replace the whole source.
+    /// Replace the whole source. Nodes that are still there keep their IDs and state.
     pub fn set_source(&mut self, source: &str, cx: &mut Context<Self>) -> Vec<Patch> {
         let p = self.artifact.replace_source(source.to_string());
         self.refresh(cx);
         p
     }
 
-    /// Update: apply find/replace edits (all or nothing).
+    /// Update: apply find/replace edits, all or nothing. On an error the source is unchanged
+    /// and the error says which edit failed and why.
     pub fn apply_edits(
         &mut self,
         edits: &[Edit],
@@ -262,6 +271,7 @@ impl ViewPane {
             .find(|id| doc.nodes[id].tag == tag)
     }
 
+    #[doc(hidden)]
     /// The entity holding a slider's state, if that node is rendered.
     pub fn slider(&self, id: NodeId) -> Option<Entity<SliderState>> {
         self.held
@@ -273,6 +283,7 @@ impl ViewPane {
             })
     }
 
+    #[doc(hidden)]
     /// The entity holding a text or number input's state.
     pub fn input(&self, id: NodeId) -> Option<Entity<InputState>> {
         self.held
@@ -284,6 +295,7 @@ impl ViewPane {
             })
     }
 
+    #[doc(hidden)]
     /// The entity holding the digits of a `CodeInput` (its first instance).
     pub fn code(&self, id: NodeId) -> Option<Entity<ui::component::input::OtpState>> {
         self.held
@@ -295,6 +307,7 @@ impl ViewPane {
             })
     }
 
+    #[doc(hidden)]
     /// The entity holding the state of a `Combobox` or of a `Select` that takes several.
     pub fn combobox(&self, id: NodeId) -> Option<Entity<crate::widgets::ComboEntity>> {
         self.held
@@ -306,6 +319,7 @@ impl ViewPane {
             })
     }
 
+    #[doc(hidden)]
     /// The entity holding a date picker's state.
     pub fn date_picker(&self, id: NodeId) -> Option<Entity<DatePickerState>> {
         self.held
@@ -317,6 +331,7 @@ impl ViewPane {
             })
     }
 
+    #[doc(hidden)]
     /// The entity holding a time picker's state.
     pub fn time_picker(&self, id: NodeId) -> Option<Entity<TimePickerState>> {
         self.held
@@ -328,6 +343,7 @@ impl ViewPane {
             })
     }
 
+    #[doc(hidden)]
     /// The entity holding a multi-line input's state.
     pub fn text_area(&self, id: NodeId) -> Option<Entity<TextareaState>> {
         self.held
@@ -339,37 +355,44 @@ impl ViewPane {
             })
     }
 
+    #[doc(hidden)]
     /// The link inside a paragraph that the pointer is over, if any.
     pub fn hovered_link(&self) -> Option<NodeId> {
         self.link_hover.as_ref().map(|l| l.1)
     }
 
+    #[doc(hidden)]
     /// How the link node `link` inside a paragraph is drawn now.
     pub fn link_look(&self, link: NodeId) -> crate::LinkLook {
         let on = |at: &Option<crate::inline::LinkAt>| at.as_ref().is_some_and(|a| a.1 == link);
         crate::LinkLook::of(on(&self.link_hover), on(&self.link_down))
     }
 
+    #[doc(hidden)]
     /// How many clamped texts were cut to fit in the last paint, and how many the reader has
     /// opened.
     pub fn clamp_counts(&self) -> (usize, usize) {
         (self.cut.len(), self.expanded.len())
     }
 
+    #[doc(hidden)]
     /// Number of live component-state entities.
     pub fn state_count(&self) -> usize {
         self.held.len()
     }
 
+    #[doc(hidden)]
     /// The last frame ran out of its time budget and skipped part of the view.
     pub fn truncated(&self) -> bool {
         self.truncated
     }
 
+    #[doc(hidden)]
     pub fn frames(&self) -> u64 {
         self.frames
     }
 
+    #[doc(hidden)]
     /// Time the last frame spent building elements, in microseconds (layout and paint follow).
     pub fn build_us(&self) -> u64 {
         self.build_us
@@ -380,9 +403,9 @@ impl Render for ViewPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.frames += 1;
         let loaded = self.rt.load();
-        self.took(loaded);
+        self.took(loaded, cx);
         let ticked = self.rt.tick();
-        self.took(ticked);
+        self.took(ticked, cx);
         self.show_overlays(window, cx);
         self.rt.sync();
         self.seen.clear();

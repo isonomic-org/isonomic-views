@@ -39,6 +39,7 @@ views-catalog     registry, prop schemas, JSON Schema, authoring guide, validato
 ui                the single re-export of the component library.
 views-gpui        renderer: keyed reconciler from the node map to components.
 views-playground  source on the left, live render on the right, diagnostics, replay.
+views-host-demo   (examples/) an app that embeds a view; see docs/integration.md.
 xtask             screenshots, report, guide generation, dependency allow-list.
 ```
 

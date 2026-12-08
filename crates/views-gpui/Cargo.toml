@@ -152,3 +152,7 @@ harness = false
 [[test]]
 name = "changes"
 harness = false
+
+[[test]]
+name = "embed"
+harness = false

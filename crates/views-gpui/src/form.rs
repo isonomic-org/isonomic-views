@@ -74,7 +74,7 @@ impl ViewPane {
             return false;
         };
         let effects = self.rt.submit(form, &at);
-        self.took(effects);
+        self.took(effects, cx);
         cx.notify();
         true
     }
@@ -85,7 +85,7 @@ impl ViewPane {
             return false;
         };
         let effects = self.rt.reset(form, &at);
-        self.took(effects);
+        self.took(effects, cx);
         cx.notify();
         true
     }

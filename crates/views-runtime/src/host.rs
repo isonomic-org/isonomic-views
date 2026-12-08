@@ -9,6 +9,7 @@ use views_expr::Value;
 
 use crate::{Reply, Request};
 
+/// Why the host did not answer a request. Shown to the view as `request.<name>.error`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HostError {
     /// The host did not grant this.
@@ -25,6 +26,8 @@ impl fmt::Display for HostError {
         }
     }
 }
+
+impl std::error::Error for HostError {}
 
 /// Everything a view may ask of the world. A view has no network, files or data of its
 /// own; the host decides what to grant. Every method denies unless the host overrides it.
