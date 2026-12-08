@@ -1,10 +1,10 @@
 <View version="0.1" title="Orders" local={{ last: "" }} shared={{ approved: [] }}>
   <Col class="gap-3 p-4">
     <Heading>Open orders</Heading>
-    <Row class="gap-3">
-      <Card><Stat label="Open" value={number(len(data.orders))} /></Card>
-      <Card><Stat label="Open value" value={currency(sum(data.orders, o => o.total), "USD", 0)} /></Card>
-      <Card><Stat label="Approved" value={number(len(shared.approved))} /></Card>
+    <Row class="gap-3" wrap>
+      <Card class="grow"><Stat label="Open" value={number(len(data.orders))} /></Card>
+      <Card class="grow"><Stat label="Open value" value={currency(sum(data.orders, o => o.total), "USD", 0)} /></Card>
+      <Card class="grow"><Stat label="Approved" value={number(len(shared.approved))} /></Card>
     </Row>
     <If when={len(data.orders) == 0}>
       <Text tone="muted">Nothing waits for approval.</Text>

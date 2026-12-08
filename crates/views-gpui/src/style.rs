@@ -11,7 +11,7 @@
 use std::{collections::HashMap, sync::OnceLock};
 
 use ui::{
-    App, Hsla, Pixels, SharedString, Styled,
+    App, Global, Hsla, Pixels, SharedString, Styled, Window,
     assets::IconName,
     component::{ActiveTheme, Theme, ThemeMode},
     px,
@@ -142,6 +142,35 @@ pub fn tokens(cx: &App) -> Tokens {
         font_family: t.font_family.clone(),
         mono_font_family: t.mono_font_family.clone(),
     }
+}
+
+/// The width notifications had before a narrow window made them narrower.
+struct NotificationWidth(Pixels);
+
+impl Global for NotificationWidth {}
+
+/// Make the window's notifications no wider than the room between the window's side
+/// margins, so a toast stays inside a narrow window; a wide window gets their width back.
+pub(crate) fn fit_notifications(window: &Window, cx: &mut App) {
+    let wide = match cx.try_global::<NotificationWidth>() {
+        Some(w) => w.0,
+        None => {
+            let w = cx.theme().notification.width;
+            cx.set_global(NotificationWidth(w));
+            w
+        }
+    };
+    let m = &cx.theme().notification.margins;
+    let width = notification_width(window.viewport_size().width, m.left + m.right, wide);
+    if cx.theme().notification.width != width {
+        Theme::global_mut(cx).notification.width = width;
+    }
+}
+
+/// The width of a notification in a window `room` wide whose notifications keep `margins`
+/// from its two sides together, and are at most `wide`.
+pub fn notification_width(room: Pixels, margins: Pixels, wide: Pixels) -> Pixels {
+    (room - margins).max(px(0.)).min(wide)
 }
 
 /// The thickness of an underline or a strike-through: one device-independent pixel.

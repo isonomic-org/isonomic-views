@@ -10,8 +10,8 @@
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
 use ui::{
-    AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString, Styled,
-    Subscription, Window,
+    AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement, ParentElement,
+    Render, SharedString, Styled, Subscription, Window,
     component::{
         Sizable,
         button::{Button, ButtonVariants},
@@ -131,6 +131,8 @@ pub struct DemoApp {
     /// What the view's actions did, newest last, as the app logs them.
     log: Vec<String>,
     next: u32,
+    /// The window's own focus, held while no control has it, so Tab has a place to start.
+    focus: FocusHandle,
     _sub: Subscription,
 }
 
@@ -167,6 +169,7 @@ impl DemoApp {
             pane,
             log: Vec::new(),
             next: 2001,
+            focus: cx.focus_handle(),
             _sub: sub,
         }
     }
@@ -208,7 +211,12 @@ impl DemoApp {
 }
 
 impl Render for DemoApp {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Tab moves the focus only from somewhere inside the window: with nothing focused,
+        // as at the start or after the focused row went away, the app's root takes it.
+        if window.focused(cx).is_none() {
+            self.focus.focus(window, cx);
+        }
         let t = style::tokens(cx);
         let problems = self.pane.read(cx).diagnostics().len();
         let dark = appearance(cx) == Appearance::Dark;
@@ -233,11 +241,16 @@ impl Render for DemoApp {
                     .label(if dark { "Light" } else { "Dark" })
                     .on_click(cx.listener(|this, _, _, cx| this.toggle_theme(cx))),
             );
+        let problems = match problems {
+            1 => "1 problem".to_string(),
+            n => format!("{n} problems"),
+        };
         let status = match self.log.last() {
-            Some(last) => format!("{last} · {problems} problems"),
-            None => format!("No actions yet · {problems} problems"),
+            Some(last) => format!("{last} · {problems}"),
+            None => format!("No actions yet · {problems}"),
         };
         v_flex()
+            .track_focus(&self.focus)
             .size_full()
             .bg(t.background)
             .text_color(t.foreground)

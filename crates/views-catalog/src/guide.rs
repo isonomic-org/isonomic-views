@@ -179,5 +179,5 @@ A view is markup. Tags are components, attributes are props.
 const LIMITS: &str = r#"
 LIMITS (a view that exceeds them is cut, not rejected)
   2000 nodes, 32 levels of nesting, 256 KB of source, 16 KB per text, 500 list items,
-  20000 steps per expression, 8 ms of rendering per frame.
+  100000 steps per expression, 10000 elements and 50 ms of rendering per frame.
 "#;

@@ -41,7 +41,9 @@ impl ViewPane {
                     .child(self.text_el(id, frame, 0, label, cx)),
             )
             .child(
+                // A number is never broken over two lines: too narrow, it ends in an ellipsis.
                 div()
+                    .truncate()
                     .text_2xl()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(
