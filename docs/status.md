@@ -2,6 +2,26 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-08 · Ready to embed: host API, demo app, 1.0.0-rc.1
+
+- The surface an app uses is in `docs/integration.md` and re-exported from `views-gpui`.
+- `ViewEvent::Acted(effects)` tells the app what every list of actions did: a press, a
+  change, a submit, `onLoad`, a timer, a settled request or an answered question.
+- `reload_data(name)` asks the host again for data that changed, keeping state;
+  `state(path)` and `set_state(path, value)` read and write by dotted path;
+  `shared_changed` and `waiting` on the pane.
+- `set_appearance` and `appearance` switch light and dark.
+- `Edit::new`; `EditError` and `HostError` implement `std::error::Error`; `Effect` is
+  `#[non_exhaustive]`; test-only pane accessors are hidden from the documentation.
+- `examples/host-demo` embeds a view as an app does; its smoke test runs headless in CI.
+- Every crate is at version 1.0.0-rc.1; `CHANGELOG.md` starts here.
+
+Deviations:
+- `reload_data` asks again for every name the view reads when given `None`; there is no push
+  of a changed value without asking the host.
+- No event for a reader's edit to a bound field alone (a `bind` write is not an action); an
+  app reads such state with `state` or saves it through its `SharedStore`.
+
 ## 2026-12-08 · Layout: Stack, responsive prefixes, grid tracks, sideways and capped scroll
 
 Parity step 6 (FEATURES.md 54, 56 to 58), and fixes from the review of the sparklines.
