@@ -6,7 +6,6 @@
 
 mod theme_support;
 
-#[allow(dead_code)]
 mod runner;
 
 use theme_support::{plain, styled, styled_in, tokens};

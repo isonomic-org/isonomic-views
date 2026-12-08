@@ -8,9 +8,7 @@
 //! Like `live.rs`, this file has its own `main`: the UI platform must be created on the main
 //! thread.
 
-#[allow(dead_code)]
 mod runner;
-#[allow(dead_code)]
 mod theme_support;
 
 use std::{rc::Rc, sync::Arc};

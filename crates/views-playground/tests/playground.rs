@@ -5,7 +5,6 @@
 //! pane and the replay. The UI platform must be created on the main thread, so this file has
 //! its own `main`.
 
-#[allow(dead_code)]
 mod runner;
 
 use std::{rc::Rc, sync::Arc};

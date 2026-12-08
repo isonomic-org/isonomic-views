@@ -7,7 +7,6 @@
 
 mod cell_support;
 
-#[allow(dead_code)]
 mod runner;
 
 use cell_support::{Rng, Shown, view};
