@@ -69,7 +69,8 @@ impl ViewPane {
             .into_any_element()
     }
 
-    /// What the pointer coming over `id` or leaving it does.
+    /// What the pointer coming over `id` or leaving it does. Nothing while it is `disabled`,
+    /// as a disabled field says nothing of its focus.
     pub(crate) fn on_hover(
         &mut self,
         id: NodeId,
@@ -78,6 +79,9 @@ impl ViewPane {
     ) -> impl Fn(&bool, &mut Window, &mut ui::App) + 'static {
         let f = frame.clone();
         cx.listener(move |this, inside: &bool, _, cx| {
+            if this.flag(id, "disabled", &f) {
+                return;
+            }
             let effects = this.rt.hover(id, &f, *inside);
             this.took(effects);
             cx.notify();

@@ -165,6 +165,35 @@ fn a_capital_is_shift_with_its_letter() {
     assert_eq!(s.local("keys"), ["shift+a", "shift+a"]);
 }
 
+/// Ctrl, Shift and `/` is `"ctrl+?"`, as a view writes it, though the key comes with Ctrl
+/// and no typed character; Ctrl and `/` alone is `"ctrl+/"`.
+fn ctrl_with_a_shifted_character_is_named_by_what_it_types() {
+    let mut s = Shown::of(CHORDS);
+    s.focus_view();
+    s.key("ctrl-shift-/");
+    s.key("ctrl-/");
+    s.key("ctrl-?");
+    s.key("ctrl-shift-1");
+    assert_eq!(s.local("keys"), ["ctrl+?", "ctrl+/", "ctrl+?", "ctrl+!"]);
+}
+
+const CHORDS: &str = r#"<View version="0.1" local={{ keys: [] }} onKey={append(local.keys, event)} keys={["ctrl+?", "ctrl+/", "ctrl+!"]}>
+  <Text>Chords</Text>
+</View>"#;
+
+/// A disabled button runs no `onHover`, as a disabled field runs no `onFocus`.
+fn a_disabled_button_runs_no_hover() {
+    let mut s = Shown::of(OFF);
+    s.hover("Button");
+    s.hover("Card");
+    assert_eq!(s.local("over"), ["card in"]);
+}
+
+const OFF: &str = r#"<View version="0.1" local={{ over: [] }}>
+  <Button disabled onHover={append(local.over, event ? "button in" : "button out")}>Off</Button>
+  <Card title="Card" onHover={append(local.over, event ? "card in" : "card out")}><Text>Inside</Text></Card>
+</View>"#;
+
 const CAPS: &str = r#"<View version="0.1" local={{ keys: [] }} onKey={append(local.keys, event)} keys={["A"]}>
   <Text>Caps</Text>
 </View>"#;
@@ -234,6 +263,14 @@ const TESTS: &[Test] = &[
     (
         "a_capital_is_shift_with_its_letter",
         a_capital_is_shift_with_its_letter,
+    ),
+    (
+        "ctrl_with_a_shifted_character_is_named_by_what_it_types",
+        ctrl_with_a_shifted_character_is_named_by_what_it_types,
+    ),
+    (
+        "a_disabled_button_runs_no_hover",
+        a_disabled_button_runs_no_hover,
     ),
     (
         "a_press_on_the_view_gives_it_the_keys",

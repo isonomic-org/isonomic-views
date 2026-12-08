@@ -80,17 +80,24 @@ with the actions that wait for a request, so it holds across `Runtime::settle`.
 `Runtime::hover(id, frame, inside)` runs `onHover` with `inside` as `event`. The pointer
 passing over is no press, so the list stands as `onLoad` does: `call` and `open` need a
 `confirm` first. `onFocus` and `onBlur` are dispatched as other events, with the field's value.
+The renderer runs none of the three on a `disabled` control.
 
 `Runtime::key(id, frame, name, in_field)` runs the root's `onKey` with the key's name as
 `event` when `Runtime::wants_key` says so. A name lists the held modifiers in the order
 `ctrl`, `alt`, `shift`, `meta`, then the key, joined by `+` ("ctrl+shift+k", "escape", "?").
 Letters are lower case and a capital is `shift` with its letter ("A" is "shift+a"); any other
-character is named by what it types, without `shift` (Shift and `/` is "?").
+character is named by what it types, without `shift`, whatever else is held (Shift and `/` is
+"?", Ctrl, Shift and `/` is "ctrl+?"; "ctrl+/" is Ctrl and `/` alone). When the platform gives
+the key unshifted with `shift` held and says nothing of what it types, as it may with Ctrl,
+the character is the one Shift types on that key on the US layout; a key with no such
+character keeps its own.
 `parse_key` reads a key as a view writes it, also "Esc", "cmd+Enter" or "ArrowUp", and
 `key_name` names a key from what the platform reports, the key and the character it types;
 both give None for no key, and `parse_key` for `shift` with a character that is no letter
 ("shift+/"). With a `keys` list (or one text) only the keys it names run `onKey`, at most
-`MAX_KEYS` (32) of them, and only text in the list names a key;
+`MAX_KEYS` (32) of them, and only text in the list names a key. A list from a formula
+(`keys={local.keys}`) is not checked before it runs: an entry that is no text or names no key
+runs on no key, and a value that is neither a list nor text runs on none;
 without one every key runs it but one that types a character (`is_typing`: one character or
 space, with no modifier but `shift`). A key that types never runs it while a control has the
 focus (`in_field`).

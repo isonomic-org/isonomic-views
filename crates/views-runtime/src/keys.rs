@@ -9,7 +9,7 @@
 //! `alt`, `shift`, `meta`, then the key, joined by `+`: `"ctrl+k"`, `"shift+enter"`,
 //! `"escape"`, `"a"`. Letters are lower case, and a capital is `shift` with its letter:
 //! `"A"` is `"shift+a"`. Any other character is named by what it types, with no `shift`:
-//! Shift and `/` is `"?"`, and `"shift+/"` names no key.
+//! Shift and `/` is `"?"`, Ctrl, Shift and `/` is `"ctrl+?"`, and `"shift+/"` names no key.
 //!
 //! The pointer passing over something is not a press, so `onHover` follows the `onLoad` rule:
 //! `call` and `open` need a `confirm` first. Focus and keys come from the reader's own hand.
@@ -154,10 +154,40 @@ pub fn parse_key(text: &str) -> Option<String> {
     Some(join(on, name))
 }
 
+/// What Shift types on the key that types `c` without it, on the standard US layout. Only
+/// used when the platform says neither: most give the typed character themselves.
+fn shifted(c: char) -> Option<char> {
+    const PAIRS: &[(char, char)] = &[
+        ('`', '~'),
+        ('1', '!'),
+        ('2', '@'),
+        ('3', '#'),
+        ('4', '$'),
+        ('5', '%'),
+        ('6', '^'),
+        ('7', '&'),
+        ('8', '*'),
+        ('9', '('),
+        ('0', ')'),
+        ('-', '_'),
+        ('=', '+'),
+        ('[', '{'),
+        (']', '}'),
+        ('\\', '|'),
+        (';', ':'),
+        ('\'', '"'),
+        (',', '<'),
+        ('.', '>'),
+        ('/', '?'),
+    ];
+    PAIRS.iter().find(|(k, _)| *k == c).map(|(_, s)| *s)
+}
+
 /// The name of a key the reader pressed: `key` as the platform names it, `typed` the
 /// character it types when the platform says, with the modifiers held. With `shift` on a key
-/// that is no letter, the name is the character typed (Shift and `/` is `"?"`) without
-/// `shift`. None for a modifier on its own, or a key a view cannot name.
+/// that is no letter, the name is the character typed (Shift and `/` is `"?"`, with Ctrl
+/// `"ctrl+?"`) without `shift`; when the platform gives the key unshifted and says nothing of
+/// what it types, the character is the one Shift types on that key on the US layout. None for a modifier on its own, or a key a view cannot name.
 pub fn key_name(
     key: &str,
     typed: Option<&str>,
@@ -167,14 +197,24 @@ pub fn key_name(
     meta: bool,
 ) -> Option<String> {
     let mut name = base(key)?;
-    let mut shift = shift;
+    let (shift_held, mut shift) = (shift, shift);
     if let Some(c) = single(&name).filter(|c| !cased(*c)) {
         shift = false;
         // What the key typed with `shift` held, when that is one character a view can name.
         let t = typed.and_then(|t| single(t).filter(|_| base(t).is_some()));
-        if let Some(t) = t.filter(|t| *t != c && !t.is_whitespace()) {
-            name = base(&t.to_string())?;
-            shift = t.is_uppercase();
+        match t.filter(|t| *t != c && !t.is_whitespace()) {
+            Some(t) => {
+                name = base(&t.to_string())?;
+                shift = t.is_uppercase();
+            }
+            // With ctrl, alt or meta held a platform may give the key unshifted and say
+            // nothing of what it types: Shift and `/` with Ctrl is then still `"ctrl+?"`.
+            None if typed.is_none() && shift_held => {
+                if let Some(s) = shifted(c) {
+                    name = s.to_string();
+                }
+            }
+            None => {}
         }
     }
     Some(join([ctrl, alt, shift, meta], name))

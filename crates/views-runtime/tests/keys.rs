@@ -84,7 +84,14 @@ fn a_key_is_named_with_its_modifiers_in_order() {
     assert_eq!(pressed("?", Some("?"), false, true).as_deref(), Some("?"));
     assert_eq!(pressed("?", None, false, true).as_deref(), Some("?"));
     assert_eq!(pressed("1", Some("!"), false, true).as_deref(), Some("!"));
-    assert_eq!(pressed("/", None, true, true).as_deref(), Some("ctrl+/"));
+    // With Ctrl the platform may say nothing of what the key types; the name is the same.
+    assert_eq!(pressed("/", None, true, true).as_deref(), Some("ctrl+?"));
+    assert_eq!(pressed("?", None, true, false).as_deref(), Some("ctrl+?"));
+    assert_eq!(pressed("1", None, true, true).as_deref(), Some("ctrl+!"));
+    assert_eq!(pressed("/", None, true, false).as_deref(), Some("ctrl+/"));
+    assert_eq!(pressed("/", None, false, true).as_deref(), Some("?"));
+    // A key with no shifted character to name keeps its own, without shift.
+    assert_eq!(pressed("§", None, true, true).as_deref(), Some("ctrl+§"));
     assert_eq!(pressed("/", Some("/"), false, false).as_deref(), Some("/"));
     // A letter keeps shift, whichever case the platform reports it in.
     assert_eq!(
@@ -111,6 +118,25 @@ fn a_key_is_named_with_its_modifiers_in_order() {
             key_name(key, typed, false, false, shift, false)
         );
     }
+    // With Ctrl: what a view writes runs on the press, however the platform reports it.
+    for (written, key, typed, shift) in [
+        ("ctrl+?", "/", None, true),
+        ("ctrl+?", "?", None, false),
+        ("ctrl+?", "/", Some("?"), true),
+        ("ctrl+/", "/", None, false),
+        ("ctrl+A", "a", None, true),
+    ] {
+        assert_eq!(
+            parse_key(written),
+            key_name(key, typed, true, false, shift, false),
+            "{written}"
+        );
+    }
+    // Ctrl and `/` is not Ctrl, Shift and `/`.
+    assert_ne!(
+        parse_key("ctrl+/"),
+        key_name("/", None, true, false, true, false)
+    );
     assert!(is_typing("a") && is_typing("shift+a") && is_typing("space"));
     assert!(!is_typing("ctrl+a") && !is_typing("escape") && !is_typing("shift+enter"));
 }
@@ -221,6 +247,28 @@ fn keys_may_come_from_state() {
         local(&rt, "got"),
         Value::list(vec![Value::str("j"), Value::str("x")])
     );
+}
+
+/// A `keys` list from a formula is not checked before it runs: an entry that is no text, or
+/// text that names no key, runs on no key, and the others run as written.
+#[test]
+fn keys_from_state_skip_entries_that_name_no_key() {
+    let rt = rt(
+        r#"<View local={{ got: [], keys: [1, true, null, ["k"], "shift+/", "nokey", "ctrl+?", "J"] }} onKey={append(local.got, event)} keys={local.keys}><Text>x</Text></View>"#,
+    );
+    let root = node(&rt, "View", 0);
+    let f = Frame::root();
+    for name in ["1", "k", "/", "?", "ctrl+?", "shift+j", "j", "escape"] {
+        rt.key(root, &f, name, false);
+    }
+    assert_eq!(
+        local(&rt, "got"),
+        Value::list(vec![Value::str("ctrl+?"), Value::str("shift+j")])
+    );
+    // A formula that gives no list and no text runs on no key.
+    rt.set(&["local".into(), "keys".into()], Value::Num(1.0))
+        .expect("set");
+    assert!(!rt.wants_key(root, &f, "escape", false));
 }
 
 #[test]

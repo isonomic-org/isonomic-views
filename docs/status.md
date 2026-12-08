@@ -11,7 +11,9 @@ Parity step 3, last part; FEATURES.md item 82.
   modifiers in the order `ctrl`, `alt`, `shift`, `meta`, then the key, joined by `+`:
   "ctrl+k", "shift+enter", "escape", "?". Letters are lower case, and a capital is `shift`
   with its letter ("A" is "shift+a"). Any other character is named by what it types, without
-  `shift`: Shift and `/` is "?", and "shift+/" in `keys` names no key. Common spellings are read
+  `shift`, whatever else is held: Shift and `/` is "?", Ctrl, Shift and `/` is "ctrl+?", and
+  "shift+/" in `keys` names no key. When the platform gives the key unshifted and says nothing
+  of what it types, the name uses the character Shift types on that key on the US layout. Common spellings are read
   too ("Esc", "cmd+Enter", "ArrowUp"). With `keys` only the keys it lists run `onKey`;
   without it every key does except one that types a character. A key that types never runs
   it while a control in the view has the focus, so typing in a field stays typing. The key
@@ -23,6 +25,8 @@ Parity step 3, last part; FEATURES.md item 82.
 - `onFocus` and `onBlur` on `TextField`, `TextArea` and `NumberInput`, with the field's value
   as `event`. A disabled field runs neither.
 - Only text in `keys` names a key: `keys={[1]}` runs on no key, and the validator reports it.
+  A list from a formula is not checked: its entries that name no key run on no key.
+- A disabled `Button` runs no `onHover`, as a disabled field runs no `onFocus`.
 - The validator reports a written key that names no key, a list of more than 32 keys
   (`bad-value`) and `keys` with no `onKey` beside it (`missing-prop`, a warning).
 - `ColorPicker`: an empty `colors` list, `colors={[]}`, is reported (`bad-value`): it offers

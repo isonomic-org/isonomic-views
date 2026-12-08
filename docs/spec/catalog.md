@@ -83,7 +83,8 @@ in a `TextArea`), with the value as `event`, and `onFocus` and `onBlur`, also wi
 key that names no key (also `shift` with a character that is no letter, such as "shift+/",
 where the character it types, "?", is written), an entry that is no text, or more than 32
 keys, is a `bad-value`; `keys` without `onKey` is a
-`missing-prop` warning. `Card`, `Row`, `Col` and `Button` take `onHover`; like `onLoad`, a
+`missing-prop` warning. Only a list written out is checked; one from a formula is not. With
+Ctrl, a shifted character is still written as it types: "ctrl+?". `Card`, `Row`, `Col` and `Button` take `onHover`; like `onLoad`, a
 `call` or an `open` in it with no `confirm` before it is a `bad-action`. A `ColorPicker`
 whose `colors` are written as an empty list is a `bad-value`.
 
