@@ -20,3 +20,7 @@ harness = false
 
 [lints]
 workspace = true
+
+[[test]]
+name = "integration"
+harness = false
