@@ -196,3 +196,52 @@ fn keys_hover_and_focus_are_checked() {
     let guide = views_catalog::authoring_guide(&[]);
     assert!(guide.contains("onKey") && guide.contains("onHover") && guide.contains("onBlur"));
 }
+
+#[test]
+fn one_written_key_is_checked_as_a_list_of_one() {
+    let view = |keys: &str| {
+        let src = format!(
+            r#"<View version="0.1" local={{{{ n: 0, k: "?" }}}} onKey={{set(local.n, 1)}} {keys}><Text>a</Text></View>"#
+        );
+        check(&src).diagnostics
+    };
+    for ok in [
+        r#"keys={"?"}"#,
+        r#"keys={"ctrl+k"}"#,
+        r#"keys={"Escape"}"#,
+        r#"keys={null}"#,
+        r#"keys={local.k}"#,
+    ] {
+        let found = view(ok);
+        assert!(found.is_empty(), "{ok}: {found:?}");
+    }
+    let said = |keys: &str| -> Vec<(String, String)> {
+        view(keys)
+            .into_iter()
+            .map(|d| (d.code.to_string(), d.message))
+            .collect()
+    };
+    let bad = |m: &str| vec![("bad-value".to_string(), m.to_string())];
+    // Without braces the prop is no list, which is said once.
+    assert_eq!(
+        said(r#"keys="shift+/""#),
+        bad("keys: expects a list in braces")
+    );
+    assert_eq!(
+        said(r#"keys={"shift+/"}"#),
+        bad("keys: \"shift+/\" is no key")
+    );
+    assert_eq!(said(r#"keys={3}"#), bad("keys: 3 is no key"));
+    let why = "with alt a key is named by the key, not by what Option types";
+    let found = view(r#"keys={"alt+÷"}"#);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(
+        found[0].message,
+        format!("keys: no press is named \"alt+÷\": {why}")
+    );
+    assert_eq!(found[0].hint.as_deref(), Some("write \"alt+/\""));
+    // A written key with nothing to run it.
+    let src = r#"<View version="0.1" keys={"escape"}><Text>a</Text></View>"#;
+    let codes: Vec<_> = check(src).diagnostics.into_iter().map(|d| d.code).collect();
+    assert_eq!(codes, ["missing-prop"]);
+}

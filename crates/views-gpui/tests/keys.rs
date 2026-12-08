@@ -174,8 +174,40 @@ fn ctrl_with_a_shifted_character_is_named_by_what_it_types() {
     s.key("ctrl-/");
     s.key("ctrl-?");
     s.key("ctrl-shift-1");
-    assert_eq!(s.local("keys"), ["ctrl+?", "ctrl+/", "ctrl+?", "ctrl+!"]);
+    // A platform that gives the key itself as the typed character does not lose Shift.
+    s.key("ctrl-shift-/->/");
+    s.key("ctrl-shift-1->1");
+    assert_eq!(
+        s.local("keys"),
+        ["ctrl+?", "ctrl+/", "ctrl+?", "ctrl+!", "ctrl+?", "ctrl+!"]
+    );
 }
+
+/// Option and AltGr type in a field, so there they are the field's, listed or not; out of a
+/// field a listed one runs.
+fn option_and_altgr_type_in_a_field() {
+    let mut s = Shown::of(TYPES);
+    s.focus_field("TextField");
+    s.key("alt-/->÷");
+    s.key("alt-e->é");
+    s.key("ctrl-alt-q->@");
+    s.key("ctrl-alt-8->[");
+    s.key("ctrl-k");
+    assert_eq!(
+        s.local("keys"),
+        ["ctrl+k"],
+        "only the chord reaches the view"
+    );
+    s.focus_view();
+    s.key("alt-/->÷");
+    s.key("ctrl-alt-q->@");
+    s.key("alt-e->é");
+    assert_eq!(s.local("keys"), ["ctrl+k", "alt+/", "ctrl+alt+q"]);
+}
+
+const TYPES: &str = r#"<View version="0.1" local={{ keys: [], q: "" }} onKey={append(local.keys, event)} keys={["alt+/", "ctrl+alt+q", "ctrl+k"]}>
+  <TextField bind={local.q} />
+</View>"#;
 
 /// Alt names the key, not what Option or AltGr makes it type: Option and `/` types `÷` and is
 /// `"alt+/"`; AltGr, sent as Ctrl and Alt, and `8` types `[` and is `"ctrl+alt+8"`.
@@ -303,6 +335,10 @@ const TESTS: &[Test] = &[
     (
         "a_key_that_types_is_the_fields",
         a_key_that_types_is_the_fields,
+    ),
+    (
+        "option_and_altgr_type_in_a_field",
+        option_and_altgr_type_in_a_field,
     ),
     (
         "hover_runs_on_the_way_in_and_out",

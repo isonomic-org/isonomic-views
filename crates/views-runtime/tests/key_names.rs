@@ -8,7 +8,8 @@ use std::rc::Rc;
 
 use views_ir::{Doc, Limits};
 use views_runtime::{
-    FixtureHost, Frame, MAX_KEYS, MemoryStore, Runtime, Value, key_name, option_key, parse_key,
+    FixtureHost, Frame, MAX_KEYS, MemoryStore, Runtime, Value, is_typing, key_name, option_key,
+    parse_key,
 };
 
 const C: u8 = 1;
@@ -102,6 +103,32 @@ const PRESSES: &[Press] = &[
         "ctrl+?",
     ),
     p("ctrl shift 1", "1", None, C | S, "ctrl+!", "ctrl+!"),
+    // Ctrl or Cmd and Shift where the platform gives the key itself as the typed character:
+    // Shift is not lost, the press is not the one without it.
+    p(
+        "ctrl shift / typing /",
+        "/",
+        Some("/"),
+        C | S,
+        "ctrl+?",
+        "ctrl+?",
+    ),
+    p(
+        "cmd shift / typing /",
+        "/",
+        Some("/"),
+        M | S,
+        "meta+?",
+        "cmd+?",
+    ),
+    p(
+        "ctrl shift 1 typing 1",
+        "1",
+        Some("1"),
+        C | S,
+        "ctrl+!",
+        "ctrl+!",
+    ),
     p("ctrl shift a", "a", None, C | S, "ctrl+shift+a", "ctrl+A"),
     p(
         "ctrl shift enter",
@@ -249,4 +276,74 @@ fn a_list_from_a_formula_runs_on_its_first_keys_only() {
     rt.set(&["local".into(), "keys".into()], Value::list(shorter))
         .expect("set");
     assert!(rt.wants_key(root, &f, "ctrl+k", false));
+}
+
+#[test]
+fn a_chord_with_shift_on_a_key_the_layout_does_not_know_keeps_shift() {
+    for (typed, mods) in [(Some("§"), C), (None, C), (Some("§"), M)] {
+        let with = key_name("§", typed, mods & C != 0, false, true, mods & M != 0);
+        let without = key_name("§", typed, mods & C != 0, false, false, mods & M != 0);
+        assert_ne!(with, without, "{typed:?}");
+        assert!(with.expect("name").contains("shift+"), "{typed:?}");
+    }
+    // Shift on its own types there, so the press is named by what it typed.
+    assert_eq!(
+        key_name("§", Some("§"), false, false, true, false).as_deref(),
+        Some("§")
+    );
+}
+
+/// Presses that type a character in a field, also with Option or AltGr, and chords that do not.
+#[test]
+fn option_and_altgr_type_in_a_field() {
+    for typing in [
+        "a",
+        "shift+a",
+        "space",
+        "?",
+        "+",
+        "alt+/",
+        "alt+shift+a",
+        "alt+?",
+        "ctrl+alt+q",
+        "ctrl+alt+8",
+        "ctrl+alt+shift+a",
+        "alt++",
+    ] {
+        assert!(is_typing(typing), "{typing}");
+    }
+    for chord in [
+        "ctrl+a",
+        "ctrl+?",
+        "ctrl+shift+a",
+        "meta+a",
+        "alt+meta+/",
+        "ctrl+alt+meta+q",
+        "ctrl++",
+        "escape",
+        "alt+enter",
+        "ctrl+alt+f1",
+    ] {
+        assert!(!is_typing(chord), "{chord}");
+    }
+    // Every Option and AltGr press in the table types, so in a field it is the field's, even
+    // when `keys` lists it; out of a field a listed one runs.
+    let src = r#"<View local={{ got: [] }} onKey={append(local.got, event)} keys={["alt+/", "ctrl+alt+q", "ctrl+k"]}><Text>x</Text></View>"#;
+    let rt = Runtime::new(
+        Doc::parse(src, &Limits::default()),
+        Rc::new(FixtureHost::default()),
+        MemoryStore::handle(),
+        Limits::default(),
+    );
+    let (root, f) = (rt.doc().preorder()[0], Frame::root());
+    for t in PRESSES
+        .iter()
+        .filter(|t| t.mods & A != 0 && t.mods & M == 0)
+    {
+        assert!(is_typing(t.name), "{}", t.what);
+        assert!(!rt.wants_key(root, &f, t.name, true), "{}", t.what);
+    }
+    assert!(rt.wants_key(root, &f, "alt+/", false));
+    assert!(rt.wants_key(root, &f, "ctrl+alt+q", false));
+    assert!(rt.wants_key(root, &f, "ctrl+k", true));
 }

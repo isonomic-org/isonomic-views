@@ -90,8 +90,13 @@ fn a_key_is_named_with_its_modifiers_in_order() {
     assert_eq!(pressed("1", None, true, true).as_deref(), Some("ctrl+!"));
     assert_eq!(pressed("/", None, true, false).as_deref(), Some("ctrl+/"));
     assert_eq!(pressed("/", None, false, true).as_deref(), Some("?"));
-    // A key with no shifted character to name keeps its own, without shift.
-    assert_eq!(pressed("§", None, true, true).as_deref(), Some("ctrl+§"));
+    // A chord on a key with no shifted character to name keeps shift, so it is not the chord
+    // without Shift; Shift alone there names the key.
+    assert_eq!(
+        pressed("§", None, true, true).as_deref(),
+        Some("ctrl+shift+§")
+    );
+    assert_eq!(pressed("§", None, false, true).as_deref(), Some("§"));
     assert_eq!(pressed("/", Some("/"), false, false).as_deref(), Some("/"));
     // A letter keeps shift, whichever case the platform reports it in.
     assert_eq!(
@@ -138,6 +143,7 @@ fn a_key_is_named_with_its_modifiers_in_order() {
         key_name("/", None, true, false, true, false)
     );
     assert!(is_typing("a") && is_typing("shift+a") && is_typing("space"));
+    assert!(is_typing("alt+/") && is_typing("ctrl+alt+q"));
     assert!(!is_typing("ctrl+a") && !is_typing("escape") && !is_typing("shift+enter"));
 }
 

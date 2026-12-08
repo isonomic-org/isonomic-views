@@ -92,12 +92,12 @@ pub const VIEW: Component = Component {
         p(
             "onKey",
             Action,
-            "Runs when the reader presses a key while the view has the focus; the key's name is `event`, like \"ctrl+k\", \"escape\" or \"a\". Without keys, every key but one that types a character runs it.",
+            "Runs when the reader presses a key while the view has the focus; the key's name is `event`, like \"ctrl+k\", \"escape\" or \"a\". Without keys, every key but one that may type a character (with no modifier, shift, alt, or ctrl and alt) runs it.",
         ),
         p(
             "keys",
             List,
-            "The keys onKey listens to, like [\"ctrl+k\", \"escape\", \"?\"]: modifiers ctrl, alt, shift and meta, then a key. A key that types a character does not run onKey while a field has the focus.",
+            "The keys onKey listens to, like [\"ctrl+k\", \"escape\", \"?\"]: modifiers ctrl, alt, shift and meta, then a key. A key that may type a character, also with alt or ctrl and alt, does not run onKey while a field has the focus.",
         ),
     ],
     example: "<View version=\"0.1\" local={{ rows: null }} onLoad={query(\"orders\", local.rows)}>...</View>",

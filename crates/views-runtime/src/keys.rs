@@ -10,7 +10,8 @@
 //! `"escape"`, `"a"`. Letters are lower case, and a capital is `shift` with its letter:
 //! `"A"` is `"shift+a"`. Any other character is named by what it types, with no `shift`:
 //! Shift and `/` is `"?"`, Ctrl, Shift and `/` is `"ctrl+?"`, and `"shift+/"` names no key.
-//! Alt changes no name: Option and `/` is `"alt+/"`, though it types `÷`.
+//! Alt changes no name: Option and `/` is `"alt+/"`, though it types `÷`. In a field a key
+//! that may type stays the field's, Option and AltGr ones too (see [`is_typing`]).
 //!
 //! The pointer passing over something is not a press, so `onHover` follows the `onLoad` rule:
 //! `call` and `open` need a `confirm` first. Focus and keys come from the reader's own hand.
@@ -195,9 +196,10 @@ fn shifted(c: char) -> Option<char> {
 /// Option and `/` is `"alt+/"`, though it types `÷`. Only Shift changes the name, of a key
 /// that is no letter: the name is then the character Shift makes it type, without `shift`
 /// (Shift and `/` is `"?"`, with Ctrl `"ctrl+?"`). When the platform gives that key unshifted
-/// and the typed character says nothing (none, or Alt is held too), the character is the one
-/// Shift types on that key on the US layout. None for a modifier on its own, or a key a view
-/// cannot name.
+/// and the typed character says nothing (none, Alt is held too, or the key itself with Ctrl
+/// or Meta held), the character is the one Shift types on that key on the US layout; a chord
+/// on a key that layout does not know keeps `shift`. None for a modifier on its own, or a key
+/// a view cannot name.
 pub fn key_name(
     key: &str,
     typed: Option<&str>,
@@ -211,13 +213,27 @@ pub fn key_name(
     if let Some(c) = single(&name).filter(|c| !cased(*c)) {
         let shift_held = std::mem::replace(&mut shift, false);
         // With Alt held the typed character is what Alt made of the key, not what Shift did.
-        let shifted_to = match typed.filter(|_| !alt) {
-            Some(t) => single(t).filter(|t| *t != c && !t.is_whitespace() && !t.is_control()),
-            None => shifted(c),
+        let typed = typed
+            .filter(|_| !alt)
+            .and_then(single)
+            .filter(|t| !t.is_whitespace() && !t.is_control());
+        // With Ctrl or Meta a platform may give the key itself as the typed character, which
+        // then says nothing of Shift; without them it is what the press typed.
+        let chord = ctrl || meta;
+        let to = match typed {
+            Some(t) if t != c || !chord => Some(t),
+            _ => shifted(c),
         };
-        if let Some(t) = shifted_to.filter(|_| shift_held) {
-            name = base(&t.to_string())?;
-            shift = t.is_uppercase();
+        if shift_held {
+            match to {
+                Some(t) => {
+                    name = base(&t.to_string())?;
+                    shift = t.is_uppercase();
+                }
+                // A chord on a key the US layout does not know keeps `shift`, so it is not
+                // the chord without Shift.
+                None => shift = chord,
+            }
         }
     }
     Some(join([ctrl, alt, shift, meta], name))
@@ -264,10 +280,27 @@ pub fn option_key(c: char) -> Option<&'static str> {
     OPTION.iter().find(|(o, _)| *o == c).map(|(_, k)| *k)
 }
 
-/// A key that types a character: one character or space, with no modifier but `shift`.
+/// A key that may type a character in a field: one character or space, with no modifier,
+/// `shift`, `alt` (Option types `÷` on macOS), or `ctrl` and `alt` together (AltGr on
+/// Windows), with or without `shift`. `ctrl` or `meta` otherwise makes it a chord.
 pub fn is_typing(name: &str) -> bool {
-    let key = name.strip_prefix("shift+").unwrap_or(name);
-    key == "space" || key.chars().count() == 1
+    let (mods, key) = match name.strip_suffix("++") {
+        _ if name == "+" => ("", "+"),
+        Some(m) => (m, "+"),
+        None => name.rsplit_once('+').unwrap_or(("", name)),
+    };
+    if key != "space" && key.chars().count() != 1 {
+        return false;
+    }
+    let mut on = [false; 4];
+    for word in mods.split('+').filter(|w| !w.is_empty()) {
+        match MODIFIERS.iter().position(|m| *m == word) {
+            Some(i) => on[i] = true,
+            None => return false,
+        }
+    }
+    let [ctrl, alt, _, meta] = on;
+    !meta && (!ctrl || alt)
 }
 
 impl Runtime {

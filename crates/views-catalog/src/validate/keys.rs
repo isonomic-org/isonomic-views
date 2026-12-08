@@ -18,6 +18,7 @@ fn bad(n: &Node, msg: String, hint: &str, out: &mut Vec<Diagnostic>) {
 }
 
 pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
+    // `keys="?"` is reported elsewhere: the prop takes braces.
     let Some(src) = n.bindings.get("keys") else {
         return;
     };
@@ -32,8 +33,13 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
             .hint("add onKey={...} with the actions the keys run"),
         );
     }
-    let Ok(Expr::List(items)) = views_expr::parse(src) else {
-        return;
+    // One written key, `keys={"?"}`, is read as a list of one, as the runtime reads it;
+    // `null` lists no keys.
+    let items = match views_expr::parse(src) {
+        Ok(Expr::List(items)) => items,
+        Ok(Expr::Lit(Value::Null)) => return,
+        Ok(lit @ Expr::Lit(_)) => vec![lit],
+        _ => return,
     };
     if items.len() > MAX_KEYS {
         let msg = format!("{} keys is more than {MAX_KEYS}", items.len());
