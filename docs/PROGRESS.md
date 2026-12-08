@@ -47,6 +47,7 @@ file of their own and leave a pointer, as those files do.
 | Sparklines, value formats, `ProgressRing`, null `Stat` and `Progress` (FEATURES.md 71 to 73) | | merged (#108) |
 | Layout: `Stack`, responsive prefixes, grid tracks, sideways and capped scroll (FEATURES.md 54 to 58) | | merged (#109) |
 | Ready to embed: host API, `docs/integration.md`, `examples/host-demo`, 1.0.0-rc.1 | | merged (#110) |
+| Tests for the built surface; CR LF and byte-order mark; rules 5 and 6 as tests | | merged (#111) |
 | End-to-end checks of the demo app (`tests/e2e.rs`, `qa/e2e/`, `views-qa.yml`) | #114 to #121 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 

@@ -27,6 +27,32 @@ Deviations:
 - Checked on Linux arm64 only. The workflow has not run yet: it does not start on pull
   requests.
 
+## 2026-12-08 · Tests for the built surface, line ends, rule checks
+
+Closes gaps before the first integration: features that were built but that no test named,
+and a few small fixes those tests found.
+
+- Markup: CR LF and a lone CR read as LF in kept text, literal bodies and quoted values; a
+  byte-order mark at byte 0 is skipped. Every corpus view reads the same with CR LF and a
+  mark, also when it streams in; NUL bytes and 256 KB of `<` parse.
+- Rules 5 and 6 are tests in `xtask/tests`: only `crates/ui` names the library, only
+  `style.rs` reads the theme or names icons, no renderer file holds a raw color or size,
+  and no corpus view a bracketed class or a hex color. Three raw sizes found by them moved
+  into `style.rs` (`key_cap_width`, `skeleton_line`, `slider_value_width`).
+- Playground: `diagnostic_lines` (a count, then at most 40 `line:col code message` lines,
+  no position for a diagnostic without a span) and `replay_chunks` (whole characters) are
+  public functions with tests; the examples, the replay and the small window are tested.
+- New tests: every class utility, token list and height word (catalog and renderer); the
+  props of every control, the layout props; the schema and the guide; icons and the square
+  for an unknown name; `percent` and `date` table cells; `onChange` on `TextField`,
+  `TextArea` and `Slider`; props no corpus view uses draw clean.
+
+Deviations:
+- The generated guide, schema and icon list stay in `target/generated`: each is over the
+  20 KB file limit, so the catalog spec now says so instead of promising files in `docs/`.
+- Not built: class hints that name the nearest utility, `Grid cols` outside 1 to 6 as a
+  `bad-value`, a dotted `Column key`, playground arguments.
+
 ## 2026-12-08 · Ready to embed: host API, demo app, 1.0.0-rc.1
 
 - The surface an app uses is in `docs/integration.md` and re-exported from `views-gpui`.

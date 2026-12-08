@@ -55,6 +55,14 @@ pub(crate) fn match_brace(b: &[u8], open: usize) -> Option<usize> {
     None
 }
 
+/// Line ends read as LF, as HTML reads its input: CR LF and a lone CR both become LF.
+pub(crate) fn line_ends(s: String) -> String {
+    if !s.contains('\r') {
+        return s;
+    }
+    s.replace("\r\n", "\n").replace('\r', "\n")
+}
+
 pub(crate) fn collapse(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut space = false;

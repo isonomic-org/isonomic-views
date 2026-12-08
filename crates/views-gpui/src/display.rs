@@ -59,7 +59,7 @@ impl ViewPane {
                     .children(t.split(['-', '+']).filter(|k| !k.is_empty()).map(|k| {
                         div()
                             .px_1p5()
-                            .min_w(px(20.))
+                            .min_w(style::key_cap_width())
                             .text_center()
                             .rounded(theme.radius * 0.5)
                             .border_1()
@@ -210,7 +210,7 @@ impl ViewPane {
                     .gap_2()
                     .children((0..lines).map(|i| {
                         Skeleton::new()
-                            .h(px(14.))
+                            .h(style::skeleton_line())
                             .w(if i + 1 == lines && lines > 1 {
                                 ui::relative(0.6)
                             } else {

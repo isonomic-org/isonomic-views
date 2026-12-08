@@ -19,7 +19,7 @@ use ui::{
     div,
 };
 use views_gpui::ViewPane;
-use views_ir::{Limits, Severity, markup::line_col};
+use views_ir::{Limits, Severity};
 use views_runtime::MemoryStore;
 
 /// Examples offered in the playground, from the corpus.
@@ -117,10 +117,8 @@ impl Playground {
         });
         let pane = self.pane.clone();
         self.replay = Some(cx.spawn(async move |this, cx| {
-            let chars: Vec<char> = src.chars().collect();
-            for chunk in chars.chunks(REPLAY_CHUNK) {
+            for s in crate::replay_chunks(&src, REPLAY_CHUNK, None) {
                 cx.background_executor().timer(REPLAY_TICK).await;
-                let s: String = chunk.iter().collect();
                 pane.update(cx, |p, cx| {
                     p.append(&s, cx);
                 });
@@ -180,24 +178,23 @@ impl Render for Playground {
             .border_color(theme.border)
             .text_xs()
             .font_family(theme.mono_font_family.clone())
-            .child(
-                div()
-                    .text_color(theme.muted_foreground)
-                    .child(format!("{} diagnostics", diags.len())),
-            )
-            .children(diags.into_iter().take(40).map(|d| {
-                let (line, col) = d.span.map_or((0, 0), |s| line_col(&src, s.start));
-                let color = match d.severity {
-                    Severity::Error => theme.danger,
-                    Severity::Warning => theme.warning,
-                    Severity::Info => theme.muted_foreground,
-                };
-                let hint = d.hint.map(|h| format!("  ({h})")).unwrap_or_default();
-                div().text_color(color).child(SharedString::from(format!(
-                    "{line}:{col} {} {}{hint}",
-                    d.code, d.message
-                )))
-            }));
+            .children(
+                crate::diagnostic_lines(&src, &diags)
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, line)| {
+                        // The first line is the count; each other is one diagnostic.
+                        let color = match i.checked_sub(1).and_then(|k| diags.get(k)) {
+                            None => theme.muted_foreground,
+                            Some(d) => match d.severity {
+                                Severity::Error => theme.danger,
+                                Severity::Warning => theme.warning,
+                                Severity::Info => theme.muted_foreground,
+                            },
+                        };
+                        div().text_color(color).child(SharedString::from(line))
+                    }),
+            );
         v_flex()
             .size_full()
             .bg(theme.background)
