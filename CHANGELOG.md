@@ -11,13 +11,13 @@ workspace shares one version.
   default), `Runtime::set_request_timeout` and `ViewPane::set_request_timeout`: a request
   stops waiting when cancelled, when it times out, or when the node that started it leaves.
 - `Artifact::dropped`: bytes streamed past the source limit and not kept.
-- A `duplicate-key` warning on a `For` whose rows repeat a key.
+- A `duplicate-key` warning on a `For` whose rows repeat a key, also inside another loop.
+- `cargo xtask deps` fails when a test reads the real clock, sleeps or opens a socket.
 
 ### Changed
 
-- `Artifact::append` keeps no more source than the source limit.
-- A formula whose tree would be taller than 256 levels (a long chain such as `1+1+1…`) is the
-  parse error "expression nested too deeply".
+- `Artifact::append` keeps no more source than the source limit; `apply_edits` after such a
+  cut keeps it, `replace_source` ends it.
 - `FixtureHost` has a public `cancelled` field.
 
 ## 1.0.0-rc.1 (2026-12-08)
