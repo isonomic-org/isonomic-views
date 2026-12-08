@@ -59,3 +59,5 @@ and text by cutting, with `limit-*` diagnostics; the runtime enforces list and s
 renderer enforces render time. While streaming, `Artifact::append` keeps no more source than
 the limit: the rest of the stream is dropped (counted by `dropped()`), later chunks return no
 patches, and the map says `limit-source` as a build of the whole stream would.
+`apply_edits` after a cut edits the text that was kept and keeps the cut, its `limit-source`
+now running from the new end of the source; `replace_source` ends the cut.
