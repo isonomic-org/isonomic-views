@@ -268,6 +268,17 @@ pub fn apply<E: Styled>(mut e: E, class: Option<&str>, cx: &App) -> E {
             Utility::MaxW(n) => e.max_w(size(n)),
             Utility::HFull => e.h_full(),
             Utility::H(n) => e.h(size(n)),
+            Utility::MinH(n) => e.min_h(size(n)),
+            Utility::MaxH(n) => e.max_h(size(n)).overflow_hidden(),
+            Utility::Aspect(r) => match r.split_once('/') {
+                Some((w, h)) => match (w.parse::<f32>(), h.parse::<f32>()) {
+                    (Ok(w), Ok(h)) if w > 0. && h > 0. => e.aspect_ratio(w / h),
+                    _ => e,
+                },
+                None => e,
+            },
+            // Read by the `Stack` the element is in.
+            Utility::Place(_) => e,
             Utility::Flex1 => e.flex_1(),
             Utility::Grow => e.flex_grow_1(),
             Utility::Shrink0 => e.flex_shrink_0(),
@@ -282,6 +293,7 @@ pub fn apply<E: Styled>(mut e: E, class: Option<&str>, cx: &App) -> E {
             Utility::JustifyBetween => e.justify_between(),
             Utility::GridCols(n) => e.grid().grid_cols(n as u16),
             Utility::ColSpan(n) => e.col_span(n as u16),
+            Utility::RowSpan(n) => e.row_span(n as u16),
             Utility::TextSize(s) => text_size(e, s),
             Utility::Font(w) => weight(e, w),
             Utility::TextLeft => e.text_left(),

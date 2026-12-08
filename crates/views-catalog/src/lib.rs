@@ -18,12 +18,12 @@ mod validate;
 
 use serde::Serialize;
 
-pub use classes::{Utility, parse_class};
-pub use components::COMPONENTS;
+pub use classes::{PLACES, Utility, at_width, parse_class, resolve_class};
+pub use components::{COMPONENTS, TRACKS};
 pub use guide::authoring_guide;
 pub use icons::{COMMON_ICONS, icons, is_icon, suggest_icons};
 pub use schema::json_schema;
-pub use tokens::{PALETTE, SIZES, SPACING, TONES, size_px};
+pub use tokens::{BREAKPOINTS, PALETTE, SIZES, SPACING, TONES, size_px};
 pub use validate::{MAX_LINES, Report, check, clamp_lines, validate};
 pub use views_runtime::PICKER_COLORS;
 
