@@ -90,7 +90,7 @@ impl ViewPane {
             )
             .child(
                 div()
-                    .min_w(ui::px(40.))
+                    .min_w(crate::style::slider_value_width())
                     .text_sm()
                     .text_right()
                     .text_color(crate::style::tokens(cx).muted_foreground)

@@ -15,6 +15,9 @@ child     = element | text | "{" expression "}" | "<!--" comment "-->"
   the runtime reads the gap between their spans as one space when it builds text.
   Entities: `&lt; &gt; &amp; &quot; &apos; &lbrace; &rbrace; &nbsp;`.
 - Expression braces are matched across nested brackets and string literals.
+- Line ends: CR LF and a lone CR read as LF in text that keeps its whitespace, in literal
+  bodies and in quoted attribute values; to an expression, CR is whitespace. A byte-order
+  mark at byte 0 is skipped; one anywhere else is an ordinary character, as is NUL.
 
 ## Never failing
 
