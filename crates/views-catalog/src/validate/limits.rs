@@ -95,6 +95,22 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
                 bad(n, "length", msg, "use a whole number from 1 to 12", out);
             }
         }
+        "Slider" | "NumberInput" => {
+            if let (Some(lo), Some(hi)) = (constant(n, "min"), constant(n, "max"))
+                && lo > hi
+            {
+                let msg = format!(
+                    "min {} is above max {}",
+                    views_expr::fmt_num(lo),
+                    views_expr::fmt_num(hi)
+                );
+                out.push(
+                    Diagnostic::new("bad-value", Severity::Warning, format!("max: {msg}"))
+                        .on(n)
+                        .hint("swap them; until then the control swaps them itself"),
+                );
+            }
+        }
         "DatePicker" => {
             let on = |prop: &str| n.props.get(prop).is_some_and(|v| v != "false");
             if on("time") && on("range") {
@@ -111,4 +127,17 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
         }
         _ => {}
     }
+}
+
+/// A number prop as a constant: `min="10"`, or a formula that reads nothing, like `min={-2}`.
+fn constant(n: &Node, prop: &str) -> Option<f64> {
+    if let Some(s) = n.props.get(prop) {
+        return s.trim().parse().ok();
+    }
+    let e = views_expr::parse(n.bindings.get(prop)?).ok()?;
+    if !views_expr::deps(&e).is_empty() {
+        return None;
+    }
+    let v = views_expr::evaluate(&e, &views_expr::Empty, views_expr::Limits::default()).ok()?;
+    v.as_num()
 }

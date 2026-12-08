@@ -133,8 +133,7 @@ impl ViewPane {
     }
 
     fn set_number(&mut self, id: NodeId, f: &Frame, n: f64, cx: &mut Context<Self>) {
-        let lo = self.num(id, "min", f).unwrap_or(f64::MIN);
-        let hi = self.num(id, "max", f).unwrap_or(f64::MAX);
+        let (lo, hi) = self.range(id, f, f64::MIN, f64::MAX);
         let v = Value::Num(n.clamp(lo, hi));
         if self.rt.eval(id, "bind", f) != v {
             let _ = self.rt.write_bind(id, f, v.clone());

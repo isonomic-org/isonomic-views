@@ -31,15 +31,15 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let key = self.key(id, frame);
-        let (lo, hi) = (
-            self.num(id, "min", frame).unwrap_or(0.0),
-            self.num(id, "max", frame).unwrap_or(100.0),
-        );
-        let step = self.num(id, "step", frame).unwrap_or(1.0);
+        let (lo, hi) = self.range(id, frame, 0.0, 100.0);
+        let step = (self.num(id, "step", frame))
+            .filter(|s| s.is_finite() && *s > 0.0)
+            .unwrap_or(1.0);
         let cur = self
             .rt
             .eval(id, "bind", frame)
             .as_num()
+            .filter(|n| !n.is_nan())
             .unwrap_or(lo)
             .clamp(lo, hi);
         if !self.held.contains_key(&key) {

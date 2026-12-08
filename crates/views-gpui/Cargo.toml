@@ -156,3 +156,7 @@ harness = false
 [[test]]
 name = "embed"
 harness = false
+
+[[test]]
+name = "bounds"
+harness = false

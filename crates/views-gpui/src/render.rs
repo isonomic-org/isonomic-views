@@ -123,6 +123,15 @@ impl ViewPane {
         }
     }
 
+    /// The `min` and `max` of a numeric control, low first. A bound that is not a finite
+    /// number is no bound (`lo` or `hi` stands in), and crossed bounds are swapped, so the
+    /// range is always one a value can be clamped to.
+    pub(crate) fn range(&self, id: NodeId, frame: &Frame, lo: f64, hi: f64) -> (f64, f64) {
+        let bound = |prop| self.num(id, prop, frame).filter(|n| n.is_finite());
+        let (a, b) = (bound("min").unwrap_or(lo), bound("max").unwrap_or(hi));
+        if a > b { (b, a) } else { (a, b) }
+    }
+
     pub(crate) fn flag(&self, id: NodeId, prop: &str, frame: &Frame) -> bool {
         match self.rt.eval(id, prop, frame) {
             Value::Str(s) => &*s == "true",
