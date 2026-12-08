@@ -10,16 +10,11 @@
 
 #![allow(dead_code)]
 
-use std::{
-    cell::RefCell,
-    fs,
-    io::Write,
-    panic::{self, AssertUnwindSafe},
-    path::PathBuf,
-    rc::Rc,
-    sync::{Arc, Mutex},
-    time::{Duration, Instant},
-};
+mod runner;
+
+pub use runner::{Case, run};
+
+use std::{cell::RefCell, fs, io::Write, path::PathBuf, rc::Rc, sync::Arc};
 
 use ui::{
     AnyWindowHandle, AppContext, Bounds, Entity, HeadlessAppContext, Pixels, Point, ScrollDelta,
@@ -33,7 +28,7 @@ use views_host_demo::{DemoApp, Order, OrdersHost};
 
 thread_local! {
     /// The step log of the case that is running, kept for the failure report.
-    static STEPS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    pub(crate) static STEPS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The demo app in a headless window of a given size.
@@ -335,13 +330,6 @@ impl Demo {
         self.frames();
         self.step(&format!("resize {w}x{h}"));
     }
-
-    /// Time one closure on this demo.
-    pub fn timed(&mut self, act: impl FnOnce(&mut Demo)) -> Duration {
-        let t = Instant::now();
-        act(self);
-        t.elapsed()
-    }
 }
 
 /// The middle of an element's bounds.
@@ -359,103 +347,4 @@ pub fn inside(e: &ElementSnapshot, w: f32, h: f32) -> bool {
     let (x, y) = (f32::from(b.origin.x), f32::from(b.origin.y));
     let (bw, bh) = (f32::from(b.size.width), f32::from(b.size.height));
     x >= -0.5 && y >= -0.5 && x + bw <= w + 0.5 && y + bh <= h + 0.5
-}
-
-/// One case: its name, the test, and the issue that tracks it when it is known to fail.
-pub struct Case {
-    pub name: &'static str,
-    pub run: fn(),
-    pub known: Option<&'static str>,
-}
-
-static LAST_PANIC: Mutex<String> = Mutex::new(String::new());
-
-/// Run every case on this thread, one line per case. A case with a known issue is skipped
-/// unless `--include-ignored` is given; then its result is reported but does not fail the
-/// run. With `HOST_DEMO_E2E_OUT` the results also go to `<dir>/results.tsv`. The first
-/// argument that is not a flag filters cases by name.
-pub fn run(cases: &[Case]) {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let filter = args.iter().find(|a| !a.starts_with('-')).cloned();
-    let all = args
-        .iter()
-        .any(|a| a == "--include-ignored" || a == "--ignored");
-    panic::set_hook(Box::new(|info| {
-        let msg = if let Some(s) = info.payload().downcast_ref::<&str>() {
-            s.to_string()
-        } else if let Some(s) = info.payload().downcast_ref::<String>() {
-            s.clone()
-        } else {
-            "panic".to_string()
-        };
-        let at = info
-            .location()
-            .map(|l| format!(" ({}:{})", l.file(), l.line()))
-            .unwrap_or_default();
-        *LAST_PANIC.lock().unwrap_or_else(|e| e.into_inner()) =
-            format!("{}{at}", msg.replace(['\n', '\t'], " "));
-    }));
-    let out = std::env::var_os("HOST_DEMO_E2E_OUT").map(PathBuf::from);
-    let mut rows = Vec::new();
-    let (mut passed, mut failed, mut skipped, mut known_failed) = (0, 0, 0, 0);
-    for case in cases {
-        if filter.as_deref().is_some_and(|f| !case.name.contains(f)) {
-            continue;
-        }
-        if case.known.is_some() && !all {
-            skipped += 1;
-            println!(
-                "case {} ... ignored ({})",
-                case.name,
-                case.known.unwrap_or("")
-            );
-            rows.push(format!(
-                "{}\tignored\t{}\t",
-                case.name,
-                case.known.unwrap_or("")
-            ));
-            continue;
-        }
-        let t = Instant::now();
-        let result = panic::catch_unwind(AssertUnwindSafe(case.run));
-        let ms = t.elapsed().as_millis();
-        let known = case.known.unwrap_or("");
-        match result {
-            Ok(()) => {
-                passed += 1;
-                println!("case {} ... ok ({ms} ms)", case.name);
-                rows.push(format!("{}\tok\t{known}\t{ms} ms", case.name));
-            }
-            Err(_) => {
-                let msg = LAST_PANIC.lock().unwrap_or_else(|e| e.into_inner()).clone();
-                let last = STEPS.with(|s| s.borrow().last().cloned().unwrap_or_default());
-                if case.known.is_some() {
-                    known_failed += 1;
-                    println!("case {} ... FAILED as known ({known}): {msg}", case.name);
-                    rows.push(format!(
-                        "{}\tknown\t{known}\t{msg} (after step {last})",
-                        case.name
-                    ));
-                } else {
-                    failed += 1;
-                    println!("case {} ... FAILED after step {last}: {msg}", case.name);
-                    rows.push(format!(
-                        "{}\tFAILED\t\t{msg} (after step {last})",
-                        case.name
-                    ));
-                }
-            }
-        }
-    }
-    println!(
-        "\ne2e: {passed} passed; {failed} failed; {known_failed} failed as known; {skipped} ignored"
-    );
-    if let Some(dir) = out {
-        let _ = fs::create_dir_all(&dir);
-        let body = format!("case\tresult\tissue\tnote\n{}\n", rows.join("\n"));
-        let _ = fs::write(dir.join("results.tsv"), body);
-    }
-    if failed > 0 {
-        std::process::exit(1);
-    }
 }
