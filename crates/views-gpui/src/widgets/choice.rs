@@ -80,13 +80,17 @@ impl ViewPane {
         }
         let text = views_expr::fmt_num(cur);
         self.note(id, frame, &text);
+        let mut slider = Slider::new(&state);
+        if let Some(name) = self.name(id, frame) {
+            slider = slider.accessibility_label(name);
+        }
         ui::component::h_flex()
             .w_full()
             .gap_3()
             .child(
                 div()
                     .flex_1()
-                    .child(Slider::new(&state).disabled(self.flag(id, "disabled", frame))),
+                    .child(slider.disabled(self.flag(id, "disabled", frame))),
             )
             .child(
                 div()
@@ -172,6 +176,9 @@ impl ViewPane {
             &sel.and_then(|i| labels.get(i).cloned()).unwrap_or_default(),
         );
         let mut e = Select::new(&state).disabled(self.flag(id, "disabled", frame));
+        if let Some(name) = self.name(id, frame) {
+            e = e.accessibility_label(name);
+        }
         if let Some(p) = self.s(id, "placeholder", frame) {
             e = e.placeholder(p);
         }

@@ -450,16 +450,17 @@ impl ViewPane {
             .filter(|c| self.rt.doc().node(*c).is_some_and(|n| n.is("Section")))
             .collect();
         let key = self.key(id, frame);
-        if !self.open.contains_key(&key) {
-            let initial = sections
+        // The sections marked `open` until the reader presses one, read on every frame, so a
+        // section that streams in after the first frame opens too. Then the reader's choice.
+        let open = match self.open.get(&key) {
+            Some(open) => open.clone(),
+            None => sections
                 .iter()
                 .enumerate()
                 .filter(|(_, s)| self.flag(**s, "open", frame))
                 .map(|(i, _)| i)
-                .collect();
-            self.open.insert(key.clone(), initial);
-        }
-        let open = self.open.get(&key).cloned().unwrap_or_default();
+                .collect(),
+        };
         let mut acc =
             Accordion::new(self.eid(id, frame)).multiple(self.flag(id, "multiple", frame));
         for (i, s) in sections.iter().enumerate() {

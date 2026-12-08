@@ -31,7 +31,7 @@ Each frame walks the node map from the root and builds elements through the `ui`
 | TimePicker | time picker entity (rebuilt only when `step` or `hours` changes) |
 | MonthPicker | whether its grid is open, and the year the grid shows |
 | TagInput | input entity of the box the reader types in |
-| Tabs, Accordion | selected tab, open sections |
+| Tabs, Accordion | selected tab; the open sections once the reader has pressed one |
 
 State for a node is dropped when the node leaves the document, and for loop instances that
 were not rendered in the frame. Bound values flow in every render (the widget is updated only
@@ -45,6 +45,20 @@ fields also take the library's invalid ring while there is an error. The pane ke
 drew per node (`ViewPane::field`) for tests. A `NumberInput` leaves the text alone while it
 has the focus and the text is not a number, so a lone minus sign can be typed.
 `Checkbox` and `Switch` keep their label beside the box and take only the line under it.
+A field's `placeholder`, and a `TextArea`'s `rows`, follow the source after the field is
+first drawn, so an edit or a value that streams in later shows; the text the reader typed
+stays. An `Accordion` opens the sections marked `open` on every frame until the reader
+presses one, so a section that streams in after the first frame opens too.
+
+Every form control's `label` is its accessible name. Controls that take a name themselves
+get it directly; a `RadioGroup`, `SegmentedControl`, `Rating`, `DatePicker`, `CodeInput` or
+`ColorPicker` sits in a group that carries it. A `MonthPicker`'s button says its label and
+the month it holds ("Start: March 2026").
+
+`Slider` and `NumberInput` read `min` and `max` through one rule: a bound that is not a
+finite number is no bound (the slider's 0 and 100 stand in), and crossed bounds are swapped,
+so a value is always clamped to a real range. The validator warns (`bad-value`) when both
+bounds are constants and crossed. A slider's `step` that is not a positive number is 1.
 
 `RadioGroup` and `Rating` are the library's controls (`widgets/pick.rs`), so they bring the
 pointing hand, the hover and pressed look and the focus ring; the arrow keys move a radio

@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use views_ir::{Doc, Limits};
-use views_runtime::{DenyAll, Frame, MemoryStore, Runtime, Value};
+use views_runtime::{DenyAll, Frame, MemoryStore, Runtime};
 
 #[test]
 fn a_long_chain_in_a_view_is_a_diagnostic() {

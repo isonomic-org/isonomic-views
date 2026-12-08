@@ -74,7 +74,8 @@ pub struct ViewPane {
     pub(crate) rt: Runtime,
     pub(crate) held: HashMap<StateKey, Held>,
     pub(crate) seen: HashSet<StateKey>,
-    /// UI-only state: selected tab index and open accordion sections, per instance.
+    /// UI-only state: selected tab index and, once the reader has pressed one, the open
+    /// accordion sections, per instance.
     pub(crate) tabs: HashMap<StateKey, usize>,
     pub(crate) open: HashMap<StateKey, Vec<usize>>,
     /// The link inside a paragraph that the pointer is over, and the one it is pressing.
@@ -120,6 +121,9 @@ pub struct ViewPane {
     pub(crate) field_notes: crate::field::FieldNotes,
     /// Text fields drawn as passwords, so a change of `type` masks or unmasks them once.
     pub(crate) masked: HashSet<StateKey>,
+    /// The placeholder and rows each text field's state was last given, so an edit or a
+    /// streamed prop reaches a field that already holds the reader's text.
+    pub(crate) given: HashMap<StateKey, (String, usize)>,
     /// The pane's width this frame, which the responsive class prefixes read, and the widths
     /// the last paint measured.
     pub(crate) width: f32,
@@ -192,6 +196,7 @@ impl ViewPane {
             wake: None,
             field_notes: Default::default(),
             masked: HashSet::new(),
+            given: HashMap::new(),
             width: 0.0,
             widths: Default::default(),
             forms: Vec::new(),
@@ -445,6 +450,7 @@ impl Render for ViewPane {
         // A dropped input comes back unmasked, so forget that it was masked.
         let held = &self.held;
         self.masked.retain(|k| held.contains_key(k));
+        self.given.retain(|k, _| held.contains_key(k));
         self.tabs.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.open.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.tables.retain(|k, _| doc.nodes.contains_key(&k.0));

@@ -87,6 +87,9 @@ impl ViewPane {
         }
         self.note(id, frame, &want);
         let mut e = NumberInput::new(&state);
+        if let Some(name) = self.name(id, frame) {
+            e = e.accessibility_label(name);
+        }
         if let Some(p) = self.s(id, "prefix", frame) {
             e = e.prefix(
                 div()

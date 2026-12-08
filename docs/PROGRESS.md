@@ -8,7 +8,7 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 (Milestone 0 in docs/status-milestone-0.md, Milestone 1 in docs/status-milestone-1.md, parity
 steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md, the entries of
 29 November for steps 2 to 4 in docs/status-parity-3.md, those of 4 December in
-docs/status-forms-1.md and those of 6 and 7 December in docs/status-forms-2.md). When docs/status.md nears 20 KB, move its oldest entries into a
+docs/status-forms-1.md, those of 6 and 7 December in docs/status-forms-2.md and the later ones of 7 December in docs/status-forms-3.md). When docs/status.md nears 20 KB, move its oldest entries into a
 file of their own and leave a pointer, as those files do.
 
 | Step | Issue | State |
@@ -47,7 +47,8 @@ file of their own and leave a pointer, as those files do.
 | Sparklines, value formats, `ProgressRing`, null `Stat` and `Progress` (FEATURES.md 71 to 73) | | merged (#108) |
 | Layout: `Stack`, responsive prefixes, grid tracks, sideways and capped scroll (FEATURES.md 54 to 58) | | merged (#109) |
 | Ready to embed: host API, `docs/integration.md`, `examples/host-demo`, 1.0.0-rc.1 | | merged (#110) |
-| Tests for the built surface; CR LF and byte-order mark; rules 5 and 6 as tests | | this pull request |
+| Tests for the built surface; CR LF and byte-order mark; rules 5 and 6 as tests | | merged (#111) |
+| Long formula chains, crossed slider bounds, streamed accordion and placeholder, accessible names | #123 to #127 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

@@ -128,7 +128,7 @@ impl ViewPane {
                     .position(|v| *v == cur || v.to_text() == cur.to_text())
                     .unwrap_or(0);
                 let f = frame.clone();
-                TabBar::new(self.eid(id, frame))
+                let bar = TabBar::new(self.eid(id, frame))
                     .segmented()
                     .selected_index(sel)
                     .children(labels.into_iter().map(|l| Tab::new().label(l)))
@@ -139,16 +139,29 @@ impl ViewPane {
                             this.fire(id, "onChange", &f, v, cx);
                         }
                     }))
-                    .into_any_element()
+                    .into_any_element();
+                self.named_group(id, frame, bar)
             }
-            "DatePicker" => self.date_el(id, frame, window, cx),
+            "DatePicker" => {
+                let el = self.date_el(id, frame, window, cx);
+                self.named_group(id, frame, el)
+            }
             "TimePicker" => self.time_el(id, frame, window, cx),
             "MonthPicker" => self.month_el(id, frame, cx),
             "TagInput" => self.tags_el(id, frame, window, cx),
             "ColorPicker" => self.color_el(id, frame, cx),
-            "CodeInput" => self.code_el(id, frame, window, cx),
-            "RadioGroup" => self.radio_el(id, frame, cx),
-            "Rating" => self.rating_el(id, frame, cx),
+            "CodeInput" => {
+                let el = self.code_el(id, frame, window, cx);
+                self.named_group(id, frame, el)
+            }
+            "RadioGroup" => {
+                let el = self.radio_el(id, frame, cx);
+                self.named_group(id, frame, el)
+            }
+            "Rating" => {
+                let el = self.rating_el(id, frame, cx);
+                self.named_group(id, frame, el)
+            }
             _ => return self.display(n, frame, window, cx),
         };
         let field = matches!(
@@ -231,9 +244,14 @@ impl ViewPane {
         let placeholder = self.s(id, "placeholder", frame).unwrap_or_default();
         let disabled = self.flag(id, "disabled", frame);
         self.note(id, frame, &want);
+        let rows = (self.num(id, "rows", frame))
+            .filter(|n| !n.is_nan())
+            .unwrap_or(3.0)
+            .clamp(1.0, 20.0) as usize;
+        let wanted = (placeholder.clone(), rows);
         if multi {
             if !self.held.contains_key(&key) {
-                let rows = self.num(id, "rows", frame).unwrap_or(3.0).clamp(1.0, 20.0) as usize;
+                self.given.insert(key.clone(), wanted.clone());
                 let w = want.clone();
                 let state = cx.new(|cx| {
                     TextareaState::new(window, cx)
@@ -272,13 +290,22 @@ impl ViewPane {
             if state.read(cx).value().as_ref() != want {
                 state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
             }
+            if self.given.get(&key) != Some(&wanted) {
+                state.update(cx, |s, cx| {
+                    s.set_placeholder(placeholder.clone(), window, cx);
+                    s.set_rows(rows, cx);
+                });
+                self.given.insert(key.clone(), wanted);
+            }
             let invalid = self.field_error(id, frame).is_some();
-            return Textarea::new(&state)
-                .disabled(disabled)
-                .invalid(invalid)
-                .into_any_element();
+            let mut e = Textarea::new(&state).disabled(disabled).invalid(invalid);
+            if let Some(name) = self.name(id, frame) {
+                e = e.aria_label(name);
+            }
+            return e.into_any_element();
         }
         if !self.held.contains_key(&key) {
+            self.given.insert(key.clone(), wanted.clone());
             let w = want.clone();
             let state = cx.new(|cx| {
                 InputState::new(window, cx)
@@ -313,6 +340,12 @@ impl ViewPane {
         if state.read(cx).value().as_ref() != want {
             state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
         }
+        if self.given.get(&key) != Some(&wanted) {
+            state.update(cx, |s, cx| {
+                s.set_placeholder(placeholder.clone(), window, cx)
+            });
+            self.given.insert(key.clone(), wanted);
+        }
         let invalid = self.field_error(id, frame).is_some();
         let kind = self.s(id, "type", frame);
         self.mask(
@@ -322,7 +355,10 @@ impl ViewPane {
             window,
             cx,
         );
-        let e = Input::new(&state).disabled(disabled).invalid(invalid);
+        let mut e = Input::new(&state).disabled(disabled).invalid(invalid);
+        if let Some(name) = self.name(id, frame) {
+            e = e.aria_label(name);
+        }
         match kind.as_deref() {
             Some("password") => e.mask_toggle().content_type(InputContentType::Password),
             Some("email") => e.content_type(InputContentType::EmailAddress),

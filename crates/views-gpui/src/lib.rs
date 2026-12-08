@@ -40,6 +40,7 @@ mod image;
 mod inline;
 mod layout;
 mod menu;
+mod named;
 mod overlay;
 mod pane;
 mod plot;
