@@ -113,7 +113,7 @@ Updated 7 December 2026: 64 done, 11 partial, 25 missing.
 | 69 | Table with columns, formats, alignment | done | |
 | 70 | Table sort, paging, row click, components in cells | done | `sortable` and `sort`; `pageSize` with a range and two buttons; `onRowClick` with `row` and `index`; `Column` children draw components in cells |
 | 71 | Charts: bar, line, area, pie | done | one series |
-| 72 | Charts: several series, stacked, donut, scatter, legend | missing | step 5 |
+| 72 | Charts: several series, stacked, donut, scatter, legend | done | `y` takes a list of series; `stacked` for bars and areas; no value under the pointer with several series |
 | 73 | Stat, progress | done | no circular progress |
 | 74 | Tree, timeline, steps, breadcrumb, pagination | missing | step 11 |
 | 75 | Calendar, board, carousel | missing | step 11 |

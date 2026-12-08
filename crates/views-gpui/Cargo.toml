@@ -112,3 +112,7 @@ harness = false
 [[test]]
 name = "table"
 harness = false
+
+[[test]]
+name = "chart"
+harness = false

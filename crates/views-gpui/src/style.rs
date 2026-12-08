@@ -54,6 +54,8 @@ pub struct Tokens {
     pub table_foot: Hsla,
     pub table_foot_foreground: Hsla,
     pub chart: [Hsla; 5],
+    /// The grid lines behind a chart.
+    pub chart_grid: Hsla,
     pub blue: Hsla,
     pub green: Hsla,
     pub red: Hsla,
@@ -96,6 +98,7 @@ pub fn tokens(cx: &App) -> Tokens {
         table_foot: t.table_foot,
         table_foot_foreground: t.table_foot_foreground,
         chart: [t.chart_1, t.chart_2, t.chart_3, t.chart_4, t.chart_5],
+        chart_grid: t.chart_grid,
         blue: t.blue,
         green: t.green,
         red: t.red,
