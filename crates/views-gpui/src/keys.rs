@@ -5,19 +5,19 @@
 //! buttons, and `onFocus` and `onBlur` on the text and number fields.
 
 use ui::{
-    AnyElement, Context, Div, InteractiveElement, IntoElement, KeyDownEvent,
-    StatefulInteractiveElement, TestSupportExt, Window,
+    AnyElement, App, Context, Div, FocusHandle, Focusable, InteractiveElement, IntoElement,
+    KeyDownEvent, StatefulInteractiveElement, TestSupportExt, Window,
 };
 use views_expr::Value;
 use views_ir::NodeId;
 use views_runtime::{Frame, ON_BLUR, ON_FOCUS, ON_HOVER, ON_KEY, key_name};
 
-use crate::ViewPane;
+use crate::{ViewPane, pane::Slot};
 
 impl ViewPane {
     /// A key went down while the view, or something in it, has the focus: run the root's
-    /// `onKey` if it wants that key. A key that types is the field's while a control in the
-    /// view has the focus. The key goes on to the control either way.
+    /// `onKey` if it wants that key. A key that types is the field's while a control that
+    /// takes typed text has the focus. The key goes on to the control either way.
     pub(crate) fn key_down(
         &mut self,
         ev: &KeyDownEvent,
@@ -41,15 +41,27 @@ impl ViewPane {
         ) else {
             return;
         };
-        let in_field = self
-            .focus
-            .as_ref()
-            .is_some_and(|f| !f.is_focused(window) && f.contains_focused(window, cx));
+        let in_field = self.typing_has_focus(window, cx);
         let effects = self.rt.key(root, &Frame::root(), &name, in_field);
         if !effects.is_empty() {
-            self.took(effects);
+            self.took(effects, cx);
+            cx.notify();
         }
-        cx.notify();
+    }
+
+    /// Whether a control that takes typed text has the focus: a text, number, tags or code
+    /// field, or a combobox. A focused button, checkbox or select takes no typing, so its
+    /// keys are the view's.
+    #[doc(hidden)]
+    pub fn typing_has_focus(&self, window: &Window, cx: &App) -> bool {
+        let within = |h: FocusHandle| h.contains_focused(window, cx);
+        self.held.values().any(|held| match &held.slot {
+            Slot::Input(e) | Slot::Number(e) => within(e.read(cx).focus_handle(cx)),
+            Slot::Area(e) => within(e.read(cx).focus_handle(cx)),
+            Slot::Code(e, ..) => within(e.read(cx).focus_handle(cx)),
+            Slot::Combo(e, _) => within(e.read(cx).focus_handle(cx)),
+            _ => false,
+        })
     }
 
     /// Give a container its `onHover`, when it has one.
@@ -83,7 +95,7 @@ impl ViewPane {
                 return;
             }
             let effects = this.rt.hover(id, &f, *inside);
-            this.took(effects);
+            this.took(effects, cx);
             cx.notify();
         })
     }
@@ -111,6 +123,14 @@ impl ViewPane {
             Some(n) if n.is("Button") => self.eid(id, frame),
             _ => self.eid_as("hover", id, frame),
         }
+    }
+
+    /// Whether something in the view, not the view itself, has the focus. For tests.
+    #[doc(hidden)]
+    pub fn child_has_focus(&self, window: &Window, cx: &App) -> bool {
+        self.focus
+            .as_ref()
+            .is_some_and(|f| !f.is_focused(window) && f.contains_focused(window, cx))
     }
 
     /// Give the view as a whole the focus, as a press on its background does.

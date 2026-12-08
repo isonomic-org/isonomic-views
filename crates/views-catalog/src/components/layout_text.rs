@@ -97,7 +97,7 @@ pub const VIEW: Component = Component {
         p(
             "keys",
             List,
-            "The keys onKey listens to, like [\"ctrl+k\", \"escape\", \"?\"]: modifiers ctrl, alt, shift and meta, then a key. A key that may type a character, also with alt or ctrl and alt, does not run onKey while a field has the focus.",
+            "The keys onKey listens to, like [\"ctrl+k\", \"escape\", \"?\"]: modifiers ctrl, alt, shift and meta, then a key. A key that may type a character, also with alt or ctrl and alt, does not run onKey while a field that takes typed text has the focus; a focused button does not stop it.",
         ),
     ],
     example: "<View version=\"0.1\" local={{ rows: null }} onLoad={query(\"orders\", local.rows)}>...</View>",

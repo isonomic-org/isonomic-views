@@ -164,30 +164,37 @@ pub fn parse_key(text: &str) -> Option<String> {
 /// What Shift types on the key that types `c` without it, on the standard US layout. Only
 /// used when the platform says neither: most give the typed character themselves.
 fn shifted(c: char) -> Option<char> {
-    const PAIRS: &[(char, char)] = &[
-        ('`', '~'),
-        ('1', '!'),
-        ('2', '@'),
-        ('3', '#'),
-        ('4', '$'),
-        ('5', '%'),
-        ('6', '^'),
-        ('7', '&'),
-        ('8', '*'),
-        ('9', '('),
-        ('0', ')'),
-        ('-', '_'),
-        ('=', '+'),
-        ('[', '{'),
-        (']', '}'),
-        ('\\', '|'),
-        (';', ':'),
-        ('\'', '"'),
-        (',', '<'),
-        ('.', '>'),
-        ('/', '?'),
-    ];
-    PAIRS.iter().find(|(k, _)| *k == c).map(|(_, s)| *s)
+    US_SHIFT.iter().find(|(k, _)| *k == c).map(|(_, s)| *s)
+}
+
+/// Each key of the standard US layout that is no letter, with what Shift types on it.
+const US_SHIFT: &[(char, char)] = &[
+    ('`', '~'),
+    ('1', '!'),
+    ('2', '@'),
+    ('3', '#'),
+    ('4', '$'),
+    ('5', '%'),
+    ('6', '^'),
+    ('7', '&'),
+    ('8', '*'),
+    ('9', '('),
+    ('0', ')'),
+    ('-', '_'),
+    ('=', '+'),
+    ('[', '{'),
+    (']', '}'),
+    ('\\', '|'),
+    (';', ':'),
+    ('\'', '"'),
+    (',', '<'),
+    ('.', '>'),
+    ('/', '?'),
+];
+
+/// Whether `c` is what Shift types on some key of the standard US layout, such as `?`.
+fn is_shifted(c: char) -> bool {
+    US_SHIFT.iter().any(|(_, s)| *s == c)
 }
 
 /// The name of a key the reader pressed: `key` as the platform names it, `typed` the
@@ -197,8 +204,9 @@ fn shifted(c: char) -> Option<char> {
 /// that is no letter: the name is then the character Shift makes it type, without `shift`
 /// (Shift and `/` is `"?"`, with Ctrl `"ctrl+?"`). When the platform gives that key unshifted
 /// and the typed character says nothing (none, Alt is held too, or the key itself with Ctrl
-/// or Meta held), the character is the one Shift types on that key on the US layout; a chord
-/// on a key that layout does not know keeps `shift`. None for a modifier on its own, or a key
+/// or Meta held), the character is the one Shift types on that key on the US layout; a key
+/// given as a character Shift types there (`?`) stays that character, and a chord on a key
+/// that layout does not know keeps `shift`. None for a modifier on its own, or a key
 /// a view cannot name.
 pub fn key_name(
     key: &str,
@@ -220,9 +228,11 @@ pub fn key_name(
         // With Ctrl or Meta a platform may give the key itself as the typed character, which
         // then says nothing of Shift; without them it is what the press typed.
         let chord = ctrl || meta;
+        // A key the platform already gives as a character Shift types (`?`) is that
+        // character: Shift made it, so the name keeps it without `shift`.
         let to = match typed {
             Some(t) if t != c || !chord => Some(t),
-            _ => shifted(c),
+            _ => shifted(c).or_else(|| is_shifted(c).then_some(c)),
         };
         if shift_held {
             match to {

@@ -7,7 +7,7 @@ What is built, newest first. Every deviation from the issues is stated here.
 Parity step 3, last part; FEATURES.md item 82.
 
 - `onKey` and `keys` on the `View`: `onKey` runs when the reader presses a key while the view
-  or a control in it has the focus, with the key's name as `event`. A name lists the held
+  or something in it has the focus, with the key's name as `event`. A name lists the held
   modifiers in the order `ctrl`, `alt`, `shift`, `meta`, then the key, joined by `+`:
   "ctrl+k", "shift+enter", "escape", "?". Letters are lower case, and a capital is `shift`
   with its letter ("A" is "shift+a"). Any other character is named by what Shift makes it
@@ -17,12 +17,14 @@ Parity step 3, last part; FEATURES.md item 82.
   though it types `÷`, and Option, Shift and `/` is "alt+?". When the platform gives the key
   unshifted and the typed character says nothing (none, Alt is held, or the key itself with
   Ctrl or Meta), the name uses the character Shift types on that key on the US layout; a
-  chord on a key that layout does not know keeps `shift`, so Ctrl, Shift and `/` is never
-  "ctrl+/". Common spellings are read too ("Esc", "cmd+Enter", "ArrowUp"). With `keys` only
+  key the platform gives as `?` with Shift held is "ctrl+?" with Ctrl, and a chord on a key
+  that layout does not know keeps `shift`, so Ctrl, Shift and `/` is never "ctrl+/". A key
+  that runs nothing draws nothing again. Common spellings are read too ("Esc", "cmd+Enter", "ArrowUp"). With `keys` only
   the keys it lists run `onKey`; without it every key does except one that may type a
   character: no modifier, Shift, Alt (Option), or Ctrl and Alt (AltGr on Windows). A key that
-  may type never runs it while a control in the view has the focus, listed or not, so typing
-  in a field stays typing, with Option and AltGr too. The key still goes on to the control. A press on the view's background gives the view the focus.
+  may type never runs it while a field has the focus (a text, number, tags or code field, or
+  a combobox), listed or not, so typing in a field stays typing, with Option and AltGr too.
+  A focused button, checkbox or select takes no typing, so `?` there still runs `onKey`. The key still goes on to the control. A press on the view's background gives the view the focus.
 - `onHover` on `Card`, `Row`, `Col` and `Button`: `event` is true when the pointer comes
   over it and false when it leaves. The pointer passing over is no press, so `onHover`
   follows the `onLoad` rule: `call` and `open` need a `confirm` before them (the validator

@@ -86,6 +86,35 @@ const PRESSES: &[Press] = &[
     ),
     // Ctrl and Shift: Ctrl changes no character, Shift names it.
     p("ctrl shift / as typed", "?", None, C, "ctrl+?", "ctrl+?"),
+    // The platform gives the key as `?` with Shift still held: Shift made it, it is no chord
+    // of its own.
+    p("ctrl shift ? as key", "?", None, C | S, "ctrl+?", "ctrl+?"),
+    p(
+        "ctrl shift ? typing ?",
+        "?",
+        Some("?"),
+        C | S,
+        "ctrl+?",
+        "ctrl+?",
+    ),
+    p("cmd shift ? as key", "?", None, M | S, "meta+?", "cmd+?"),
+    p(
+        "cmd shift ? typing ?",
+        "?",
+        Some("?"),
+        M | S,
+        "meta+?",
+        "cmd+?",
+    ),
+    p("shift ? as key", "?", None, S, "?", "?"),
+    p(
+        "option shift ? as key",
+        "?",
+        Some("¿"),
+        A | S,
+        "alt+?",
+        "alt+?",
+    ),
     p(
         "ctrl shift / unshifted",
         "/",

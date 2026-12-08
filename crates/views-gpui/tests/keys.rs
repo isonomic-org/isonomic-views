@@ -270,6 +270,58 @@ fn a_key_that_types_is_the_fields() {
     assert_eq!(got, ["ctrl+k"], "a chord still reaches the view");
 }
 
+/// A focused button takes no typing, so a listed key that types still runs `onKey`; a field
+/// beside it, once focused, takes it.
+fn a_focused_button_leaves_typing_keys_to_the_view() {
+    let mut s = Shown::of(BUTTON);
+    s.focus_view();
+    s.window(|window, cx| window.focus_next(cx));
+    let pane = s.pane.clone();
+    let (inside, typing) = s.cx.update(|cx| {
+        cx.update_window(s.h, |_, window, cx| {
+            let p = pane.read(cx);
+            (
+                p.child_has_focus(window, cx),
+                p.typing_has_focus(window, cx),
+            )
+        })
+        .expect("window")
+    });
+    assert!(inside, "the button has the focus");
+    assert!(!typing, "a button takes no typing");
+    s.key("?");
+    s.key("a");
+    assert_eq!(s.local("keys"), ["?", "a"]);
+    s.focus_field("TextField");
+    s.key("?");
+    s.key("a");
+    assert_eq!(s.local("keys"), ["?", "a"], "the field takes them");
+}
+
+const BUTTON: &str = r#"<View version="0.1" local={{ keys: [], q: "" }} onKey={append(local.keys, event)} keys={["?", "a"]}>
+  <Button>Press</Button>
+  <TextField bind={local.q} />
+</View>"#;
+
+/// A key `onKey` does not want asks for no new frame; one it runs on does.
+fn a_key_that_runs_nothing_draws_nothing() {
+    let mut s = Shown::of(SRC);
+    s.focus_view();
+    let pane = s.pane.clone();
+    let asked = Rc::new(std::cell::Cell::new(0));
+    let count = asked.clone();
+    s.cx.update(|cx| {
+        cx.observe(&pane, move |_, _| count.set(count.get() + 1))
+            .detach()
+    });
+    s.key("ctrl-j");
+    s.key("b");
+    assert_eq!(asked.get(), 0, "keys that ran nothing ask for no frame");
+    s.key("escape");
+    assert!(asked.get() > 0, "a key that ran asks for one");
+    assert_eq!(s.local("keys"), ["escape"]);
+}
+
 fn hover_runs_on_the_way_in_and_out() {
     let mut s = Shown::of(SRC);
     s.hover("Card");
@@ -339,6 +391,14 @@ const TESTS: &[Test] = &[
     (
         "option_and_altgr_type_in_a_field",
         option_and_altgr_type_in_a_field,
+    ),
+    (
+        "a_focused_button_leaves_typing_keys_to_the_view",
+        a_focused_button_leaves_typing_keys_to_the_view,
+    ),
+    (
+        "a_key_that_runs_nothing_draws_nothing",
+        a_key_that_runs_nothing_draws_nothing,
     ),
     (
         "hover_runs_on_the_way_in_and_out",
