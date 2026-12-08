@@ -198,6 +198,30 @@ pub fn sort_icon(desc: bool) -> IconName {
     icon(if desc { "arrow-down" } else { "arrow-up" }).unwrap_or_else(fallback_icon)
 }
 
+/// The arrow beside a stat's change: up, down, or none when it is flat.
+pub fn trend_icon(up: bool, down: bool) -> Option<IconName> {
+    let name = match (up, down) {
+        (true, _) => "arrow-up",
+        (_, true) => "arrow-down",
+        _ => return None,
+    };
+    Some(icon(name).unwrap_or_else(fallback_icon))
+}
+
+/// The side of a `ProgressRing` of size `sm`, `md` or `lg`.
+pub fn ring_size(word: &str) -> Pixels {
+    match word {
+        "sm" => size(10),
+        "lg" => size(24),
+        _ => size(16),
+    }
+}
+
+/// The height of a sparkline without a `height`.
+pub fn sparkline_height() -> Pixels {
+    size(8)
+}
+
 /// The icons on the buttons that step back and forward.
 pub fn step_icons() -> (IconName, IconName) {
     (IconName::ChevronLeft, IconName::ChevronRight)

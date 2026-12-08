@@ -116,3 +116,7 @@ harness = false
 [[test]]
 name = "chart"
 harness = false
+
+[[test]]
+name = "figures"
+harness = false

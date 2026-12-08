@@ -1,0 +1,37 @@
+<View version="0.1" title="Store health" local={{ weeks: [
+  {week: "2026-02-02", sales: 18300, orders: 412, returns: 0.031, goal: 0.03},
+  {week: "2026-02-09", sales: 19650, orders: 436, returns: 0.028, goal: 0.03},
+  {week: "2026-02-16", sales: 17900, orders: 401, returns: 0.035, goal: 0.03},
+  {week: "2026-02-23", sales: 22400, orders: 488, returns: 0.026, goal: 0.03},
+  {week: "2026-03-02", sales: 24100, orders: 517, returns: 0.024, goal: 0.03},
+  {week: "2026-03-09", sales: 26800, orders: 560, returns: 0.022, goal: 0.03}
+], refunds: null, stock: 72, sync: null }}>
+  <Col class="gap-4 p-4">
+    <Heading>Store health</Heading>
+    <Grid cols={3} class="gap-4">
+      <Card>
+        <Stat label="Sales this week" value={currency(26800)} delta={0.112} deltaFormat="percent" caption="Against last week">
+          <Chart type="sparkline" data={local.weeks} x="week" y="sales" />
+        </Stat>
+      </Card>
+      <Card>
+        <Stat label="Orders" value={number(560)} delta={43}>
+          <Chart type="sparkline" data={local.weeks} x="week" y="orders" color="chart-2" />
+        </Stat>
+      </Card>
+      <Card>
+        <Stat label="Refunds" value={local.refunds} caption="Counted at the end of the day" />
+      </Card>
+    </Grid>
+    <Row class="gap-6" align="center">
+      <ProgressRing value={local.stock} label="Stock on hand" size="lg"><Text weight="semibold">72%</Text></ProgressRing>
+      <ProgressRing value={38} label="Weekly goal" tone="success" />
+      <Col class="gap-3 flex-1">
+        <Progress value={local.stock} label="Stock on hand" />
+        <Progress value={local.sync} label="Syncing the catalog" />
+      </Col>
+    </Row>
+    <Chart type="bar" label="Sales by week" data={local.weeks} x="week" y="sales" format="compact" xFormat="date" height="sm" />
+    <Chart type="line" label="Return rate" data={local.weeks} x="week" y={[{key: "returns", label: "Returns"}, {key: "goal", label: "Goal"}]} format="percent" xFormat="date" colors={["red", "gray"]} height="sm" />
+  </Col>
+</View>

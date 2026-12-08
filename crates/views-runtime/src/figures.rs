@@ -1,0 +1,149 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The text and numbers behind `Stat`, `Progress`, `ProgressRing` and a chart's values: a
+//! value through a named format, a stat's value and its change, and a progress value at its
+//! edges. The renderer only draws what these give.
+
+use views_expr::{
+    Value, compact, currency, format_date, grouped, parse_date, parse_month, percent,
+};
+
+/// The formats a chart's values and a stat's change can take, named like the view's own
+/// formatting functions.
+pub const FORMATS: &[&str] = &["number", "currency", "percent", "compact", "date"];
+
+/// The fewest decimals, up to `max`, that show `n` as it is.
+fn decimals(n: f64, max: usize) -> usize {
+    (0..max)
+        .find(|d| {
+            let k = 10f64.powi(*d as i32);
+            ((n * k).round() - n * k).abs() < 1e-9 * k.max(n.abs())
+        })
+        .unwrap_or(max)
+}
+
+fn number(v: &Value) -> Option<f64> {
+    match v {
+        Value::Num(n) if n.is_finite() => Some(*n),
+        Value::Str(s) => s.trim().parse().ok().filter(|n: &f64| n.is_finite()),
+        _ => None,
+    }
+}
+
+/// `v` through the format `format` names: `number` (grouped, up to two decimals),
+/// `currency` (dollars), `percent` (a fraction: 0.25 is 25%), `compact` (1.2K) or `date` (a
+/// day as "Mar 4", a month as "Mar 2026"). A value the format cannot read is shown as text;
+/// an unknown name is an error.
+pub fn format_value(v: &Value, format: &str) -> Result<String, String> {
+    if !FORMATS.contains(&format) {
+        return Err(format!("unknown format '{format}'"));
+    }
+    if format == "date" {
+        return Ok(match v {
+            Value::Date(z) => format_date(*z, "MMM d"),
+            Value::Str(s) => match (parse_date(s.get(..10).unwrap_or(s)), parse_month(s)) {
+                (Some(z), _) => format_date(z, "MMM d"),
+                (None, Some((y, m))) => format_date(views_expr::from_civil(y, m, 1), "MMM yyyy"),
+                _ => v.to_text(),
+            },
+            other => other.to_text(),
+        });
+    }
+    let Some(n) = number(v) else {
+        return Ok(v.to_text());
+    };
+    Ok(match format {
+        "currency" => currency(n, "USD", None),
+        "percent" => percent(n, decimals(n * 100.0, 1)),
+        "compact" => compact(n),
+        _ => grouped(n, decimals(n, 2)),
+    })
+}
+
+/// `v` through `format` when one is given and known, else as plain text.
+pub fn format_or_text(v: &Value, format: Option<&str>) -> String {
+    format
+        .and_then(|f| format_value(v, f).ok())
+        .unwrap_or_else(|| v.to_text())
+}
+
+/// What a `Stat` shows for its value: a dash for null or empty text, else the value's text.
+pub fn stat_text(value: &Value) -> String {
+    match value {
+        Value::Null => "\u{2013}".into(),
+        Value::Str(s) if s.trim().is_empty() => "\u{2013}".into(),
+        other => other.to_text(),
+    }
+}
+
+/// Which way a stat's change points.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trend {
+    Up,
+    Down,
+    Flat,
+}
+
+/// A `Stat`'s change, ready to draw.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Delta {
+    pub text: String,
+    pub trend: Trend,
+    /// The tone it shows in; `None` is the muted text color.
+    pub tone: Option<String>,
+}
+
+/// A `Stat`'s change from its `delta`: a number gets a sign, goes through `format` and
+/// points up (success) or down (danger), or is flat at zero; a text points down when it
+/// starts with a minus and up when it starts with a plus. A given `tone` wins. `None` when
+/// there is no change to show.
+pub fn stat_delta(delta: &Value, format: Option<&str>, tone: Option<&str>) -> Option<Delta> {
+    let (text, trend) = match delta {
+        Value::Null => return None,
+        Value::Num(n) if !n.is_finite() => return None,
+        Value::Num(n) => {
+            let text = format_or_text(delta, format);
+            match n.partial_cmp(&0.0) {
+                Some(std::cmp::Ordering::Greater) => (format!("+{text}"), Trend::Up),
+                Some(std::cmp::Ordering::Less) => (text, Trend::Down),
+                _ => (text, Trend::Flat),
+            }
+        }
+        other => {
+            let text = other.to_text().trim().to_string();
+            if text.is_empty() {
+                return None;
+            }
+            let trend = match text.chars().next() {
+                Some('-' | '\u{2212}') => Trend::Down,
+                Some('+') => Trend::Up,
+                _ => Trend::Flat,
+            };
+            (text, trend)
+        }
+    };
+    let tone = match (tone, trend) {
+        (Some(t), _) => Some(t.to_string()),
+        (None, Trend::Up) => Some("success".into()),
+        (None, Trend::Down) => Some("danger".into()),
+        // A text without a sign keeps the look it always had.
+        (None, Trend::Flat) if !matches!(delta, Value::Num(_)) => Some("success".into()),
+        (None, Trend::Flat) => None,
+    };
+    Some(Delta { text, trend, tone })
+}
+
+/// A `Progress` value: from 0 to 100, or `None` for one that is still unknown (null). A
+/// value that is no number is 0.
+pub fn progress_value(value: &Value) -> Option<f64> {
+    match value {
+        Value::Null => None,
+        v => Some(number(v).unwrap_or(0.0).clamp(0.0, 100.0)),
+    }
+}
+
+/// A `ProgressRing` fill from 0 to 100; null is an empty ring.
+pub fn ring_value(value: &Value) -> f64 {
+    progress_value(value).unwrap_or(0.0)
+}
