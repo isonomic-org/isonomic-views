@@ -14,11 +14,12 @@ JavaScript-like, deliberately small:
 - Calls to named functions only. Lambdas `x => ...` and `(a, b) => ...` only as arguments.
 - Action lists: `;`-separated calls (`parse_seq`).
 
-Parsing never recurses deeper than 48 levels, and no tree is taller than 256: each link of a
-chain of operators or member reads (`1+1+1…`, `a.b.b…`) counts as a level, so a long chain is
-the error "expression nested too deeply" instead of a tree the evaluator cannot walk. A parse
-error says whether the input simply ended early (`incomplete`), so a streaming caller holds the
-expression back instead of reporting it.
+Parsing never recurses deeper than 48 levels, and no expression tree is taller than 128 levels
+(`MAX_HEIGHT`). The height counts each operator of a chain such as `1 + 1 + 1` or `a.b.c`, so a
+formula too long to evaluate safely is a parse error ("expression nested too deeply"), never a
+stack overflow. A parse error says whether the input simply
+ended early (`incomplete`), so a streaming caller holds the expression back instead of
+reporting it.
 
 ## Semantics
 

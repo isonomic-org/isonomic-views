@@ -11,12 +11,14 @@ use crate::{
 /// Deepest nesting the parser accepts. Keeps hostile input off the stack.
 pub const MAX_DEPTH: usize = 48;
 
-/// Tallest tree the parser builds. A chain of operators or member reads (`1+1+1…`,
-/// `a.b.b…`) adds one level per link without nesting, so it is counted here; the evaluator,
-/// `deps`, the validator and dropping the tree all recurse at most this deep.
-pub const MAX_HEIGHT: usize = 256;
+/// Tallest expression tree the parser builds. Unlike [`MAX_DEPTH`] this counts every operator
+/// in a chain such as `1 + 1 + 1` or `a.b.c`, which the parser reads in a loop but evaluation
+/// walks one level at a time. Keeps evaluation, dependency walks and dropping a tree off the
+/// stack.
+pub const MAX_HEIGHT: usize = 128;
 
-const TOO_DEEP: &str = "expression nested too deeply";
+/// A parsed expression with the height of its tree.
+type Parsed = Result<(Expr, usize), ParseError>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UnOp {
@@ -89,9 +91,8 @@ pub fn parse(src: &str) -> Result<Expr, ParseError> {
         toks: lex(src)?,
         pos: 0,
         depth: 0,
-        height: 0,
     };
-    let e = p.expr()?;
+    let (e, _) = p.expr()?;
     p.expect_eof()?;
     Ok(e)
 }
@@ -102,7 +103,6 @@ pub fn parse_seq(src: &str) -> Result<Vec<Expr>, ParseError> {
         toks: lex(src)?,
         pos: 0,
         depth: 0,
-        height: 0,
     };
     let mut out = Vec::new();
     loop {
@@ -110,7 +110,7 @@ pub fn parse_seq(src: &str) -> Result<Vec<Expr>, ParseError> {
         if p.peek() == &Tok::Eof {
             break;
         }
-        out.push(p.expr()?);
+        out.push(p.expr()?.0);
         if !p.eat(";") {
             p.expect_eof()?;
             break;
@@ -123,7 +123,6 @@ struct Parser {
     toks: Vec<Token>,
     pos: usize,
     depth: usize,
-    height: usize,
 }
 
 impl Parser {
@@ -190,33 +189,36 @@ impl Parser {
         }
     }
 
-    /// Count one more level of the tree on the current path; refuse past [`MAX_HEIGHT`].
-    fn grow(&mut self) -> Result<(), ParseError> {
-        self.height += 1;
-        if self.height > MAX_HEIGHT {
-            Err(ParseError::new(TOO_DEEP, self.offset()))
-        } else {
-            Ok(())
+    /// Check the height of a node about to be built.
+    fn node(&self, e: Expr, height: usize) -> Parsed {
+        if height > MAX_HEIGHT {
+            return Err(ParseError::new(
+                "expression nested too deeply",
+                self.offset(),
+            ));
         }
+        Ok((e, height))
     }
 
-    fn expr(&mut self) -> Result<Expr, ParseError> {
+    fn expr(&mut self) -> Parsed {
         self.depth += 1;
         if self.depth > MAX_DEPTH {
-            return Err(ParseError::new(TOO_DEEP, self.offset()));
+            return Err(ParseError::new(
+                "expression nested too deeply",
+                self.offset(),
+            ));
         }
-        let height = self.height;
-        let r = self.grow().and_then(|()| self.lambda_or_cond());
-        self.height = height;
+        let r = self.lambda_or_cond();
         self.depth -= 1;
         r
     }
 
-    fn lambda_or_cond(&mut self) -> Result<Expr, ParseError> {
+    fn lambda_or_cond(&mut self) -> Parsed {
         if let (Tok::Ident(name), Tok::Punct("=>")) = (self.peek().clone(), self.peek_at(1)) {
             self.bump();
             self.bump();
-            return Ok(Expr::Lambda(vec![name], Box::new(self.expr()?)));
+            let (body, h) = self.expr()?;
+            return self.node(Expr::Lambda(vec![name], Box::new(body)), h + 1);
         }
         if self.peek() == &Tok::Punct("(") && self.is_paren_lambda() {
             self.bump();
@@ -229,16 +231,18 @@ impl Parser {
                 }
             }
             self.expect("=>")?;
-            return Ok(Expr::Lambda(params, Box::new(self.expr()?)));
+            let (body, h) = self.expr()?;
+            return self.node(Expr::Lambda(params, Box::new(body)), h + 1);
         }
-        let c = self.binary(0)?;
+        let (c, hc) = self.binary(0)?;
         if self.eat("?") {
-            let a = self.expr()?;
+            let (a, ha) = self.expr()?;
             self.expect(":")?;
-            let b = self.expr()?;
-            return Ok(Expr::Cond(Box::new(c), Box::new(a), Box::new(b)));
+            let (b, hb) = self.expr()?;
+            let h = 1 + hc.max(ha).max(hb);
+            return self.node(Expr::Cond(Box::new(c), Box::new(a), Box::new(b)), h);
         }
-        Ok(c)
+        Ok((c, hc))
     }
 
     fn is_paren_lambda(&self) -> bool {
@@ -252,30 +256,33 @@ impl Parser {
         }
     }
 
-    /// A left-leaning chain: each link puts the tree so far one level lower, so each counts
-    /// towards [`MAX_HEIGHT`]. Within one [`Parser::expr`] the count only grows, which may
-    /// overcount a little but never undercounts.
-    fn binary(&mut self, min_prec: u8) -> Result<Expr, ParseError> {
-        let mut lhs = self.unary()?;
+    fn binary(&mut self, min_prec: u8) -> Parsed {
+        let (mut lhs, mut hl) = self.unary()?;
         while let Tok::Punct(p) = self.peek() {
             let Some((op, prec)) = binop(p) else { break };
             if prec < min_prec {
                 break;
             }
             self.bump();
-            self.grow()?;
             self.depth += 1;
             if self.depth > MAX_DEPTH {
-                return Err(ParseError::new(TOO_DEEP, self.offset()));
+                return Err(ParseError::new(
+                    "expression nested too deeply",
+                    self.offset(),
+                ));
             }
             let rhs = self.binary(prec + 1);
             self.depth -= 1;
-            lhs = Expr::Binary(op, Box::new(lhs), Box::new(rhs?));
+            let (rhs, hr) = rhs?;
+            (lhs, hl) = self.node(
+                Expr::Binary(op, Box::new(lhs), Box::new(rhs)),
+                1 + hl.max(hr),
+            )?;
         }
-        Ok(lhs)
+        Ok((lhs, hl))
     }
 
-    fn unary(&mut self) -> Result<Expr, ParseError> {
+    fn unary(&mut self) -> Parsed {
         let op = if self.eat("!") {
             UnOp::Not
         } else if self.eat("-") {
@@ -285,69 +292,75 @@ impl Parser {
         };
         self.depth += 1;
         if self.depth > MAX_DEPTH {
-            return Err(ParseError::new(TOO_DEEP, self.offset()));
+            return Err(ParseError::new(
+                "expression nested too deeply",
+                self.offset(),
+            ));
         }
-        let e = self.grow().and_then(|()| self.unary());
+        let e = self.unary();
         self.depth -= 1;
-        Ok(Expr::Unary(op, Box::new(e?)))
+        let (e, h) = e?;
+        self.node(Expr::Unary(op, Box::new(e)), h + 1)
     }
 
-    /// Member reads, indexes and calls after a primary; each link counts like a binary one.
-    fn postfix(&mut self) -> Result<Expr, ParseError> {
-        let mut e = self.primary()?;
+    fn postfix(&mut self) -> Parsed {
+        let (mut e, mut h) = self.primary()?;
         loop {
-            if matches!(self.peek(), Tok::Punct("." | "[" | "(")) {
-                self.grow()?;
-            }
             if self.eat(".") {
-                e = Expr::Member(Box::new(e), self.ident()?);
+                let field = self.ident()?;
+                (e, h) = self.node(Expr::Member(Box::new(e), field), h + 1)?;
             } else if self.eat("[") {
-                let i = self.expr()?;
+                let (i, hi) = self.expr()?;
                 self.expect("]")?;
-                e = Expr::Index(Box::new(e), Box::new(i));
+                (e, h) = self.node(Expr::Index(Box::new(e), Box::new(i)), 1 + h.max(hi))?;
             } else if self.peek() == &Tok::Punct("(") {
                 let Expr::Var(name) = e else {
                     return Err(self.err("only named functions can be called"));
                 };
                 self.bump();
-                let args = self.list_items(")")?;
-                e = Expr::Call(name, args);
+                let (args, ha) = self.list_items(")")?;
+                (e, h) = self.node(Expr::Call(name, args), 1 + ha)?;
             } else {
-                return Ok(e);
+                return Ok((e, h));
             }
         }
     }
 
-    fn list_items(&mut self, close: &str) -> Result<Vec<Expr>, ParseError> {
+    /// Items up to `close`, with the height of the tallest.
+    fn list_items(&mut self, close: &str) -> Result<(Vec<Expr>, usize), ParseError> {
         let mut items = Vec::new();
+        let mut height = 0;
         while !self.eat(close) {
-            items.push(self.expr()?);
+            let (item, h) = self.expr()?;
+            items.push(item);
+            height = height.max(h);
             if !self.eat(",") {
                 self.expect(close)?;
                 break;
             }
         }
-        Ok(items)
+        Ok((items, height))
     }
 
-    fn primary(&mut self) -> Result<Expr, ParseError> {
+    fn primary(&mut self) -> Parsed {
         match self.peek().clone() {
             Tok::Num(n) => {
                 self.bump();
-                Ok(Expr::Lit(Value::Num(n)))
+                Ok((Expr::Lit(Value::Num(n)), 1))
             }
             Tok::Str(s) => {
                 self.bump();
-                Ok(Expr::Lit(Value::str(s)))
+                Ok((Expr::Lit(Value::str(s)), 1))
             }
             Tok::Ident(s) => {
                 self.bump();
-                Ok(match s.as_str() {
+                let e = match s.as_str() {
                     "true" => Expr::Lit(Value::Bool(true)),
                     "false" => Expr::Lit(Value::Bool(false)),
                     "null" => Expr::Lit(Value::Null),
                     _ => Expr::Var(s),
-                })
+                };
+                Ok((e, 1))
             }
             Tok::Punct("(") => {
                 self.bump();
@@ -357,11 +370,13 @@ impl Parser {
             }
             Tok::Punct("[") => {
                 self.bump();
-                Ok(Expr::List(self.list_items("]")?))
+                let (items, h) = self.list_items("]")?;
+                self.node(Expr::List(items), 1 + h)
             }
             Tok::Punct("{") => {
                 self.bump();
                 let mut fields = Vec::new();
+                let mut height = 0;
                 while !self.eat("}") {
                     let key = match self.bump() {
                         Tok::Ident(s) | Tok::Str(s) => s,
@@ -371,13 +386,15 @@ impl Parser {
                         _ => return Err(ParseError::new("expected a field name", self.offset())),
                     };
                     self.expect(":")?;
-                    fields.push((key, self.expr()?));
+                    let (value, h) = self.expr()?;
+                    height = height.max(h);
+                    fields.push((key, value));
                     if !self.eat(",") {
                         self.expect("}")?;
                         break;
                     }
                 }
-                Ok(Expr::Record(fields))
+                self.node(Expr::Record(fields), 1 + height)
             }
             Tok::Eof => Err(self.err("expected an expression")),
             other => Err(self.err(format!("unexpected {}", describe(&other)))),

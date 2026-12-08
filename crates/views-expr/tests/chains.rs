@@ -49,17 +49,17 @@ fn chains_of_member_reads_indexes_and_logic_are_parse_errors() {
     }
 }
 
-/// Given a chain of 200 additions, inside the limit of 256, when it is
-/// parsed and evaluated, then it is accepted and gives 200, so real formulas still work.
+/// Given a chain of 100 additions, inside the limit of 128, when it is
+/// parsed and evaluated, then it is accepted and gives 100, so real formulas still work.
 #[test]
 fn a_chain_inside_the_limit_still_parses_and_evaluates() {
-    let src = chain("1", "+1", 399);
+    let src = chain("1", "+1", 199);
     let e = parse(&src).unwrap();
     assert_eq!(
         evaluate(&e, &Empty, Limits::default()),
-        Ok(Value::Num(200.0))
+        Ok(Value::Num(100.0))
     );
-    let e = parse(&chain("local", ".b", 5 + 2 * 200)).unwrap();
+    let e = parse(&chain("local", ".b", 5 + 2 * 100)).unwrap();
     assert_eq!(deps(&e).len(), 1);
 }
 

@@ -49,8 +49,9 @@ move its oldest entries into a file of their own and leave a pointer, as those f
 | Layout: `Stack`, responsive prefixes, grid tracks, sideways and capped scroll (FEATURES.md 54 to 58) | | merged (#109) |
 | Ready to embed: host API, `docs/integration.md`, `examples/host-demo`, 1.0.0-rc.1 | | merged (#110) |
 | Tests for the built surface; CR LF and byte-order mark; rules 5 and 6 as tests | | merged (#111) |
-| Key presses, hover and focus events; an empty `ColorPicker` list reported (FEATURES.md 82) | | merged (#106) |
-| Request cancel and timeout, bounded formula chains, source cut while streaming, `duplicate-key`, hermetic test check | | this pull request |
+| Key presses, hover and focus events (FEATURES.md 82); an empty color list reported | | merged (#106) |
+| Long formula chains, crossed slider bounds, streamed accordion and placeholder, accessible names | #123 to #127 | merged (#131) |
+| Request cancel and timeout, source cut while streaming, `duplicate-key`, hermetic test check | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

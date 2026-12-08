@@ -2,14 +2,14 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
-## 2026-12-08 · Request ends, bounded formula chains, source cut while streaming
+## 2026-12-08 · Request ends, source cut while streaming
 
 - A request stops waiting without its answer when a list runs `cancel(name)`, when the node
   that started it leaves the view, or when it waited past `set_request_timeout` (host time,
   checked each frame; `request.NAME.error` says it timed out). The host hears each ticket
   through `Host::cancel`; `cancel` and a timeout give `Effect::Cancelled`.
-- A chain of operators or member reads counts towards a tree height of 256, so a 16 KB
-  `1+1+1…` is "expression nested too deeply" instead of a stack overflow.
+- The height cap on formula trees (128, from #131) also refuses 16 KB chains of `+`, `.b`,
+  `[0]`, `&&` and `??`; a test parses, evaluates and drops them on a 256 KB stack.
 - `Artifact::append` keeps at most the source limit; the map still says `limit-source` as a
   build of the whole stream would, and later chunks return no patches.
 - Rows of a `For` whose keys repeat keep their own values and state (they already did) and
@@ -28,6 +28,30 @@ Deviations:
 - A `duplicate-key` warning on a loop inside another loop is not cleared when the repeat goes
   away; it stays while the loop node is in the view.
 - Inline tags inside `Callout` and `Badge` are not built: the alert component takes plain text.
+
+## 2026-12-08 · Long formula chains, crossed bounds, streamed props, accessible names
+
+Fixes #123, #124, #125, #126 and #127.
+
+- Formulas: the parser caps the height of an expression tree at 128 levels (`MAX_HEIGHT`),
+  counting every operator of a chain such as `1 + 1 + 1` or `a.b.c`. A longer chain is an
+  `expr-syntax` diagnostic ("expression nested too deeply") instead of a stack overflow
+  that aborted the process. A tree at the cap evaluates on a 1 MB stack in a debug build.
+- `Slider` and `NumberInput`: a bound that is not a finite number is no bound and crossed
+  bounds are swapped, so neither panics; a NaN slider value shows the low end and a step
+  that is not positive is 1. The validator warns when constant bounds are crossed.
+- `Accordion`: the sections marked `open` are read on every frame until the reader presses
+  one, so a section that streams in late opens (the `faq`, `photosynthesis-explainer` and
+  `release-notes` corpus views now stream to what they show whole).
+- `TextField` and `TextArea`: `placeholder` and `rows` follow edits and streaming.
+- Accessible names: the `label` of `TextField`, `TextArea`, `NumberInput`, `Slider`,
+  `Select`, `TagInput` names the control; `RadioGroup`, `SegmentedControl`, `Rating`,
+  `DatePicker`, `CodeInput` and `ColorPicker` sit in a group that carries it.
+
+Deviations:
+- Crossed bounds computed at run time are swapped silently; only constant bounds get a
+  diagnostic.
+- `MonthPicker` keeps its spoken name "label: month", so it also says what it holds.
 
 ## 2026-12-08 · Key presses, hover and focus
 
