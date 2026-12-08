@@ -7639,6 +7639,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "views-host-demo"
+version = "0.1.0"
+dependencies = [
+ "ui",
+ "views-gpui",
+]
+
+[[package]]
 name = "views-ir"
 version = "0.1.0"
 dependencies = [

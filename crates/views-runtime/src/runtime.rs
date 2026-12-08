@@ -15,6 +15,7 @@ use views_ir::{Diagnostic, Doc, Limits, NodeId, Severity};
 
 use crate::{Host, SharedHandle};
 
+mod reload;
 mod runs;
 mod text;
 
@@ -86,7 +87,7 @@ pub struct Runtime {
     pub(crate) local: RefCell<Value>,
     pub(crate) local_init: RefCell<Value>,
     pub(crate) shared_init: RefCell<Value>,
-    data: RefCell<BTreeMap<String, Value>>,
+    pub(crate) data: RefCell<BTreeMap<String, Value>>,
     parsed: RefCell<HashMap<(NodeId, String), Rc<Parsed>>>,
     cache: RefCell<HashMap<Key, Cached>>,
     seen_version: Cell<u64>,
@@ -198,7 +199,7 @@ impl Runtime {
     }
 
     /// Ask the host for every `data.<name>` the view reads that is not loaded yet.
-    fn fetch_data(&self) {
+    pub(crate) fn fetch_data(&self) {
         let mut names = BTreeSet::new();
         for n in self.doc.nodes.values() {
             for prop in n.bindings.keys() {
