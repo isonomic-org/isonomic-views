@@ -3,6 +3,23 @@
 All notable changes to Isonomic Views. Versions follow semantic versioning; every crate in the
 workspace shares one version.
 
+## Unreleased
+
+### Added
+
+- `cancel(name)` action, `Effect::Cancelled`, `Host::cancel(ticket)` (does nothing by
+  default), `Runtime::set_request_timeout` and `ViewPane::set_request_timeout`: a request
+  stops waiting when cancelled, when it times out, or when the node that started it leaves.
+- `Artifact::dropped`: bytes streamed past the source limit and not kept.
+- A `duplicate-key` warning on a `For` whose rows repeat a key.
+
+### Changed
+
+- `Artifact::append` keeps no more source than the source limit.
+- A formula whose tree would be taller than 256 levels (a long chain such as `1+1+1…`) is the
+  parse error "expression nested too deeply".
+- `FixtureHost` has a public `cancelled` field.
+
 ## 1.0.0-rc.1 (2026-12-08)
 
 The first release candidate: the engine is ready to embed in an app. The surface an app uses
