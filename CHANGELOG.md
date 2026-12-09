@@ -5,6 +5,18 @@ workspace shares one version.
 
 ## Unreleased
 
+## 1.0.0-rc.4 (2026-12-09)
+
+The fourth release candidate. For hosts, the headline is containment: a view now stays
+inside what its host allows. A link in `Markdown` opens only through `Host::open`, and its
+pictures are asset names the host provides, never loaded from an address. Popups (popovers,
+menus, tooltips, lists, calendars, dialogs, questions and notifications) are drawn inside the
+view's own pane by default: `Host::contain_overlays()` returns `true` unless a host overrides
+it, so a host that wants popups over its whole window returns `false`. The host's answer is
+read once, when the pane is made, and the view cannot change it. The rest of this release
+covers form controls, layout containers, tables and lists, overlays and feedback, icon and
+slot labels, and corpus coverage of every class.
+
 ### Added
 
 - `Host::contain_overlays` and `ViewPane::set_contained`, `contained()` and
