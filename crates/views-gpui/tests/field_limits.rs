@@ -239,6 +239,36 @@ fn a_disabled_slider_takes_no_keys() {
     assert_eq!(s.local("runs"), Value::Num(0.0));
 }
 
+/// Given a disabled segmented control and one that is not, both bound to "a", when the
+/// reader presses the second segment of each and then tries the keys on the disabled one,
+/// then only the enabled one changes; the disabled one draws its segments as disabled.
+fn a_disabled_segmented_control_takes_no_press_and_no_key() {
+    let mut s = Shown::of(view(
+        "v: \"a\", w: \"a\", runs: 0",
+        "<SegmentedControl bind={local.v} options={[\"a\", \"b\"]} disabled onChange={set(local.runs, local.runs + 1)} /><SegmentedControl bind={local.w} options={[\"a\", \"b\"]} />",
+    ));
+    s.press_part("SegmentedControl", 0, 1usize);
+    s.press_part("SegmentedControl", 1, 1usize);
+    assert_eq!(s.local("v"), Value::str("a"));
+    assert_eq!(
+        s.local("w"),
+        Value::str("b"),
+        "the enabled one takes the press"
+    );
+    s.tab();
+    for key in ["right", "end", "space", "enter"] {
+        s.key(key);
+    }
+    assert_eq!(s.local("v"), Value::str("a"));
+    assert_eq!(s.local("runs"), Value::Num(0.0));
+    for part in 0..2usize {
+        let seg = s.snap_part("SegmentedControl", 0, part);
+        assert_eq!(seg.disabled(), Some(true), "segment {part}");
+        let on = s.snap_part("SegmentedControl", 1, part);
+        assert_ne!(on.disabled(), Some(true), "enabled segment {part}");
+    }
+}
+
 fn combo(s: &mut Shown, nth: usize) -> ElementSnapshot {
     s.window(move |w, _| w.find_all_by_role(Role::ComboBox)[nth].clone())
 }
@@ -406,6 +436,10 @@ fn main() {
             (
                 "a_disabled_slider_takes_no_keys",
                 a_disabled_slider_takes_no_keys,
+            ),
+            (
+                "a_disabled_segmented_control_takes_no_press_and_no_key",
+                a_disabled_segmented_control_takes_no_press_and_no_key,
             ),
             (
                 "a_disabled_select_does_not_open",

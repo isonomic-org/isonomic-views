@@ -86,7 +86,7 @@ impl Frame {
 pub(crate) struct Parsed {
     src: String,
     pub(crate) expr: Result<Expr, expr::ParseError>,
-    deps: BTreeSet<String>,
+    pub(crate) deps: BTreeSet<String>,
 }
 
 struct Cached {
