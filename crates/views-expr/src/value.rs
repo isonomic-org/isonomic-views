@@ -102,6 +102,11 @@ impl Value {
                 l.get(*n as usize).cloned().unwrap_or_default()
             }
             (Value::Map(_), Value::Str(s)) => self.field(s),
+            // A path segment is text, so `rows['0']` reads item 0 as `set` and `bind` write it.
+            (Value::List(l), Value::Str(s)) => match s.parse::<usize>() {
+                Ok(i) => l.get(i).cloned().unwrap_or_default(),
+                Err(_) => Value::Null,
+            },
             _ => Value::Null,
         }
     }
@@ -227,7 +232,19 @@ pub fn fmt_num(n: f64) -> String {
     if n.fract() == 0.0 && n.abs() < 1e15 {
         return format!("{}", n as i64);
     }
-    let s = format!("{n:.10}");
-    let s = s.trim_end_matches('0').trim_end_matches('.');
+    // The shortest text that reads back as `n` when it has ten decimals or fewer
+    // (`1234567.891`), else ten places with trailing zeros cut (`0.1 + 0.2` is `0.3`).
+    let shortest = format!("{n}");
+    let decimals = shortest.find('.').map_or(0, |p| shortest.len() - p - 1);
+    let s = if decimals <= 10 {
+        shortest
+    } else {
+        format!("{n:.10}")
+    };
+    let s = if s.contains('.') {
+        s.trim_end_matches('0').trim_end_matches('.')
+    } else {
+        &s
+    };
     if s == "-0" { "0".into() } else { s.into() }
 }

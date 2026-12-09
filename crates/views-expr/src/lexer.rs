@@ -49,7 +49,9 @@ pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
             }
             let n = src[start..i]
                 .parse::<f64>()
-                .map_err(|_| ParseError::new("invalid number", start))?;
+                .ok()
+                .filter(|n: &f64| n.is_finite())
+                .ok_or_else(|| ParseError::new("number too large", start))?;
             out.push(Token {
                 tok: Tok::Num(n),
                 start,
@@ -89,6 +91,10 @@ pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
             }
             None => {
                 let ch = src[i..].chars().next().unwrap_or('?');
+                // The first half of `==`, `=>`, `&&` or `||` at the very end: input ended early.
+                if i + 1 == src.len() && matches!(c, b'=' | b'&' | b'|') {
+                    return Err(ParseError::incomplete(format!("unexpected end after '{ch}'"), i));
+                }
                 return Err(ParseError::new(format!("unexpected character '{ch}'"), i));
             }
         }

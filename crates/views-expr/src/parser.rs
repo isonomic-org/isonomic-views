@@ -246,11 +246,25 @@ impl Parser {
     }
 
     fn is_paren_lambda(&self) -> bool {
+        // `(a, b` and `(a, b)` at the end of the input can only start a lambda, so the
+        // error they give is "incomplete"; `(a)` alone stays a value in brackets.
         let mut i = 1;
+        let mut comma = false;
         loop {
             match self.peek_at(i) {
-                Tok::Ident(_) | Tok::Punct(",") => i += 1,
-                Tok::Punct(")") => return self.peek_at(i + 1) == &Tok::Punct("=>"),
+                Tok::Ident(_) => i += 1,
+                Tok::Punct(",") => {
+                    comma = true;
+                    i += 1;
+                }
+                Tok::Punct(")") => {
+                    return match self.peek_at(i + 1) {
+                        Tok::Punct("=>") => true,
+                        Tok::Eof => comma || i == 1,
+                        _ => false,
+                    };
+                }
+                Tok::Eof => return comma,
                 _ => return false,
             }
         }

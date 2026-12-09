@@ -13,6 +13,13 @@ pub(crate) fn round_to(x: f64, digits: usize) -> f64 {
     r.copysign(x)
 }
 
+/// `clamp(x, lo, hi)`: `x` held to `hi`, then to `lo`, so `lo` wins when the range is
+/// reversed. A NaN `x` stays NaN; a NaN bound holds nothing.
+pub(crate) fn clamp(x: f64, lo: f64, hi: f64) -> f64 {
+    let x = if x > hi { hi } else { x };
+    if x < lo { lo } else { x }
+}
+
 /// The number written in `text`: digits with an optional sign, point, exponent and thousands
 /// commas. Words the float parser also reads (`NaN`, `inf`, `infinity`) and numbers too large
 /// to hold are no number.
