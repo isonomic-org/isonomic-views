@@ -110,6 +110,25 @@ impl<'a> Scanner<'a> {
         }
     }
 
+    /// A comment from `start` to `end` that directly follows a sibling (no whitespace between)
+    /// joins that sibling's span, as a comment inside text joins the text. The gap the runtime
+    /// reads as a space between two siblings is then whitespace only, never a comment alone.
+    fn glue_comment(&mut self, start: usize, end: usize) {
+        let last = match self.st.stack.last_mut() {
+            Some(e) => e.children.last_mut(),
+            None => self.st.top.last_mut(),
+        };
+        let span = match last {
+            Some(Node::Element(e)) => &mut e.span,
+            Some(Node::Text(t)) => &mut t.span,
+            Some(Node::Expr(x)) => &mut x.span,
+            None => return,
+        };
+        if span.end == start {
+            span.end = end;
+        }
+    }
+
     fn hold(&self, at: usize) -> Step {
         Step::Cut {
             at,
@@ -313,6 +332,7 @@ impl<'a> Scanner<'a> {
             return match self.src[start..].find("-->") {
                 Some(e) => {
                     self.st.i = start + e + 3;
+                    self.glue_comment(start, self.st.i);
                     Step::Continue
                 }
                 None => self.hold(start),

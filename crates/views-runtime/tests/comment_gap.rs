@@ -104,3 +104,45 @@ fn only_ascii_whitespace_is_trimmed_at_the_ends() {
         "\u{a0}a\u{a0}"
     );
 }
+
+/// Given a comment directly between two expressions or two inline tags, when the text is
+/// read, then the comment adds nothing; whitespace beside it still reads as one space.
+#[test]
+fn a_comment_between_two_expressions_or_inline_tags_adds_no_space() {
+    for (src, want) in [
+        ("<Text>{1}<!-- note -->{2}</Text>", "12"),
+        ("<Text>{1}<!-- a --><!-- b -->{2}</Text>", "12"),
+        ("<Text><Strong>a</Strong><!-- c --><Em>b</Em></Text>", "ab"),
+        ("<Text>{'a'}<!-- c --><Strong>b</Strong></Text>", "ab"),
+        ("<Text><Strong>a</Strong><!-- c -->{'b'}</Text>", "ab"),
+        ("<Text>{1} <!-- c -->{2}</Text>", "1 2"),
+        ("<Text>{1}<!-- c --> {2}</Text>", "1 2"),
+        ("<Text>{1}<!-- c -->\n<!-- d -->{2}</Text>", "1 2"),
+        ("<Text><Strong>a</Strong><!-- c --> <Em>b</Em></Text>", "a b"),
+    ] {
+        assert_eq!(
+            text_of_first(&format!("<View>{src}</View>")),
+            want,
+            "{src}"
+        );
+    }
+}
+
+/// Given the same comment streamed in byte by byte between two expressions, when each
+/// prefix's text is read, then no prefix shows a space between the values.
+#[test]
+fn a_streamed_comment_between_expressions_never_reads_as_a_space() {
+    let src = "<View><Text>{1}<!-- note -->{2}</Text></View>";
+    for end in 1..=src.len() {
+        let text = text_of_first_or_empty(&src[..end]);
+        assert!(!text.contains(' '), "{:?} reads {text:?}", &src[..end]);
+    }
+}
+
+fn text_of_first_or_empty(src: &str) -> String {
+    if src.contains("<Text>") {
+        text_of_first(src)
+    } else {
+        String::new()
+    }
+}

@@ -16,8 +16,10 @@ child     = element | text | "{" expression "}" | "<!--" comment "-->"
   inside text is skipped and the text goes on after it as one node, so a comment adds nothing
   and whitespace beside it stays in the text: `ab<!-- c -->cd` reads `abcd`,
   `a<!-- c --> <!-- d -->b` reads `a b`. A gap next to a text node therefore holds only
-  comments and adds no space (`ab<!-- c --><Strong>cd</Strong>` reads `abcd`). Between two
-  expressions or inline tags a comment still reads as one space, like whitespace there. Only
+  comments and adds no space (`ab<!-- c --><Strong>cd</Strong>` reads `abcd`). A comment
+  right after an element or an expression (no whitespace between) joins that node's span, so
+  between two of them a comment adds nothing either (`{1}<!-- c -->{2}` reads `12`), while
+  whitespace beside it still reads as one space (`{1}<!-- c --> {2}` reads `1 2`). Only
   ASCII whitespace is trimmed at the ends of read text.
   Whitespace here is space, tab, line feed, carriage return and form feed, as in HTML.
   Entities: `&lt; &gt; &amp; &quot; &apos; &lbrace; &rbrace; &nbsp;`. Any other space, such as
