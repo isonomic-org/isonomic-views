@@ -1,0 +1,158 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Edge cases of edits and patches: overlapping matches, open elements next to edited
+//! siblings, and patches that name IDs the map does not have.
+
+mod common;
+
+use common::{by_prop, edit, lim};
+use views_ir::{Artifact, Doc, EditError, Kind, NodeData, Patch, Span, apply};
+
+#[test]
+fn overlapping_matches_are_ambiguous() {
+    let src = "<View><Text>aaa</Text></View>";
+    let mut a = Artifact::create(src, lim());
+    // "aa" occurs at two places in "aaa".
+    assert_eq!(
+        a.apply_edits(&[edit("aa", "b")]),
+        Err(EditError::Ambiguous { index: 0, count: 2 })
+    );
+    assert_eq!(a.source(), src);
+    assert_eq!(
+        a.apply_edits(&[edit("aaa", "b")])
+            .map(|_| a.source().to_string()),
+        Ok("<View><Text>b</Text></View>".to_string())
+    );
+}
+
+#[test]
+fn overlapping_matches_are_all_counted() {
+    let mut a = Artifact::create("<View><Text>aaaa abab ab</Text></View>", lim());
+    let count = |a: &mut Artifact, find: &str| match a.apply_edits(&[edit(find, "x")]) {
+        Err(EditError::Ambiguous { count, .. }) => count,
+        r => panic!("{find}: {r:?}"),
+    };
+    assert_eq!(count(&mut a, "aa"), 3);
+    assert_eq!(count(&mut a, "ab"), 3);
+    // Several characters wide, so a match that starts inside another one is still found.
+    let mut b = Artifact::create("<View><Text>ééé</Text></View>", lim());
+    assert_eq!(count(&mut b, "éé"), 2);
+    assert!(b.apply_edits(&[edit("ééé", "e")]).is_ok());
+}
+
+#[test]
+fn removing_a_sibling_before_an_open_element_keeps_its_id() {
+    let src = r#"<View><Col n="a"><Text>one</Text></Col><Col n="b"><Text>two</Text>"#;
+    let mut a = Artifact::create(src, lim());
+    let b = by_prop(a.doc(), "n", "b").id;
+    let text = a.doc().nodes[&b].children.clone();
+    a.apply_edits(&[edit(r#"<Col n="a"><Text>one</Text></Col>"#, "")])
+        .unwrap();
+    assert_eq!(by_prop(a.doc(), "n", "b").id, b);
+    assert_eq!(a.doc().nodes[&b].children, text);
+}
+
+#[test]
+fn inserting_a_sibling_before_an_open_element_keeps_its_id() {
+    let src = r#"<View><Col n="b"><Text>two</Text>"#;
+    let mut a = Artifact::create(src, lim());
+    let b = by_prop(a.doc(), "n", "b").id;
+    a.apply_edits(&[edit("<View>", r#"<View><Col n="a"><Text>one</Text></Col>"#)])
+        .unwrap();
+    assert_eq!(by_prop(a.doc(), "n", "b").id, b);
+}
+
+#[test]
+fn an_open_element_without_props_keeps_its_id_by_its_children() {
+    let src = "<View><Col><Text>one</Text></Col><Col><Text>two</Text>";
+    let mut a = Artifact::create(src, lim());
+    let open = a.doc().root_node().unwrap().children[1];
+    a.apply_edits(&[edit("<Col><Text>one</Text></Col>", "")])
+        .unwrap();
+    assert_eq!(a.doc().root_node().unwrap().children, [open]);
+    a.apply_edits(&[edit("<View>", "<View><Col><Text>new</Text></Col>")])
+        .unwrap();
+    assert_eq!(a.doc().root_node().unwrap().children[1], open);
+}
+
+#[test]
+fn a_cut_tag_followed_by_a_same_tag_sibling_keeps_its_id_while_streaming() {
+    // The open element grows into the first new node; the second only looks like it.
+    let mut a = Artifact::create("<View><Col ", lim());
+    let first = a.doc().root_node().unwrap().children[0];
+    a.append(r#"gap="2"></Col><Col>"#);
+    let kids = a.doc().root_node().unwrap().children.clone();
+    assert_eq!(kids.len(), 2);
+    assert_eq!(kids[0], first);
+    // The same through a full reparse.
+    let mut b = Artifact::create("<View><Col ", lim());
+    let first = b.doc().root_node().unwrap().children[0];
+    b.replace_source(r#"<View><Col gap="2"></Col><Col>"#.to_string());
+    assert_eq!(b.doc().root_node().unwrap().children[0], first);
+}
+
+#[test]
+fn apply_ignores_unknown_ids() {
+    let d = Doc::parse("<View><Col><Text>a</Text></Col></View>", &lim());
+    let col = d.nodes.values().find(|n| n.tag == "Col").unwrap().id;
+    let text = d.nodes.values().find(|n| n.tag == "#text").unwrap().id;
+    let node = NodeData {
+        id: 50,
+        kind: Kind::Element,
+        tag: "Badge".into(),
+        props: Default::default(),
+        bindings: Default::default(),
+        text: String::new(),
+        span: Span::default(),
+        complete: true,
+    };
+    let cases = [
+        (
+            "move of unknown id",
+            Patch::Move {
+                id: 99,
+                parent: col,
+                index: 0,
+            },
+        ),
+        (
+            "move to unknown parent",
+            Patch::Move {
+                id: text,
+                parent: 99,
+                index: 0,
+            },
+        ),
+        (
+            "move under itself",
+            Patch::Move {
+                id: col,
+                parent: col,
+                index: 0,
+            },
+        ),
+        (
+            "move under its child",
+            Patch::Move {
+                id: col,
+                parent: text,
+                index: 0,
+            },
+        ),
+        (
+            "insert under unknown parent",
+            Patch::Insert {
+                parent: Some(99),
+                index: 0,
+                node,
+            },
+        ),
+    ];
+    for (name, p) in cases {
+        let mut got = d.clone();
+        apply(&mut got, &[p]);
+        assert_eq!(got.nodes, d.nodes, "{name}");
+        assert_eq!(got.root, d.root, "{name}");
+    }
+}
