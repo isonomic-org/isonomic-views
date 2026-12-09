@@ -23,8 +23,9 @@ Isonomic Chat.
 
 ## Commands
 
-Every command needs Isonomic UI checked out next to this repository, at the commit in
-`UI_REF` (CI does the same). Both repositories are public, so HTTPS needs no credentials:
+Cargo takes Isonomic UI from git at the commit in `UI_REF`. `cargo xtask scratch-host`, which
+checks how an app patches the library to its own copy, also needs it checked out next to this
+repository (CI does the same). Both repositories are public, so HTTPS needs no credentials:
 
 ```sh
 git clone https://github.com/isonomic-org/isonomic-ui-kit.git ../isonomic-ui

@@ -5,6 +5,12 @@ workspace shares one version.
 
 ## Unreleased
 
+### Changed
+
+- `ui` takes the component library from git at the commit in `UI_REF`, so an app depends on
+  `views-gpui` and `ui` from git at a tag and patches the library's git source to its own
+  checkout if it has one; `cargo xtask scratch-host` checks it.
+
 ## 1.0.0-rc.2 (2026-12-09)
 
 The second release candidate. It keeps the host API of 1.0.0-rc.1 and adds request ends,

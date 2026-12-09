@@ -11,25 +11,29 @@ headless in CI.
 
 ## 0. Get a release
 
-Releases are tags of this repository; the current one is `v1.0.0-rc.2`. The component library
-is a sibling checkout: the `ui` crate reaches it at `../isonomic-ui`, at the commit named in
-`UI_REF`. So an app pins a release by checking both out side by side and depending on
-`views-gpui` and `ui` by path:
-
-```sh
-git clone --branch v1.0.0-rc.2 https://github.com/isonomic-org/isonomic-views
-git clone https://github.com/isonomic-org/isonomic-ui-kit isonomic-ui
-git -C isonomic-ui checkout "$(cat isonomic-views/UI_REF)"
-```
+Releases are tags of this repository. An app depends on `views-gpui` and `ui` from git at a
+tag, and nothing else from here:
 
 ```toml
 [dependencies]
-views-gpui = { path = "../isonomic-views/crates/views-gpui" }
-ui = { path = "../isonomic-views/crates/ui" }
+views-gpui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.0.0-rc.2" }
+ui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.0.0-rc.2" }
 ```
 
-The app uses the same `ui` crate for its own UI, so it builds against the same component
-library commit. `CHANGELOG.md` lists what each release changes.
+`ui` takes the component library from git at the commit in `UI_REF`. An app that builds the
+library from its own checkout points that git source at it once, in its workspace manifest,
+so one copy is linked (two copies do not resolve); the same stanza serves every crate that
+takes the library from that source:
+
+```toml
+[patch."https://github.com/isonomic-org/isonomic-ui"]
+isonomic-ui = { path = "../isonomic-ui/crates/ui" }
+```
+
+The checkout must be at the commit in `UI_REF` or a later one that keeps what Views uses.
+`cargo xtask scratch-host` builds such an app next to this repository and checks that it
+resolves to one patched copy (`--build` also compiles it). `CHANGELOG.md` lists what each
+release changes.
 
 ## 1. Set up
 

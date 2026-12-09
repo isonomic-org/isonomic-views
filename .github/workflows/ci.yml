@@ -26,5 +26,5 @@ jobs:
       ui: true
       linux-gui-libs: true
       apt-packages: mesa-vulkan-drivers
-      xtask: deps screenshots
+      xtask: deps screenshots scratch-host
       artifacts: target/screenshots
