@@ -7,6 +7,9 @@ workspace shares one version.
 
 ### Added
 
+- Tests and spec text for text, date and clock edges: characters as Unicode scalars, empty
+  finds and separators, null arguments, the `isEmail` rule, truthiness, division by zero,
+  mixed-kind comparison, nonexistent days, month clamping and the widest offsets.
 - `cancel(name)` action, `Effect::Cancelled`, `Host::cancel(ticket)` (does nothing by
   default), `Runtime::set_request_timeout` and `ViewPane::set_request_timeout`: a request
   stops waiting when cancelled, when it times out, or when the node that started it leaves.
@@ -22,6 +25,8 @@ workspace shares one version.
 
 ### Changed
 
+- A clock set back no longer holds timers and request timeouts until the time catches up:
+  each keeps the wait it had left. A `$clock` offset that is not a finite number reads as UTC.
 - An open element after a keyed sibling keeps its ID when a sibling is added before the keyed
   one; keyed children are fixed points when the rest are matched in order.
 - The JSON Schema keeps a component's own prop where it shares a name with a universal one:

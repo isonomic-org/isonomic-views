@@ -27,7 +27,12 @@ pub fn clock_value(seconds: f64, offset_minutes: i32) -> Value {
 pub(crate) fn read(clock: Option<Value>) -> Option<(f64, f64)> {
     let c = clock?;
     let now = c.field("now").as_num().filter(|n| n.is_finite())?;
-    let offset = c.field("offset").as_num().unwrap_or(0.0) * 60.0;
+    let offset = c
+        .field("offset")
+        .as_num()
+        .filter(|o| o.is_finite())
+        .unwrap_or(0.0)
+        * 60.0;
     Some((now, offset))
 }
 

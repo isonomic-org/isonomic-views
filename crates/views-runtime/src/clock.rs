@@ -62,14 +62,23 @@ impl Runtime {
 
     /// Start a frame: take the time from the host, stop the timers that were not shown in
     /// the last frame, and run `onTick` of those that are due. A timer that is late by
-    /// several periods fires once. Nobody pressed anything, so these lists stand as `onLoad`
-    /// does: no `call` and no `open` without a `confirm` first.
+    /// several periods fires once. When the time moved backwards, timers and request
+    /// timeouts keep the wait they had left. Nobody pressed anything, so these lists stand
+    /// as `onLoad` does: no `call` and no `open` without a `confirm` first.
     pub fn tick(&self) -> Vec<Effect> {
         let time = self.host.time().filter(|t| t.seconds.is_finite());
         // No formula runs while the clock is borrowed: one may read the clock itself.
-        let (moved, late) = {
+        let (moved, late, back) = {
             let mut c = self.clock.borrow_mut();
             let moved = c.time != time;
+            // A clock set back keeps each wait as long as it had left.
+            let back = match (c.time, time) {
+                (Some(was), Some(is)) if is.seconds < was.seconds => was.seconds - is.seconds,
+                _ => 0.0,
+            };
+            for t in c.timers.values_mut() {
+                t.due -= back;
+            }
             c.time = time;
             c.timers
                 .retain(|(id, _), t| t.met && self.doc.nodes.contains_key(id));
@@ -82,8 +91,15 @@ impl Runtime {
                     late.push((key.clone(), t.frame.clone(), t.fired));
                 }
             }
-            (moved, late)
+            (moved, late, back)
         };
+        if back > 0.0 {
+            for w in &mut self.requests.borrow_mut().waiting {
+                if let Some(s) = w.started.as_mut() {
+                    *s -= back;
+                }
+            }
+        }
         if moved {
             self.invalidate(views_expr::CLOCK);
         }

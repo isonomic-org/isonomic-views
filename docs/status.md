@@ -2,6 +2,20 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Function and clock edges
+
+- Text functions count Unicode scalar values, never bytes, and do not group them as a reader
+  sees them; `upper` and `lower` use the full case mapping. Empty finds and separators, null
+  arguments, the `isEmail` rule, truthiness, division by zero, equality and ordering of mixed
+  kinds, date edges and the clock at the reader's midnight and at +14:00 and -12:00 are
+  written in `docs/spec/expressions.md` and pinned by `text_edges.rs`, `truthiness.rs` and
+  `date_edges.rs` in views-expr and `clock_edges.rs` in views-runtime.
+- Changed: a clock set back keeps the wait each running timer and request timeout had left;
+  before, a timer waited until the time caught up. A `$clock` offset that is not a finite
+  number reads as UTC. The rows of `len`, `split`, `replace` and `isEmail` in the functions
+  table say what they do at their edges.
+- Not built: an offset outside the real range (-12:00 to +14:00) is taken as given.
+
 ## 2026-12-09 · Keyed siblings as fixed points
 
 Fixes #140.
