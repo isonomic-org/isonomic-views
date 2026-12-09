@@ -14,8 +14,8 @@ What is built, newest first. Every deviation from the issues is stated here.
   measured from the last time known; before, a timer waited until the time caught up. A
   request's timeout counts from the time of the frame it started in, not the host's time. A
   `$clock` offset that is not a finite number reads as UTC. The rows of `len`, `split`,
-  `replace` and `isEmail` in the functions table say what they do at their edges. - Not built:
-  an offset outside the real range (-12:00 to +14:00) is taken as given.
+  `replace` and `isEmail` in the functions table say what they do at their edges.
+- Not built: an offset outside the real range (-12:00 to +14:00) is taken as given.
 
 ## 2026-12-09 · 1.0.0-rc.2
 
