@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Accessible names: a control's `label` is the name assistive technology reads for it.
-//! Every form control takes its name directly, on the control's own node; a segmented control,
-//! whose segments take no shared name, sits in a group that carries it.
+//! Every form control takes its name directly, on the control's own node; a segmented control
+//! and a colour picker's swatches, which take no shared name, sit in a group that carries it.
 
 use ui::{
     AnyElement, InteractiveElement, IntoElement, ParentElement, Role, StatefulInteractiveElement,

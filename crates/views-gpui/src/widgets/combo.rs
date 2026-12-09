@@ -209,7 +209,7 @@ impl ViewPane {
             self.s(id, "placeholder", frame)
                 .unwrap_or_else(|| NO_CHOICE.to_string()),
         );
-        if let Some(label) = self.s(id, "label", frame) {
+        if let Some(label) = self.name(id, frame) {
             e = e.accessibility_label(label);
         }
         if let Some(none) = self.s(id, "empty", frame).filter(|_| searchable) {
