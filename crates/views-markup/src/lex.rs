@@ -73,6 +73,23 @@ pub(crate) fn match_brace(b: &[u8], open: usize) -> Brace {
     Brace::Open
 }
 
+/// Where an expression closed by the wrong bracket at `w` ends: after a `}` that follows
+/// it, spaces allowed, since that `}` was meant to close it; otherwise right after `w`.
+/// `None` while the input ends before that is known.
+pub(crate) fn wrong_end(b: &[u8], w: usize) -> Option<usize> {
+    let j = w
+        + 1
+        + b[w + 1..]
+            .iter()
+            .take_while(|c| c.is_ascii_whitespace())
+            .count();
+    match b.get(j) {
+        None => None,
+        Some(b'}') => Some(j + 1),
+        Some(_) => Some(w + 1),
+    }
+}
+
 /// Line ends read as LF, as HTML reads its input: CR LF and a lone CR both become LF.
 pub(crate) fn line_ends(s: String) -> String {
     if !s.contains('\r') {

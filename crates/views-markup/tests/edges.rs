@@ -107,16 +107,16 @@ fn a_self_closing_tag_within_the_limit_is_built() {
 #[test]
 fn a_wrongly_closed_expression_does_not_hide_the_rest() {
     for (src, bad) in [
-        ("<View><Text>{a)}</Text><Text>shown</Text></View>", "{a)"),
+        ("<View><Text>{a)}</Text><Text>shown</Text></View>", "{a)}"),
+        ("<View><Text>{a) }</Text><Text>shown</Text></View>", "{a) }"),
         (
             "<View><Text>{f(a]}</Text><Text>shown</Text></View>",
-            "{f(a]",
+            "{f(a]}",
         ),
         (
             "<View><Text>{max(a, b]}</Text><Text>shown</Text></View>",
-            "{max(a, b]",
+            "{max(a, b]}",
         ),
-        ("<View><Text>{[a}]}</Text><Text>shown</Text></View>", "{[a}"),
         ("<View><Text>{a]</Text><Text>shown</Text></View>", "{a]"),
     ] {
         let d = parse(src);
@@ -139,6 +139,10 @@ fn a_wrongly_closed_expression_does_not_hide_the_rest() {
             panic!("{src}: {:?}", v.children)
         };
         assert_eq!(texts(second), ["shown"], "{src}");
+        let Node::Element(first) = &v.children[0] else {
+            panic!("{src}: {:?}", v.children)
+        };
+        assert!(first.children.is_empty(), "{src}: {:?}", first.children);
         every_prefix(src);
     }
 }
@@ -147,11 +151,8 @@ fn a_wrongly_closed_expression_does_not_hide_the_rest() {
 fn a_wrongly_closed_attribute_expression_does_not_hide_the_rest() {
     let src = "<View><Text value={a)}>x</Text><Text>shown</Text></View>";
     let d = parse(src);
-    assert!(
-        d.diagnostics.iter().any(|x| x.code == "wrong-bracket"),
-        "{:?}",
-        d.diagnostics
-    );
+    let codes: Vec<&str> = d.diagnostics.iter().map(|x| x.code).collect();
+    assert_eq!(codes, ["wrong-bracket"]);
     assert_eq!(d.consumed, src.len());
     let v = root(&d);
     assert!(v.closed);
@@ -162,6 +163,21 @@ fn a_wrongly_closed_attribute_expression_does_not_hide_the_rest() {
     assert_eq!(texts(first), ["x"]);
     assert_eq!(v.children.len(), 2, "{:?}", v.children);
     every_prefix(src);
+}
+
+#[test]
+fn a_bracket_after_a_wrong_one_that_cannot_close_it_stays() {
+    // The `}` closing the `[` is wrong; the `]` after it is ordinary text.
+    let d = parse("<Text>{[a}]}</Text>");
+    let wrong: Vec<_> = d
+        .diagnostics
+        .iter()
+        .filter(|x| x.code == "wrong-bracket")
+        .collect();
+    assert_eq!(wrong.len(), 1, "{:?}", d.diagnostics);
+    assert_eq!(wrong[0].span, views_markup::Span::new(6, 10));
+    assert_eq!(texts(root(&d)), ["]}"]);
+    every_prefix("<Text>{[a}]}</Text>");
 }
 
 #[test]

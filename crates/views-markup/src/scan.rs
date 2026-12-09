@@ -11,7 +11,7 @@
 mod attr;
 
 use crate::lex::{
-    Brace, collapse, decode_entities, is_name_byte, is_space, line_ends, match_brace,
+    Brace, collapse, decode_entities, is_name_byte, is_space, line_ends, match_brace, wrong_end,
 };
 use crate::{Diagnostic, Element, ExprChild, MAX_DEPTH, Node, Severity, Span, Text};
 use attr::Attrs;
@@ -238,18 +238,21 @@ impl<'a> Scanner<'a> {
                 }
                 Step::Continue
             }
-            Brace::Wrong(w) => {
-                self.st.i = w + 1;
-                self.wrong_bracket(start, w);
-                Step::Continue
-            }
+            Brace::Wrong(w) => match wrong_end(self.b, w) {
+                Some(end) => {
+                    self.st.i = end;
+                    self.wrong_bracket(start, w, end);
+                    Step::Continue
+                }
+                None => self.hold(start),
+            },
             Brace::Open => self.hold(start),
         }
     }
 
     /// The expression from `start` is closed by the wrong bracket at `w`; nothing that
-    /// follows can complete it, so it is dropped and scanning goes on after `w`.
-    fn wrong_bracket(&mut self, start: usize, w: usize) {
+    /// follows can complete it, so it is dropped up to `end` and scanning goes on there.
+    fn wrong_bracket(&mut self, start: usize, w: usize, end: usize) {
         self.diag(
             "wrong-bracket",
             Severity::Error,
@@ -258,7 +261,7 @@ impl<'a> Scanner<'a> {
                 self.b[w] as char
             ),
             start,
-            w + 1,
+            end,
         );
     }
 

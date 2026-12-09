@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
 use super::Scanner;
-use crate::lex::{Brace, decode_entities, is_attr_byte, line_ends, match_brace};
+use crate::lex::{Brace, decode_entities, is_attr_byte, line_ends, match_brace, wrong_end};
 use crate::{Attr, AttrValue, Severity, Span};
 
 /// The attributes of one tag as they are read. A name read again replaces the earlier
@@ -108,8 +108,9 @@ impl Scanner<'_> {
                 }
                 Brace::Wrong(w) => {
                     let s = self.st.i;
-                    self.st.i = w + 1;
-                    self.wrong_bracket(s, w);
+                    let end = wrong_end(self.b, w).ok_or(())?;
+                    self.st.i = end;
+                    self.wrong_bracket(s, w, end);
                     Ok(None)
                 }
                 Brace::Open => Err(()),
