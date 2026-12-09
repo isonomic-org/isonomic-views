@@ -11,6 +11,7 @@ mod arity;
 mod bounded;
 mod date;
 mod deps;
+mod equal;
 mod eval;
 mod format;
 mod functions;

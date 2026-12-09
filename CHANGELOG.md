@@ -22,6 +22,9 @@ workspace shares one version.
 - Tests and spec text for text, date and clock edges: characters as Unicode scalars, empty
   finds and separators, null arguments, the `isEmail` rule, truthiness, division by zero,
   mixed-kind comparison, nonexistent days, month clamping and the widest offsets.
+- Tests and spec text for number literals, names, index access, equality, arithmetic, cut
+  input, and `round`, `floor`, `ceil`, `sqrt`, `clamp`, `startsWith`, `text`, `sortBy`,
+  `reverse`, `merge` and `coalesce` at their edges.
 
 ### Changed
 
@@ -45,6 +48,11 @@ workspace shares one version.
   each keeps the wait it had left, measured from the last time known. A request's timeout
   counts from the time of the frame it started in. A `$clock` offset that is not a finite
   number reads as UTC.
+- A number literal too large for a double is a parse error, and a number shown as text keeps
+  its shortest form up to ten decimals. `rows['0']` on a list reads item 0. Comparing lists
+  or records costs a step per item. A formula cut after `=`, `&`, `|` or `!`, or inside
+  lambda parameters, is incomplete. `clamp` keeps `lo` on a reversed range; `round`, `floor`
+  and `ceil` never give -0; `coalesce` stops at the first value that is not null.
 
 ## 1.0.0-rc.2 (2026-12-09)
 

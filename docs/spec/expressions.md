@@ -7,8 +7,15 @@ Expressions appear between braces in markup: `value={currency(shared.seats * sha
 JavaScript-like, deliberately small:
 
 - Literals: numbers, `'text'` or `"text"`, `true`, `false`, `null`, `[lists]`, `{records}`.
-- Names: `local`, `shared`, `data`, loop variables, `event` (in actions), lambda parameters.
-- Access: `a.b`, `a[0]`, `a["key"]`.
+  A number is digits with an optional fraction (`12.5`): no exponent, no leading point, and
+  a literal too large for a double is a parse error ("number too large"), never infinity.
+- Names: `local`, `shared`, `data`, `request`, loop variables, `event` (in actions), lambda
+  parameters. Inside a lambda its parameter hides a scope name of the same name. A missing
+  field is null; a name that no scope has is an error.
+- Access: `a.b`, `a[0]`, `a["key"]`. A list takes a whole number from 0, or text that reads
+  as one in decimal digits, leading zeros and a `+` allowed (`rows['0']`, the path `set` and
+  `bind` write); a record takes text.
+  Any other key, or a key past the end, gives null.
 - Operators by precedence (low to high): `??`, `||`, `&&`, `== !=`, `< <= > >=`, `+ -`,
   `* / %`, unary `! -`. Conditional `c ? a : b`.
 - Calls to named functions only. Lambdas `x => ...` and `(a, b) => ...` only as arguments.
@@ -19,7 +26,9 @@ Parsing never recurses deeper than 48 levels, and no expression tree is taller t
 formula too long to evaluate safely is a parse error ("expression nested too deeply"), never a
 stack overflow. A parse error says whether the input simply
 ended early (`incomplete`), so a streaming caller holds the expression back instead of
-reporting it.
+reporting it. Every cut of a valid formula is either valid or incomplete, also one that ends
+on the first half of `==`, `!=`, `=>`, `&&` or `||` (`a =`), or inside the parameters of a
+lambda (`map(xs, (v, i)`). A finished formula with a fault (`a b`, `a = b`) is not.
 
 ## Semantics
 
@@ -40,7 +49,8 @@ reporting it.
   floating point (`pow(10, 400)` is infinite, `sqrt(-1)` is NaN).
 - `==` and `!=` never convert: values of different kinds are unequal (`null == false`,
   `0 == false` and `1 == '1'` are false), lists and records compare by content, and NaN
-  equals nothing. `<`, `<=`, `>` and `>=` order two numbers, texts (by code point), dates or
+  equals nothing. Comparing lists or records costs a step for every item compared. `<`, `<=`,
+  `>` and `>=` order two numbers, texts (by code point), dates or
   booleans; any other pair, null or NaN on either side, is a type error.
 - Formatting is fixed to English conventions in this milestone (`1,234.50`, `$`, `Nov 14, 2026`).
 
@@ -89,15 +99,26 @@ part.
 decimal text of the number (what Rust's `{}` prints) is rounded a half away from zero.
 `round(2.5)` is 3, `round(1.45, 1)` is 1.5, `round(1.005, 2)` is 1.01, `number(2.5)` is `3`,
 `currency(0.125)` is `$0.13`. `percent` moves the point two places in that text, so
-`percent(0.285)` is `29%`. A number too large to have a fraction is already rounded and comes back unchanged.
+`percent(0.285)` is `29%`. A number too large to have a fraction is already rounded and comes
+back unchanged.
 `compact` takes the unit of the rounded value (`999999` is `1M`, not `1000K`). Every format
 writes an infinite number as `∞` with its sign: `compact` gives `-∞`, `currency` `-$∞`.
 `num(text)` reads digits with an optional sign, point, exponent and thousands commas; other
 text, including `NaN`, `inf` and a number too large to hold, is null.
 
+A number shown as text takes its shortest form when that has ten decimals or fewer
+(`1234567.891`), else ten places with trailing zeros cut (`0.1 + 0.2` is `0.3`); zero never
+shows a sign. `round`, `floor` and `ceil` never give -0 (`ceil(-0.5)` is 0). `clamp(x, lo,
+hi)` holds `x` to `hi`, then to `lo`, so `lo` wins when the range is reversed
+(`clamp(5, 10, 0)` is 10); a NaN `x` stays NaN and a NaN bound holds nothing.
+`coalesce(a, b, ...)` evaluates its arguments in order and stops at the first that is not
+null, so a later argument that would fail or cost much is never evaluated.
+
 `min`, `max`, `avg` and `sum` of several values skip a null wherever it stands, as they do
 inside a list: `min(null, 3)` is 3. `merge` names the type of the argument that is not a
-record: `merge(5, {a: 1})` fails with "merge does not accept number".
+record: `merge(5, {a: 1})` fails with "merge does not accept number", and a null first argument
+gives null while a null
+second one is that error. `merge` is shallow: a record in `b` replaces the one in `a`.
 
 `today()`, `now()` and `formatTime()` read the scope name `$clock` (`views_expr::CLOCK`,
 built with `clock_value(seconds, offset_minutes)`), which no view can write. A formula is
@@ -135,5 +156,6 @@ comes last either way. Items with equal keys keep their order.
 ## Dependencies
 
 `deps(expr)` returns the state paths an expression reads (`shared.seats`), cut at the first
-dynamic index and excluding lambda parameters. A formula that calls `today()`, `now()` or `formatTime()`
+dynamic index and excluding lambda parameters. A formula that calls `today()`, `now()` or
+`formatTime()`
 also depends on `$clock`. The runtime's reactive cache is built on it.

@@ -23,6 +23,16 @@ pub(crate) fn call(ev: &mut Evaluator<'_>, name: &str, args: &[Expr]) -> EvalRes
                 ev.eval(&args[2])
             };
         }
+        "coalesce" => {
+            // Arguments after the first value are never evaluated, so they cost nothing.
+            for e in args {
+                let x = ev.eval(e)?;
+                if !x.is_null() {
+                    return Ok(x);
+                }
+            }
+            return Ok(Value::Null);
+        }
         "map" | "filter" | "find" | "any" | "all" | "sortBy" => return higher(ev, &a),
         "count" | "sum" | "avg" | "min" | "max" if args.len() == 2 && is_lambda(&args[1]) => {
             return higher(ev, &a);
@@ -189,17 +199,7 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
     let null_in = v.first().is_some_and(Value::is_null)
         && !matches!(
             n,
-            "coalesce"
-                | "text"
-                | "len"
-                | "date"
-                | "plural"
-                | "join"
-                | "count"
-                | "sum"
-                | "min"
-                | "max"
-                | "avg"
+            "text" | "len" | "date" | "plural" | "join" | "count" | "sum" | "min" | "max" | "avg"
         );
     if null_in {
         return Ok(Value::Null);
@@ -211,11 +211,11 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "floor" => {
             one(1, 1)?;
-            Value::Num(num(n, &v[0])?.floor())
+            Value::Num(num(n, &v[0])?.floor() + 0.0)
         }
         "ceil" => {
             one(1, 1)?;
-            Value::Num(num(n, &v[0])?.ceil())
+            Value::Num(num(n, &v[0])?.ceil() + 0.0)
         }
         "sqrt" => {
             one(1, 1)?;
@@ -223,10 +223,9 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "round" => {
             one(1, 2)?;
-            Value::Num(crate::numbers::round_to(
-                num(n, &v[0])?,
-                opt_usize(v.get(1), 0),
-            ))
+            // Never -0: `round(-0.4)` is 0, as JSON and every format show it.
+            let x = crate::numbers::round_to(num(n, &v[0])?, opt_usize(v.get(1), 0));
+            Value::Num(x + 0.0)
         }
         "pow" => {
             one(2, 2)?;
@@ -235,7 +234,7 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         "clamp" => {
             one(3, 3)?;
             let (x, lo, hi) = (num(n, &v[0])?, num(n, &v[1])?, num(n, &v[2])?);
-            Value::Num(x.max(lo).min(hi))
+            Value::Num(crate::numbers::clamp(x, lo, hi))
         }
         "min" | "max" | "sum" | "avg" | "count" => {
             if v.len() == 1 {
@@ -489,7 +488,6 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
             let pat = opt_text(ev, v.get(1), "MMM d, yyyy")?;
             Value::str(date::format(date_of(n, &v[0])?, &pat))
         }
-        "coalesce" => v.iter().find(|x| !x.is_null()).cloned().unwrap_or_default(),
         "num" => {
             one(1, 1)?;
             match &v[0] {

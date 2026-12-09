@@ -2,6 +2,22 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Formula language and function edges
+
+- Number literals, the names a formula reads, index access, equality, arithmetic, cut input
+  and the limits are pinned by `language_edges.rs`; `round`, `floor`, `ceil`, `sqrt`,
+  `clamp`, `startsWith`, `text`, `sortBy`, `reverse`, `merge` and `coalesce` at null, NaN,
+  infinity, wrong types and large inputs by `function_edges.rs`, both in views-expr.
+- Changed: a number literal too large for a double is a parse error, not infinity. A number
+  shown as text keeps its shortest form up to ten decimals (`1234567.891`). `rows['0']` on
+  a list reads item 0, as `set` and `bind` write it. Comparing lists or records costs a step
+  per item. A cut `=`, `&`, `|` or `!` at the end, and a cut lambda parameter list, are
+  incomplete. `clamp` keeps `lo` on a reversed range and lets NaN through. `round`, `floor`
+  and `ceil` never give -0. `coalesce` stops at the first value that is not null.
+- Not built: a loop variable named after a state root (`local`, `shared`, `data`,
+  `request`) hides it inside the loop with no diagnostic. `sqrt` of a negative number stays
+  NaN, as the spec says.
+
 ## 2026-12-09 · The component library from git
 
 - `crates/ui` takes Isonomic UI from git at the commit in `UI_REF`
