@@ -11,8 +11,7 @@ steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md, the entrie
 docs/status-forms-1.md, those of 6 and 7 December in docs/status-forms-2.md and the
 remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 December in
 docs/status-v1-1.md and the next ones in docs/status-v1-2.md). When docs/status.md nears
-20 KB,
-move its oldest entries into a file of their own and leave a pointer, as those files do.
+20 KB, move its oldest entries into a file of their own and leave a pointer, as those files do.
 
 | Step | Issue | State |
 | --- | --- | --- |
