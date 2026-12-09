@@ -2,6 +2,12 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · 1.0.0-rc.4
+
+- Every crate is at 1.0.0-rc.4; `CHANGELOG.md` has its section (the sections for 1.0.0-rc.2
+  and earlier moved to `docs/changelog-1.0.0-rc.2.md`), and `docs/integration.md` pins the
+  tag `v1.0.0-rc.4`.
+
 ## 2026-12-09 · Popups that stay inside the pane
 
 - Changed: everything a view opens over other content stays inside its pane by default. The
