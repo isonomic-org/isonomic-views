@@ -14,6 +14,7 @@ mod eval;
 mod format;
 mod functions;
 mod lexer;
+mod numbers;
 mod parser;
 mod stdlib;
 mod text;

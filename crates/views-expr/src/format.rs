@@ -9,7 +9,7 @@ pub fn grouped(n: f64, decimals: usize) -> String {
         return crate::value::fmt_num(n);
     }
     let decimals = decimals.min(10);
-    let s = format!("{:.*}", decimals, n.abs());
+    let s = crate::numbers::fixed(n.abs(), decimals);
     let (int, frac) = match s.split_once('.') {
         Some((i, f)) => (i, Some(f)),
         None => (s.as_str(), None),
@@ -47,11 +47,8 @@ pub fn currency(n: f64, code: &str, decimals: Option<usize>) -> String {
         _ => ("", 2),
     };
     let body = grouped(n.abs(), decimals.unwrap_or(default_dec));
-    let sign = if n < 0.0 && body.chars().any(|c| c.is_ascii_digit() && c != '0') {
-        "-"
-    } else {
-        ""
-    };
+    let shown = n.is_infinite() || body.chars().any(|c| c.is_ascii_digit() && c != '0');
+    let sign = if n < 0.0 && shown { "-" } else { "" };
     if sym.is_empty() {
         format!("{sign}{code} {body}")
     } else {
@@ -64,22 +61,20 @@ pub fn percent(fraction: f64, decimals: usize) -> String {
     format!("{}%", grouped(fraction * 100.0, decimals))
 }
 
-/// `1234` → `1.2K`, `2500000` → `2.5M`.
+/// `1234` → `1.2K`, `2500000` → `2.5M`. The unit is the one of the rounded value, so
+/// `999999` is `1M`, not `1000K`.
 pub fn compact(n: f64) -> String {
-    let a = n.abs();
-    let (v, suffix) = if a >= 1e12 {
-        (n / 1e12, "T")
-    } else if a >= 1e9 {
-        (n / 1e9, "B")
-    } else if a >= 1e6 {
-        (n / 1e6, "M")
-    } else if a >= 1e3 {
-        (n / 1e3, "K")
-    } else {
-        return crate::value::fmt_num((n * 10.0).round() / 10.0);
-    };
-    let s = format!("{v:.1}");
-    format!("{}{suffix}", s.trim_end_matches(".0"))
+    const UNITS: [(f64, &str); 5] = [(1.0, ""), (1e3, "K"), (1e6, "M"), (1e9, "B"), (1e12, "T")];
+    if !n.is_finite() {
+        return crate::value::fmt_num(n);
+    }
+    let mut i = UNITS.iter().rposition(|(u, _)| n.abs() >= *u).unwrap_or(0);
+    let mut v = crate::numbers::round_to(n / UNITS[i].0, 1);
+    if v.abs() >= 1000.0 && i + 1 < UNITS.len() {
+        i += 1;
+        v = crate::numbers::round_to(n / UNITS[i].0, 1);
+    }
+    format!("{}{}", crate::value::fmt_num(v), UNITS[i].1)
 }
 
 #[cfg(test)]
@@ -98,5 +93,12 @@ mod tests {
         assert_eq!(compact(1234.0), "1.2K");
         assert_eq!(compact(2_000_000.0), "2M");
         assert_eq!(compact(12.34), "12.3");
+        assert_eq!(compact(999_999.0), "1M");
+        assert_eq!(compact(-999_999.0), "-1M");
+        assert_eq!(compact(999.96), "1K");
+        assert_eq!(compact(f64::NEG_INFINITY), "-∞");
+        assert_eq!(currency(f64::NEG_INFINITY, "USD", None), "-$∞");
+        assert_eq!(grouped(-2.5, 0), "-3");
+        assert_eq!(percent(0.0625, 1), "6.3%");
     }
 }
