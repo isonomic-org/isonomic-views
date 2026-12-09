@@ -156,6 +156,9 @@ impl ViewPane {
         if let Some(p) = self.s(id, "placeholder", frame) {
             e = e.placeholder(p);
         }
+        if let Some(name) = self.name(id, frame) {
+            e = e.accessibility_label(name);
+        }
         e.into_any_element()
     }
 }

@@ -117,8 +117,8 @@ impl ViewPane {
         let mut e = TimePicker::new(&state)
             .disabled(self.flag(id, "disabled", frame))
             .invalid(self.field_error(id, frame).is_some());
-        if let Some(label) = self.s(id, "label", frame) {
-            e = e.aria_label(label);
+        if let Some(name) = self.name(id, frame) {
+            e = e.accessibility_label(name);
         }
         e.into_any_element()
     }
@@ -192,8 +192,8 @@ impl ViewPane {
         let mut e = TimeField::new(&field)
             .disabled(self.flag(id, "disabled", frame))
             .invalid(self.field_error(id, frame).is_some());
-        if let Some(label) = self.s(id, "label", frame) {
-            e = e.aria_label(label);
+        if let Some(name) = self.name(id, frame) {
+            e = e.accessibility_label(name);
         }
         e.into_any_element()
     }

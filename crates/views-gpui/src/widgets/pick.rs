@@ -72,7 +72,11 @@ impl ViewPane {
             }
         });
         let f = frame.clone();
-        RadioGroup::new(self.eid(id, frame))
+        let mut group = RadioGroup::new(self.eid(id, frame));
+        if let Some(name) = self.name(id, frame) {
+            group = group.accessibility_label(name);
+        }
+        group
             .layout(layout)
             .gap_3()
             .selected_index(sel)
@@ -113,7 +117,11 @@ impl ViewPane {
             .clamp(0.0, max);
         self.note(id, frame, &views_expr::fmt_num(cur));
         let f = frame.clone();
-        Rating::new(self.eid(id, frame))
+        let mut rating = Rating::new(self.eid(id, frame));
+        if let Some(name) = self.name(id, frame) {
+            rating = rating.accessibility_label(name);
+        }
+        rating
             .max(max as usize)
             .value(cur as usize)
             .disabled(self.flag(id, "disabled", frame))
