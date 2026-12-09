@@ -3,7 +3,8 @@
 
 //! Headless UI tests for `Chart`: several series get a legend that names them, and one
 //! series none unless asked; `stacked` counts for bars and areas only; a pie or donut lists
-//! its slices when asked; scatter, empty and broken data draw without a fault.
+//! its slices when asked; scatter, empty and broken data draw without a fault; a chart is
+//! whole in its first frame, with no appear animation, even when motion is not reduced.
 //!
 //! Like `live.rs`, this file has its own `main`: the UI platform must be created on the main
 //! thread.
@@ -43,6 +44,13 @@ struct Shown {
 
 impl Shown {
     fn of(src: &'static str) -> Self {
+        let mut s = Self::open(src, true);
+        s.settle();
+        s
+    }
+
+    /// The view in a window, with reduced motion on or off, before its first frame.
+    fn open(src: &'static str, reduce_motion: bool) -> Self {
         let mut cx = HeadlessAppContext::with_platform(
             ui::platform::current_platform(true).text_system(),
             Arc::new(AllAssets),
@@ -52,7 +60,7 @@ impl Shown {
         let host = Rc::new(FixtureHost::default());
         let (h, pane) = cx
             .update(|cx| {
-                cx.set_reduce_motion(true);
+                cx.set_reduce_motion(reduce_motion);
                 ui::open_window(
                     WindowOptions {
                         window_bounds: Some(WindowBounds::Windowed(Bounds {
@@ -72,13 +80,29 @@ impl Shown {
                 )
             })
             .expect("window");
-        let mut s = Self { cx, h, pane };
+        Self { cx, h, pane }
+    }
+
+    fn frame(&mut self) {
+        self.cx
+            .update_window(self.h, |_, window, cx| window.render_frame(cx))
+            .expect("frame");
+    }
+
+    fn settle(&mut self) {
         for _ in 0..4 {
-            s.cx.update_window(s.h, |_, window, cx| window.render_frame(cx))
-                .expect("frame");
-            s.cx.run_until_parked();
+            self.frame();
+            self.cx.run_until_parked();
         }
-        s
+    }
+
+    /// A hash of the window's pixels: two windows drawn alike give the same number.
+    fn picture(&mut self) -> u64 {
+        let img = self.cx.capture_screenshot(self.h).expect("capture");
+        img.pixels().fold(17u64, |h, p| {
+            h.wrapping_mul(1_000_003)
+                .wrapping_add(u64::from(u32::from_le_bytes(p.0)))
+        })
     }
 
     fn node(&mut self, nth: usize) -> NodeId {
@@ -162,6 +186,47 @@ fn scatter_empty_and_broken_data_draw() {
     );
 }
 
+/// Given each chart the library draws (bars, a line, an area, a pie, a donut) with motion
+/// not reduced, when its first frame is drawn, then it is the same picture as with reduced
+/// motion, where nothing ever animates: the data does not draw in, it is whole at once.
+fn a_chart_is_whole_in_its_first_frame() {
+    for chart in [
+        r#"<Chart type="bar" data={local.months} x="month" y="web" />"#,
+        r#"<Chart type="line" data={local.months} x="month" y="web" />"#,
+        r#"<Chart type="area" data={local.months} x="month" y="web" />"#,
+        r#"<Chart type="pie" data={local.months} x="month" y="web" />"#,
+        r#"<Chart type="donut" data={local.months} x="month" y="web" />"#,
+    ] {
+        let src: &'static str = format!(
+            r#"<View version="0.1" local={{{{ months: [{{month: "Jan", web: 4}}, {{month: "Feb", web: 7}}, {{month: "Mar", web: 2}}] }}}}>{chart}</View>"#
+        )
+        .leak();
+        let (mut moving, mut still) = (Shown::open(src, false), Shown::open(src, true));
+        moving.frame();
+        still.frame();
+        assert_eq!(moving.picture(), still.picture(), "{chart}");
+    }
+}
+
+/// Given the same charts with motion not reduced, when each first frame is drawn, then no
+/// chart asks for a next frame: nothing is left to draw in.
+fn a_chart_asks_for_no_frame_to_appear() {
+    for kind in ["bar", "line", "area", "pie", "donut"] {
+        let src: &'static str = format!(
+            r#"<View version="0.1" local={{{{ months: [{{month: "Jan", web: 4}}, {{month: "Feb", web: 7}}] }}}}><Chart type="{kind}" data={{local.months}} x="month" y="web" /></View>"#
+        )
+        .leak();
+        let mut s = Shown::open(src, false);
+        for _ in 0..2 {
+            s.frame();
+            let asked =
+                s.cx.update_window(s.h, |_, window, cx| window.simulate_next_frame(cx))
+                    .expect("window");
+            assert_eq!(asked, 0, "{kind}");
+        }
+    }
+}
+
 const TESTS: &[(&str, fn())] = &[
     (
         "several_series_get_a_legend_that_names_them",
@@ -179,6 +244,14 @@ const TESTS: &[(&str, fn())] = &[
     (
         "scatter_empty_and_broken_data_draw",
         scatter_empty_and_broken_data_draw,
+    ),
+    (
+        "a_chart_asks_for_no_frame_to_appear",
+        a_chart_asks_for_no_frame_to_appear,
+    ),
+    (
+        "a_chart_is_whole_in_its_first_frame",
+        a_chart_is_whole_in_its_first_frame,
     ),
 ];
 

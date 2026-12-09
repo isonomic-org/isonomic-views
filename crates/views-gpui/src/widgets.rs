@@ -191,15 +191,18 @@ impl ViewPane {
                     .iter()
                     .position(|v| choice::same_choice(v, &cur))
                     .unwrap_or(0);
+                // A disabled control draws every segment dimmed and takes no press or key.
+                let disabled = self.flag(id, "disabled", frame);
                 let f = frame.clone();
                 let bar = TabBar::new(self.eid(id, frame))
                     .segmented()
                     .selected_index(sel)
-                    .children(labels.into_iter().map(|l| Tab::new().label(l)))
+                    .children((labels.into_iter()).map(|l| Tab::new().label(l).disabled(disabled)))
                     .on_click(cx.listener(move |this, ix: &usize, _, cx| {
                         let (_, values) = options(&this.rt.eval(id, "options", &f));
                         // A press on the segment already chosen changes nothing.
-                        if let Some(v) = values.get(*ix).cloned()
+                        if !this.flag(id, "disabled", &f)
+                            && let Some(v) = values.get(*ix).cloned()
                             && !choice::same_choice(&v, &this.rt.eval(id, "bind", &f))
                         {
                             let _ = this.rt.write_bind(id, &f, v.clone());

@@ -85,6 +85,46 @@ impl Runtime {
         }
         text
     }
+
+    /// Check the `min` and `max` of a numeric control as drawn in `frame`, each a finite
+    /// number or None. When `min` is above `max` and at least one of them is computed, that
+    /// is a `bad-value` warning on the node naming both; the control swaps them meanwhile.
+    /// Bounds written as constants are left to the validator, which reports them before the
+    /// view runs. Like [`Runtime::checked_text`], the warning is one per loop instance and
+    /// goes when the bounds are in order again or the node is no longer drawn.
+    pub fn checked_bounds(&self, id: NodeId, frame: &Frame, min: Option<f64>, max: Option<f64>) {
+        let Some(node) = self.doc.nodes.get(&id) else {
+            return;
+        };
+        let key = (id, checked_key("max", &frame.inst));
+        self.checked_now.borrow_mut().insert(key.clone());
+        let computed = |prop: &str| {
+            node.bindings.contains_key(prop)
+                && self.parsed(id, prop).is_some_and(|p| !p.deps.is_empty())
+        };
+        let crossed = match (min, max) {
+            (Some(lo), Some(hi)) if lo > hi && (computed("min") || computed("max")) => {
+                Some((lo, hi))
+            }
+            _ => None,
+        };
+        match crossed {
+            Some((lo, hi)) => {
+                let msg = format!(
+                    "max: min {} is above max {}",
+                    views_expr::fmt_num(lo),
+                    views_expr::fmt_num(hi)
+                );
+                let d = Diagnostic::new("bad-value", Severity::Warning, msg)
+                    .on(node)
+                    .hint("keep min at or below max; until then the control swaps them");
+                self.errors.borrow_mut().insert(key, d);
+            }
+            None => {
+                self.errors.borrow_mut().remove(&key);
+            }
+        }
+    }
 }
 
 #[cfg(test)]

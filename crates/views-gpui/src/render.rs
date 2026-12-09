@@ -138,10 +138,13 @@ impl ViewPane {
 
     /// The `min` and `max` of a numeric control, low first. A bound that is not a finite
     /// number is no bound (`lo` or `hi` stands in), and crossed bounds are swapped, so the
-    /// range is always one a value can be clamped to.
+    /// range is always one a value can be clamped to. Computed bounds that cross are told
+    /// to the writer as a warning; constant ones the validator reports.
     pub(crate) fn range(&self, id: NodeId, frame: &Frame, lo: f64, hi: f64) -> (f64, f64) {
         let bound = |prop| self.num(id, prop, frame).filter(|n| n.is_finite());
-        let (a, b) = (bound("min").unwrap_or(lo), bound("max").unwrap_or(hi));
+        let (min, max) = (bound("min"), bound("max"));
+        self.rt.checked_bounds(id, frame, min, max);
+        let (a, b) = (min.unwrap_or(lo), max.unwrap_or(hi));
         if a > b { (b, a) } else { (a, b) }
     }
 

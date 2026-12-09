@@ -29,6 +29,7 @@ const SRC: &str = r#"<View version="0.1" local={{ on: false, seg: "x", plan: "m"
   <Switch bind={local.on} label="Alerts" />
   <Switch bind={local.on} label="Locked" disabled />
   <SegmentedControl bind={local.seg} options={["x", "y"]} />
+  <SegmentedControl bind={local.seg} options={["x", "y"]} disabled />
   <RadioGroup bind={local.plan} options={["m", "y"]} />
   <RadioGroup bind={local.plan} options={["m", "y"]} disabled />
   <Tabs><Tab label="One"><Text>1</Text></Tab><Tab label="Two"><Text>2</Text></Tab></Tabs>
@@ -215,10 +216,12 @@ fn a_disabled_control_shows_the_arrow() {
         let id = s.eid(tag, nth);
         assert_eq!(s.cursor(id, None), ARROW, "{tag} {nth}");
     }
-    for part in 0..2 {
-        let id = s.eid("RadioGroup", 1);
-        let p = ElementId::from(part);
-        assert_eq!(s.cursor(id, Some(p)), ARROW, "disabled radio {part}");
+    for tag in ["RadioGroup", "SegmentedControl"] {
+        for part in 0..2 {
+            let id = s.eid(tag, 1);
+            let p = ElementId::from(part);
+            assert_eq!(s.cursor(id, Some(p)), ARROW, "disabled {tag} {part}");
+        }
     }
 }
 
