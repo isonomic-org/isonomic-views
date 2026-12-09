@@ -99,7 +99,9 @@ impl Runtime {
                     out.insert(*id);
                     out.insert(*to);
                 }
-                Patch::SetProp { id, .. } | Patch::SetText { id, .. } | Patch::SetMeta { id, .. } => {
+                Patch::SetProp { id, .. }
+                | Patch::SetText { id, .. }
+                | Patch::SetMeta { id, .. } => {
                     out.insert(*id);
                 }
             }
