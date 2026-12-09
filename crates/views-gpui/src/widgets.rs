@@ -70,6 +70,19 @@ impl ViewPane {
     }
 }
 
+/// The containers that stack their children top to bottom and stretch them across.
+const COLUMNS: &[&str] = &[
+    "View",
+    "Col",
+    "Card",
+    "Tab",
+    "Section",
+    "Form",
+    "Sticky",
+    "ScrollArea",
+    "Dialog",
+];
+
 pub type SelectEntity = SelectState<SearchableVec<SharedString>>;
 
 impl ViewPane {
@@ -194,14 +207,21 @@ impl ViewPane {
         };
         // Fields fill the width of a column and share the width of a row; buttons and toggles
         // keep their natural size.
-        let in_row = n
+        // A column stretches its children across by default, so a control of natural size
+        // holds itself to the start, unless the column's `align` places it otherwise.
+        let parent = n
             .parent
-            .and_then(|p| self.rt.doc().node(p))
-            .is_some_and(|p| p.is("Row"));
+            .and_then(|p| self.rt.doc().node(p).map(|n| (p, n.tag.clone())));
+        let in_row = parent.as_ref().is_some_and(|(_, t)| t == "Row");
         let wrap = match (field, in_row) {
             (true, true) => div().flex_1().min_w_0(),
             (true, false) => div().w_full(),
-            _ => div(),
+            (false, true) => div(),
+            (false, false) => match parent {
+                Some((p, t)) if t == "Col" && self.rt.has(p, "align") => div(),
+                Some((_, t)) if COLUMNS.contains(&t.as_str()) => div().self_start(),
+                _ => div(),
+            },
         };
         style::apply(wrap, class.as_deref(), cx)
             .child(el)

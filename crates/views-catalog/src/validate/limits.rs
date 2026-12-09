@@ -4,9 +4,9 @@
 //! The limits of the pickers, where they are written as constants: `min` and `max` on a
 //! `TimePicker` must read as a time of day and on a `MonthPicker` as a month, and `max` on a
 //! `TagInput` is a whole number of tags. The `colors` of a `ColorPicker`, written as a list
-//! of texts, are palette names, and the `length` of a `CodeInput` is 1 to 12 digits. A
-//! computed limit is read when the field is checked;
-//! one that reads as nothing is no limit.
+//! of texts, are palette names, the `length` of a `CodeInput` is 1 to 12 digits and the
+//! `cols` of a `Grid` a whole number from 1 to 6. A computed limit is read when the field is
+//! checked; one that reads as nothing is no limit.
 
 use views_ir::{Diagnostic, Node, Severity};
 
@@ -139,6 +139,21 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
                     Diagnostic::new("bad-value", Severity::Warning, format!("max: {msg}"))
                         .on(n)
                         .hint("swap them; until then the control swaps them itself"),
+                );
+            }
+        }
+        "Grid" => {
+            // A number of columns written as a constant: a whole number from 1 to 6. The
+            // grid keeps any other number to that range when it is drawn.
+            let Some(v) = constant(n, "cols") else {
+                return;
+            };
+            if !(1.0..=6.0).contains(&v) || v.fract() != 0.0 {
+                let msg = format!("{} is not 1 to 6 columns", views_expr::fmt_num(v));
+                out.push(
+                    Diagnostic::new("bad-value", Severity::Warning, format!("cols: {msg}"))
+                        .on(n)
+                        .hint("use a whole number from 1 to 6; until then the grid keeps to that range"),
                 );
             }
         }
