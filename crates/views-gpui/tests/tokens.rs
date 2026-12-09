@@ -254,6 +254,43 @@ fn radii_come_from_the_theme() {
     assert_eq!(styled("rounded-none"), plain(|e| e.rounded_none()));
 }
 
+/// Given the tokens in light and in dark, when an `Accordion`'s box is styled, then it is full
+/// width with a one-pixel border in the border colour, the large radius a `Card` has, and the
+/// accordion's own surface, which is a colour that shows; a class still overrides the radius.
+fn the_accordion_box_is_drawn_whole_like_a_card() {
+    for dark in [false, true] {
+        let t = tokens(dark);
+        assert_eq!(
+            plain(|e| style::accordion_box(e, &t)),
+            plain(|e| e
+                .w_full()
+                .border_1()
+                .border_color(t.border)
+                .rounded(t.radius_lg)
+                .bg(t.accordion)),
+            "dark {dark}"
+        );
+        assert!(t.accordion.a > 0.0, "the surface shows, dark {dark}");
+        assert_eq!(t.clear.a, 0.0, "sections draw no surface of their own");
+    }
+    let t = tokens(false);
+    let boxed = plain(|e| style::accordion_box(e, &t));
+    let square = app_styled_box(&t, "rounded-none");
+    assert_ne!(boxed, square);
+    assert_eq!(
+        square,
+        plain(|e| style::accordion_box(e, &t).rounded_none())
+    );
+}
+
+/// The accordion box after the class attribute `class`, as the renderer applies it.
+fn app_styled_box(t: &views_gpui::style::Tokens, class: &str) -> ui::StyleRefinement {
+    theme_support::app(false).update(|cx| {
+        let mut e = style::apply(style::accordion_box(ui::div(), t), Some(class), cx);
+        ui::Styled::style(&mut e).clone()
+    })
+}
+
 /// Given a class attribute that mixes `p-4` with words outside the
 /// subset (`p-[13px]`, `bg-red-500`, `hover:bg-muted`, an unknown prefix `xl:`), when it is applied, then the element
 /// gets only the padding of `p-4`: rejected words change nothing.
@@ -323,6 +360,10 @@ fn main() {
                 surfaces_and_border_come_from_the_theme,
             ),
             ("radii_come_from_the_theme", radii_come_from_the_theme),
+            (
+                "the_accordion_box_is_drawn_whole_like_a_card",
+                the_accordion_box_is_drawn_whole_like_a_card,
+            ),
             (
                 "rejected_words_change_nothing",
                 rejected_words_change_nothing,

@@ -42,6 +42,11 @@ authoring guide.
 nothing is found, as a position a view can compare. A pad or a repeat longer than
 `max_text` is a size error, checked before the text is built.
 
+`slice(list_or_text, start, end?)` counts in items or characters: a negative position counts
+from the end (`slice(l, -1)` is the last item), positions past either end are clamped, a
+fraction is cut toward zero, NaN counts as 0, and an `end` at or before `start` gives an empty
+part.
+
 `today()`, `now()` and `formatTime()` read the scope name `$clock` (`views_expr::CLOCK`,
 built with `clock_value(seconds, offset_minutes)`), which no view can write. A formula is
 still a pure function of its scope: without that name the first two are null. `now()` is
