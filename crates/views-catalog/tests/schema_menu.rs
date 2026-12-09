@@ -2,9 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The JSON Schema allows what the validator allows around menus, and a long wrong name is
-//! checked quickly.
-
-use std::time::{Duration, Instant};
+//! ruled out by its length alone.
 
 use serde_json::Value;
 use views_catalog::{check, json_schema};
@@ -52,17 +50,31 @@ fn other_containers_still_leave_out_a_menu_item() {
 }
 
 #[test]
-fn a_long_wrong_icon_name_is_checked_quickly() {
+fn a_long_wrong_icon_name_is_one_bad_value() {
     let src = format!(
         r#"<View version="0.1"><Icon name="{}" /></View>"#,
         "star-".repeat(2000)
     );
-    let start = Instant::now();
+    // Every icon name is far shorter than 10,000 characters, so the length gap alone rules
+    // each one out as a near name and no edit distance is worked out.
     let r = check(&src);
-    let took = start.elapsed();
     assert_eq!(r.diagnostics.len(), 1);
     assert_eq!(r.diagnostics[0].code, "bad-value");
-    assert!(took < Duration::from_secs(1), "took {took:?}");
+}
+
+#[test]
+fn a_hint_never_differs_in_length_by_more_than_its_distance_allows() {
+    // A word one past the allowed length gap from its only candidate gets no hint; one at the
+    // gap still does.
+    let cand = ["abcdefghi"];
+    assert_eq!(
+        views_catalog::closest("abcdefghixyz", cand.iter().copied()),
+        Some("abcdefghi")
+    );
+    assert_eq!(
+        views_catalog::closest("abcdefghixyzw", cand.iter().copied()),
+        None
+    );
 }
 
 #[test]

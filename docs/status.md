@@ -17,7 +17,8 @@ Fixes #93, #95, #96 and #97.
   the validator accepts, is valid against the schema.
 - Validator hints: a candidate whose length differs from the written name by more than the
   allowed distance is skipped before the edit distance is computed, and the name is lowercased
-  once. A 10,000 byte wrong icon name is checked in milliseconds; no hint changes.
+  once. A 10,000 byte wrong icon name is ruled out by length before any edit distance is worked
+  out; no hint changes.
 
 Deviations:
 - The schema allows a `MenuItem` in an `If`, `Else` or `For` anywhere, not only inside a
