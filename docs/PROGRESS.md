@@ -12,9 +12,8 @@ docs/status-forms-1.md, those of 6 and 7 December in docs/status-forms-2.md and 
 remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 December in
 docs/status-v1-1.md, the next ones in docs/status-v1-2.md and the last ones in
 docs/status-v1-3.md, the first ones of 9 December in docs/status-v1-4.md, the next ones
-in docs/status-v1-5.md, the middle ones in docs/status-v1-6.md and the next ones in
-docs/status-v1-7.md). When docs/status.md
-nears 20 KB, move its oldest entries into a file of their own and leave a pointer, as those
+in docs/status-v1-5.md, the middle ones in docs/status-v1-6.md, the next ones in
+docs/status-v1-7.md and docs/status-v1-8.md). When docs/status.md nears 20 KB, move its oldest entries into a file of their own and leave a pointer, as those
 files do.
 
 | Step | Issue | State |
@@ -93,7 +92,8 @@ files do.
 | Timers hidden between frames stop at once; due timers in document order; constant `Timer every` checked | | merged (#166) |
 | Requests: an answer at once that cannot be stored fails; the `request` scope follows the newest request of a name and recomputes only its readers | | merged (#167) |
 | `Heading level` checked and drawn at the nearest of its four levels; `Markdown` honours `select-none` | | merged (#169) |
-| Word, block and shift-click selection tested; `truncate` tested, and cut after its one line with `lines` | | this pull request (open) |
+| Word, block and shift-click selection tested; `truncate` tested, and cut after its one line with `lines` | | merged (#170) |
+| Text cursor over every text field (`CodeInput` fixed); hover and pressed looks of the controls and of a sentence link tested | | this pull request (open) |
 | A comment between expressions or inline tags adds no space; identical siblings that moved keep their IDs as moves | | this pull request (open) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 

@@ -177,11 +177,11 @@ links is under the pointer, so the hand holds over the gaps inside a link and a 
 it from the element's snapshot.
 
 Cursors: every control a reader presses is the library's and shows the pointing hand, and the
-arrow when disabled; text fields show the text cursor. `tests/cursors.rs` checks each one by
-its element ID (button, link, checkbox, switch, segmented control, radio, tab, accordion
-header, menu and popover buttons, the link that opens clamped text). The library does not
-register a rating's stars or a date picker's field for lookup, so those two are not checked
-there; both are `pressable` in the library's source.
+arrow when disabled; text fields show the text cursor (a `CodeInput` on its boxes' row).
+`tests/cursors.rs` checks each one by its element ID (button, link, checkbox, switch, segmented
+control, radio, tab, accordion header, menu and popover buttons, the link that opens clamped
+text). The library does not register a rating's stars or a date picker's field for lookup, so
+those two are not checked there; both are `pressable` in the library's source.
 
 ## Mapping
 

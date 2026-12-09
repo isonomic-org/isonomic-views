@@ -6,7 +6,7 @@
 
 use ui::{
     AnyElement, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
-    TestSupportExt, Window,
+    Styled, TestSupportExt, Window,
     component::{
         Disableable, h_flex,
         input::{OtpEvent, OtpInput, OtpState},
@@ -105,14 +105,19 @@ impl ViewPane {
             .num(id, "groups", frame)
             .filter(|n| n.is_finite() && *n >= 1.0)
             .map_or(2, |n| (n as usize).min(length));
-        // A row, so that the boxes keep their own width and start at the left.
-        h_flex()
-            .id(self.eid_as("code", id, frame))
+        let disabled = self.flag(id, "disabled", frame);
+        // A row, so that the boxes keep their own width and start at the left. The boxes
+        // take typed digits, so over them the pointer is the text cursor, as over any text
+        // field; a disabled code keeps the arrow.
+        let row = if disabled {
+            h_flex()
+        } else {
+            h_flex().cursor_text()
+        };
+        row.id(self.eid_as("code", id, frame))
             .test_support()
             .child({
-                let mut e = OtpInput::new(&state)
-                    .groups(groups)
-                    .disabled(self.flag(id, "disabled", frame));
+                let mut e = OtpInput::new(&state).groups(groups).disabled(disabled);
                 if let Some(name) = self.name(id, frame) {
                     e = e.accessibility_label(name);
                 }
