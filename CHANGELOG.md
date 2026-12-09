@@ -7,6 +7,15 @@ workspace shares one version.
 
 ### Added
 
+- `views_ir::CODES`, `is_code` and `code_meaning`: every diagnostic code with its meaning, a
+  stable list; the authoring guide and the specification list it.
+- `views_ir::cap` and `MAX_PER_CODE`: one mistake repeated is reported once with a count, and
+  no code has more than 10 diagnostics in a list.
+- `Diagnostic::position`, `Diagnostic::end_position`, `views_ir::position` and `Position`:
+  1-based line and column in characters.
+- `views_catalog::validate_complete`: every diagnostic of a map whose source has ended.
+- `views_catalog::validate_artifact` and `Artifact::is_streaming`: diagnostics wait only while
+  the source streams in.
 - `Limits::max_state_values` (50,000), `max_state_text` (1 MB) and `max_record_fields`
   (500): a write that would pass them is refused with a `limit-state` diagnostic. Limits
   saved without them read with the defaults. `views_runtime::action_arity`.
@@ -16,6 +25,12 @@ workspace shares one version.
 
 ### Changed
 
+- `views_catalog::validate` holds back a catalog diagnostic on a node the end of the source
+  is still inside until the node is complete; `validate`, `check` and `Runtime::diagnostics`
+  return capped lists. The viewer pane holds back only while the view streams in.
+- `markup::line_col` counts `\r\n` and a lone `\r` as one line break.
+- The authoring guide lists the diagnostic codes and says that maps, media players and
+  embedded pages are a `Slot`.
 - Every list in a written value is held to the list limit, not only the outermost.
 - Refused, and nothing stored: a path through a number, text, true/false value or date;
   `toggle` on anything but true, false or null; `append` and `remove` on anything but a

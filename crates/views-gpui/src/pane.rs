@@ -265,9 +265,9 @@ impl ViewPane {
     }
 
     /// Everything wrong with the view: parse and limit problems, catalog checks, and runtime
-    /// errors.
+    /// errors. While the view streams in, catalog checks of the nodes still arriving wait.
     pub fn diagnostics(&self) -> Vec<Diagnostic> {
-        let mut d = views_catalog::validate(self.artifact.doc());
+        let mut d = views_catalog::validate_artifact(&self.artifact);
         d.extend(self.rt.diagnostics());
         d
     }

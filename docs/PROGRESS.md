@@ -67,7 +67,8 @@ docs/status-v1-3.md). When docs/status.md nears
 | Keyed siblings as fixed points when children are matched in order | #140 | merged (#142) |
 | 1.0.0-rc.2: version, changelog section, how to pin a release | | merged (#143) |
 | Function and clock edges: characters, edge inputs, `isEmail`, truthiness, date edges, the clock set back or given late | | merged (#144) |
-| State size limits; writes through scalars, odd action arguments and failed requests defined | — | this pull request |
+| State size limits; writes through scalars, odd action arguments and failed requests defined | — | merged (#145) |
+| Diagnostics wait for a streaming node, a cap per code, line and column, a published list of codes, well-formed spans; maps, players and embeds as `Slot` in the guide | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

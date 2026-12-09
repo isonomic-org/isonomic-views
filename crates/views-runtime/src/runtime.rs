@@ -283,9 +283,10 @@ impl Runtime {
         self.evals.get()
     }
 
-    /// Runtime problems: expression errors and denied host requests.
+    /// Runtime problems: expression errors and denied host requests, capped by
+    /// [`views_ir::cap`] so one failure in many siblings is reported once with a count.
     pub fn diagnostics(&self) -> Vec<Diagnostic> {
-        self.errors.borrow().values().cloned().collect()
+        views_ir::cap(self.errors.borrow().values().cloned().collect())
     }
 
     /// Whether the last evaluation of `prop` on `id` failed with an error.

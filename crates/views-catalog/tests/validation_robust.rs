@@ -118,10 +118,18 @@ fn deep_and_wide_views_are_checked_within_the_limits() {
         "</Popover></Dialog>".repeat(12)
     );
     let d = check(&nested).diagnostics;
-    // Every Dialog but the first is inside a Dialog, every Popover but the first in one.
-    assert_eq!(
-        d.iter().filter(|d| d.code == "misplaced").count(),
-        22,
+    // Every Dialog but the first is inside a Dialog, every Popover but the first in one: two
+    // mistakes made 11 times each, each reported once with its count.
+    let misplaced: Vec<&str> = d
+        .iter()
+        .filter(|d| d.code == "misplaced")
+        .map(|d| d.message.as_str())
+        .collect();
+    assert_eq!(misplaced.len(), 2, "{d:?}");
+    assert!(
+        misplaced
+            .iter()
+            .all(|m| m.ends_with("(and 10 more like it)")),
         "{d:?}"
     );
 }

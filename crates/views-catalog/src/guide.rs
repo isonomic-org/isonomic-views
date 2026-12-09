@@ -81,6 +81,18 @@ pub fn authoring_guide(examples: &[(&str, &str)]) -> String {
         icons::icons().len()
     );
     g.push_str(LIMITS);
+    g.push_str("\nDIAGNOSTIC CODES (what check returns; fix the first of each and check again)\n");
+    let max = views_ir::MAX_PER_CODE;
+    for (code, meaning) in views_ir::CODES {
+        let _ = writeln!(g, "  {:<22} {meaning}", format!("`{code}`"));
+    }
+    let _ = writeln!(
+        g,
+        "  Past {max} of one code, a mistake made many times is listed once, ending \"(and N \
+         more like it)\"; if still more, the first {} are listed and one more says \"and N \
+         more like these\".",
+        max - 1
+    );
     if !examples.is_empty() {
         g.push_str("\nEXAMPLES\n");
         for (name, src) in examples {

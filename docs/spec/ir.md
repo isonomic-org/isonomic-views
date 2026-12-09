@@ -75,3 +75,76 @@ the limit: the rest of the stream is dropped (counted by `dropped()`), later chu
 patches, and the map says `limit-source` as a build of the whole stream would.
 `apply_edits` after a cut edits the text that was kept and keeps the cut, its `limit-source`
 now running from the new end of the source; `replace_source` ends the cut.
+
+## Diagnostics
+
+A `Diagnostic` is `{ code, severity, message, span, node, hint }`; `span` is in bytes of the
+source. `Diagnostic::position(src)` and `end_position(src)` give a `Position { line, column }`
+(both 1-based; columns count characters, so multi-byte text is one column per character; `\n`,
+`\r\n` and a lone `\r` each end one line; an offset inside a character, inside a `\r\n` or
+past the end is moved back to the nearest place before it). `position(src, offset)` does the
+same for any offset.
+
+Spans are well formed on every map: start no later than end, on character boundaries, inside
+the source, also at the end of a partial stream and after an edit; `limit-source` alone runs
+past the kept source, to the end of the stream. No diagnostic names a node the map no longer
+holds.
+
+`cap(list)` keeps a list readable when one mistake repeats. Of one code and severity, up to
+`MAX_PER_CODE` (10) diagnostics are left as they are. Of more, a diagnostic with the same code,
+severity, message and hint as an earlier one is left out and the earlier one's message ends
+`(and N more like it)`; if more than 10 still remain, the first 9 are kept and the last says
+`and N more like these`, with the span and node of the first one it stands for. Order is kept,
+errors and warnings are counted apart, and capping twice changes nothing. The validator and
+`Runtime::diagnostics` return capped lists.
+
+`CODES` lists every code the engine reports, with its meaning. The list is stable: codes are
+added, never renamed or given another meaning. Tests check that every code the parser, the
+builder, the validator and the runtime emit is in it, and that this page and the authoring
+guide list all of them.
+
+| Code | Meaning |
+|---|---|
+| `action` | an action failed when it ran (a bad path, a value of the wrong kind, a refusal) |
+| `bad-action` | an event prop holds something that is not a known action with the right arguments |
+| `bad-attribute` | a character in a tag that starts no attribute |
+| `bad-bind` | bind names something that is not writable local or shared state |
+| `bad-class` | a class word that is not an allowed utility |
+| `bad-value` | a literal outside its prop's type, range or options |
+| `bare-text` | text directly inside a container; wrap it in <Text> |
+| `duplicate-attribute` | an attribute set twice on one tag; the last one wins |
+| `duplicate-key` | rows of a For repeat a key |
+| `else-without-if` | an <Else> that does not follow an <If> or an <Else when=...> |
+| `empty` | the view has no root element |
+| `empty-expression` | an empty { } in text |
+| `expr-eval` | an expression failed when it was evaluated |
+| `expr-syntax` | an expression that does not parse |
+| `extra-root` | an element after the root element; it is ignored |
+| `host-denied` | the host refused or failed a request for data, an image, a slot or a call |
+| `invalid-child` | a child its parent does not accept |
+| `limit` | more of something than the runtime allows, such as timers; the rest does not run |
+| `limit-depth` | nesting deeper than the depth limit is dropped |
+| `limit-list` | a list longer than the list limit; only the first items are shown |
+| `limit-nodes` | more nodes than the node limit; the rest is dropped |
+| `limit-source` | a source longer than the source limit; the rest is ignored |
+| `limit-state` | a write that would take stored state past a size limit; nothing is stored |
+| `limit-text` | a text longer than the text limit is cut |
+| `literal-required` | a prop that must be written as a literal was written as an expression |
+| `misplaced` | a component outside the parent it must be in, or inside one it may not be in |
+| `missing-prop` | a required prop is missing |
+| `missing-version` | the root does not declare a catalog version |
+| `nested-view` | a <View> that is not the root |
+| `outside-root` | text or an expression outside the root element; it is ignored |
+| `root-not-view` | the root element is not <View> |
+| `stray-close` | a closing tag with no matching open tag |
+| `stray-lt` | a '<' in text that starts no tag |
+| `too-deep` | nesting deeper than the parser reads; the rest is ignored |
+| `unclosed-tag` | an element the source never closes |
+| `unknown-component` | a tag that is not in the catalog |
+| `unknown-function` | a call to a function that does not exist |
+| `unknown-name` | a name that is no scope or variable in reach |
+| `unknown-prop` | a prop the component does not have; it is ignored |
+| `unquoted-value` | an attribute value without quotes or braces |
+| `unsupported-version` | the view declares a catalog version this host does not support |
+| `url-not-allowed` | a URL or path where only a name the host resolves is allowed |
+| `wrong-bracket` | an expression closed by the wrong bracket; it is ignored |
