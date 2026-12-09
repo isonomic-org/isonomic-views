@@ -18,8 +18,12 @@ fn diags(actions: &str) -> Vec<(String, String)> {
 
 #[test]
 fn an_action_list_is_calls_separated_by_semicolons() {
+    // An empty action list is an empty expression: warned of and left out.
+    assert_eq!(
+        diags("").into_iter().map(|d| d.0).collect::<Vec<_>>(),
+        ["empty-expression"]
+    );
     for ok in [
-        "",
         "set(local.x, 1);",
         "set(local.x, 1); toggle(local.y); reset()",
         " set( local.x , {a: [1, 2]} ) ",

@@ -76,6 +76,30 @@ impl Scanner<'_> {
             }));
         }
         self.st.i += 1;
+        self.value(name, start)
+    }
+
+    /// A value with no name before its `=` (at `self.st.i`): read the value as one unit and
+    /// report it once as `bad-attribute`. Err: input ended inside it.
+    pub(super) fn nameless(&mut self) -> Result<(), ()> {
+        let start = self.st.i;
+        let before = self.st.diags.len();
+        self.st.i += 1;
+        let r = self.value(String::new(), start);
+        self.st.diags.truncate(before);
+        r?;
+        self.diag(
+            "bad-attribute",
+            Severity::Error,
+            "a value needs a name before '='",
+            start,
+            self.st.i,
+        );
+        Ok(())
+    }
+
+    /// The value after `name=`; `start` is where the attribute began.
+    fn value(&mut self, name: String, start: usize) -> Result<Option<Attr>, ()> {
         self.skip_ws();
         if self.st.i >= self.b.len() {
             return Err(());
@@ -98,8 +122,19 @@ impl Scanner<'_> {
             }
             b'{' => match match_brace(self.b, self.st.i) {
                 Brace::Closed(end) => {
-                    let v = self.src[self.st.i + 1..end].to_string();
+                    let s = self.st.i;
+                    let v = self.src[s + 1..end].to_string();
                     self.st.i = end + 1;
+                    if v.trim().is_empty() {
+                        self.diag(
+                            "empty-expression",
+                            Severity::Warning,
+                            format!("empty {{}} for '{name}'; the attribute is left out"),
+                            s,
+                            self.st.i,
+                        );
+                        return Ok(None);
+                    }
                     Ok(Some(Attr {
                         name,
                         value: AttrValue::Expr(v),
@@ -117,11 +152,19 @@ impl Scanner<'_> {
             },
             _ => {
                 let s = self.st.i;
+                // The value ends at whitespace, `>` or the `/>` that closes the tag; a `/`
+                // inside it (a path or URL) is part of the value.
                 while self.st.i < self.b.len()
                     && !self.b[self.st.i].is_ascii_whitespace()
                     && self.b[self.st.i] != b'>'
-                    && self.b[self.st.i] != b'/'
                 {
+                    if self.b[self.st.i] == b'/' {
+                        match self.b.get(self.st.i + 1) {
+                            Some(b'>') => break,
+                            None => return Err(()),
+                            _ => {}
+                        }
+                    }
                     self.st.i += 1;
                 }
                 if self.st.i >= self.b.len() {

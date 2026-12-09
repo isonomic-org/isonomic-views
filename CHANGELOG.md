@@ -22,6 +22,8 @@ workspace shares one version.
 - Tests and spec text for text, date and clock edges: characters as Unicode scalars, empty
   finds and separators, null arguments, the `isEmail` rule, truthiness, division by zero,
   mixed-kind comparison, nonexistent days, month clamping and the widest offsets.
+- Tests for the markup depth limit, hostile bytes, CR LF with a byte-order mark across the
+  corpus, and `apply(old, diff(old, new)) == new` for keyed reorders and moves between parents.
 - Tests for timer props written as text, pauses between frames, the timer limit, the clock
   scope, dialog grants, failing requests, data denials across edits, shared changes next to
   an own write, the node limit, nearest-name hints and the root of a view.
@@ -51,6 +53,13 @@ workspace shares one version.
   each keeps the wait it had left, measured from the last time known. A request's timeout
   counts from the time of the frame it started in. A `$clock` offset that is not a finite
   number reads as UTC.
+- Markup: an unquoted value keeps its slashes and is one error; a value with no name is one
+  `bad-attribute`; an empty expression value is left out with a warning; only ASCII
+  whitespace collapses in text. A comment inside text is skipped and the text goes on as one
+  node, so it adds no space; read text is trimmed of ASCII whitespace only.
+- Patches: the index of an insert or move is read against the list as it stands, so moves
+  replay in order; a removed parent goes after its child moved out. `Doc::from_json` refuses
+  maps whose links disagree.
 - `Timer` reads `every`, `repeat` and `running` written as text, a pause holds before a due
   run, and a finished one-shot timer frees its place. A loop variable named `$clock` no
   longer hides the host's time.

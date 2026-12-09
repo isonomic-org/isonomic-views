@@ -8,16 +8,27 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use crate::{Doc, NodeData, NodeId, Patch, PropValue};
 
 /// The patches that turn `old` into `new`. Removes come first (only the top of each removed
-/// subtree), then, in the new document order, inserts, moves and prop and text changes.
-/// Moves are minimal: siblings that keep their relative order are not moved.
+/// subtree), then, in the new document order, inserts, moves and prop and text changes. A
+/// removed subtree that still holds a node of `new` is removed last, after that node moved
+/// out. Moves are minimal: siblings that keep their relative order are not moved. Each insert
+/// and move carries the index that puts the node right after its previous new sibling in the
+/// child list as it stands when the patch is applied, so the patches replay in order.
 pub fn diff(old: &Doc, new: &Doc) -> Vec<Patch> {
     let mut out = Vec::new();
+    let mut live = Live::new(old);
+    let mut late = Vec::new();
     for id in old.preorder() {
         if !new.nodes.contains_key(&id) {
             let parent_removed = old.nodes[&id]
                 .parent
                 .is_some_and(|p| !new.nodes.contains_key(&p));
-            if !parent_removed {
+            if parent_removed {
+                continue;
+            }
+            if holds_survivor(old, new, id) {
+                late.push(Patch::Remove { id });
+            } else {
+                live.detach(id);
                 out.push(Patch::Remove { id });
             }
         }
@@ -44,20 +55,25 @@ pub fn diff(old: &Doc, new: &Doc) -> Vec<Patch> {
     }
     for id in new.preorder() {
         let n = &new.nodes[&id];
-        let index = n
-            .parent
-            .and_then(|p| new.nodes[&p].children.iter().position(|c| *c == id))
-            .unwrap_or(0);
+        let prev = n.parent.and_then(|p| {
+            let kids = &new.nodes[&p].children;
+            let i = kids.iter().position(|c| *c == id)?;
+            i.checked_sub(1).map(|j| kids[j])
+        });
         match old.nodes.get(&id) {
-            None => out.push(Patch::Insert {
-                parent: n.parent,
-                index,
-                node: data(n),
-            }),
+            None => {
+                let index = n.parent.map_or(0, |p| live.place(id, p, prev));
+                out.push(Patch::Insert {
+                    parent: n.parent,
+                    index,
+                    node: data(n),
+                });
+            }
             Some(o) => {
                 if (n.parent != o.parent || (n.parent.is_some() && !stays.contains(&id)))
                     && let Some(parent) = n.parent
                 {
+                    let index = live.place(id, parent, prev);
                     out.push(Patch::Move { id, parent, index });
                 }
                 prop_changes(id, &o.props, &n.props, &o.bindings, &n.bindings, &mut out);
@@ -77,7 +93,72 @@ pub fn diff(old: &Doc, new: &Doc) -> Vec<Patch> {
             }
         }
     }
+    out.extend(late);
     out
+}
+
+/// Some node under `id` (which `new` lacks) is still in `new`.
+fn holds_survivor(old: &Doc, new: &Doc, id: NodeId) -> bool {
+    let mut stack: Vec<NodeId> = old.nodes[&id].children.clone();
+    while let Some(c) = stack.pop() {
+        if new.nodes.contains_key(&c) {
+            return true;
+        }
+        if let Some(n) = old.nodes.get(&c) {
+            stack.extend(n.children.iter().copied());
+        }
+    }
+    false
+}
+
+/// The child lists as they stand while the patches of `diff` are applied in order. A list is
+/// copied from the old map the first time it changes.
+struct Live<'a> {
+    old: &'a Doc,
+    kids: HashMap<NodeId, Vec<NodeId>>,
+    parent: HashMap<NodeId, NodeId>,
+}
+
+impl<'a> Live<'a> {
+    fn new(old: &'a Doc) -> Self {
+        Live {
+            old,
+            kids: HashMap::new(),
+            parent: HashMap::new(),
+        }
+    }
+
+    fn list(&mut self, p: NodeId) -> &mut Vec<NodeId> {
+        let old = self.old;
+        self.kids.entry(p).or_insert_with(|| {
+            old.nodes
+                .get(&p)
+                .map(|n| n.children.clone())
+                .unwrap_or_default()
+        })
+    }
+
+    fn detach(&mut self, id: NodeId) {
+        let cur = match self.parent.get(&id) {
+            Some(p) => Some(*p),
+            None => self.old.nodes.get(&id).and_then(|n| n.parent),
+        };
+        if let Some(p) = cur {
+            self.list(p).retain(|c| *c != id);
+        }
+    }
+
+    /// Put `id` under `parent` right after `prev` (first when `None`); its index there.
+    fn place(&mut self, id: NodeId, parent: NodeId, prev: Option<NodeId>) -> usize {
+        self.detach(id);
+        self.parent.insert(id, parent);
+        let list = self.list(parent);
+        let i = prev
+            .and_then(|q| list.iter().rposition(|c| *c == q))
+            .map_or(0, |j| j + 1);
+        list.insert(i, id);
+        i
+    }
 }
 
 pub(crate) fn data(n: &crate::Node) -> NodeData {

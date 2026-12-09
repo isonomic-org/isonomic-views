@@ -72,7 +72,8 @@ docs/status-v1-3.md). When docs/status.md nears
 | The component library from git; an app's one patch, checked by a scratch app | | merged (#147) |
 | Function and clock edges: characters, edge inputs, `isEmail`, truthiness, date edges, the clock set back or given late | | merged (#149) |
 | Formula language and function edges: literals, names, index access, equality, arithmetic, cut input, `clamp`, `coalesce` and the rounding functions | | merged (#149) |
-| State, host, timer and catalog edges: timer props as text, pauses, one-shot places, `$clock`, lasting data denials, dialog grants, failing requests, node limit once, short-name hints | | this pull request |
+| State, host, timer and catalog edges: timer props as text, pauses, one-shot places, `$clock`, lasting data denials, dialog grants, failing requests, node limit once, short-name hints | | merged (#148) |
+| Markup values, comments in text, patches that replay in order, checked JSON maps | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

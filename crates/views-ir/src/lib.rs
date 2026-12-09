@@ -245,8 +245,32 @@ impl Doc {
         serde_json::to_string(self).unwrap_or_default()
     }
 
+    /// Read a map written by [`Doc::to_json`]. A map whose links do not hold together is
+    /// refused: a key that differs from its node's `id`, a root, parent or child that names no
+    /// node, or a child whose `parent` is another node.
     pub fn from_json(s: &str) -> Result<Doc, String> {
-        serde_json::from_str(s).map_err(|e| e.to_string())
+        let doc: Doc = serde_json::from_str(s).map_err(|e| e.to_string())?;
+        if let Some(r) = doc.root
+            && !doc.nodes.contains_key(&r)
+        {
+            return Err(format!("root {r} is not in the map"));
+        }
+        for (key, n) in &doc.nodes {
+            if *key != n.id {
+                return Err(format!("key {key} holds node {}", n.id));
+            }
+            if let Some(p) = n.parent
+                && !doc.nodes.contains_key(&p)
+            {
+                return Err(format!("node {key} names unknown parent {p}"));
+            }
+            for c in &n.children {
+                if doc.nodes.get(c).and_then(|x| x.parent) != Some(*key) {
+                    return Err(format!("node {key} lists child {c} that is not its own"));
+                }
+            }
+        }
+        Ok(doc)
     }
 }
 
@@ -279,7 +303,9 @@ pub enum PropValue {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Patch {
-    /// Add a node under `parent` (none: it becomes the root) at `index`.
+    /// Add a node under `parent` (none: it becomes the root) at `index`. The index counts in
+    /// the child list as it stands when the patch is applied; `diff` sets it so the node lands
+    /// right after its previous sibling of the new map (first when it has none).
     Insert {
         parent: Option<NodeId>,
         index: usize,
@@ -287,7 +313,9 @@ pub enum Patch {
     },
     /// Remove a node and everything under it.
     Remove { id: NodeId },
-    /// Move a node to `index` under `parent`.
+    /// Move a node to `index` under `parent`. The index counts in the child list as it stands
+    /// when the patch is applied, after the node left its old place; `diff` sets it so the
+    /// node lands right after its previous sibling of the new map (first when it has none).
     Move {
         id: NodeId,
         parent: NodeId,

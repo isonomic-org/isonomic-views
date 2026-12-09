@@ -12,15 +12,28 @@ child     = element | text | "{" expression "}" | "<!--" comment "-->"
 - Text: whitespace runs, line breaks included, collapse to one space; whitespace-only runs
   are dropped; a single boundary space is kept (so `Total: {x}` keeps its gap, also when the
   text goes on to the next line). Whitespace alone between two children leaves no text node;
-  the runtime reads the gap between their spans as one space when it builds text.
-  Entities: `&lt; &gt; &amp; &quot; &apos; &lbrace; &rbrace; &nbsp;`. A no-break space
-  (`&nbsp;` or the character U+00A0, U+2007 or U+202F) is kept as it is and never collapses.
+  the runtime reads the gap between their spans as one space when it builds text. A comment
+  inside text is skipped and the text goes on after it as one node, so a comment adds nothing
+  and whitespace beside it stays in the text: `ab<!-- c -->cd` reads `abcd`,
+  `a<!-- c --> <!-- d -->b` reads `a b`. A gap next to a text node therefore holds only
+  comments and adds no space (`ab<!-- c --><Strong>cd</Strong>` reads `abcd`). Between two
+  expressions or inline tags a comment still reads as one space, like whitespace there. Only
+  ASCII whitespace is trimmed at the ends of read text.
+  Whitespace here is space, tab, line feed, carriage return and form feed, as in HTML.
+  Entities: `&lt; &gt; &amp; &quot; &apos; &lbrace; &rbrace; &nbsp;`. Any other space, such as
+  a no-break space (`&nbsp;` or the character U+00A0, U+2007 or U+202F) or an ideographic
+  space (U+3000), is kept as it is and never collapses.
 - Expression braces are matched across nested brackets and string literals. A bracket closed
   by the wrong one (`{a)}`, `{f(a]}`) is malformed: the expression is dropped with a
   `wrong-bracket` error and scanning goes on after that bracket, or after a `}` that follows
   it (spaces allowed).
 - Attributes: a name set twice keeps the last value, with a `duplicate-attribute` warning;
-  reading a tag is linear in its number of attributes.
+  reading a tag is linear in its number of attributes. An unquoted value (`href=a/b`) is
+  dropped with one `unquoted-value` error over all of it: it ends at whitespace, `>` or the
+  `/>` that closes the tag, so a `/` inside a path or URL is part of it. A value with no name
+  (`="x"`, `={a b}`) is one `bad-attribute` error over the `=` and the whole value, and adds
+  no attribute. An empty or blank expression value (`min={}`) is dropped with an
+  `empty-expression` warning over the braces, as an empty child expression is.
 - Line ends: CR LF and a lone CR read as LF in text that keeps its whitespace, in literal
   bodies and in quoted attribute values; to an expression, CR is whitespace. A byte-order
   mark at byte 0 is skipped; one anywhere else is an ordinary character, as is NUL.

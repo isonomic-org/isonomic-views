@@ -55,7 +55,10 @@ impl Runtime {
         let mut out = Vec::new();
         self.collect_runs(id, frame, RunStyle::default(), 0, &mut out);
         while let Some(first) = out.first_mut() {
-            let kept = first.text.trim_start().len();
+            let kept = first
+                .text
+                .trim_start_matches(|c: char| c.is_ascii_whitespace())
+                .len();
             let cut = first.text.len() - kept;
             first.text.drain(..cut);
             if kept > 0 {
@@ -76,7 +79,10 @@ impl Runtime {
             !r.text.is_empty()
         });
         while let Some(last) = out.last_mut() {
-            let kept = last.text.trim_end().len();
+            let kept = last
+                .text
+                .trim_end_matches(|c: char| c.is_ascii_whitespace())
+                .len();
             last.text.truncate(kept);
             if kept > 0 {
                 break;
@@ -97,19 +103,33 @@ impl Runtime {
         let Some(n) = self.doc.nodes.get(&id) else {
             return;
         };
-        let mut previous_end = None;
+        let mut previous: Option<(usize, Kind)> = None;
         for c in &n.children {
             let Some(cn) = self.doc.nodes.get(c) else {
                 continue;
             };
             // Whitespace alone between two children leaves no text node, only a gap in the
-            // source between them. It still separates words, as it does in HTML.
-            if previous_end.is_some_and(|end| cn.span.start > end) {
+            // source between them. It still separates words, as it does in HTML. Whitespace
+            // beside text belongs to that text (comments inside text are skipped), so a gap
+            // next to a text node holds only comments and adds nothing.
+            if let Some((end, kind)) = previous
+                && cn.span.start > end
+                && kind != Kind::Text
+                && cn.kind != Kind::Text
+                && !out.last().is_some_and(|r| r.text.ends_with(' '))
+            {
                 push(out, " ", style);
             }
-            previous_end = Some(cn.span.end);
+            previous = Some((cn.span.end, cn.kind));
             match cn.kind {
-                Kind::Text => push(out, &cn.text, style),
+                Kind::Text => {
+                    // Two boundary spaces that meet (around a comment, say) read as one.
+                    let t = match cn.text.strip_prefix(' ') {
+                        Some(rest) if out.last().is_some_and(|r| r.text.ends_with(' ')) => rest,
+                        _ => cn.text.as_str(),
+                    };
+                    push(out, t, style);
+                }
                 Kind::Expr => push(out, &self.eval(*c, "value", frame).to_text(), style),
                 Kind::Element
                     if depth < MAX_INLINE_DEPTH && INLINE_TAGS.contains(&cn.tag.as_str()) =>

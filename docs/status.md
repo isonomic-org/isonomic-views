@@ -2,6 +2,30 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Markup values, comments in text and patches that replay
+
+- Changed: an unquoted attribute value ends at whitespace, `>` or the closing `/>`, so a path
+  or URL (`href=a/b`) is one `unquoted-value` error and no longer leaves a stray attribute. A
+  value with no name (`="x"`, `={a b}`) is one `bad-attribute` error over all of it. An empty
+  or blank expression value (`min={}`) is left out with an `empty-expression` warning. Only
+  space, tab, line feed, carriage return and form feed collapse in text; an ideographic space
+  is kept. Tests: `attributes.rs` and `hostile_bytes.rs` in views-markup, `bad_values.rs` in
+  views-ir.
+- Changed: a comment inside text is skipped and the text goes on after it as one node, so
+  `ab<!-- c -->cd` reads `abcd`, a comment next to an inline tag or an expression adds no
+  space, and whitespace between two comments stays one space. Read text is trimmed of ASCII
+  whitespace only, so ideographic and no-break spaces at its ends are kept
+  (`comment_gap.rs` in views-runtime).
+- Changed: the `index` of an insert or move is read against the child list as it stands when
+  the patch is applied (right after the previous new sibling), so keyed reorders with several
+  moves replay to the new order; a removed parent whose child moved elsewhere is removed after
+  that move. `Doc::from_json` refuses a map whose keys, root, parents or children disagree.
+  Tests: `replay.rs` and `map_json.rs` in views-ir.
+- Not built: a comment between two expressions or inline tags (`{1}<!-- c -->{2}`) still
+  reads as a space, since the node map does not tell a comment from whitespace there. Moved identical siblings
+  that same-tag matching by place has already claimed (a swap across a fixed sibling, a
+  reversal of distinct cards) still keep their IDs by place, not by content.
+
 ## 2026-12-09 · State, host, timer and catalog edges
 
 - `Timer` reads `every`, `repeat` and `running` written as text; a pause written between
