@@ -325,7 +325,7 @@ fn check_literal(n: &Node, p: &Prop, v: &str, out: &mut Vec<Diagnostic>) {
         );
     };
     match p.ty {
-        Type::Number if v.trim().parse::<f64>().is_err() => bad(
+        Type::Number if limits::number(v).is_none() => bad(
             out,
             format!("'{v}' is not a number"),
             format!("write {}={{{v}}} or a number", p.name),

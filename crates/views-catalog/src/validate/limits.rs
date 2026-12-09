@@ -10,6 +10,20 @@
 
 use views_ir::{Diagnostic, Node, Severity};
 
+/// A number written as a constant: a finite one. `NaN`, `inf` and `1e400` are no number.
+pub(super) fn number(s: &str) -> Option<f64> {
+    s.trim().parse::<f64>().ok().filter(|v| v.is_finite())
+}
+
+/// `prop` written as a number: a literal one that is finite (any other literal is already
+/// reported as no number), or a binding that is a number as it is written.
+pub(super) fn written(n: &Node, prop: &str) -> Option<f64> {
+    match n.props.get(prop) {
+        Some(s) => number(s),
+        None => n.bindings.get(prop)?.trim().parse().ok(),
+    }
+}
+
 fn bad(n: &Node, prop: &str, msg: String, hint: &str, out: &mut Vec<Diagnostic>) {
     out.push(
         Diagnostic::new("bad-value", Severity::Error, format!("{prop}: {msg}"))
@@ -48,8 +62,7 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
             }
         }
         "TagInput" => {
-            let written = n.props.get("max").or_else(|| n.bindings.get("max"));
-            let Some(v) = written.and_then(|s| s.trim().parse::<f64>().ok()) else {
+            let Some(v) = written(n, "max") else {
                 return;
             };
             if v < 0.0 || v.fract() != 0.0 || !v.is_finite() {
@@ -87,7 +100,7 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
             // A constant as it is written: `length="6"`, or a literal in `length={6}`. Text
             // that is no number in `length="six"` is already reported as no number.
             let written = match (n.props.get("length"), n.bindings.get("length")) {
-                (Some(s), _) if s.trim().parse::<f64>().is_err() => return,
+                (Some(s), _) if number(s).is_none() => return,
                 (Some(s), _) => s.trim().to_string(),
                 (None, Some(src)) if src.trim().parse::<f64>().is_ok() => src.trim().to_string(),
                 (None, Some(src)) => match views_expr::parse(src) {
@@ -140,7 +153,7 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
 /// A number prop as a constant: `min="10"`, or a formula that reads nothing, like `min={-2}`.
 fn constant(n: &Node, prop: &str) -> Option<f64> {
     if let Some(s) = n.props.get(prop) {
-        return s.trim().parse().ok();
+        return number(s);
     }
     let e = views_expr::parse(n.bindings.get(prop)?).ok()?;
     if !views_expr::deps(&e).is_empty() {
