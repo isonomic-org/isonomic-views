@@ -197,8 +197,34 @@ impl<'a> Plan<'a> {
         }
     }
 
+    /// A node handled in an earlier step whose span grew since: a comment right after it
+    /// joins its span.
+    fn regrow(&mut self, siblings: &[NodeId], n: &markup::Node) {
+        let span: Span = n.span().into();
+        let Some(node) = siblings
+            .iter()
+            .rev()
+            .filter_map(|c| self.doc.nodes.get(c))
+            .find(|c| c.span.start == span.start)
+        else {
+            return;
+        };
+        if node.span != span {
+            self.patches.push(Patch::SetMeta {
+                id: node.id,
+                span,
+                complete: node.complete,
+            });
+        }
+    }
+
     /// Lower the final children of `el` that `e` has not handled yet.
     fn catch_up(&mut self, e: &mut Entry, el: &Element) -> Option<()> {
+        if let Some(last) = e.done.checked_sub(1).and_then(|k| el.children.get(k))
+            && let Some(parent) = e.id().and_then(|id| self.doc.nodes.get(&id))
+        {
+            self.regrow(&parent.children, last);
+        }
         while e.done < el.children.len() {
             let c = &el.children[e.done];
             if let markup::Node::Element(ce) = c

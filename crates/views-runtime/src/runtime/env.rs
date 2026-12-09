@@ -1,0 +1,34 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The names a formula reads: loop variables first, then the state scopes and the event.
+
+use views_expr::{self as expr, Scope, Value};
+
+use super::{Frame, Runtime};
+
+pub(super) struct Env<'a> {
+    pub(super) rt: &'a Runtime,
+    pub(super) frame: &'a Frame,
+    pub(super) event: Option<&'a Value>,
+}
+
+impl Scope for Env<'_> {
+    fn lookup(&self, name: &str) -> Option<Value> {
+        // Only the host gives the time: a loop variable cannot stand in for the clock.
+        if name == expr::CLOCK {
+            return self.rt.clock.borrow().value();
+        }
+        if let Some(v) = self.frame.var(name) {
+            return Some(v.clone());
+        }
+        match name {
+            "local" => Some(self.rt.local.borrow().clone()),
+            "shared" => Some(self.rt.store.borrow().get()),
+            "data" => Some(Value::map(self.rt.data.borrow().clone())),
+            "request" => Some(self.rt.requests.borrow().value()),
+            "event" => self.event.cloned(),
+            _ => None,
+        }
+    }
+}

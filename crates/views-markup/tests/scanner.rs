@@ -82,10 +82,26 @@ fn check_nodes(src: &str, d: &Document, nodes: &[Node], within: Span, last_path:
                 }
             }
             Node::Expr(x) => {
-                assert_eq!(&src[s.start..s.end], format!("{{{}}}", x.src), "{src:?}");
+                // A comment right after the expression joins its span.
+                let own = format!("{{{}}}", x.src);
+                let text = &src[s.start..s.end];
+                assert!(text.starts_with(&own), "{src:?}");
+                assert!(only_comments(&text[own.len()..]), "{src:?}");
             }
         }
     }
+}
+
+/// Whether `s` is nothing but whole comments, back to back.
+fn only_comments(mut s: &str) -> bool {
+    // As the scanner reads it, `<!-->` is a whole comment.
+    while s.starts_with("<!--") {
+        let Some(e) = s.find("-->") else {
+            return false;
+        };
+        s = &s[e + 3..];
+    }
+    s.is_empty()
 }
 
 fn check_document(src: &str, d: &Document) {
