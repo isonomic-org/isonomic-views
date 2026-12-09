@@ -5,11 +5,16 @@
 
 /// `1234567.891` with 2 decimals → `1,234,567.89`.
 pub fn grouped(n: f64, decimals: usize) -> String {
+    group(n, 0, decimals)
+}
+
+/// [`grouped`] of `n` times `10^shift`.
+fn group(n: f64, shift: usize, decimals: usize) -> String {
     if !n.is_finite() {
         return crate::value::fmt_num(n);
     }
     let decimals = decimals.min(10);
-    let s = crate::numbers::fixed(n.abs(), decimals);
+    let s = crate::numbers::shifted(n.abs(), shift, decimals);
     let (int, frac) = match s.split_once('.') {
         Some((i, f)) => (i, Some(f)),
         None => (s.as_str(), None),
@@ -58,7 +63,8 @@ pub fn currency(n: f64, code: &str, decimals: Option<usize>) -> String {
 
 /// `0.256` → `25.6%` with 1 decimal.
 pub fn percent(fraction: f64, decimals: usize) -> String {
-    format!("{}%", grouped(fraction * 100.0, decimals))
+    // The point moves in the text: `0.285` is `28.5` percent, a tie, not `28.499999999999996`.
+    format!("{}%", group(fraction, 2, decimals))
 }
 
 /// `1234` → `1.2K`, `2500000` → `2.5M`. The unit is the one of the rounded value, so

@@ -7,7 +7,7 @@ What is built, newest first. Every deviation from the issues is stated here.
 Fixes #62, #64, #66, #83, #85, #86, #88, #89 and #90.
 
 - `number`, `currency`, `percent` and `round` round by one rule, so they always agree: the
-  shortest decimal text of the number, the one `fmt_num` shows, is rounded a half away
+  shortest decimal text of the number, the one Rust's `{}` prints, is rounded a half away
   from zero (`number(2.5)` is `3`, `currency(0.125)` is `$0.13`, `round(1.45, 1)` is 1.5,
   `round(1.005, 2)` is 1.01). `round` of a number too large to
   scale gives the number back instead of infinity.

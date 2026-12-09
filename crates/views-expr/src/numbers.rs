@@ -28,12 +28,19 @@ pub(crate) fn of_text(text: &str) -> Option<f64> {
 }
 
 /// `abs` (not negative) as decimal text with `decimals` places, a half away from zero. The
-/// rounding works on the shortest decimal text of the number, the one `fmt_num` shows, so
-/// `1.45` is a tie that rounds to `1.5` although the stored value is just below `1.45`.
+/// rounding works on the shortest decimal text that reads back as the number (what Rust's
+/// `{}` prints), so `1.45` is a tie that rounds to `1.5` although the stored value is just
+/// below `1.45`.
 pub(crate) fn fixed(abs: f64, decimals: usize) -> String {
+    shifted(abs, 0, decimals)
+}
+
+/// [`fixed`] of `abs` times `10^shift`, with the point moved in the text rather than the
+/// number multiplied, so `0.285` as a percent is the tie `28.5`, not `28.499999999999996`.
+pub(crate) fn shifted(abs: f64, shift: usize, decimals: usize) -> String {
     // The shortest text that reads back as the same number; never in exponent form.
     let shortest = format!("{abs}");
-    let point = shortest.find('.').unwrap_or(shortest.len());
+    let point = shortest.find('.').unwrap_or(shortest.len()) + shift;
     let mut digits: Vec<u8> = shortest.bytes().filter(|b| *b != b'.').collect();
     let keep = point + decimals;
     if digits.len() < keep + 1 {
@@ -59,7 +66,12 @@ pub(crate) fn fixed(abs: f64, decimals: usize) -> String {
             }
         }
     }
-    let mut out = String::from_utf8_lossy(&digits[..int_len]).into_owned();
+    // Moving the point can leave zeros in front: `0.5` shifted is `050`.
+    let lead = digits[..int_len - 1]
+        .iter()
+        .take_while(|d| **d == b'0')
+        .count();
+    let mut out = String::from_utf8_lossy(&digits[lead..int_len]).into_owned();
     if decimals > 0 {
         out.push('.');
         out.push_str(&String::from_utf8_lossy(&digits[int_len..]));
@@ -80,6 +92,10 @@ mod tests {
         assert_eq!(fixed(1.45, 1), "1.5");
         assert_eq!(fixed(3.0, 2), "3.00");
         assert_eq!(fixed(1e-7, 2), "0.00");
+        assert_eq!(shifted(0.285, 2, 0), "29");
+        assert_eq!(shifted(0.5, 2, 1), "50.0");
+        assert_eq!(shifted(0.0001, 2, 2), "0.01");
+        assert_eq!(shifted(12.0, 2, 0), "1200");
         assert_eq!(fixed(99.5, 0), "100");
         assert_eq!(fixed(0.0, 2), "0.00");
         assert_eq!(fixed(1e300, 0).len(), 301);

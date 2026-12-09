@@ -17,14 +17,14 @@ pub(super) fn number(s: &str) -> Option<f64> {
 
 /// `prop` written as a number: a literal one that is finite (any other literal is already
 /// reported as no number), or a binding of digits, like `max={12}`. A word in a binding,
-/// like `max={inf}`, is a name and is reported as one.
+/// like `max={inf}`, is a name, and formulas have no exponent (`max={1e400}`), so both are
+/// left to the formula checks.
 pub(super) fn written(n: &Node, prop: &str) -> Option<f64> {
     match n.props.get(prop) {
         Some(s) => number(s),
         None => {
             let s = n.bindings.get(prop)?.trim();
-            let digits =
-                |b: u8| b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'.' | b'e' | b'E');
+            let digits = |b: u8| b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'.');
             s.bytes().all(digits).then(|| s.parse().ok()).flatten()
         }
     }
@@ -105,10 +105,10 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
         "CodeInput" => {
             // A constant as it is written: `length="6"`, or a literal in `length={6}`. Text
             // that is no number in `length="six"` is already reported as no number.
-            let written = match (n.props.get("length"), n.bindings.get("length")) {
+            let text = match (n.props.get("length"), n.bindings.get("length")) {
                 (Some(s), _) if number(s).is_none() => return,
                 (Some(s), _) => s.trim().to_string(),
-                (None, Some(src)) if src.trim().parse::<f64>().is_ok() => src.trim().to_string(),
+                (None, Some(src)) if written(n, "length").is_some() => src.trim().to_string(),
                 (None, Some(src)) => match views_expr::parse(src) {
                     Ok(views_expr::Expr::Lit(v)) => v.to_text().trim().to_string(),
                     _ => return,
@@ -117,8 +117,8 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
             };
             let most = views_runtime::MAX_CODE_LENGTH as f64;
             let whole = |v: &f64| (1.0..=most).contains(v) && v.fract() == 0.0;
-            if !written.parse::<f64>().is_ok_and(|v| whole(&v)) {
-                let msg = format!("'{written}' is not a number of digits");
+            if !text.parse::<f64>().is_ok_and(|v| whole(&v)) {
+                let msg = format!("'{text}' is not a number of digits");
                 bad(n, "length", msg, "use a whole number from 1 to 12", out);
             }
         }

@@ -39,6 +39,13 @@ fn formats_round_half_away_from_zero() {
     assert_eq!(currency(2.5, "JPY", None), "¥3");
     assert_eq!(percent(0.125, 0), "13%");
     assert_eq!(percent(0.0625, 1), "6.3%");
+    assert_eq!(percent(0.285, 0), "29%");
+    assert_eq!(percent(1.005, 0), "101%");
+    assert_eq!(percent(-0.285, 0), "-29%");
+    assert_eq!(percent(-0.001, 0), "0%");
+    assert_eq!(percent(12.0, 0), "1,200%");
+    assert_eq!(text("percent(0.285)"), "29%");
+    assert_eq!(text("percent(-pow(10, 400))"), "-∞%");
     // The number as it is written is rounded, not the binary value just below it.
     assert_eq!(grouped(1.005, 2), "1.01");
     assert_eq!(grouped(1.45, 1), "1.5");

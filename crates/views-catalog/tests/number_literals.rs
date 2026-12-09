@@ -45,7 +45,26 @@ fn a_word_in_a_binding_is_a_name_not_a_number() {
     for body in [
         r#"<TagInput bind={local.t} max={inf} />"#,
         r#"<Text lines={NaN}>a</Text>"#,
+        r#"<CodeInput bind={local.c} length={inf} />"#,
+        r#"<CodeInput bind={local.c} length={NaN} />"#,
     ] {
         assert_eq!(codes(body), ["unknown-name"], "{body}");
     }
+    // Formulas have no exponent: only the syntax error, no second report of the value.
+    for body in [
+        r#"<TagInput bind={local.t} max={1e400} />"#,
+        r#"<CodeInput bind={local.c} length={1e400} />"#,
+        r#"<Text lines={1e400}>a</Text>"#,
+    ] {
+        assert_eq!(codes(body), ["expr-syntax"], "{body}");
+    }
+    // A binding of digits is still checked.
+    assert_eq!(
+        codes(r#"<CodeInput bind={local.c} length={20} />"#),
+        ["bad-value"]
+    );
+    assert_eq!(
+        codes(r#"<TagInput bind={local.t} max={-1} />"#),
+        ["bad-value"]
+    );
 }
