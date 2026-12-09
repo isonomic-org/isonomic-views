@@ -2,6 +2,19 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Keyed siblings as fixed points
+
+Fixes #140.
+
+- Matching old and new children in order now treats keyed children, matched first, as fixed
+  points for the old open element: among matchings that score the same, one that does not
+  pair it across a keyed child, or with a finished child that finished old children of the
+  same content can take, wins. `<View><Col key="a"></Col><Col>` edited to
+  `<View><Col></Col><Col key="a"></Col><Col>` keeps the open `Col`'s ID, and the added `Col`
+  gets a new one; before, the added one took it. Lists without a keyed child, finished
+  children and a source that only grows are matched as before; an unkeyed child between
+  keyed ones that swap, and a finished child that moves past a keyed one, keep their IDs.
+
 ## 2026-12-09 · Tests of catalog validation at its edges
 
 - `crates/views-catalog/tests/validation_edges.rs`, `validation_actions.rs` and
