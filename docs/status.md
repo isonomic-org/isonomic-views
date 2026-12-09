@@ -2,6 +2,31 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Number formats, rounding, `num`, aggregates with nulls, number props
+
+Fixes #62, #64, #66, #83, #85, #86, #88, #89 and #90.
+
+- `number`, `currency`, `percent` and `round` round by one rule, so they always agree: the
+  shortest decimal text of the number, the one Rust's `{}` prints, is rounded a half away
+  from zero (`number(2.5)` is `3`, `currency(0.125)` is `$0.13`, `round(1.45, 1)` is 1.5,
+  `round(1.005, 2)` is 1.01). `round` of a number too large to
+  scale gives the number back instead of infinity.
+- `compact` takes the unit of the rounded value (`compact(999999)` is `1M`), and shows
+  infinity as `∞` and `-∞`; `currency` keeps the sign of negative infinity (`-$∞`).
+  Deviation: `T` is the largest unit, so a value that rounds to 1000T or more stays in
+  trillions (`compact(999999999999999)` is `1000T`).
+- `num(text)` is null for text not written as digits, including `NaN`, `inf`, `infinity`,
+  and for a number too large to hold (`'1e400'`).
+- `min`, `max` and `avg` of several values skip a null first value as they skip one
+  elsewhere. `merge(5, {a: 1})` names the number, not the record.
+- A `Number` prop written as `NaN`, `inf`, `infinity` or `1e400` is `bad-value`; the
+  `TagInput` `max`, `CodeInput` `length` and `lines` checks report such a word once, and a
+  word in a binding (`max={inf}`) only as an unknown name. The renderer reads such text
+  as no value.
+- Tests: `crates/views-expr/tests/numbers.rs`, the unit tests of `numbers.rs` and
+  `format.rs`, `crates/views-catalog/tests/number_literals.rs`; the ignored `compact` test
+  in `stress.rs` runs again.
+
 ## 2026-12-09 · Markup and edit edge cases
 
 Fixes #61, #63, #65, #67, #70, #71, #73 and #78.

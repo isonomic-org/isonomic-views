@@ -22,6 +22,15 @@ workspace shares one version.
 
 ### Changed
 
+- `number`, `currency`, `percent` and `round` round by one rule, so they agree: the
+  shortest decimal text of the number, a half away from zero (`round(1.45, 1)` is 1.5,
+  `number(2.5)` is `3`); `round` of a very large number stays finite.
+- `compact` moves to the next unit when rounding reaches it (`1M`, not `1000K`) and shows
+  infinity as `∞`; `currency` keeps the sign of negative infinity.
+- `num` of `NaN`, `inf`, `infinity` or a number too large to hold is null.
+- `min`, `max` and `avg` of several values skip a null first value; `merge` names the type
+  of the argument that is not a record.
+- A `Number` prop written as `NaN`, `inf` or `1e400` is `bad-value`.
 - `sortBy` orders keys of mixed kinds (numbers, text, dates, true/false, other) with null
   and NaN keys last, where it could panic before.
 - Dates a formula makes stay in years 0001 to 9999: `date(y, m, d)`, `addDays`, `addMonths`,
