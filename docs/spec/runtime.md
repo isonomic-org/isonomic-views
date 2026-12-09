@@ -192,11 +192,38 @@ without a time is checked by days. A `MonthPicker` holds text like `"2027-03"`
 A field that holds nothing and is not required breaks no rule. Lengths count characters,
 not bytes. A limit that is not a finite number (or a negative length) is no rule.
 
+`pattern` on a `TextField` or a `TextArea` names a shape from a fixed list (`PATTERNS`):
+`digits`, `letters` (any script), `alphanumeric`, `slug` (lowercase ASCII letters and digits
+in runs joined by single dashes) or `phone` (7 to 15 digits, perhaps after `+`, with spaces,
+dashes, dots or brackets between). Each is checked in one pass over the trimmed text, so no
+text makes a check slow; there is no expression language to backtrack. A name not on the
+list asks for nothing (the validator calls it a `bad-value`). It is checked after the
+lengths and before the address of an `email` field; its line is `pattern_text` ("Use digits
+only.").
+
+`Runtime::field_line(id, frame)` is the line of the first broken rule: the field's own words
+for that rule in its `messages` record, keyed by the prop that sets the rule (`required`,
+`minLength`, `maxLength`, `min` and `max`, also for times and days, `type` for the address,
+`length` for every rule of a `CodeInput`, `pattern`), or else the standard line. Words that
+are null or blank give the standard line. Only the line changes: the rule is the same.
+
 `Runtime::submit(form, frame)` runs `onSubmit` unless a field that is not disabled stops
-it: one that breaks a rule, or one whose `error` is not blank. A stopped form is remembered
+it: one that breaks a rule, or one whose `error` is not blank. `event` in it is
+`Runtime::form_values`: a record of each field's value that is not disabled, under the last
+part of the path it is bound to (`local.email` gives `email`, `row.qty` gives `qty`); when
+two fields end in the same name the first in document order keeps it. A bind path that ends
+in a list index (`local.tags.0`) gives that index as text (`"0"`) for its key. While a
+request that the form's `onSubmit` started waits for its answer (`form_pending`), a submit
+does nothing. A request that is never answered keeps the form pending until it stops
+waiting another way: `cancel(name)`, the host timeout, a newer request of the same name, or
+the form leaving the view.
+`form_first_problem` names the first field in document order that stops a submit. A stopped form is remembered
 (`form_stopped`) until a submit goes through or the form is reset; while it is, the
 renderer shows each field's broken rule. `Runtime::reset` sets every field bound to `local`
-state to the value the view declared at that path, forgets the stop and runs `onReset`. A
+state to the value the view declared at that path, forgets the stop and runs `onReset`;
+with `resetShared` on the form it also sets every field bound to `shared` state to the
+value the view declared, each a write the store may refuse. Without it shared state is
+left alone. A
 key the declared state or a declared list row lacks resets to null; a field of a list row
 the view did not declare (one added later) is left as it is. A form of more than 500 fields
 (`MAX_FORM_FIELDS`) is never submitted: the try stops it like a field would, and

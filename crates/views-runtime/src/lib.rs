@@ -24,6 +24,7 @@ mod host;
 mod image;
 mod keys;
 mod load;
+mod pattern;
 mod request;
 mod request_end;
 mod rules;
@@ -53,6 +54,7 @@ pub use keys::{
     option_key, parse_key,
 };
 pub use load::ON_LOAD;
+pub use pattern::{PATTERNS, pattern_holds, pattern_text};
 pub use request::{MAX_WAITING, Reply, Request};
 pub use rules::{
     CODE_LENGTH, MAX_CODE_LENGTH, Problem, REQUIRED_TEXT, code_digits, code_length, day_of,

@@ -37,6 +37,44 @@ What is built, newest first. Every deviation from the issues is stated here.
   `crates/views-runtime/tests/patch_random.rs` (60 mixed changes per corpus view and seed
   under tight limits). The existing stability and state tests pass unchanged.
 
+## 2026-12-09 · 1.0.0-rc.5
+
+- Every crate is at 1.0.0-rc.5; `CHANGELOG.md` has its section, with a Breaking entry for
+  the failed `Effect::Host` of an answer at once that cannot be stored. The sections for
+  1.0.0-rc.4 and 1.0.0-rc.3 moved to `docs/changelog-1.0.0-rc.4.md`.
+  `docs/integration.md` pins the tag `v1.0.0-rc.5`.
+
+## 2026-12-09 · Forms: a pattern rule, own words, values as the event, pending submit, shared reset, lines on leave, focus on the first wrong field
+
+- `pattern` on a `TextField` or a `TextArea`: `digits`, `letters`, `alphanumeric`, `slug` or
+  `phone`, each a single pass over the text (`views_runtime::pattern_holds`); any other
+  name is a `bad-value` in the validator and asks for nothing at run time. Deviation: a
+  fixed list only; there is no pattern language.
+- `messages` on every field that takes `error`: the author's words for a rule, keyed by the
+  prop that sets it (`{required: "Tell us your name."}`); blank words give the standard
+  line. `Runtime::field_line` gives the line; the pane shows it.
+- `onSubmit` of a `Form` gets the fields' values as `event` (`Runtime::form_values`): each
+  value under the last part of its bind path; disabled fields are left out. Deviation: when
+  two fields end in the same name (fields of `For` rows among them) the first keeps it;
+  there is no `name` prop and no list of rows.
+- While a request started by a form's `onSubmit` waits (`Runtime::form_pending`), the form
+  takes no submit and its submit buttons are drawn busy and disabled. A request never
+  answered keeps it pending until a cancel, the host timeout, a newer request of the name
+  or the form leaving the view ends it (`crates/views-runtime/tests/form_pending.rs`).
+- `resetShared` on a `Form`: a reset also puts fields bound to shared state back to what
+  the view declared. Without it shared state is left alone, as before.
+- A text field, text area or number field the reader changed and then left shows its
+  broken rule before any submit; a field only visited shows nothing; a reset forgets the
+  visits, also of the field that has the focus. Deviation: other controls show theirs
+  only after a stopped submit.
+- A stopped submit puts the focus in the first field that stops it
+  (`Runtime::form_first_problem`). Deviation: only a text field, a text area or a number
+  field takes it; other controls leave the focus where it was, and nothing scrolls it
+  into view or opens the tab around it.
+- Tests: `crates/views-runtime/tests/form_submit.rs`,
+  `crates/views-gpui/tests/form_visits.rs`, a pattern case in
+  `crates/views-catalog/tests/field_props.rs`.
+
 ## 2026-12-09 · A cut frame keeps its rows' state and says where it was cut; only `ui` names the library
 
 - Fixed: a frame cut by its budget dropped the state of the loop rows it skipped (in a list
@@ -114,10 +152,15 @@ What is built, newest first. Every deviation from the issues is stated here.
   `crates/views-ir/tests/stream.rs`; the scanner's span check allows comments after an
   expression.
 
-## Unfinished formulas, cursors, selection, headings, requests and timers (9 December 2026)
+## Unfinished formulas and the text cursor (9 December 2026)
 
-Unfinished formulas and lambda names, the text cursor and control looks, selection by clicks,
-heading levels, requests and timers are in [status-v1-9.md](status-v1-9.md).
+Unfinished formulas and lambda names, the text cursor over every text field and the hover and
+pressed looks are in [status-v1-10.md](status-v1-10.md).
+
+## Timers, requests, heading levels and click selection (9 December 2026)
+
+Timers hidden between frames, requests that follow the newest of a name, heading levels and
+word and block selection by clicks are in [status-v1-9.md](status-v1-9.md).
 
 ## Edits that merge state, playground checks, form control names, 1.0.0-rc.4 (9 December 2026)
 

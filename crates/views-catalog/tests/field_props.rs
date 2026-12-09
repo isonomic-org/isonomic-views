@@ -37,9 +37,11 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "description",
             "disabled",
             "error",
+            "messages",
             "label",
             "maxLength",
             "minLength",
+            "pattern",
             "onBlur",
             "onChange",
             "onFocus",
@@ -57,9 +59,11 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "description",
             "disabled",
             "error",
+            "messages",
             "label",
             "maxLength",
             "minLength",
+            "pattern",
             "onBlur",
             "onChange",
             "onFocus",
@@ -77,6 +81,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "description",
             "disabled",
             "error",
+            "messages",
             "label",
             "max",
             "min",
@@ -98,6 +103,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "description",
             "disabled",
             "error",
+            "messages",
             "label",
             "onChange",
             "required",
@@ -111,6 +117,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "description",
             "disabled",
             "error",
+            "messages",
             "label",
             "onChange",
             "required",
@@ -138,6 +145,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "description",
             "disabled",
             "error",
+            "messages",
             "label",
             "onChange",
             "options",
@@ -153,6 +161,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "description",
             "disabled",
             "error",
+            "messages",
             "label",
             "onChange",
             "options",
@@ -167,6 +176,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "description",
             "disabled",
             "error",
+            "messages",
             "label",
             "onChange",
             "placeholder",
@@ -182,6 +192,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "direction",
             "disabled",
             "error",
+            "messages",
             "label",
             "onChange",
             "options",
@@ -196,6 +207,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "description",
             "disabled",
             "error",
+            "messages",
             "label",
             "max",
             "onChange",
@@ -310,4 +322,18 @@ fn the_controls_built_since_the_table_are_in_the_catalog() {
             assert!(has(tag, p), "{tag}.{p}");
         }
     }
+}
+
+/// Given a text field with a pattern from the list and one with a pattern written as an
+/// expression, when the view is checked, then the first is accepted and the second is a bad
+/// value; a field's own words and a form that resets shared fields are accepted too.
+#[test]
+fn a_pattern_is_a_name_from_a_fixed_list() {
+    let ok = view(
+        "<Form resetShared><TextField bind={local.s} pattern=\"digits\" messages={{pattern: \"Digits, please.\"}} /></Form>",
+    );
+    assert!(codes(&ok).is_empty(), "{:?}", codes(&ok));
+    let bad = view("<Form><TextField bind={local.s} pattern=\"[0-9]+\" /></Form>");
+    assert_eq!(codes(&bad), ["bad-value"]);
+    assert!(has("TextArea", "pattern") && has("Checkbox", "messages"));
 }

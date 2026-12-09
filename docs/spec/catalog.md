@@ -37,7 +37,10 @@ A view decides when a field is wrong with a formula in `error`. `SegmentedContro
 `RadioGroup` and `Rating` take `label`, `description`, `required` and `error` too; `Checkbox`
 and `Switch` take `description`, `required` (it must be on) and `error` (their label stands
 beside the box, and the mark after it). `TextField` and `TextArea` take `minLength` and
-`maxLength`, in characters. A `Form` checks these rules; outside one they check nothing.
+`maxLength`, in characters, and `pattern`, a name from a fixed list (`digits`, `letters`,
+`alphanumeric`, `slug`, `phone`; anything else is a `bad-value`). Every field that takes
+`error` takes `messages`, a record of its own words for a rule by the prop that sets it. A
+`Form` checks these rules; outside one they check nothing.
 
 `RadioGroup` stores one value from `options` (texts, or records `{label, value,
 description}`; the description is a line of help under that radio) and lays them out by
@@ -74,7 +77,8 @@ is no number, 0 or below, is a `bad-value` warning that the timer never runs; on
 is a `bad-value` warning that it runs every 0.1 seconds. A period read from state is checked
 when the timer starts.
 
-`Form` groups fields in a column and takes `onSubmit` and `onReset`. `Button` takes `type`
+`Form` groups fields in a column and takes `onSubmit` (the fields' values are `event`),
+`onReset` and `resetShared`. `Button` takes `type`
 (button, submit, reset). A submit or reset button outside a `Form` is `misplaced` (a
 warning), and so is a `Form` inside a `Form` (an error). A `Dialog`, `Popover` or `Menu`
 ends the form around it: a submit button in one is outside, and a `Form` in one is its own.
