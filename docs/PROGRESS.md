@@ -70,8 +70,9 @@ docs/status-v1-3.md). When docs/status.md nears
 | State size limits; writes through scalars, odd action arguments and failed requests defined | — | merged (#145) |
 | Diagnostics wait for a streaming node, a cap per code, line and column, a published list of codes, well-formed spans; maps, players and embeds as `Slot` in the guide | | merged (#146) |
 | The component library from git; an app's one patch, checked by a scratch app | | merged (#147) |
-| Function and clock edges: characters, edge inputs, `isEmail`, truthiness, date edges, the clock set back or given late | | this pull request |
-| Formula language and function edges: literals, names, index access, equality, arithmetic, cut input, `clamp`, `coalesce` and the rounding functions | | this pull request |
+| Function and clock edges: characters, edge inputs, `isEmail`, truthiness, date edges, the clock set back or given late | | merged (#149) |
+| Formula language and function edges: literals, names, index access, equality, arithmetic, cut input, `clamp`, `coalesce` and the rounding functions | | merged (#149) |
+| State, host, timer and catalog edges: timer props as text, pauses, one-shot places, `$clock`, lasting data denials, dialog grants, failing requests, node limit once, short-name hints | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

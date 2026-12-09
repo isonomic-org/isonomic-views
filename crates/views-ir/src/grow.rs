@@ -235,6 +235,7 @@ impl Grow {
             }
             Root::None => {}
         }
+        build::node_limit_once(&mut d);
         d
     }
 }

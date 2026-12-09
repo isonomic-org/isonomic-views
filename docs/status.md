@@ -2,6 +2,22 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · State, host, timer and catalog edges
+
+- `Timer` reads `every`, `repeat` and `running` written as text; a pause written between
+  frames holds before that frame's run; a one-shot timer that has run frees its place under
+  `MAX_TIMERS`. A loop variable named `$clock` no longer stands in for the host's time.
+- A denied data name keeps its `host-denied` diagnostic through edits and streaming; a later
+  dialog grant clears the refusal warning; a title-only question is shown to the host by its
+  title; a `query` or `call` that fails at once by its own error drops the rest of the list;
+  an own write to `shared` picks up another viewer's earlier change.
+- The node limit is reported once per cut, in a full build and while streaming alike.
+- Nearest-name hints are not offered for names of one or two letters.
+- Not changed: per-row cache precision inside `For`, keyed stored paths for `For` items,
+  per-field `shared` sync, the nested merge of new state fields, and the validator checks of
+  `every` and `repeat` constants. Tests: `timer_edges.rs`, `host_state_edges.rs`
+  (views-runtime), `node_limit.rs` (views-ir), `hints_roots.rs` (views-catalog).
+
 ## 2026-12-09 · Formula language and function edges
 
 - Number literals, the names a formula reads, index access, equality, arithmetic, cut input
