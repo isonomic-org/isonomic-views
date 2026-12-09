@@ -113,7 +113,15 @@ impl Runtime {
         let calls = match &p.expr {
             Ok(Expr::List(calls)) => calls.clone(),
             Ok(_) => vec![],
-            Err(e) => return vec![Effect::Error(e.message.clone())],
+            Err(e) => {
+                // A list that does not parse runs nothing; say why on the node.
+                if let Some(n) = self.doc.nodes.get(&id) {
+                    let msg = format!("{prop}: {}", e.message);
+                    let d = Diagnostic::new("expr-syntax", Severity::Error, msg).on(n);
+                    self.errors.borrow_mut().insert((id, prop.to_string()), d);
+                }
+                return vec![Effect::Error(e.message.clone())];
+            }
         };
         self.run_list(id, prop, frame, &event, &calls)
     }
@@ -127,14 +135,14 @@ impl Runtime {
         event: &Value,
         calls: &[Expr],
     ) -> Vec<Effect> {
-        // A new run, or the rest after an answer, replaces what the last run said went wrong;
-        // a failure in this run puts its warning back.
+        // A new run, or the rest after an answer, replaces what the last run said went wrong
+        // (including a syntax error since fixed); a failure in this run puts its warning back.
         let key = (id, prop.to_string());
         if self
             .errors
             .borrow()
             .get(&key)
-            .is_some_and(|d| d.code == "action")
+            .is_some_and(|d| d.code == "action" || d.code == "expr-syntax")
         {
             self.errors.borrow_mut().remove(&key);
         }
@@ -224,6 +232,7 @@ impl Runtime {
             if p[0] == "data" {
                 return Err("data is read-only".into());
             }
+            self.writable(&p)?;
             Ok(p)
         };
         let set = |p: Vec<String>, v: Value| -> Result<Effect, String> {
