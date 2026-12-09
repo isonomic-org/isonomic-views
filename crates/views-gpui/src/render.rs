@@ -330,7 +330,7 @@ impl ViewPane {
                 let (t, body) = self.inline(id, frame, cx);
                 self.note(id, frame, &t);
                 let e = div().font_weight(FontWeight::SEMIBOLD).child(body);
-                let e = match self.num(id, "level", frame).unwrap_or(2.0) as u8 {
+                let e = match views_catalog::heading_level(self.num(id, "level", frame)) {
                     1 => e.text_2xl().font_weight(FontWeight::BOLD),
                     2 => e.text_xl(),
                     3 => e.text_lg(),

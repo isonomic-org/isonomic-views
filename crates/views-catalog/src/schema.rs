@@ -30,7 +30,11 @@ pub fn json_schema() -> Value {
             if props.contains_key(p.name) {
                 continue;
             }
-            props.insert(p.name.into(), prop_schema(p.ty, p.literal_only, p.doc));
+            let mut s = prop_schema(p.ty, p.literal_only, p.doc);
+            if (c.tag, p.name) == ("Heading", "level") {
+                levels(&mut s);
+            }
+            props.insert(p.name.into(), s);
             if p.required {
                 required.push(p.name);
             }
@@ -89,6 +93,14 @@ pub fn json_schema() -> Value {
         "$ref": "#/$defs/View",
         "$defs": defs,
     })
+}
+
+/// A heading's `level`, written as a literal, is one of its four levels.
+fn levels(s: &mut Value) {
+    let (lo, hi) = (crate::HEADING_LEVELS.start(), crate::HEADING_LEVELS.end());
+    if let Some(lit) = s.get_mut("anyOf").and_then(|a| a.get_mut(0)) {
+        *lit = json!({"type": "integer", "minimum": lo, "maximum": hi});
+    }
 }
 
 fn prop_schema(ty: Type, literal_only: bool, doc: &str) -> Value {
