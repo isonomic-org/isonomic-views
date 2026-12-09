@@ -51,6 +51,20 @@ outer loop repeats a key, and clears once none does or those rows leave. `Runtim
 cache misses; a test asserts that moving a slider re-evaluates exactly the one binding that
 reads it.
 
+A new document reaches the runtime two ways. `set_doc(doc)` takes a whole map and looks at all
+of it. `apply(next, patches)` takes the patches an `Artifact` change returned together with
+its new map: it copies only the nodes the patches name (and the parents whose child lists
+change, and everything under a removed node), drops the parsed formulas, cached values,
+diagnostics and repeated-key warnings of removed nodes only, re-checks the action lists of the
+nodes it copied, and asks the host only for data names those nodes read. The result is the one
+`set_doc(next)` gives: the same map, diagnostics, state, values and number of evaluations,
+checked after every streamed character and across line removals, swaps and edits of every
+corpus view. Patches that do not lead to `next` are caught when the maps then differ in size,
+and the whole map is taken instead. A cached value whose formula changed is still recomputed
+on next use, as before. `doc_work` (hidden; for tests) counts the nodes and table entries
+updates looked at: one row streamed into a view of over 2,000 nodes costs `apply` 10, against
+3,500 for `set_doc`.
+
 ## Text and runs
 
 `Runtime::runs(node, frame)` gives a node's content as styled runs: its text and

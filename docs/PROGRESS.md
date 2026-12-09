@@ -13,7 +13,7 @@ remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 Dece
 docs/status-v1-1.md, the next ones in docs/status-v1-2.md and the last ones in
 docs/status-v1-3.md, the first ones of 9 December in docs/status-v1-4.md, the next ones
 in docs/status-v1-5.md, the middle ones in docs/status-v1-6.md, the next ones in
-docs/status-v1-7.md and docs/status-v1-8.md). When docs/status.md nears 20 KB, move its oldest entries into a file of their own and leave a pointer, as those
+docs/status-v1-7.md, docs/status-v1-8.md and docs/status-v1-9.md). When docs/status.md nears 20 KB, move its oldest entries into a file of their own and leave a pointer, as those
 files do.
 
 | Step | Issue | State |
@@ -98,6 +98,7 @@ files do.
 | A comment between expressions or inline tags adds no space; identical siblings that moved keep their IDs as moves | | this pull request (open) |
 | Crossed computed bounds told while drawn; `SegmentedControl disabled`; charts whole in their first frame | | merged (#174) |
 | A cut frame keeps the state of skipped rows and warns where it was cut; `xtask deps` checks that only `ui` names the library | | this pull request (open) |
+| The runtime takes a change as patches (`Runtime::apply`): a streamed chunk costs in proportion to its patches, not to the view | | this pull request (open) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

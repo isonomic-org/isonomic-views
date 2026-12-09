@@ -7,6 +7,9 @@ workspace shares one version.
 
 ### Added
 
+- `Runtime::apply(next, patches)` takes a change as the patches an `Artifact` returned with
+  its new map: only the nodes they name are copied and looked at, with the same result as
+  `Runtime::set_doc(next)`.
 - A frame cut by its budget gives a `limit` warning on the first node it did not draw.
 - `cargo xtask deps` fails when a package other than `ui` names the component library or the
   framework in code or in a manifest.
@@ -28,6 +31,8 @@ workspace shares one version.
 
 ### Changed
 
+- The view pane hands the runtime each change as patches instead of a copy of the whole node
+  map, so a streamed chunk costs in proportion to what it changed, not to the size of the view.
 - The span of an element or an expression covers a comment that follows it directly.
 - The to-do example loops over its stored list and filters with an `If`, so its checkboxes
   write under every filter.
