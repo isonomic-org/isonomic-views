@@ -2,6 +2,12 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · 1.0.0-rc.2
+
+- Every crate is at 1.0.0-rc.2; `CHANGELOG.md` has its section, and `docs/integration.md` a
+  first part on pinning a release: this repository at its tag next to the component library
+  at the commit in `UI_REF`, with `views-gpui` as a path dependency.
+
 ## 2026-12-09 · Keyed siblings as fixed points
 
 Fixes #140.
