@@ -26,5 +26,6 @@ jobs:
       ui: true
       linux-gui-libs: true
       apt-packages: mesa-vulkan-drivers
-      xtask: deps screenshots scratch-host
+      # `report` reuses the screenshots' build under CI and fails when a view does not draw.
+      xtask: deps screenshots report scratch-host
       artifacts: target/screenshots

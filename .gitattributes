@@ -2,3 +2,5 @@
 *.sh text eol=lf
 # Views are the same bytes on every system, so edits and IDs match everywhere.
 *.view text eol=lf
+# Digests of the generated files, compared byte for byte.
+docs/generated.sha256 text eol=lf

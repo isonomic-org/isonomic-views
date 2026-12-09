@@ -3,8 +3,12 @@
 
 //! Timings for `cargo xtask report`: parse, evaluate and build a view of about 500 nodes and
 //! one at the 2,000-node limit, and the cost of streaming each one in.
+//!
+//! Exits non-zero when a view does not draw, has an error, or streams in to a different
+//! view than the one parsed at once. The timing targets are printed, not enforced: a shared
+//! machine's timings vary too much to fail on.
 
-use std::{rc::Rc, time::Instant};
+use std::{process::ExitCode, rc::Rc, time::Instant};
 
 use views_ir::{Artifact, Doc, Limits};
 use views_runtime::{DenyAll, Frame, MemoryStore, Runtime};
@@ -40,6 +44,8 @@ struct Stream {
     total_us: f64,
     worst_us: f64,
     full_reparses: u64,
+    /// The streamed view once the whole source is in.
+    doc: Doc,
 }
 
 /// Feed the source `CHUNK` bytes at a time, as a model would.
@@ -59,6 +65,7 @@ fn stream(src: &str, lim: Limits) -> Stream {
         total_us: us(t),
         worst_us: worst,
         full_reparses: art.full_reparses(),
+        doc: art.doc().clone(),
     }
 }
 
@@ -66,8 +73,18 @@ fn verdict(ok: bool) -> &'static str {
     if ok { "PASS" } else { "MISS" }
 }
 
-fn section(cx: &mut ui::HeadlessAppContext, cards: usize, lim: Limits) {
+/// Print one section; `Err` says what failed.
+fn section(cx: &mut ui::HeadlessAppContext, cards: usize, lim: Limits) -> Result<(), String> {
     let src = grid_view(cards);
+    let errors: Vec<String> = views_catalog::check(&src)
+        .diagnostics
+        .into_iter()
+        .filter(|d| d.severity == views_ir::Severity::Error)
+        .map(|d| d.code)
+        .collect();
+    if !errors.is_empty() {
+        return Err(format!("the view has errors: {errors:?}"));
+    }
     let t = Instant::now();
     let doc = Doc::parse(&src, &lim);
     let parse_us = us(t);
@@ -84,12 +101,19 @@ fn section(cx: &mut ui::HeadlessAppContext, cards: usize, lim: Limits) {
     }
     let eval_us = us(t);
 
-    let first =
-        views_gpui::headless::render(cx, &src, false, 1200.0, Rc::new(DenyAll)).expect("render");
+    let first = views_gpui::headless::render(cx, &src, false, 1200.0, Rc::new(DenyAll))?;
     // A second pane in the same app, so renderer start-up is not counted.
-    let shot =
-        views_gpui::headless::render(cx, &src, false, 1200.0, Rc::new(DenyAll)).expect("render");
+    let shot = views_gpui::headless::render(cx, &src, false, 1200.0, Rc::new(DenyAll))?;
+    if shot.image.width() == 0 || shot.image.height() == 0 {
+        return Err("the view drew nothing".into());
+    }
     let s = stream(&src, lim);
+    if s.doc.root != doc.root || s.doc.nodes != doc.nodes {
+        return Err(format!(
+            "streamed in, the view differs from the one parsed at once ({} nodes, {nodes} parsed)",
+            s.doc.len()
+        ));
+    }
 
     let budget = 1e6 / 60.0;
     // Parse, evaluate and build the elements, then lay out and paint them. The warm frame
@@ -135,14 +159,30 @@ fn section(cx: &mut ui::HeadlessAppContext, cards: usize, lim: Limits) {
         s.worst_us,
         verdict(s.worst_us < WORST_CHUNK_TARGET)
     );
+    Ok(())
 }
 
-fn main() {
+fn main() -> ExitCode {
     let lim = Limits::default();
     let mut cx = views_gpui::headless::context();
     println!("views report");
-    println!("about 500 nodes");
-    section(&mut cx, 71, lim);
-    println!("at the node limit");
-    section(&mut cx, (lim.max_nodes - 2) / 9, lim);
+    let mut ok = true;
+    for (name, cards) in [
+        ("about 500 nodes", 71),
+        ("at the node limit", (lim.max_nodes - 2) / 9),
+    ] {
+        println!("{name}");
+        if let Err(e) = section(&mut cx, cards, lim) {
+            eprintln!("  failed: {e}");
+            ok = false;
+        }
+    }
+    if cfg!(debug_assertions) {
+        println!("(a debug build: the timings are not those of a release)");
+    }
+    if ok {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
 }

@@ -38,6 +38,36 @@ What is built, newest first. Every deviation from the issues is stated here.
   counts, with a property test over random row writes); views-catalog `bind_roots.rs`, which
   also checks that the validator and the runtime agree on every bind case.
 
+## 2026-12-09 · Playground and tool checks
+
+- The playground takes its clock as a `Clock`: `Clock::system()` (what `Playground::new`
+  uses) or `Clock::manual`, a function the playground reads and no timers, so time passes
+  only through `Playground::advance`. The sample host's clock is set from it in UTC (offset
+  0), every `CLOCK_TICK` (250 ms) on the system clock. A replay is a `Replay`: one chunk of
+  `REPLAY_CHUNK` (6) characters per whole `REPLAY_TICK` (16 ms) that passes, the rest of a
+  tick carried over. The playground's behaviour is the same as before.
+- `Playground` gains `with_clock`, `advance`, `time`, `pane`, `editor_text`,
+  `diagnostic_lines` (the list drawn below the view), `replaying`, `open_example`, `load`
+  and `start_replay`.
+- `cargo xtask report` exits non-zero when a view has an error, draws nothing or streams in
+  to other nodes than those parsed at once; its timing targets still only inform. Under CI
+  (`CI` set, not `0` or `false`) it reuses the screenshots' debug build instead of a release
+  build, so it stays quick, and the required checks now run it.
+- `cargo xtask guide` still writes the guide, the schema and the icon list to
+  `target/generated` (68 KB, 254 KB and 33 KB, each over the file limit), and now also
+  `docs/generated.sha256`, their digests in the format `sha256sum -c` reads. `cargo xtask
+  guide --check` and a test of the xtask crate, which the required checks run, fail when
+  that file is stale; a CR LF checkout of it still compares equal.
+  The schema's keys are written in order, so its text is the same however `serde_json` was
+  built.
+- Tests: `crates/views-playground/tests/app.rs` (the list below the view, each example
+  button, the replay's pace, the clock in UTC across a new year), the xtask tests of the
+  digests.
+
+Deviations:
+- The generated files are not committed under `docs/`: the schema alone would take 13 files
+  under the limit. The catalog spec says so, and the committed digests take their place.
+
 ## 2026-12-09 · Every form control named on its own node
 
 - The component library moves to the commit that lets every form control take an accessible
@@ -87,10 +117,44 @@ What is built, newest first. Every deviation from the issues is stated here.
   after the pane moves without drawing frames by force, and checks the chart. Two cases show
   that without containment the popover and the text field's menu do reach past the pane.
 
-## Layout, menus, links and icons (9 December 2026)
+## 2026-12-09 · Icon and slot labels are read out
 
-The entries of 9 December 2026 from form control steps to icon and slot labels are in
-[status-v1-6.md](status-v1-6.md).
+- Changed: an `Icon label` is the icon's accessible name: a labelled icon is an image named by
+  the label, never drawn and taking no extra space; an icon without one, or with an empty
+  label, is decorative and stays out of the accessibility tree. Before, the label was accepted
+  and dropped. The catalog now documents it as the name read out, not a visible label.
+- Added: an icon name an expression gives that is not in the icon set draws `square` and is a
+  `bad-value` warning on the node with the validator's hint (`trash-2` offers `trash-can`); it
+  follows the value, a null name has none, and inside a `For` each instance has its own
+  (`Runtime::checked_text`). Before, the square was drawn with no word about it.
+- Changed: a `Slot label` names the slot: granted or denied, the slot is a group named by the
+  label, and a denied slot's notice says what it was for ("Private draft is not available
+  here."), keeping "This content is not available here." without a label. Before, nothing
+  read the label.
+- Spec: `docs/spec/renderer-names.md`.
+- Tests: views-catalog `media_labels.rs`, views-runtime `checked.rs`, views-gpui
+  `media_labels.rs` (a window test).
+## 2026-12-09 · Lists draw their icons; table default columns and formats specified
+
+- Changed: a `List` record's `icon`, when it is a name from the icon list, is drawn in the
+  bullet's place; in an `ordered` list the number stays and the icon follows it. Another name
+  leaves the bullet. Before, the icon was documented and never drawn.
+- Changed: a `List` record with a description and no title shows the description alone,
+  without an empty title line before it.
+- Added: spec text for a table's default columns (the first row's fields, in name order), the
+  `percent` and `date` column formats at their edges, and how a `List` draws its items:
+  `docs/spec/renderer-tables.md`.
+- Added: corpus view `campaign-results`, a table with default columns, `percent` and `date`
+  columns, and a list with icons.
+- Tests: `list_items.rs` and `table_formats.rs` in views-gpui.
+- Not built: a literal `icon` name in `List` items is not checked by the validator; the list
+  draws the bullet for a name outside the icon list.
+
+## Form controls, layout, menus and Markdown through the host (9 December 2026)
+
+Form control steps and changes, every palette name and class kind in the corpus, view files
+on Windows, end-to-end runs, layout containers, menus through branches and Markdown links and
+pictures through the host are in [status-v1-6.md](status-v1-6.md).
 
 ## The edges of 9 December 2026 and 1.0.0-rc.3
 

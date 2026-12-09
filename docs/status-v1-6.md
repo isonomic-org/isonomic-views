@@ -1,43 +1,10 @@
-# Status: the layout, menu, link and icon entries of 9 December 2026
+# Status: form controls, layout, menus and Markdown through the host (9 December 2026)
 
-The next entries of 9 December 2026: form controls, the palette names and classes of the
-corpus, line feeds on Windows, end-to-end runs, layout containers, menus through branches,
-Markdown links and pictures through the host, list icons and table formats, and icon and slot
-labels, newest first, moved out of [status.md](status.md) to keep both files under the size
-limit. Every deviation from the issues is stated here.
-
-## 2026-12-09 · Icon and slot labels are read out
-
-- Changed: an `Icon label` is the icon's accessible name: a labelled icon is an image named by
-  the label, never drawn and taking no extra space; an icon without one, or with an empty
-  label, is decorative and stays out of the accessibility tree. Before, the label was accepted
-  and dropped. The catalog now documents it as the name read out, not a visible label.
-- Added: an icon name an expression gives that is not in the icon set draws `square` and is a
-  `bad-value` warning on the node with the validator's hint (`trash-2` offers `trash-can`); it
-  follows the value, a null name has none, and inside a `For` each instance has its own
-  (`Runtime::checked_text`). Before, the square was drawn with no word about it.
-- Changed: a `Slot label` names the slot: granted or denied, the slot is a group named by the
-  label, and a denied slot's notice says what it was for ("Private draft is not available
-  here."), keeping "This content is not available here." without a label. Before, nothing
-  read the label.
-- Spec: `docs/spec/renderer-names.md`.
-- Tests: views-catalog `media_labels.rs`, views-runtime `checked.rs`, views-gpui
-  `media_labels.rs` (a window test).
-## 2026-12-09 · Lists draw their icons; table default columns and formats specified
-
-- Changed: a `List` record's `icon`, when it is a name from the icon list, is drawn in the
-  bullet's place; in an `ordered` list the number stays and the icon follows it. Another name
-  leaves the bullet. Before, the icon was documented and never drawn.
-- Changed: a `List` record with a description and no title shows the description alone,
-  without an empty title line before it.
-- Added: spec text for a table's default columns (the first row's fields, in name order), the
-  `percent` and `date` column formats at their edges, and how a `List` draws its items:
-  `docs/spec/renderer-tables.md`.
-- Added: corpus view `campaign-results`, a table with default columns, `percent` and `date`
-  columns, and a list with icons.
-- Tests: `list_items.rs` and `table_formats.rs` in views-gpui.
-- Not built: a literal `icon` name in `List` items is not checked by the validator; the list
-  draws the bullet for a name outside the icon list.
+The middle entries of 9 December 2026: form control steps and changes, every palette name and
+class kind in the corpus, view files on Windows, end-to-end runs, layout containers, menus
+through branches and Markdown links and pictures through the host, newest first, moved out of
+[status.md](status.md) to keep both files under the size limit. Every deviation from the
+issues is stated here.
 
 ## 2026-12-09 · Markdown links and pictures go through the host
 

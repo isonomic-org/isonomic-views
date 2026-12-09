@@ -157,8 +157,12 @@ names from `suggest_icons` (the closest spelling, then names sharing a word, so 
   meanings, and examples from the corpus.
 
 `cargo xtask guide` writes both, and the icon list, to `target/generated`. They are not
-committed (each is over the 20 KB file limit); tests check that they are complete and the
-same on every run.
+committed (each is over the 20 KB file limit); `docs/generated.sha256` is, with the SHA-256
+of each in the format `sha256sum -c` reads, and the guide task rewrites it. `cargo xtask
+guide --check` and a test of the xtask crate fail when it is stale, so a change to the
+catalog or the corpus that forgets the guide task fails the required checks. The schema is
+written with its keys in order. Other tests check that the files are complete and the same
+on every run.
 
 ## Validator
 
