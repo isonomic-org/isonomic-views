@@ -192,6 +192,10 @@ name = "qa"
 harness = false
 
 [[test]]
+name = "names"
+harness = false
+
+[[test]]
 name = "class_layout"
 harness = false
 
