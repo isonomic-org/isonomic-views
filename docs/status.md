@@ -21,8 +21,9 @@ What is built, newest first. Every deviation from the issues is stated here.
   are styled text that is not selectable; a styled button is named by its plain text.
 - Fixed: with two paragraphs holding links on a view, a press on the first one's link was let
   go by the second paragraph's release-outside handler, so the link was never followed; each
-  paragraph now lets go only of its own link. A followed link stops the press, so a link in a
-  table cell does not also click its row.
+  paragraph now lets go only of its own link. A table row ignores the release that followed a link
+  in one of its cells, so the link does not also click the row (stopping the event there would
+  leave the window's own press handling half done).
 - Deviations: the library's alert takes its message only as a string or a markdown text view,
   so the engine draws the callout itself in the alert's layout and tone colours
   (`style::callout_colors`; the icon sits 2 px lower than the alert's 5 px, from the spacing

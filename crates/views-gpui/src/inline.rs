@@ -234,7 +234,7 @@ impl ViewPane {
                 let same = at_up(&l_up, ev.position).is_some_and(|l| down == (k_up.clone(), l));
                 if same && TextSelection::selected_text(window, cx).is_empty() {
                     // A press on a link is not a press on what holds it, such as a row.
-                    cx.stop_propagation();
+                    this.followed_at = Some(ev.position);
                     this.follow(down.1, &f, cx);
                 }
             }),

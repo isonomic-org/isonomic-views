@@ -7,7 +7,7 @@
 //! cells are text a reader can select.
 
 use ui::{
-    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    AnyElement, ClickEvent, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, TestSupportExt, Window,
     component::{
         Disableable, Icon, Sizable,
@@ -335,7 +335,12 @@ impl ViewPane {
                 row = row
                     .cursor_pointer()
                     .hover(|s| s.bg(theme.table_hover))
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .on_click(cx.listener(move |this, click: &ClickEvent, _, cx| {
+                        // A release that followed a link in a cell is the link's.
+                        let at = click.mouse_position();
+                        if at.is_some() && this.followed_at.take() == at {
+                            return;
+                        }
                         this.fire(id, "onRowClick", &rf, ev.clone(), cx);
                     }));
             }

@@ -184,7 +184,7 @@ for the hand as it paints, and the paragraph's own element asks for it too while
 links is under the pointer, so the hand holds over the gaps inside a link and a test can read
 it from the element's snapshot. A release outside a paragraph lets go only of a link pressed
 in that paragraph, so a link stays pressed while other linked paragraphs see the release. A
-followed link stops the press there: a link in a table cell does not also click its row.
+table row takes no click from the release that followed a link in one of its cells.
 
 The same runs draw a `Callout`'s text, each item of a `List` with children (on the item's
 frame, so a link's actions see `item`), each cell of a table `Column` of text and inline tags

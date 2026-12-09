@@ -69,6 +69,8 @@ pub struct ViewPane {
     /// The link inside a paragraph that the pointer is over, and the one it is pressing.
     pub(crate) link_hover: Option<crate::inline::LinkAt>,
     pub(crate) link_down: Option<crate::inline::LinkAt>,
+    /// Where the last followed link was released, so the row around it takes no click there.
+    pub(crate) followed_at: Option<ui::Point<ui::Pixels>>,
     /// Whether the subtree being drawn opted out of text selection.
     pub(crate) no_select: bool,
     /// Whether the subtree being drawn is inside `truncate`: its text keeps to one line.
@@ -177,6 +179,7 @@ impl ViewPane {
             heads: HashMap::new(),
             link_hover: None,
             link_down: None,
+            followed_at: None,
             no_select: false,
             one_line: false,
             focus: None,
