@@ -85,8 +85,9 @@ more arguments than it takes (`action_arity`) is refused.
 
 A failed action leaves what the actions before it stored, and the list goes on: an error, a
 refused `open` or `notify`. A `query` or `call` that fails, at the host or before it reaches
-it (a bad argument or `into` path, an answer that cannot be stored), drops the rest, and so
-does a `confirm` that is refused or has nothing to ask.
+it (a bad argument or `into` path, an answer that cannot be stored), drops the rest (a
+request gives `Effect::Host { ok: false }`, see [runtime-requests.md](runtime-requests.md)),
+and so does a `confirm` that is refused or has nothing to ask.
 
 Stored state has a size limit, measured whole, so a value that holds itself
 (`set(local.a, [local.a, local.a])`) or a `Timer` that appends cannot grow it without bound.

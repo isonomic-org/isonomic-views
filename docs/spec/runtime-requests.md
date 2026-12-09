@@ -13,8 +13,9 @@ with the message, as for a later answer that cannot be stored. A
 newer request of the same kind and name replaces one still waiting (its answer is then
 ignored), and at most `MAX_WAITING` (16) wait at once. `Runtime::waiting()` lists them.
 A request also stops waiting, its rest dropped and a late answer ignored, when a list runs
-`cancel(name)` (every query and call of that name; nothing waiting is no error, and the request
-reads as neither pending nor failed), when the node whose list started it leaves the document,
+`cancel(name)` (every query and call of that name; nothing waiting is no error, and the
+requests it ends read as neither pending nor failed, unless a newer request of the name has
+ended since), when the node whose list started it leaves the document,
 or when `Runtime::set_request_timeout(Some(seconds))` is set and that much host time has passed
 since it started (checked by `tick`; `request.NAME.error` says it timed out; a request that
 began while the host gave no time counts from the first tick that has one). Each is told to
