@@ -37,6 +37,17 @@
         <Text>Documents</Text>
       </Row>
     </Col>
+    <Grid cols={3} class="gap-2">
+      <Col class="row-span-2 min-h-24 p-3 bg-muted rounded-md justify-end">
+        <Text class="font-medium">Photos</Text>
+      </Col>
+      <Col class="aspect-16/9 p-3 border rounded-md"><Text>Music</Text></Col>
+      <Col class="aspect-16/9 p-3 border rounded-md"><Text>Videos</Text></Col>
+      <Col class="col-span-2 p-3 gap-1 bg-surface rounded-md select-none">
+        <Text class="text-xs text-muted">Shared folder link</Text>
+        <Text class="select-text truncate">files.example.com/team/shared</Text>
+      </Col>
+    </Grid>
     <Row class="gap-2 justify-start">
       <Row class="px-3 py-1 bg-muted rounded-full"><Text class="text-xs">Synced</Text></Row>
       <Row class="px-3 py-1 border rounded-full"><Text class="text-xs">3 shared folders</Text></Row>

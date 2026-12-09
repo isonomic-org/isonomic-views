@@ -19,7 +19,7 @@ mod validate;
 
 use serde::Serialize;
 
-pub use classes::{PLACES, Utility, at_width, parse_class, resolve_class};
+pub use classes::{PATTERNS, PLACES, Utility, at_width, parse_class, resolve_class};
 pub use components::{COMPONENTS, TRACKS};
 pub use guide::authoring_guide;
 pub use icons::{COMMON_ICONS, icons, is_icon, suggest_icons};
