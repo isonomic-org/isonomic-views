@@ -7,6 +7,9 @@ workspace shares one version.
 
 ### Added
 
+- A frame cut by its budget gives a `limit` warning on the first node it did not draw.
+- `cargo xtask deps` fails when a package other than `ui` names the component library or the
+  framework in code or in a manifest.
 - `shadowed-name`: a warning on a loop whose `as` or `index` is named like a scope or `event`.
 - The validator warns (`bad-value`) when a constant `Timer every` never runs (no number, 0 or
   below) or is below the least period of 0.1 seconds.
@@ -39,6 +42,8 @@ workspace shares one version.
 
 ### Fixed
 
+- A frame cut by its budget keeps the state of the loop rows it skipped, so typed text in a
+  row past the cut is not lost.
 - Text with `lines` under the `truncate` class (its own or a container's) is cut after its one
   line, so the ellipsis is in view and a selection holds only the drawn words.
 - A `Heading` with a computed level below 1 draws as level 1, not as the smallest; a value that
