@@ -4,7 +4,9 @@
 //! Each form control's `label` is the accessible name of the control itself: the node that
 //! carries the control's role, not a group around it. A segmented control and a color picker
 //! are sets of buttons, so their name is on the group that holds them. Popups the host
-//! contains draw some controls as an opener button; that button carries the name too.
+//! contains, as a pane does by default, draw a select, a combobox and a date picker as an
+//! opener button; that button carries the name, and so does the library's own control when
+//! popups may reach over the window.
 //!
 //! The UI platform must be created on the main thread, so this file has its own `main`.
 
@@ -40,17 +42,37 @@ fn roles(cx: &mut HeadlessAppContext, h: AnyWindowHandle, name: &str) -> Vec<Opt
 
 /// The control `tag` drawn with `attrs` carries its label as its name, on a node of `role`.
 fn named(tag: &str, attrs: &str, role: Role) {
-    let mut s = qa_support::open(&view(tag, attrs), 720., 900.);
+    named_in(tag, attrs, role, true);
+}
+
+/// As `named`, in a pane that lets its popups reach over the window: the controls with a
+/// popup are then the library's own, not an opener button.
+fn named_free(tag: &str, attrs: &str, role: Role) {
+    named_in(tag, attrs, role, false);
+}
+
+fn named_in(tag: &str, attrs: &str, role: Role, contained: bool) {
+    // The fixture host leaves containment to the pane; a pane with no host must contain.
+    let mut s = if contained {
+        qa_support::open(&view(tag, attrs), 720., 900.)
+    } else {
+        qa_support::with_fixtures(&view(tag, attrs), 720., 900.)
+    };
+    if !contained {
+        let pane = s.pane.clone();
+        s.cx.update(|cx| pane.update(cx, |p, cx| p.set_contained(false, cx)));
+        s.frames();
+    }
     let name = format!("Name of {tag}");
     let found = roles(&mut s.cx, s.h, &name);
     assert!(
         found.contains(&Some(role)),
-        "{tag} {attrs}: no {role:?} named {name:?}, only {found:?}"
+        "{tag} {attrs} (contained {contained}): no {role:?} named {name:?}, only {found:?}"
     );
     if role != Role::Group {
         assert!(
             !found.contains(&Some(Role::Group)),
-            "{tag} {attrs}: the name is on a group too: {found:?}"
+            "{tag} {attrs} (contained {contained}): the name is on a group too: {found:?}"
         );
     }
 }
@@ -83,12 +105,22 @@ fn a_select_is_named() {
     named(
         "Select",
         r#"bind={local.s} options={["a", "b"]}"#,
+        Role::Button,
+    );
+    named_free(
+        "Select",
+        r#"bind={local.s} options={["a", "b"]}"#,
         Role::ComboBox,
     );
 }
 
 fn a_multiple_select_is_named() {
     named(
+        "Select",
+        r#"bind={local.many} multiple options={["a", "b"]}"#,
+        Role::Button,
+    );
+    named_free(
         "Select",
         r#"bind={local.many} multiple options={["a", "b"]}"#,
         Role::ComboBox,
@@ -99,12 +131,22 @@ fn a_combobox_is_named() {
     named(
         "Combobox",
         r#"bind={local.s} options={["a", "b"]}"#,
+        Role::Button,
+    );
+    named_free(
+        "Combobox",
+        r#"bind={local.s} options={["a", "b"]}"#,
         Role::ComboBox,
     );
 }
 
 fn a_multiple_combobox_is_named() {
     named(
+        "Combobox",
+        r#"bind={local.many} multiple options={["a", "b"]}"#,
+        Role::Button,
+    );
+    named_free(
         "Combobox",
         r#"bind={local.many} multiple options={["a", "b"]}"#,
         Role::ComboBox,
@@ -136,7 +178,8 @@ fn a_rating_is_named() {
 }
 
 fn a_date_picker_is_named() {
-    named("DatePicker", "bind={local.d}", Role::ComboBox);
+    named("DatePicker", "bind={local.d}", Role::Button);
+    named_free("DatePicker", "bind={local.d}", Role::ComboBox);
 }
 
 fn a_time_picker_is_named() {
