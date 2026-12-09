@@ -9,8 +9,10 @@ What is built, newest first. Every deviation from the issues is stated here.
   constant `lines`, names in nested loops and lambdas, bind paths, placement through any
   depth, the shape and argument counts of action lists, every prefix of a broken view, limits,
   threads, and a schema whose every reference resolves and follows the catalog.
-- The JSON Schema gave `Table`'s `key` the universal `key`'s description; a component's own
-  prop now wins, as `Component::prop` already found it.
+- The JSON Schema wrote the universal `key` over a component's own `key`: `Table`'s row key
+  got the wrong description, and `Column`'s `key`, a text prop, became expression-only, so a
+  written `key="name"` failed the schema. A component's own prop now wins, as
+  `Component::prop` already found it.
 
 ## 2026-12-09 · Action paths, the text limit, strict dates, skeleton lines, class numbers
 
