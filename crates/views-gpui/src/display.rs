@@ -148,24 +148,7 @@ impl ViewPane {
             "Progress" => self.progress(id, frame, cx),
             "ProgressRing" => self.ring(id, frame, window, cx),
             "Chart" => self.chart(id, frame, cx),
-            "Icon" => {
-                let name = self
-                    .s(id, "name", frame)
-                    .and_then(|n| style::icon(&n))
-                    .unwrap_or_else(style::fallback_icon);
-                let color = self
-                    .s(id, "color", frame)
-                    .map(|c| style::palette(&theme, &c))
-                    .or(tone.as_deref().map(|t| style::tone(&theme, t)))
-                    .unwrap_or(theme.foreground);
-                let icon = Icon::new(name).text_color(color);
-                match self.s(id, "size", frame).as_deref() {
-                    Some("sm") => icon.size_3p5(),
-                    Some("lg") => icon.size_7(),
-                    _ => icon.size_4(),
-                }
-                .into_any_element()
-            }
+            "Icon" => self.icon_el(id, frame, cx),
             "Avatar" => {
                 let name = self.s(id, "name", frame).unwrap_or_default();
                 let mut a = Avatar::new().name(name);

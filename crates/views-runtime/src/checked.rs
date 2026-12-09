@@ -1,0 +1,109 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Values the renderer checks at run time against a set only it knows, such as an icon name
+//! an expression gives. A literal is checked by the validator before the view runs.
+
+use views_expr::Value;
+use views_ir::{Diagnostic, NodeId, Severity};
+
+use crate::{Frame, Inst, Runtime};
+
+/// The end of the key of a checked prop's warning: `name:value`, or `name:value@1.2` inside
+/// a `For`, where each instance has its own.
+const CHECKED: &str = ":value";
+
+/// The key of the warning on `prop` for one instance.
+fn checked_key(prop: &str, inst: &Inst) -> String {
+    let at: Vec<String> = inst.0.iter().map(u64::to_string).collect();
+    match at.is_empty() {
+        true => format!("{prop}{CHECKED}"),
+        false => format!("{prop}{CHECKED}@{}", at.join(".")),
+    }
+}
+
+/// The instance a key made by [`checked_key`] is for; None for any other key.
+pub(crate) fn checked_inst(key: &str) -> Option<Inst> {
+    let (head, at) = match key.split_once('@') {
+        Some((h, a)) => (h, Some(a)),
+        None => (key, None),
+    };
+    let prop = head.strip_suffix(CHECKED)?;
+    if prop.is_empty() || prop.contains(':') {
+        return None;
+    }
+    match at {
+        None => Some(Inst::default()),
+        Some(at) => at
+            .split('.')
+            .map(|n| n.parse().ok())
+            .collect::<Option<Vec<u64>>>()
+            .map(Inst),
+    }
+}
+
+impl Runtime {
+    /// The text of `prop` on `id` in `frame`; None when it is missing or null. When the prop
+    /// is an expression and `problem` finds its text wrong, giving a message and a hint, that
+    /// is a `bad-value` warning on the node: one per loop instance, replaced as the value
+    /// changes, and gone when the value is right again or is null. A warning that was not
+    /// checked again before the renderer's next [`Runtime::keep_text_images`] goes then: its
+    /// node or loop instance was not drawn (under an `If` that turned false, an item that
+    /// left its `For`). A literal prop is never checked here: the validator reports it.
+    pub fn checked_text(
+        &self,
+        id: NodeId,
+        prop: &str,
+        frame: &Frame,
+        problem: impl FnOnce(&str) -> Option<(String, String)>,
+    ) -> Option<String> {
+        let value = self.eval(id, prop, frame);
+        let text = match value {
+            Value::Null => None,
+            v => Some(v.to_text()),
+        };
+        let Some(node) = self.doc.nodes.get(&id) else {
+            return text;
+        };
+        let key = (id, checked_key(prop, &frame.inst));
+        self.checked_now.borrow_mut().insert(key.clone());
+        let found = text
+            .as_deref()
+            .filter(|_| node.bindings.contains_key(prop))
+            .and_then(problem);
+        match found {
+            Some((message, hint)) => {
+                let d =
+                    Diagnostic::new("bad-value", Severity::Warning, format!("{prop}: {message}"))
+                        .on(node)
+                        .hint(hint);
+                self.errors.borrow_mut().insert(key, d);
+            }
+            None => {
+                self.errors.borrow_mut().remove(&key);
+            }
+        }
+        text
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_key_gives_back_its_instance() {
+        for inst in [Inst::default(), Inst(vec![3]), Inst(vec![1, 20])] {
+            assert_eq!(checked_inst(&checked_key("name", &inst)), Some(inst));
+        }
+        for other in [
+            "name",
+            "asset:image",
+            "text:image@1",
+            "name:value@x",
+            ":value",
+        ] {
+            assert_eq!(checked_inst(other), None, "{other}");
+        }
+    }
+}

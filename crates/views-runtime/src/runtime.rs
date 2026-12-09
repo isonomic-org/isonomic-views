@@ -95,6 +95,9 @@ pub struct Runtime {
     seen_version: Cell<u64>,
     evals: Cell<u64>,
     pub(crate) errors: RefCell<BTreeMap<(NodeId, String), Diagnostic>>,
+    /// The warning keys `checked_text` looked at since the renderer last called
+    /// `keep_text_images`.
+    pub(crate) checked_now: RefCell<BTreeSet<(NodeId, String)>>,
     /// For each loop, the instances (one per row of the loops around it) whose rows repeat a
     /// key, with the first key repeated.
     pub(crate) dup_keys: RefCell<BTreeMap<NodeId, BTreeMap<Inst, String>>>,
@@ -136,6 +139,7 @@ impl Runtime {
             seen_version: Cell::new(0),
             evals: Cell::new(0),
             errors: RefCell::new(BTreeMap::new()),
+            checked_now: RefCell::new(Default::default()),
             dup_keys: RefCell::default(),
             paused: RefCell::new(None),
             requests: RefCell::default(),

@@ -82,6 +82,7 @@ file of their own and leave a pointer, as those files do.
 | Markdown links open through `Host::open` and its pictures come from `Host::image` by name; a refused `Link to` warns like a refused `open` | | merged (#158) |
 | Overlay and feedback props: what a `Menu` holds through `If`, `Else` and `For`; an icon and colours per `Callout` tone; no tooltip for an empty text; tests of popover, spinner and menu props | | merged (#156) |
 | `List` record icons drawn; table default columns and `percent` and `date` formats specified and tested | | this pull request |
+| `Icon label` and `Slot label` are accessible names; a denied slot's notice names it; an icon name from an expression outside the set is a `bad-value` warning | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

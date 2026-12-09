@@ -332,15 +332,11 @@ fn check_literal(n: &Node, p: &Prop, v: &str, out: &mut Vec<Diagnostic>) {
             format!("'{v}' is not a palette color; raw colors are not allowed"),
             format!("use one of: {}", tokens::PALETTE.join(", ")),
         ),
-        Type::Icon if !icons::is_icon(v) => {
-            let near = icons::suggest_icons(v);
-            let hint = match near.as_slice() {
-                [] => "see the icon list".into(),
-                [one] => format!("did you mean '{one}'?"),
-                many => format!("did you mean one of: {}?", many.join(", ")),
-            };
-            bad(out, format!("'{v}' is not a known icon"), hint)
-        }
+        Type::Icon if !icons::is_icon(v) => bad(
+            out,
+            format!("'{v}' is not a known icon"),
+            icons::icon_hint(v),
+        ),
         Type::Date if views_expr::parse_date(v).is_none() => bad(
             out,
             format!("'{v}' is not a date"),

@@ -154,11 +154,17 @@ impl Runtime {
     }
 
     /// Forget the picture warnings of the text bodies `keep` says are gone: a node no longer
-    /// in the view, or a loop instance no longer drawn. The renderer calls it once a frame.
+    /// in the view, or a loop instance no longer drawn. Also forget the warnings of
+    /// [`Runtime::checked_text`] not checked since the last call, whose node was not drawn.
+    /// The renderer calls it once a frame, after drawing.
     pub fn keep_text_images(&self, keep: impl Fn(NodeId, &Inst) -> bool) {
-        self.errors
-            .borrow_mut()
-            .retain(|(id, key), _| text_inst(key).is_none_or(|inst| keep(*id, &inst)));
+        let checked = std::mem::take(&mut *self.checked_now.borrow_mut());
+        self.errors.borrow_mut().retain(|(id, key), _| {
+            if let Some(inst) = crate::checked::checked_inst(key) {
+                return checked.contains(&(*id, key.clone())) && keep(*id, &inst);
+            }
+            text_inst(key).is_none_or(|inst| keep(*id, &inst))
+        });
     }
 
     /// The host's bytes for one image name, asked once per name. A URL or a path is refused

@@ -27,7 +27,7 @@ pub const CODES: &[(&str, &str)] = &[
     ("bad-class", "a class word that is not an allowed utility"),
     (
         "bad-value",
-        "a literal outside its prop's type, range or options",
+        "a literal outside its prop's type, range or options, or an icon name from an expression outside the icon set",
     ),
     (
         "bare-text",
