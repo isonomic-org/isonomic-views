@@ -49,8 +49,9 @@ fn marks(s: &mut Shown, title: &str) -> Vec<(f32, f32)> {
     let (px, scale, width) = s.pixels();
     let text_left = s.left_of(top, title).expect("the title is selectable");
     let rows = px.len() / width;
-    // Stop short of the title's first glyph, whose edge may be shaded into this column.
-    let end = ((text_left - 2.) * scale) as usize;
+    // Stop short of the title's first glyph, which is drawn a few pixels left of where its
+    // selection starts; the marker column ends a whole gap (12 pixels) before the title.
+    let end = ((text_left - 5.) * scale) as usize;
     let (r0, r1) = (
         ((top - 1.) * scale) as usize,
         ((bottom + 1.) * scale) as usize,
