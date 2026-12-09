@@ -36,7 +36,11 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
         "Number of items, optionally only those where f(item) is true.",
     ),
     // text
-    ("len", "len(x)", "Length of a text or list."),
+    (
+        "len",
+        "len(x)",
+        "Length of a text in characters (Unicode scalars), or of a list.",
+    ),
     ("upper", "upper(text)", "Upper case."),
     ("lower", "lower(text)", "Lower case."),
     ("trim", "trim(text)", "Remove surrounding spaces."),
@@ -58,14 +62,19 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
     (
         "isEmail",
         "isEmail(text)",
-        "Whether text looks like an email address: name@domain.tld, no spaces.",
+        "Whether text, trimmed, looks like an email address: no whitespace, one @, a name before it, \
+         and after it two or more dot-separated labels, none empty, the last of two or more characters.",
     ),
     (
         "replace",
         "replace(text, find, with)",
-        "Replace every occurrence.",
+        "Replace every occurrence; an empty find leaves the text as it is.",
     ),
-    ("split", "split(text, sep)", "Split text into a list."),
+    (
+        "split",
+        "split(text, sep)",
+        "Split text into a list; an empty sep gives its characters.",
+    ),
     (
         "indexOf",
         "indexOf(text_or_list, x)",

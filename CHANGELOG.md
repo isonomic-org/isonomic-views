@@ -5,6 +5,19 @@ workspace shares one version.
 
 ## Unreleased
 
+### Added
+
+- Tests and spec text for text, date and clock edges: characters as Unicode scalars, empty
+  finds and separators, null arguments, the `isEmail` rule, truthiness, division by zero,
+  mixed-kind comparison, nonexistent days, month clamping and the widest offsets.
+
+### Changed
+
+- A clock set back no longer holds timers and request timeouts until the time catches up:
+  each keeps the wait it had left, measured from the last time known. A request's timeout
+  counts from the time of the frame it started in. A `$clock` offset that is not a finite
+  number reads as UTC.
+
 ## 1.0.0-rc.2 (2026-12-09)
 
 The second release candidate. It keeps the host API of 1.0.0-rc.1 and adds request ends,

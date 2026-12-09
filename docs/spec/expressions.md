@@ -32,6 +32,16 @@ reporting it.
   A wrong number of arguments is a fault of the formula, so it is an error whatever the
   values are: `abs(null, 1)` fails as `abs(1, 1)` does. `date` takes one argument or three.
 - `+` concatenates when either side is text; dates take `date + n` and `date - date`.
+- `null`, `false`, `0`, NaN, `""`, `[]` and `{}` are false where a condition is read (`!`,
+  `&&`, `||`, `c ? a : b`, `if`, `filter`, `count`); every other value, `"0"`, `[0]` and any
+  date among them, is true. `&&` and `||` give a boolean and skip the right side when the
+  left decides. `??` falls through on null only.
+- `x / 0` and `x % 0` are a math error for every `x`, `0 / 0` too; other arithmetic follows
+  floating point (`pow(10, 400)` is infinite, `sqrt(-1)` is NaN).
+- `==` and `!=` never convert: values of different kinds are unequal (`null == false`,
+  `0 == false` and `1 == '1'` are false), lists and records compare by content, and NaN
+  equals nothing. `<`, `<=`, `>` and `>=` order two numbers, texts (by code point), dates or
+  booleans; any other pair, null or NaN on either side, is a type error.
 - Formatting is fixed to English conventions in this milestone (`1,234.50`, `$`, `Nov 14, 2026`).
 
 ## Standard functions
@@ -40,8 +50,25 @@ Math, text, lists and aggregates, dates, formatting and logic. The authoritative
 signatures is `views_expr::FUNCTIONS`, which also generates the function section of the
 authoring guide.
 
-`indexOf`, `padStart`, `padEnd` and `repeat` count in characters. `indexOf` gives -1 when
-nothing is found, as a position a view can compare.
+A character is a Unicode scalar value, never a byte: `len`, `slice`, `indexOf`, `padStart`,
+`padEnd`, `repeat` and `split(t, '')` all count them, so `len('é')` and `len('😀')` are 1.
+Text is not grouped as a reader sees it: a letter with a combining accent is two characters,
+a flag two and a family emoji joined by zero-width joiners five, and `slice` may cut between
+them (`slice(s, 0, i) + slice(s, i)` is always `s`). `upper` and `lower` use the full Unicode
+case mapping, so `upper('ß')` is `SS` and the length can change. `max_text` counts bytes.
+`indexOf` gives -1 when nothing is found, as a position a view can compare.
+
+Edge inputs: `replace(t, '', x)` gives `t`; `split(t, '')` gives the characters of `t`,
+`split('', '')` an empty list and `split('', ',')` one empty item; `contains`, `startsWith`
+and `endsWith` of `''` are true and `indexOf(t, '')` is 0. A text function given null text
+gives null (`len(null)` is 0, `text(null)` and `join(null)` are `""`); null in a later text
+argument stands for `""`, so `replace(t, 'b', null)` removes every `b`, but a null count or
+position (`repeat`, the pads, `slice`) is a type error, as for every number argument.
+
+`isEmail(t)` trims `t`, then asks for: no whitespace, exactly one `@`, a name before it, and
+after it two or more labels split by dots, none empty, the last of two or more characters
+(`a@b.co` and `a@b.12` pass, `a@b`, `a@b.c`, `a@b..co` and `a@b.co.` do not). The `email`
+rule of a form uses the same check.
 
 Text a formula builds is held to `max_text`: a function or `+` that builds text (`text`,
 `upper`, `lower`, `trim`, `padStart`, `padEnd`, `repeat`, `replace`, `join`, `formatDate`,
@@ -76,6 +103,8 @@ record: `merge(5, {a: 1})` fails with "merge does not accept number".
 built with `clock_value(seconds, offset_minutes)`), which no view can write. A formula is
 still a pure function of its scope: without that name the first two are null. `now()` is
 seconds since 1970, so two of them subtract to a length of time, which `duration()` shows.
+`today()` turns at the reader's midnight: the offset is added before the day is taken, so
+at +14:00 and at -12:00 one instant is two different days, while `now()` is the same.
 
 The pickers store text that compares with `<` and `>`: a time of day (`"09:30"`), a day
 with a time (`"2027-03-14T09:30"`) and a month (`"2027-03"`). `formatTime()` takes the
@@ -92,6 +121,11 @@ Dates run from 0001-01-01 to 9999-12-31, the years `date(text)` reads. `date(y, 
 `addDays`, `addMonths`, `date + n`, `date - n` and `today()` give null for a day outside
 that range, and for a count that is NaN or infinite; a fraction of a day or month is cut
 toward zero. No date arithmetic can overflow, also on a date a host passes in.
+A day that does not exist is null (`date('2026-02-30')`, `date(2026, 2, 30)`).
+`addMonths` keeps the day where the month has it and clamps it to the month's last day
+where not (`addMonths(date(2026, 1, 31), 1)` is 28 February). `duration` shows a negative
+length as `0:00`. `formatTime` writes midnight as `12 AM` and noon as `12 PM`; in both
+patterns a letter that is no token is written as it is.
 
 `sortBy(list, x => key, desc?)` orders keys of any kind and never fails: numbers, then text,
 dates, true and false, then other values (lists and records, kept in their order), each kind
