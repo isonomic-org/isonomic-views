@@ -10,11 +10,13 @@ use std::{
     rc::Rc,
 };
 
-use views_expr::{self as expr, Expr, Scope, Value};
+use views_expr::{self as expr, Expr, Value};
 use views_ir::{Diagnostic, Doc, Limits, NodeId, Severity};
 
 use crate::{Host, SharedHandle};
+use env::Env;
 
+mod env;
 mod paths;
 mod reload;
 mod rows;
@@ -340,7 +342,9 @@ impl Runtime {
         }
         let err_key = (id, prop.to_string());
         let value = match &p.expr {
-            Err(e) if e.incomplete => Value::Null,
+            // Held back while the node streams: more input may finish the formula. Once
+            // the node is complete nothing more comes, so the error is reported below.
+            Err(e) if e.incomplete && !node.complete => return Value::Null,
             Err(e) => {
                 let d = Diagnostic::new(
                     "expr-syntax",
@@ -524,30 +528,4 @@ impl Runtime {
 fn overlaps(a: &str, b: &str) -> bool {
     let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
     long.starts_with(short) && (long.len() == short.len() || long.as_bytes()[short.len()] == b'.')
-}
-
-struct Env<'a> {
-    rt: &'a Runtime,
-    frame: &'a Frame,
-    event: Option<&'a Value>,
-}
-
-impl Scope for Env<'_> {
-    fn lookup(&self, name: &str) -> Option<Value> {
-        // Only the host gives the time: a loop variable cannot stand in for the clock.
-        if name == expr::CLOCK {
-            return self.rt.clock.borrow().value();
-        }
-        if let Some(v) = self.frame.var(name) {
-            return Some(v.clone());
-        }
-        match name {
-            "local" => Some(self.rt.local.borrow().clone()),
-            "shared" => Some(self.rt.store.borrow().get()),
-            "data" => Some(Value::map(self.rt.data.borrow().clone())),
-            "request" => Some(self.rt.requests.borrow().value()),
-            "event" => self.event.cloned(),
-            _ => None,
-        }
-    }
 }
