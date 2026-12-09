@@ -14,7 +14,14 @@ What is built, newest first. Every deviation from the issues is stated here.
   not a list or null, `remove` below position 0, a blank `open` and too many arguments are
   refused. `action_arity` is shared with the catalog's checks.
 - A `query` or `call` that fails before it reaches the host now drops the rest of its list,
-  as one that fails at the host does; other failed actions let the list go on, as before.
+  as one that fails at the host does, and an answer too big to store fails its request with
+  a reason in `request.NAME.error`; other failed actions let the list go on, as before.
+
+## 2026-12-09 · 1.0.0-rc.2
+
+- Every crate is at 1.0.0-rc.2; `CHANGELOG.md` has its section, and `docs/integration.md` a
+  first part on pinning a release: this repository at its tag next to the component library
+  at the commit in `UI_REF`, with `views-gpui` as a path dependency.
 
 ## 2026-12-09 · Keyed siblings as fixed points
 
