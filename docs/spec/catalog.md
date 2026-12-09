@@ -69,6 +69,11 @@ must read as a time of day and on a `MonthPicker` as a month or a date, and `max
 checked: one that reads as nothing is no limit, and for the most tags a part is dropped
 (2.5 is 2) and a negative number is no limit.
 
+A `Timer` period written as a constant (`every={0}`, `every="0.05"`, `every={"soon"}`) that
+is no number, 0 or below, is a `bad-value` warning that the timer never runs; one below 0.1
+is a `bad-value` warning that it runs every 0.1 seconds. A period read from state is checked
+when the timer starts.
+
 `Form` groups fields in a column and takes `onSubmit` and `onReset`. `Button` takes `type`
 (button, submit, reset). A submit or reset button outside a `Form` is `misplaced` (a
 warning), and so is a `Form` inside a `Form` (an error). A `Dialog`, `Popover` or `Menu`
