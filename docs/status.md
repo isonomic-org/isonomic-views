@@ -15,11 +15,14 @@ Fixes #68, #72, #74, #77, #81, #82, #87 and #91.
 - A loop variable named `local`, `shared` or `data` stands for its item for writes as it does
   for reads (and for what its bindings depend on); over computed items it is not writable.
 - An action list that does not parse records an `expr-syntax` diagnostic on the node; it
-  goes when the list next runs or a new document fixes or removes it.
-- `text`, `upper`, `lower` and `trim` build the text of a list or record only up to the text
-  limit, and text a function builds past `max_text` is a size error (`upper` that grows,
-  `formatDate` and `formatTime` with long patterns, `plural`, `currency`). A long text passed
-  through unchanged (`coalesce`, `first`, `max`, `trim` of a long text) is not refused.
+  goes when the list next runs or a new document fixes or removes it, and a new document
+  with another syntax error there names that one.
+- A list or record turned into text by a function (`text`, `upper`, `padStart`, `split`,
+  `indexOf`, `join`, `+`, ...) is built only up to the text limit, and text a function
+  builds past `max_text` and past the longest text it was given is a size error (`upper`
+  that grows, long `formatDate` patterns, `plural`, `currency`, `replace` that grows, known
+  before it is built). A long host text passed on at its length (`coalesce`, `first`, `max`,
+  `trim`, `replace(t, 'a', 'b')`, `t + ''`, `join([t])`, `repeat(t, 1)`) is not refused.
 - `date(text)` reads exactly `YYYY-MM-DD`: no sign, no short parts, no further digit after
   the day. A time after the day is still ignored.
 - The 1 to 10 `lines` range applies to `Text` and `Heading` only; `<Skeleton lines="12">`

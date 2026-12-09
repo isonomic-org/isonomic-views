@@ -25,22 +25,41 @@ const BUILDS: &[&str] = &[
     "duration",
 ];
 
-/// `v.to_text()`, or a size error once it would be longer than the text limit. A text is
-/// given back as it is, whatever its length: only text built from other values is held.
+/// `v.to_text()`, held to the text limit: built text stops once it is longer than both the
+/// limit and the longest text it holds. A text is given back as it is, whatever its length.
 pub(crate) fn text(ev: &Evaluator<'_>, v: &Value) -> Result<String, EvalError> {
     if let Value::Str(s) = v {
         return Ok(s.to_string());
     }
-    match within(v, ev.limits.max_text) {
+    match within(v, ev.limits.max_text.max(longest(v))) {
         Some(s) => Ok(s),
         None => ev.check_text(usize::MAX).map(|()| String::new()),
     }
 }
 
-/// The result of function `name`, refused when the function built text longer than the
-/// limit. A function that gives back one of its arguments or items unchanged (`coalesce`,
-/// `first`, `max`) passes it on, and so does a builder whose text is no longer than a text
-/// it was given (`trim` of a long text).
+/// Refuse text of `len` bytes built from texts of at most `given` bytes when it is longer
+/// than the limit and than what it was built from. Text passed on at its length is kept,
+/// however long a host made it.
+pub(crate) fn keep(ev: &Evaluator<'_>, len: usize, given: usize) -> Result<(), EvalError> {
+    if len > given {
+        ev.check_text(len)?;
+    }
+    Ok(())
+}
+
+/// The longest text in `v`: itself, or an item or field of it.
+pub(crate) fn longest(v: &Value) -> usize {
+    let one = |v: &Value| v.as_str().map_or(0, str::len);
+    match v {
+        Value::List(l) => l.iter().map(one).max().unwrap_or(0),
+        Value::Map(m) => m.values().map(one).max().unwrap_or(0),
+        other => one(other),
+    }
+}
+
+/// The result of function `name`, refused when the function built text past the limit (see
+/// [`keep`]). A function that gives back an argument or an item unchanged (`coalesce`,
+/// `first`, `max`) passes it on.
 pub(crate) fn result(
     ev: &Evaluator<'_>,
     name: &str,
@@ -49,12 +68,8 @@ pub(crate) fn result(
 ) -> Result<Value, EvalError> {
     if let Value::Str(s) = &v
         && BUILDS.contains(&name)
-        && s.len() > ev.limits.max_text
-        && !args
-            .iter()
-            .any(|a| a.as_str().is_some_and(|t| t.len() >= s.len()))
     {
-        ev.check_text(s.len())?;
+        keep(ev, s.len(), args.iter().map(longest).max().unwrap_or(0))?;
     }
     Ok(v)
 }

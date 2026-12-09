@@ -115,19 +115,24 @@ impl Runtime {
             Ok(_) => vec![],
             Err(e) => {
                 // A list that does not parse runs nothing; say why on the node.
-                if let Some(n) = self.doc.nodes.get(&id) {
-                    let msg = format!("{prop}: {}", e.message);
-                    let d = Diagnostic::new("expr-syntax", Severity::Error, msg).on(n);
-                    self.errors.borrow_mut().insert((id, prop.to_string()), d);
-                }
+                self.syntax_error(id, prop, &e.message);
                 return vec![Effect::Error(e.message.clone())];
             }
         };
         self.run_list(id, prop, frame, &event, &calls)
     }
 
+    fn syntax_error(&self, id: NodeId, prop: &str, message: &str) {
+        if let Some(n) = self.doc.nodes.get(&id) {
+            let msg = format!("{prop}: {message}");
+            let d = Diagnostic::new("expr-syntax", Severity::Error, msg).on(n);
+            self.errors.borrow_mut().insert((id, prop.to_string()), d);
+        }
+    }
+
     /// After a new document: a syntax error recorded for an action list goes when the list
-    /// is gone or now parses, without waiting for it to run.
+    /// is gone or now parses, and names the new error when it fails another way, without
+    /// waiting for the list to run.
     pub(crate) fn recheck_action_syntax(&self) {
         let stale: Vec<(NodeId, String)> = self
             .errors
@@ -137,8 +142,11 @@ impl Runtime {
             .map(|(k, _)| k.clone())
             .collect();
         for (id, prop) in stale {
-            if self.parsed(id, &prop).is_none_or(|p| p.expr.is_ok()) {
-                self.errors.borrow_mut().remove(&(id, prop));
+            match self.parsed(id, &prop).as_deref().map(|p| &p.expr) {
+                Some(Err(e)) => self.syntax_error(id, &prop, &e.message),
+                _ => {
+                    self.errors.borrow_mut().remove(&(id, prop));
+                }
             }
         }
     }

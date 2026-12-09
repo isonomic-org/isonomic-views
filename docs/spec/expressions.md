@@ -41,13 +41,17 @@ signatures is `views_expr::FUNCTIONS`, which also generates the function section
 authoring guide.
 
 `indexOf`, `padStart`, `padEnd` and `repeat` count in characters. `indexOf` gives -1 when
-nothing is found, as a position a view can compare. A pad or a repeat longer than
-`max_text` is a size error, checked before the text is built. The other functions that build
-text (`text`, `upper`, `lower`, `trim`, `formatDate`, `formatTime`, `plural`, `currency`,
-`number`, `percent`, `compact`, `duration`) give a size error for a result longer than
-`max_text` and longer than any text they were given, and a list or record shown as text stops
-being built once it passes the limit. A function that gives back an argument or an item
-unchanged (`coalesce`, `first`, `max`, `if`) passes a long text on as it is.
+nothing is found, as a position a view can compare.
+
+Text a formula builds is held to `max_text`: a function or `+` that builds text (`text`,
+`upper`, `lower`, `trim`, `padStart`, `padEnd`, `repeat`, `replace`, `join`, `formatDate`,
+`formatTime`, `plural`, `currency`, `number`, ...) gives a size error for a result longer than
+`max_text` and longer than the longest text it was given; for `repeat`, the pads and
+`replace` that is checked before the text is built. A list or record shown as text, by these
+functions or by any function that reads text (`split`, `indexOf`, `contains`), stops being
+built once it is longer than both the limit and its longest item. So a long text a host passes
+in goes through at its length (`coalesce`, `first`, `max`, `trim`, `replace(t, 'a', 'b')`,
+`t + ''`, `join([t])`), but nothing grows it further.
 
 `slice(list_or_text, start, end?)` counts in items or characters: a negative position counts
 from the end (`slice(l, -1)` is the last item), positions past either end are clamped, a

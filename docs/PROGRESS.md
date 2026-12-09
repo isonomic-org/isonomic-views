@@ -59,7 +59,7 @@ docs/status-v1-1.md and the next ones in docs/status-v1-2.md). When docs/status.
 | `slice` counts negative positions from the end; an `Accordion`'s rounded border drawn whole | #128, #129 | merged (#133) |
 | Argument counts with null data, the sum of nothing, menu items in the schema, long wrong names | #93, #95 to #97 | merged (#134) |
 | No panics in `sortBy` and date arithmetic; dates kept in years 0001 to 9999 | #60, #69, #76, #79 | this pull request |
-| Whole-scope and missing-item writes refused, loop names shadow scopes for writes, action syntax diagnostics, text limit kept by every function, strict `YYYY-MM-DD`, skeleton lines, plain class numbers | #68, #72, #74, #77, #81, #82, #87, #91 | this pull request |
+| Whole-scope and missing-item writes refused, loop names shadow scopes for writes, action syntax diagnostics, text limit kept by functions that build text, strict `YYYY-MM-DD`, skeleton lines, plain class numbers | #68, #72, #74, #77, #81, #82, #87, #91 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

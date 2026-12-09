@@ -23,6 +23,19 @@ fn no_function_returns_text_longer_than_max_text() {
         "plural(2, 'a', repeat('a', 65536))",
         "currency(1, repeat('a', 65536))",
         "text({a: repeat('a', 65536)})",
+        "padStart(map(range(1000), i => repeat('a', 100)), 0)",
+        "padEnd(map(range(1000), i => repeat('a', 100)), 1)",
+        "first(split(map(range(1000), i => repeat('a', 100)), '|'))",
+        "padStart({a: repeat('a', 65000), b: repeat('b', 5000)}, 0)",
+        "repeat([repeat('a', 40000), repeat('b', 40000)], 1)",
+        "indexOf({a: repeat('a', 40000), b: repeat('b', 40000)}, 'c')",
+        "contains({a: repeat('a', 40000), b: repeat('b', 40000)}, 'c')",
+        "replace([repeat('a', 40000), repeat('b', 40000)], 'zz', 'y')",
+        "replace(repeat('a', 65536), 'a', repeat('b', 65536))",
+        "join([[repeat('a', 40000)], [repeat('b', 40000)]])",
+        "join([repeat('a', 40000), repeat('b', 40000)])",
+        "[repeat('a', 40000), repeat('b', 40000)] + ''",
+        "repeat('a', 40000) + repeat('b', 40000)",
     ] {
         match ev(src) {
             Ok(v) => panic!("{src}: {} bytes, no error", v.to_text().len()),
@@ -96,14 +109,27 @@ fn long_text_passed_through_unchanged_is_not_refused() {
         "text(note)",
         "trim(note)",
         "lower(note)",
+        "text([note])",
+        "replace(note, 'zz', 'y')",
+        "replace(note, 'n', 'b')",
+        "join([note])",
+        "note + ''",
+        "repeat(note, 1)",
+        "padStart(note, 5)",
+        "padEnd(note, 5)",
     ] {
         let v = evaluate(&parse(src).unwrap(), &scope, Limits::default());
         assert_eq!(v.map(|v| v.to_text().len()).ok(), Some(note.len()), "{src}");
     }
-    let grown = evaluate(
-        &parse("plural(2, note, note)").unwrap(),
-        &scope,
-        Limits::default(),
-    );
-    assert_eq!(grown.unwrap_err().kind, ErrorKind::Size);
+    for src in [
+        "plural(2, note, note)",
+        "note + 'x'",
+        "repeat(note, 2)",
+        "join([note, note])",
+        "padStart(note, 100001)",
+        "replace(note, 'n', 'nn')",
+    ] {
+        let grown = evaluate(&parse(src).unwrap(), &scope, Limits::default());
+        assert_eq!(grown.unwrap_err().kind, ErrorKind::Size, "{src}");
+    }
 }

@@ -175,6 +175,26 @@ fn a_fixed_action_list_drops_its_syntax_error_with_the_new_document() {
     );
     rt.set_doc(same.0);
     assert_eq!(rt.diagnostics().len(), 1);
+    // Another syntax error replaces the message.
+    let before = rt.diagnostics()[0].message.clone();
+    let other = rt.doc().reparse(
+        "<View local={{ n: 2 }}><Button onClick={set(local.n, 1); set(local.n,, 2)}>x</Button></View>",
+        &Limits::default(),
+    );
+    rt.set_doc(other.0);
+    let d = rt.diagnostics();
+    assert_eq!(d.len(), 1);
+    assert_ne!(d[0].message, before);
+    let fresh = rt.dispatch(
+        find(&rt, "Button", 0),
+        "onClick",
+        &Frame::root(),
+        Value::Null,
+    );
+    let Effect::Error(msg) = &fresh[0] else {
+        panic!("{fresh:?}")
+    };
+    assert_eq!(d[0].message, format!("onClick: {msg}"));
     let fixed = rt.doc().reparse(
         "<View local={{ n: 2 }}><Button onClick={set(local.n, 1); set(local.n, 2)}>x</Button></View>",
         &Limits::default(),
