@@ -13,8 +13,9 @@ What is built, newest first. Every deviation from the issues is stated here.
   `Dialog`, `confirm` question and notification itself, in a layer
   over its content, placed beside the opener inside the pane and clipped to the pane's bounds.
   A chart shows no hover box and a tag's remove button no tooltip there.
-- Not yet contained: the popups of `DatePicker` and `TimePicker` are the library's and are
-  still placed in the window.
+- A contained `DatePicker` opens its calendar in the pane (two months with `range`, a typed
+  time field with `time`); a contained `TimePicker` is a typed field with no list; text fields
+  have no right-click menu there, as the window would place it.
 - Tests: views-gpui `contained.rs` puts a pane smaller than the window away from its corner,
   opens each popup near the pane's edges and checks that no pixel outside the pane changes;
   one case checks that without containment the popover does reach past the pane.

@@ -46,5 +46,8 @@ open popover, menu, select list or month grid closes it. A `Dialog` and the ques
 in the pane's top corner, at most three, each with a close button. A `Combobox` and a multiple
 `Select` open a list of their options like a `Select`, without the search box; a multiple one
 stays open while options are ticked. A chart shows no hover box and a tag's remove button no
-tooltip. A `DatePicker` and a `TimePicker` keep the library's popup, which is placed in the
-window.
+tooltip. A `DatePicker` is a button with the day that opens a calendar in the layer (two
+months with `range`, a typed time field under it with `time`); a picked day, or a whole range,
+is stored and closes it, and a picker with a time stays open for the time. A `TimePicker` is the
+typed hour and minute field alone, with no list to open. A text field, text area, number field
+or tag field has no right-click menu, since the window places it; the editing keys still work.

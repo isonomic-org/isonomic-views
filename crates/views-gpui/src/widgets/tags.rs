@@ -123,6 +123,7 @@ impl ViewPane {
         let disabled = self.flag(id, "disabled", frame);
         let contained = self.contained();
         let full = tags.len() >= most(self.num(id, "max", frame));
+        self.menu_inside(&state, cx);
         let mut field = Input::new(&state)
             .disabled(disabled || full)
             .invalid(self.field_error(id, frame).is_some());

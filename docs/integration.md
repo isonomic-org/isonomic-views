@@ -164,8 +164,9 @@ popup inside its box and clips it there, and `ViewPane::set_contained(false)` do
 that off. The view itself has no say. An app can also contain one pane on its own with
 `pane.update(cx, |p, cx| p.set_contained(true, cx))`; `p.contained()` says whether it is.
 In a contained pane a chart shows no hover box, a tag's remove button no tooltip, and a
-`Combobox` or a multiple `Select` lists its options without the search box; a `DatePicker`
-and a `TimePicker` still open the library's popup over the window.
+`Combobox` or a multiple `Select` lists its options without the search box, a `DatePicker`
+opens its calendar inside the pane, a `TimePicker` is a typed field with no list, and a text
+field has no right-click menu (its keys still cut, copy and paste).
 
 ## 5. State
 

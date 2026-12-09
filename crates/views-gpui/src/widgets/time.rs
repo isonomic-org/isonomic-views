@@ -6,10 +6,10 @@
 
 use chrono::{NaiveTime, Timelike};
 use ui::{
-    AnyElement, AppContext, Context, IntoElement, Window,
+    AnyElement, AppContext, Context, IntoElement, ParentElement, Window,
     component::{
         Disableable,
-        time_field::HourCycle,
+        time_field::{HourCycle, TimeField, TimeFieldEvent, TimeFieldState, TimePrecision},
         time_picker::{TimePicker, TimePickerEvent, TimePickerState},
     },
     div,
@@ -45,6 +45,9 @@ impl ViewPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        if self.contained() {
+            return self.contained_time(id, frame, window, cx);
+        }
         let key = self.key(id, frame);
         let cur = self
             .rt
@@ -112,6 +115,83 @@ impl ViewPane {
         }
         self.note(id, frame, &cur.map(format_time).unwrap_or_default());
         let mut e = TimePicker::new(&state)
+            .disabled(self.flag(id, "disabled", frame))
+            .invalid(self.field_error(id, frame).is_some());
+        if let Some(label) = self.s(id, "label", frame) {
+            e = e.aria_label(label);
+        }
+        ui::TestSupportExt::test_support(ui::InteractiveElement::id(div(), self.eid(id, frame)))
+            .child(e)
+            .into_any_element()
+    }
+}
+
+impl ViewPane {
+    /// A `TimePicker` in a contained pane: the typed field alone, with no list to open, so
+    /// nothing is drawn outside the pane. The time is typed hour and minute.
+    fn contained_time(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let key = self.key(id, frame);
+        let cur = self
+            .rt
+            .eval(id, "bind", frame)
+            .as_str()
+            .and_then(parse_time);
+        let twelve = self.s(id, "hours", frame).as_deref() == Some("12");
+        if self
+            .contain
+            .times
+            .get(&key)
+            .is_none_or(|t| t.twelve != twelve)
+        {
+            let field = cx.new(|cx| {
+                TimeFieldState::new(window, cx)
+                    .precision(TimePrecision::Minute)
+                    .hour_cycle(if twelve {
+                        HourCycle::H12
+                    } else {
+                        HourCycle::H23
+                    })
+            });
+            let f = frame.clone();
+            let sub = cx.subscribe_in(
+                &field,
+                window,
+                move |this, _, ev: &TimeFieldEvent, _, cx| {
+                    let TimeFieldEvent::Change(t) = ev;
+                    let v = Value::str(format_time(t.hour() * 60 + t.minute()));
+                    if this.rt.eval(id, "bind", &f) != v {
+                        let _ = this.rt.write_bind(id, &f, v.clone());
+                        this.fire(id, "onChange", &f, v, cx);
+                    }
+                    cx.notify();
+                },
+            );
+            self.contain.times.insert(
+                key.clone(),
+                crate::contain::TimeHeld {
+                    field,
+                    twelve,
+                    _sub: sub,
+                },
+            );
+        }
+        let Some(held) = self.contain.times.get(&key) else {
+            return div().into_any_element();
+        };
+        let field = held.field.clone();
+        let want = to_time(cur.unwrap_or(0));
+        let typing = ui::Focusable::focus_handle(field.read(cx), cx).is_focused(window);
+        if field.read(cx).time() != want && !typing {
+            field.update(cx, |s, cx| s.set_time(want, window, cx));
+        }
+        self.note(id, frame, &cur.map(format_time).unwrap_or_default());
+        let mut e = TimeField::new(&field)
             .disabled(self.flag(id, "disabled", frame))
             .invalid(self.field_error(id, frame).is_some());
         if let Some(label) = self.s(id, "label", frame) {

@@ -21,6 +21,10 @@ use ui::{
     AnyElement, Bounds, Context, Div, InteractiveElement, IntoElement, MouseButton, ParentElement,
     Pixels, StatefulInteractiveElement, Styled, Window, canvas, div, px,
 };
+use ui::{
+    Entity, Subscription,
+    component::{calendar::CalendarState, time_field::TimeFieldState},
+};
 use views_runtime::{Ask, Tone};
 
 use crate::{ViewPane, pane::StateKey, style};
@@ -52,6 +56,44 @@ pub(crate) struct Contain {
     /// Notifications shown, oldest first.
     pub notes: Vec<(u64, String, Tone)>,
     pub note_seq: u64,
+    /// The typed time field of each `TimePicker` in a contained pane.
+    pub times: HashMap<StateKey, TimeHeld>,
+    /// The calendar of each `DatePicker` in a contained pane.
+    pub days: HashMap<StateKey, DayHeld>,
+}
+
+/// A text field whose right-click menu can be turned off.
+pub(crate) trait MenuSwitch {
+    fn menu(&mut self, on: bool);
+}
+
+impl MenuSwitch for ui::component::input::InputState {
+    fn menu(&mut self, on: bool) {
+        self.set_context_menu_enabled(on);
+    }
+}
+
+impl MenuSwitch for ui::component::input::TextareaState {
+    fn menu(&mut self, on: bool) {
+        self.set_context_menu_enabled(on);
+    }
+}
+
+/// A contained `TimePicker`: its field, whether it shows the 12-hour clock, and what it hears.
+pub(crate) struct TimeHeld {
+    pub field: Entity<TimeFieldState>,
+    pub twelve: bool,
+    pub _sub: Subscription,
+}
+
+/// A contained `DatePicker`: its calendar, the time field of one with a time, how it takes its
+/// value, its earliest and latest day, and what it hears.
+pub(crate) struct DayHeld {
+    pub calendar: Entity<CalendarState>,
+    pub time: Option<Entity<TimeFieldState>>,
+    pub mode: crate::dates::Mode,
+    pub bounds: crate::dates::Bounds,
+    pub _subs: Vec<Subscription>,
 }
 
 /// Where a popup goes, in the pane's own coordinates.
@@ -120,6 +162,13 @@ impl ViewPane {
     /// At the start of a frame.
     pub(crate) fn contain_begin(&mut self) {
         self.contain.layer.clear();
+        let doc = self.rt.doc();
+        self.contain
+            .times
+            .retain(|k, _| doc.nodes.contains_key(&k.0));
+        self.contain
+            .days
+            .retain(|k, _| doc.nodes.contains_key(&k.0));
     }
 
     /// `el`, noting where it is drawn so a popup can open beside it. Unchanged when the pane
@@ -148,6 +197,17 @@ impl ViewPane {
                 .size_full(),
             )
             .into_any_element()
+    }
+
+    /// A text field's right-click menu is placed by the window, so a contained pane turns it
+    /// off; the field's keys (cut, copy, paste, select all) still work.
+    pub(crate) fn menu_inside<S: MenuSwitch + 'static>(
+        &self,
+        state: &Entity<S>,
+        cx: &mut Context<Self>,
+    ) {
+        let on = !self.contained();
+        state.update(cx, |s, _| s.menu(on));
     }
 
     /// Where a popup beside the opener `key` goes; None until the opener and the pane have

@@ -96,6 +96,10 @@ impl Shown {
     /// The view in a pane that is contained by the host's requirement (`required`) or by the
     /// app's own setting, or not at all.
     fn new(required: bool, contained: bool) -> Shown {
+        Shown::with(SRC, required, contained)
+    }
+
+    fn with(src: &'static str, required: bool, contained: bool) -> Shown {
         let mut cx = HeadlessAppContext::with_platform(
             ui::platform::current_platform(true).text_system(),
             Arc::new(AllAssets),
@@ -124,7 +128,7 @@ impl Shown {
                     move |_, cx| {
                         let pane = cx.new(|cx| {
                             let mut p = ViewPane::with_host(
-                                SRC,
+                                src,
                                 host,
                                 MemoryStore::handle(),
                                 Limits::default(),
@@ -223,7 +227,11 @@ fn changed(a: &(Vec<[u8; 4]>, usize, f32), b: &(Vec<[u8; 4]>, usize, f32)) -> (u
 
 /// Open something with `open` and check it drew inside the pane and nowhere else.
 fn stays_inside(what: &str, open: impl FnOnce(&mut Shown)) {
-    let mut s = Shown::new(true, false);
+    stays_inside_of(SRC, what, open)
+}
+
+fn stays_inside_of(src: &'static str, what: &str, open: impl FnOnce(&mut Shown)) {
+    let mut s = Shown::with(src, true, false);
     let before = s.pixels();
     open(&mut s);
     let after = s.pixels();
@@ -350,6 +358,83 @@ fn an_uncontained_popover_reaches_past_the_pane() {
     );
 }
 
+const FIELDS: &str = r#"<View version="0.1" local={{ name: "", d: null, dt: null, t: "" }}>
+  <Col gap="2">
+    <TextField bind={local.name} />
+    <DatePicker bind={local.d} />
+    <DatePicker bind={local.dt} time />
+    <TimePicker bind={local.t} />
+  </Col>
+</View>"#;
+
+/// The element ID of the `nth` node with this tag.
+fn nth_id(s: &mut Shown, tag: &str, nth: usize) -> ui::ElementId {
+    s.with_pane(|p| {
+        let doc = p.runtime().doc();
+        let id = doc
+            .preorder()
+            .into_iter()
+            .filter(|id| doc.nodes[id].tag == tag)
+            .nth(nth)
+            .expect("node");
+        p.opener_id(id, &Frame::root())
+    })
+}
+
+fn click_nth(s: &mut Shown, tag: &str, nth: usize) {
+    let id = nth_id(s, tag, nth);
+    s.cx.update_window(s.h, |_, window, cx| window.click(id, cx))
+        .expect("click");
+}
+
+fn a_date_picker_calendar_opens_inside_the_pane() {
+    stays_inside_of(FIELDS, "calendar", |s| click_nth(s, "DatePicker", 0));
+    stays_inside_of(FIELDS, "calendar with a time", |s| {
+        click_nth(s, "DatePicker", 1)
+    });
+}
+
+fn a_time_picker_opens_nothing_and_takes_keys() {
+    stays_inside_of(FIELDS, "time field", |s| {
+        click_nth(s, "TimePicker", 0);
+        s.cx.update_window(s.h, |_, window, cx| window.press("up", cx))
+            .expect("keys");
+        s.frames();
+        let t = s.with_pane(|p| p.runtime().get(&["local".into(), "t".into()]));
+        assert!(
+            t.as_str().is_some_and(|t| t.len() == 5),
+            "the typed field set a time: {t:?}"
+        );
+    });
+}
+
+/// A right click on the text field, through the date picker button just under it.
+fn right_click_the_text_field(s: &mut Shown) {
+    let id = nth_id(s, "DatePicker", 0);
+    s.cx.update_window(s.h, |_, window, cx| {
+        let options = ui::test::ClickOptions::new()
+            .with_button(ui::MouseButton::Right)
+            .with_offset(ui::point(px(280.), px(-26.)));
+        window.click_with_options(id, options, cx)
+    })
+    .expect("right click");
+}
+
+fn a_text_field_right_click_opens_no_menu_outside() {
+    stays_inside_of(FIELDS, "text field", right_click_the_text_field);
+}
+
+/// Without containment the right click does open the field's menu, and it reaches past the
+/// pane: the check above can fail.
+fn an_uncontained_text_field_menu_reaches_past_the_pane() {
+    let mut s = Shown::with(FIELDS, false, false);
+    let before = s.pixels();
+    right_click_the_text_field(&mut s);
+    let after = s.pixels();
+    let (outside, _) = changed(&before, &after);
+    assert!(outside > 0, "the field's menu is drawn over the window");
+}
+
 fn main() {
     runner::run(
         "contained",
@@ -390,6 +475,22 @@ fn main() {
             (
                 "the_app_cannot_turn_off_what_the_host_requires",
                 the_app_cannot_turn_off_what_the_host_requires,
+            ),
+            (
+                "a_date_picker_calendar_opens_inside_the_pane",
+                a_date_picker_calendar_opens_inside_the_pane,
+            ),
+            (
+                "a_time_picker_opens_nothing_and_takes_keys",
+                a_time_picker_opens_nothing_and_takes_keys,
+            ),
+            (
+                "a_text_field_right_click_opens_no_menu_outside",
+                a_text_field_right_click_opens_no_menu_outside,
+            ),
+            (
+                "an_uncontained_text_field_menu_reaches_past_the_pane",
+                an_uncontained_text_field_menu_reaches_past_the_pane,
             ),
             (
                 "an_uncontained_popover_reaches_past_the_pane",

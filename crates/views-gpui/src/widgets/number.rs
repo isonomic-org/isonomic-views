@@ -113,6 +113,7 @@ impl ViewPane {
             state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
         }
         self.note(id, frame, &want);
+        self.menu_inside(&state, cx);
         let mut e = NumberInput::new(&state);
         if let Some(name) = self.name(id, frame) {
             e = e.accessibility_label(name);
