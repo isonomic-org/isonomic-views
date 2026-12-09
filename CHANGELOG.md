@@ -11,6 +11,8 @@ workspace shares one version.
   default), `Runtime::set_request_timeout` and `ViewPane::set_request_timeout`: a request
   stops waiting when cancelled, when it times out, or when the node that started it leaves.
 - `Artifact::dropped`: bytes streamed past the source limit and not kept.
+- `wrong-bracket` error for an expression closed by the wrong bracket; the rest of the
+  document is parsed. `markup::Stream::open_end`.
 - A `duplicate-key` warning on a `For` whose rows repeat a key, also inside another loop.
 - `cargo xtask deps` fails when a test reads the real clock, sleeps or opens a socket.
 - `Limits::max_render_elements` (default 10,000): the elements one frame may build. A cut
@@ -48,6 +50,14 @@ workspace shares one version.
 - `examples/host-demo`: Tab works from a window with nothing focused, the stat cards wrap
   in a narrow window, an approved order's button is disabled until the list reloads, and
   the status line says "1 problem".
+- `apply_edits` counts overlapping matches of a find, so `aa` in `aaa` is ambiguous.
+- An element not closed yet keeps its ID when a same-tag sibling is added or removed before
+  it.
+- `apply` ignores `Move` and `Insert` patches that name an unknown node or parent.
+- A no-break space in text (`&nbsp;` or the character) is kept and does not collapse.
+- A self-closing tag past the nesting limit is ignored with `too-deep`.
+- An opening tag cut by the end of the input spans its name and complete attributes.
+- Reading a tag is linear in its number of attributes.
 
 ## 1.0.0-rc.1 (2026-12-08)
 
