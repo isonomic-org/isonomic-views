@@ -8,10 +8,13 @@
 //! opening tag, or anything held back) is never added to the state: it is returned as
 //! [`Pending`], and the next run starts again at its first byte.
 
-use crate::lex::{collapse, decode_entities, is_attr_byte, is_name_byte, line_ends, match_brace};
-use crate::{
-    Attr, AttrValue, Diagnostic, Element, ExprChild, MAX_DEPTH, Node, Severity, Span, Text,
+mod attr;
+
+use crate::lex::{
+    Brace, collapse, decode_entities, is_name_byte, is_space, line_ends, match_brace,
 };
+use crate::{Diagnostic, Element, ExprChild, MAX_DEPTH, Node, Severity, Span, Text};
+use attr::Attrs;
 
 /// What the scanner keeps between runs. Everything in it is final.
 #[derive(Clone, Debug, Default)]
@@ -182,7 +185,7 @@ impl<'a> Scanner<'a> {
         }
         let complete = self.st.i < self.b.len();
         let raw = &self.src[start..self.st.i];
-        let node = (!raw.trim().is_empty()).then(|| {
+        let node = (!raw.trim_matches(is_space).is_empty()).then(|| {
             let keep = self
                 .st
                 .stack
@@ -216,7 +219,7 @@ impl<'a> Scanner<'a> {
     fn expr_child(&mut self) -> Step {
         let start = self.st.i;
         match match_brace(self.b, start) {
-            Some(end) => {
+            Brace::Closed(end) => {
                 let src = self.src[start + 1..end].to_string();
                 self.st.i = end + 1;
                 if src.trim().is_empty() {
@@ -235,8 +238,28 @@ impl<'a> Scanner<'a> {
                 }
                 Step::Continue
             }
-            None => self.hold(start),
+            Brace::Wrong(w) => {
+                self.st.i = w + 1;
+                self.wrong_bracket(start, w);
+                Step::Continue
+            }
+            Brace::Open => self.hold(start),
         }
+    }
+
+    /// The expression from `start` is closed by the wrong bracket at `w`; nothing that
+    /// follows can complete it, so it is dropped and scanning goes on after `w`.
+    fn wrong_bracket(&mut self, start: usize, w: usize) {
+        self.diag(
+            "wrong-bracket",
+            Severity::Error,
+            format!(
+                "'{}' cannot close '{{'; the expression is ignored",
+                self.b[w] as char
+            ),
+            start,
+            w + 1,
+        );
     }
 
     fn tag(&mut self) -> Step {
@@ -291,15 +314,17 @@ impl<'a> Scanner<'a> {
             closed: false,
         };
         // Attributes.
+        let mut attrs = Attrs::default();
         loop {
             self.skip_ws();
             if self.st.i >= self.b.len() {
-                return self.open_partial(el);
+                return self.open_partial(el, attrs);
             }
             match self.b[self.st.i] {
                 b'>' => {
                     self.st.i += 1;
                     el.span.end = self.st.i;
+                    el.attrs = attrs.into_vec();
                     let literal = crate::LITERAL.contains(&el.tag.as_str());
                     let tag = el.tag.clone();
                     self.open(el);
@@ -312,28 +337,30 @@ impl<'a> Scanner<'a> {
                     self.st.i += 2;
                     el.span.end = self.st.i;
                     el.closed = true;
-                    if self.st.ignored_depth == 0 {
+                    el.attrs = attrs.into_vec();
+                    if self.too_deep() {
+                        self.too_deep_diag(&el);
+                    } else {
                         self.push_node(Node::Element(el));
                     }
                     return Step::Continue;
                 }
-                b'/' if self.st.i + 1 >= self.b.len() => return self.open_partial(el),
+                b'/' if self.st.i + 1 >= self.b.len() => return self.open_partial(el, attrs),
                 c if c.is_ascii_alphabetic() || c == b'_' => match self.attr() {
                     Ok(Some(a)) => {
-                        if el.attrs.iter().any(|x| x.name == a.name) {
+                        let (name, span) = (a.name.clone(), a.span);
+                        if attrs.push(a) {
                             self.diag(
                                 "duplicate-attribute",
                                 Severity::Warning,
-                                format!("'{}' is set twice; the last one wins", a.name),
-                                a.span.start,
-                                a.span.end,
+                                format!("'{name}' is set twice; the last one wins"),
+                                span.start,
+                                span.end,
                             );
-                            el.attrs.retain(|x| x.name != a.name);
                         }
-                        el.attrs.push(a);
                     }
                     Ok(None) => {}
-                    Err(()) => return self.open_partial(el),
+                    Err(()) => return self.open_partial(el, attrs),
                 },
                 _ => {
                     let s = self.st.i;
@@ -353,8 +380,9 @@ impl<'a> Scanner<'a> {
 
     /// The input ended inside an opening tag: show the element with its complete attributes,
     /// but keep it out of the state, since the tag is scanned again when more input arrives.
-    fn open_partial(&mut self, mut el: Element) -> Step {
+    fn open_partial(&mut self, mut el: Element, attrs: Attrs) -> Step {
         let at = el.span.start;
+        el.attrs = attrs.into_vec();
         el.span.end = el.attrs.last().map_or(el.name_span.end, |a| a.span.end);
         let ignored = self.too_deep();
         if ignored {
@@ -389,82 +417,6 @@ impl<'a> Scanner<'a> {
             return;
         }
         self.st.stack.push(el);
-    }
-
-    /// Ok(None): attribute skipped with a diagnostic. Err: input ended mid-attribute.
-    fn attr(&mut self) -> Result<Option<Attr>, ()> {
-        let start = self.st.i;
-        while self.st.i < self.b.len() && is_attr_byte(self.b[self.st.i]) {
-            self.st.i += 1;
-        }
-        let name = self.src[start..self.st.i].to_string();
-        self.skip_ws();
-        if self.st.i >= self.b.len() {
-            return Err(());
-        }
-        if self.b[self.st.i] != b'=' {
-            let end = start + name.len();
-            return Ok(Some(Attr {
-                name,
-                value: AttrValue::Flag,
-                span: Span::new(start, end),
-            }));
-        }
-        self.st.i += 1;
-        self.skip_ws();
-        if self.st.i >= self.b.len() {
-            return Err(());
-        }
-        match self.b[self.st.i] {
-            q @ (b'"' | b'\'') => {
-                let vs = self.st.i + 1;
-                match self.b[vs..].iter().position(|&c| c == q) {
-                    Some(len) => {
-                        self.st.i = vs + len + 1;
-                        let v = line_ends(decode_entities(&self.src[vs..vs + len]));
-                        Ok(Some(Attr {
-                            name,
-                            value: AttrValue::Str(v),
-                            span: Span::new(start, self.st.i),
-                        }))
-                    }
-                    None => Err(()),
-                }
-            }
-            b'{' => match match_brace(self.b, self.st.i) {
-                Some(end) => {
-                    let v = self.src[self.st.i + 1..end].to_string();
-                    self.st.i = end + 1;
-                    Ok(Some(Attr {
-                        name,
-                        value: AttrValue::Expr(v),
-                        span: Span::new(start, self.st.i),
-                    }))
-                }
-                None => Err(()),
-            },
-            _ => {
-                let s = self.st.i;
-                while self.st.i < self.b.len()
-                    && !self.b[self.st.i].is_ascii_whitespace()
-                    && self.b[self.st.i] != b'>'
-                    && self.b[self.st.i] != b'/'
-                {
-                    self.st.i += 1;
-                }
-                if self.st.i >= self.b.len() {
-                    return Err(());
-                }
-                self.diag(
-                    "unquoted-value",
-                    Severity::Error,
-                    format!("value of '{name}' needs quotes or braces"),
-                    s,
-                    self.st.i,
-                );
-                Ok(None)
-            }
-        }
     }
 
     /// Text up to `</tag>`, taken literally: no tags, no expressions, whitespace kept. A body
