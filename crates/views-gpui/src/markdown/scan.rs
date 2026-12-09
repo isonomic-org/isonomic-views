@@ -1,11 +1,10 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The pictures a Markdown body names, read the way the text view reads the body, and the
-//! body with the refused ones written out as words.
+//! The pictures a Markdown body names, read the way the text view reads the body.
 //!
-//! The scan only decides what to ask the host for and what to write as words; it is not what
-//! keeps a body from fetching. The text view resolves every picture it draws through the
+//! The scan only decides which names to ask the host for; it is not what keeps a body from
+//! fetching, and the body is drawn as written. The text view resolves every picture it draws through the
 //! pane, which only ever hands it bytes the host gave, so a picture the scan does not follow
 //! (an `<img>` inside `<svg>` or `<math>` markup, say) fails to load and is never fetched.
 
@@ -21,13 +20,8 @@ pub(crate) struct Picture {
     /// The name it gives the picture (its URL in Markdown terms), character references
     /// decoded.
     pub name: String,
-    /// What to draw in its place when it is refused.
-    pub alt: String,
     /// Written as an HTML tag rather than in Markdown.
     pub html: bool,
-    /// Inside a block of raw HTML, where the words that replace it are HTML too; otherwise
-    /// they are Markdown, even for an inline `<img>` tag.
-    pub raw: bool,
 }
 
 /// The pictures in a Markdown body, in source order. The body is read with the grammar and
@@ -43,7 +37,7 @@ pub(crate) fn pictures(src: &str) -> Vec<Picture> {
     let mut defs = HashMap::new();
     definitions(&root, &mut defs);
     let mut out = Vec::new();
-    walk(src, &root, 0, false, &defs, &mut out);
+    walk(src, &root, 0, &defs, &mut out);
     out.sort_by_key(|p| p.span.start);
     out
 }
@@ -58,16 +52,8 @@ fn definitions(node: &Node, defs: &mut HashMap<String, String>) {
     }
 }
 
-/// Visit `node`, whose positions are counted from byte `at` of `src`; `inline` when it is
-/// inside a paragraph, a heading or a table cell rather than between blocks.
-fn walk(
-    src: &str,
-    node: &Node,
-    at: usize,
-    inline: bool,
-    defs: &HashMap<String, String>,
-    out: &mut Vec<Picture>,
-) {
+/// Visit `node`, whose positions are counted from byte `at` of `src`.
+fn walk(src: &str, node: &Node, at: usize, defs: &HashMap<String, String>, out: &mut Vec<Picture>) {
     let span = node
         .position()
         .map(|p| at + p.start.offset..at + p.end.offset)
@@ -76,41 +62,29 @@ fn walk(
         (Node::Image(i), Some(span)) => out.push(Picture {
             span,
             name: i.url.clone(),
-            alt: i.alt.clone(),
             html: false,
-            raw: false,
         }),
         (Node::ImageReference(r), Some(span)) => {
             if let Some(name) = defs.get(&r.identifier) {
                 out.push(Picture {
                     span,
                     name: name.clone(),
-                    alt: r.alt.clone(),
                     html: false,
-                    raw: false,
                 });
             }
         }
         (Node::Html(_), Some(span)) => {
-            out.extend(html_pictures(&src[span.clone()], span.start, !inline));
+            out.extend(html_pictures(&src[span.clone()], span.start));
         }
         (Node::InlineMath(_), Some(span)) => {
             for child in prose(&src[span.clone()]) {
-                walk(src, &child, span.start, true, defs, out);
+                walk(src, &child, span.start, defs, out);
             }
         }
         _ => {}
     }
-    let flow = matches!(
-        node,
-        Node::Root(_)
-            | Node::Blockquote(_)
-            | Node::List(_)
-            | Node::ListItem(_)
-            | Node::FootnoteDefinition(_)
-    );
     for child in node.children().into_iter().flatten() {
-        walk(src, child, at, !flow, defs, out);
+        walk(src, child, at, defs, out);
     }
 }
 
@@ -143,7 +117,8 @@ const RAW_TEXT: [&str; 9] = [
 /// `at` of the body. Comments, declarations, the content of `<script>`, `<textarea>` and the
 /// like, and text inside other tags hold no picture. A tag with no `src` draws nothing and
 /// a tag that is never closed is dropped, as HTML does.
-fn html_pictures(html: &str, at: usize, raw: bool) -> Vec<Picture> {
+fn html_pictures(html: &str, at: usize) -> Vec<Picture> {
+    let lower = html.to_ascii_lowercase();
     let mut out = Vec::new();
     let mut i = 0;
     while let Some(lt) = html[i..].find('<').map(|o| o + i) {
@@ -174,7 +149,7 @@ fn html_pictures(html: &str, at: usize, raw: bool) -> Vec<Picture> {
         let name_end = html[name_at..]
             .find(|c: char| c.is_ascii_whitespace() || c == '/' || c == '>')
             .map_or(html.len(), |e| name_at + e);
-        let name = html[name_at..name_end].to_ascii_lowercase();
+        let name = &lower[name_at..name_end];
         let (attrs, end) = attributes(html, name_end);
         let Some(end) = end else {
             break;
@@ -189,24 +164,21 @@ fn html_pictures(html: &str, at: usize, raw: bool) -> Vec<Picture> {
                 out.push(Picture {
                     span: at + lt..at + end,
                     name: src,
-                    alt: get("alt").unwrap_or_default(),
                     html: true,
-                    raw,
                 });
             }
         } else if name == "plaintext" {
             break;
-        } else if RAW_TEXT.contains(&name.as_str()) {
-            i = closing(html, end, &name);
+        } else if RAW_TEXT.contains(&name) {
+            i = closing(&lower, end, name);
         }
     }
     out
 }
 
-/// Where the end tag `</name` of a text-only element starts, from byte `from`; the end of
-/// the text when there is none.
-fn closing(html: &str, from: usize, name: &str) -> usize {
-    let lower = html.to_ascii_lowercase();
+/// Where the end tag `</name` of a text-only element starts in `lower` (the HTML in lower
+/// case), from byte `from`; the end of the text when there is none.
+fn closing(lower: &str, from: usize, name: &str) -> usize {
     let want = format!("</{name}");
     let mut i = from;
     while let Some(o) = lower[i..].find(&want) {
@@ -220,7 +192,7 @@ fn closing(html: &str, from: usize, name: &str) -> usize {
         }
         i = after;
     }
-    html.len()
+    lower.len()
 }
 
 /// The attributes of a tag whose name ends at byte `i`, by lowercased name with their
@@ -354,64 +326,6 @@ fn named(name: &str) -> Option<String> {
         out.push(char::from_u32(second)?);
     }
     Some(out)
-}
-
-/// What separates the words of a refused picture from text they would join up with (or that
-/// would join up across them) into a link, a picture, a tag or a bare web address. It draws
-/// nothing. Words next to a space or a bracket, quote or comma they cannot join need none.
-const SEPARATOR: &str = "<!---->";
-
-/// The body with every picture that `keep` refuses written as its alt text, so the text view
-/// draws words where the picture would be and has no image to load. The words are escaped
-/// for where they land (Markdown, or the HTML of a raw HTML block), and are set apart from
-/// any text they touch, so nothing new forms from them and their neighbours.
-pub(crate) fn without_refused(src: &str, pics: &[Picture], keep: impl Fn(usize) -> bool) -> String {
-    let mut out = String::with_capacity(src.len());
-    let mut at = 0;
-    for (i, p) in pics.iter().enumerate() {
-        if keep(i) || p.span.start < at {
-            continue;
-        }
-        out.push_str(&src[at..p.span.start]);
-        let alt = p.alt.split_whitespace().collect::<Vec<_>>().join(" ");
-        if p.raw {
-            for c in alt.chars() {
-                match c {
-                    '<' => out.push_str("&lt;"),
-                    '>' => out.push_str("&gt;"),
-                    '&' => out.push_str("&amp;"),
-                    '"' => out.push_str("&quot;"),
-                    c => out.push(c),
-                }
-            }
-        } else {
-            let touches = |c: Option<char>, free: &str| {
-                c.is_some_and(|c| !c.is_whitespace() && !free.contains(c))
-            };
-            let before = touches(out.chars().next_back(), "[()*~\"',;?|");
-            // A mark that ends a sentence touches nothing when a space or the end follows.
-            let mut next = src[p.span.end..].chars();
-            let after = match (next.next(), next.next()) {
-                (Some(c), n) if ".,:;!?".contains(c) => !n.is_none_or(char::is_whitespace),
-                (c, _) => touches(c, "])*~\"'|"),
-            };
-            if before || (alt.is_empty() && after) {
-                out.push_str(SEPARATOR);
-            }
-            for c in alt.chars() {
-                if c.is_ascii_punctuation() {
-                    out.push('\\');
-                }
-                out.push(c);
-            }
-            if after && !alt.is_empty() {
-                out.push_str(SEPARATOR);
-            }
-        }
-        at = p.span.end;
-    }
-    out.push_str(&src[at..]);
-    out
 }
 
 #[cfg(test)]

@@ -25,15 +25,13 @@ drawn (`keep_text_images`). A name is a URL or a path when it holds `://` or `\`
 `./`, `../`, `~/` or `www.`, is a drive letter (`C:/x`) or starts with `data:`, `file:`, `blob:`,
 `mailto:`, `http:`, `https:`, `ftp:`, `javascript:`, `about:` or `filesystem:`, in any case.
 
-The body is read as the text view reads it: math on, text between two dollar signs that no math
-renderer claims read again as prose, and in raw HTML no picture inside a comment, a declaration,
-another tag, or the text of `<script>`, `<style>`, `<textarea>`, `<title>` and the like; character
-references in `src` and `alt` decoded as HTML decodes them. A tag with no `src`, or one never
-closed, draws nothing. A refused picture, or bytes that are not a picture, is drawn as its alt text
-and is not an image element: the words are escaped for where they land (Markdown, even for an
-inline `<img>` tag, or HTML inside a raw HTML block), and are set apart by an empty comment from
-any text they would join, so no link, picture or tag forms from them and their neighbours. A
-granted picture is drawn from the host's bytes. The text view's image source is the pane's: a
-picture it was not given, such as one the reading above does not follow (an `<img>` HTML moves out
-of `<svg>` markup), fails at once and is never loaded from its address. `shown` gives the body as
-drawn, with refused pictures written as their alt text.
+The body is drawn exactly as written. It is read only to know which names to ask for, as the text
+view reads it: math on, text between two dollar signs that no math renderer claims read again as
+prose, and in raw HTML no picture inside a comment, a declaration, another tag, or the text of
+`<script>`, `<style>`, `<textarea>`, `<title>` and the like; character references in `src` decoded
+as HTML decodes them. A tag with no `src`, or one never closed, draws nothing. A granted picture is
+drawn from the host's bytes. The text view's image source is the pane's: a refused picture, bytes
+that are not a picture, and a picture the reading above does not follow (an `<img>` HTML moves out
+of `<svg>` markup) fail at once and are never loaded from an address. A refused picture is not
+loaded; the text view draws no picture in its place and draws no alt text for it. `shown` gives the
+body as written.

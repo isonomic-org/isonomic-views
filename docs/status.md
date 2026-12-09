@@ -12,23 +12,25 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Changed: a picture in a `Markdown` body (`![alt](name)`, a reference picture, an HTML
   `<img>` from an expression) is an asset name asked of `Host::image`, as an `Image asset` is;
   before, the text view loaded its address itself. A URL or a path never reaches the host
-  (`url-not-allowed`); a refusal is `host-denied`; one warning per body. A refused picture is
-  drawn as its alt text, with no image element; a granted one from the host's bytes. The text
-  view's image source is the pane's, so nothing in a body is ever loaded from an address.
-- The body is read with the text view's own options (math on, and a `$$` block holds no
-  picture); in HTML a comment, another tag's attribute or the text of `<script>`,
-  `<textarea>` and the like holds none, and `src` and `alt` have their character references
-  decoded. A refused picture's words are escaped for Markdown even when it was an inline
-  `<img>` tag, so an alt such as `[Pay here](doc:x)` stays words, and an empty comment sets
-  them apart from text they would join (`![x]![](u)(y)` no longer becomes a picture of `y`).
-- Each instance of a body inside a `For` keeps its own picture warning and its own reading;
-  both go with the instance. A name is a location in any case, and `file:`, `blob:`,
-  `mailto:` and drive letters (`C:/x`) are locations too.
+  (`url-not-allowed`); a refusal is `host-denied`; one warning per body, and inside a `For`
+  one per instance of the body, which goes with the instance. The body is drawn exactly as
+  written. A granted picture is drawn from the host's bytes; a refused one is not loaded, and
+  the text view draws no picture in its place (it draws no alt text for a picture that does
+  not load). The text view's image source is the pane's, so nothing in a body is ever loaded
+  from an address.
+- The body is read, only to know which names to ask for, with the text view's own options
+  (math on, and a `$$` block holds no picture); in HTML a comment, another tag's attribute or
+  the text of `<script>`, `<textarea>` and the like holds none, and `src` has its character
+  references decoded. A picture this reading misses is not asked for and is not loaded either.
+- A name is a location in any case, and `file:`, `blob:`, `mailto:`, `~/` paths and drive
+  letters (`C:/x`) are locations too; the catalog now rejects such an `asset` value
+  (`url-not-allowed`).
 - Checked: `Image` and `Avatar` draw only host bytes by name; `Embed` events, `Slot`, `Code`
   and plain text open and fetch nothing; the "Show more" toggle of clamped text has no target.
 - Tests: views-runtime `links.rs` and `image.rs`; views-gpui `markdown.rs` (window tests: a
-  granted picture is drawn from the host's bytes, a picture the reading misses is never
-  fetched, a body in a `For`) and the unit tests in `src/markdown/scan/tests.rs`.
+  granted picture is drawn from the host's bytes, refused pictures leave the body as written
+  and are never fetched, a picture the reading misses is never fetched, a body in a `For`)
+  and the unit tests in `src/markdown/scan/tests.rs`.
 ## 2026-12-09 · Menus through branches, callout tones, tooltips with no text
 
 - Changed: the children of an `If`, `Else` or `For` inside a `Menu`, through any number of

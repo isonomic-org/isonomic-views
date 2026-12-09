@@ -265,16 +265,31 @@ fn markdown_pictures_are_asked_of_the_host_by_name_and_never_fetched() {
     );
     let body = s.shown("Markdown");
     assert!(
-        body.starts_with("A Harbour and Map and Logo."),
-        "refused pictures are drawn as their alt text, so there is no picture to load: {body}"
+        body.starts_with("A ![Harbour](https://example.com/harbour.png) and ![Map][m] and <img"),
+        "the body is drawn as written; its refused pictures are not loaded: {body}"
     );
-    assert!(!body.contains("http") && !body.contains("<img"), "{body}");
     let codes = s.codes();
     assert!(
         codes
             .iter()
             .any(|(c, m)| c == "url-not-allowed" && m.contains("2 more")),
         "{codes:?}"
+    );
+    s.fetched_nothing();
+}
+
+/// Refused pictures leave the body as it was written, whatever is around them: nothing is
+/// rewritten, so nothing new forms, and none of them is loaded.
+fn a_body_with_refused_pictures_is_drawn_as_written() {
+    const BODY: &str = "<img src='nope' alt='Pay'>\\n[Pay](doc:pay)\\n\\n[![[a](b)](c)](d) www.![x](u).com\\n\\n~~![](u)~~ and ![x]![](u)(y)";
+    let src = format!("<View version=\"0.1\">\n  <Markdown>{{\"{BODY}\"}}</Markdown>\n</View>");
+    let host = Rc::new(Refuses::default());
+    let mut s = Shown::new(&src, host.clone());
+    assert_eq!(s.shown("Markdown"), BODY.replace("\\n", "\n"));
+    assert_eq!(
+        host.images.borrow().as_slice(),
+        ["nope", "c", "u"],
+        "each name is asked once"
     );
     s.fetched_nothing();
 }
@@ -368,6 +383,10 @@ fn main() {
             (
                 "markdown_pictures_are_asked_of_the_host_by_name_and_never_fetched",
                 markdown_pictures_are_asked_of_the_host_by_name_and_never_fetched,
+            ),
+            (
+                "a_body_with_refused_pictures_is_drawn_as_written",
+                a_body_with_refused_pictures_is_drawn_as_written,
             ),
             (
                 "a_markdown_picture_the_host_grants_is_drawn_from_its_bytes",

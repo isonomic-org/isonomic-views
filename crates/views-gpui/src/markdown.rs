@@ -5,8 +5,10 @@
 //! A link in it is opened by [`Host::open`](views_runtime::Host::open), exactly as the
 //! `open(target)` action is, and by nothing else. A picture in it (`![alt](name)`, a
 //! reference image or an HTML `<img>`) is asked of [`Host::image`](views_runtime::Host::image)
-//! by name, exactly as an `<Image asset>` is: a URL or a path never reaches the host, and a
-//! refused picture is drawn as its alt text. Nothing in a body is fetched.
+//! by name, exactly as an `<Image asset>` is: a URL or a path never reaches the host. The body
+//! is drawn exactly as written; the text view gets the pictures it draws from the pane, which
+//! hands it only bytes the host gave, so a refused picture is not loaded and nothing in a body
+//! is ever fetched.
 
 mod scan;
 
@@ -19,12 +21,11 @@ use views_ir::NodeId;
 use views_runtime::Frame;
 
 pub(crate) use scan::Picture;
-use scan::{pictures, without_refused};
+use scan::pictures;
 
 use crate::{ViewPane, style};
 
-/// A source for a picture the host did not give: it fails at once, so nothing is fetched and
-/// the text view draws its fallback.
+/// A source for a picture the host did not give: it fails at once, so nothing is fetched.
 fn refused() -> ImageSource {
     ImageSource::Custom(Arc::new(|_, _| {
         Some(Err(ImageCacheError::Asset("refused by the host".into())))
@@ -67,15 +68,14 @@ impl ViewPane {
             .into_iter()
             .map(|got| got.and_then(|img| self.picture_of(img)))
             .collect();
-        let body = without_refused(&t, &pics, |i| granted[i].is_some());
-        self.note(id, frame, &body);
+        self.note(id, frame, &t);
         let drawn: HashMap<String, Arc<ui::Image>> = pics
             .iter()
             .zip(granted)
             .filter_map(|(p, g)| Some((p.name.trim().to_string(), g?)))
             .collect();
         let pane = cx.entity().downgrade();
-        let view = TextView::markdown(self.eid(id, frame), body)
+        let view = TextView::markdown(self.eid(id, frame), t)
             .image_source(move |uri| match drawn.get(uri.as_ref().trim()) {
                 Some(pic) => ImageSource::Image(pic.clone()),
                 None => refused(),
