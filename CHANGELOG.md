@@ -42,6 +42,8 @@ workspace shares one version.
 
 - A formula that stops early (`{local.n +}`) in a node that has finished arriving is an
   `expr-syntax` error instead of a blank held back for good.
+- `ViewPane::diagnostics` lists a formula that does not parse once, not once from the
+  validator and once from the runtime.
 - An edit adds new starting fields inside records the state already holds, in `local` and
   `shared`, and keeps every value held, null included.
 - A write through a loop item in a keyed list finds its row by key, so it lands on the row the
