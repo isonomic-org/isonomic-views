@@ -9,7 +9,7 @@ use std::{
 };
 
 use crate::{
-    Value, date,
+    Value, bounded, date,
     parser::{BinOp, Expr, UnOp},
     stdlib,
 };
@@ -280,9 +280,9 @@ impl<'a> Evaluator<'a> {
                 Value::list(x.iter().chain(y.iter()).cloned().collect())
             }
             (BinOp::Add, Str(_), _) | (BinOp::Add, _, Str(_)) => {
-                let s = l.to_text() + &r.to_text();
-                self.check_text(s.len())?;
-                Value::str(s)
+                let (a, b) = (bounded::text(self, &l)?, bounded::text(self, &r)?);
+                bounded::keep(self, a.len() + b.len(), a.len().max(b.len()))?;
+                Value::str(a + &b)
             }
             (BinOp::Sub, Num(x), Num(y)) => Num(x - y),
             (BinOp::Sub, Date(x), Date(y)) => Num(date::days_between(*y, *x)),

@@ -457,7 +457,11 @@ pub const SKELETON: Component = Component {
     parent: None,
     doc: "A placeholder shimmer while something loads.",
     props: &[
-        p("lines", Number, "Number of text lines (default 3)."),
+        p(
+            "lines",
+            Number,
+            "Number of text lines, 1 to 12 (default 3); a number outside is drawn as the nearest.",
+        ),
         p(
             "height",
             HEIGHT,

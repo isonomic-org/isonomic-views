@@ -93,12 +93,21 @@ pub fn days_in_month(y: i64, m: u32) -> u32 {
     }
 }
 
-/// Parse `YYYY-MM-DD`.
+/// Parse `YYYY-MM-DD`: four, two and two digits. What follows the day, such as a time part
+/// (`2024-01-05T10:00`), is ignored, unless it is another digit.
 pub fn parse_iso(s: &str) -> Option<i64> {
-    let mut it = s.trim().splitn(3, '-');
-    let y: i64 = it.next()?.parse().ok()?;
-    let m: u32 = it.next()?.parse().ok()?;
-    let d: u32 = it.next()?.get(..2)?.parse().ok()?;
+    let b = s.trim().as_bytes();
+    let digits =
+        |r: std::ops::Range<usize>| b.get(r).is_some_and(|p| p.iter().all(u8::is_ascii_digit));
+    let dash = |i: usize| b.get(i) == Some(&b'-');
+    if !(digits(0..4) && dash(4) && digits(5..7) && dash(7) && digits(8..10)) {
+        return None;
+    }
+    if b.get(10).is_some_and(u8::is_ascii_digit) {
+        return None;
+    }
+    let num = |r: std::ops::Range<usize>| b[r].iter().fold(0, |n, d| n * 10 + u32::from(d - b'0'));
+    let (y, m, d) = (i64::from(num(0..4)), num(5..7), num(8..10));
     if !(1..=12).contains(&m) || d == 0 || d > days_in_month(y, m) || !(1..=9999).contains(&y) {
         return None;
     }

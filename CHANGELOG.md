@@ -22,6 +22,19 @@ workspace shares one version.
 
 ### Changed
 
+- Actions refuse a whole scope as a path (`set(local, 5)`) and a write through a missing list
+  position or a name on a list, with `Effect::Error` and an `action` diagnostic, where they
+  replaced the scope or reported `Effect::Set` for nothing stored. `Runtime::set_state` and
+  two-way binding refuse the same paths.
+- A loop variable named `local`, `shared` or `data` is written where it is read: the item.
+- An action list with a syntax error records an `expr-syntax` diagnostic.
+- Expression functions and `+` that build text, also from a list or record, keep to
+  `max_text` with a size error; text passed on at its length is not refused, so `replace`,
+  `join`, `repeat` and `+` no longer refuse a long host text they do not grow.
+- `date(text)` takes only `YYYY-MM-DD` (four, two, two digits); `2024-01-059`, `2024-+1-05`
+  and `24-01-05` are null.
+- `Skeleton lines` is no longer checked against the 1 to 10 text clamp range.
+- Class utilities with a signed or zero-padded number (`gap-+3`, `p-03`) are `bad-class`.
 - `number`, `currency`, `percent` and `round` round by one rule, so they agree: the
   shortest decimal text of the number, a half away from zero (`round(1.45, 1)` is 1.5,
   `number(2.5)` is `3`); `round` of a very large number stays finite.

@@ -51,7 +51,12 @@ bounded by the text limit. `Runtime::text` is the runs joined.
 `reset(path?)`, `query(name, args?, into)`, `call(name, args?, into?)`, `cancel(name)`,
 `open(target)`, `notify(text, tone?)`, `confirm(text | {title, text, ok, cancel, tone})`.
 Several actions are separated by `;`. `event` holds the new value in `onChange`.
-Paths must name `local.*` or `shared.*` state (or a loop item standing for one).
+Paths must name `local.*` or `shared.*` state (or a loop item standing for one). A whole
+scope (`set(local, 5)`) is not a path, and neither is a list position that does not exist
+(`local.items[9]`) or a name on a list (`local.items.name`): such an action stores nothing,
+gives `Effect::Error` and records an `action` diagnostic. A loop variable shadows a scope of
+the same name, so inside `<For as="local">` the path `local` is the item, for writes as for
+reads. A list that does not parse runs nothing and records an `expr-syntax` diagnostic.
 
 `notify` gives `Effect::Notify { text, tone }` for the renderer to show. The tone is `info`,
 `success`, `warning` or `danger`; anything else is `info`. One action list shows at most

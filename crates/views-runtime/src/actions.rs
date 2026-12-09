@@ -113,9 +113,42 @@ impl Runtime {
         let calls = match &p.expr {
             Ok(Expr::List(calls)) => calls.clone(),
             Ok(_) => vec![],
-            Err(e) => return vec![Effect::Error(e.message.clone())],
+            Err(e) => {
+                // A list that does not parse runs nothing; say why on the node.
+                self.syntax_error(id, prop, &e.message);
+                return vec![Effect::Error(e.message.clone())];
+            }
         };
         self.run_list(id, prop, frame, &event, &calls)
+    }
+
+    fn syntax_error(&self, id: NodeId, prop: &str, message: &str) {
+        if let Some(n) = self.doc.nodes.get(&id) {
+            let msg = format!("{prop}: {message}");
+            let d = Diagnostic::new("expr-syntax", Severity::Error, msg).on(n);
+            self.errors.borrow_mut().insert((id, prop.to_string()), d);
+        }
+    }
+
+    /// After a new document: a syntax error recorded for an action list goes when the list
+    /// is gone or now parses, and names the new error when it fails another way, without
+    /// waiting for the list to run.
+    pub(crate) fn recheck_action_syntax(&self) {
+        let stale: Vec<(NodeId, String)> = self
+            .errors
+            .borrow()
+            .iter()
+            .filter(|((_, prop), d)| d.code == "expr-syntax" && prop.starts_with("on"))
+            .map(|(k, _)| k.clone())
+            .collect();
+        for (id, prop) in stale {
+            match self.parsed(id, &prop).as_deref().map(|p| &p.expr) {
+                Some(Err(e)) => self.syntax_error(id, &prop, &e.message),
+                _ => {
+                    self.errors.borrow_mut().remove(&(id, prop));
+                }
+            }
+        }
     }
 
     /// Run `calls` in order. A `confirm` holds what comes after it; a refused one drops it.
@@ -127,14 +160,14 @@ impl Runtime {
         event: &Value,
         calls: &[Expr],
     ) -> Vec<Effect> {
-        // A new run, or the rest after an answer, replaces what the last run said went wrong;
-        // a failure in this run puts its warning back.
+        // A new run, or the rest after an answer, replaces what the last run said went wrong
+        // (including a syntax error since fixed); a failure in this run puts its warning back.
         let key = (id, prop.to_string());
         if self
             .errors
             .borrow()
             .get(&key)
-            .is_some_and(|d| d.code == "action")
+            .is_some_and(|d| d.code == "action" || d.code == "expr-syntax")
         {
             self.errors.borrow_mut().remove(&key);
         }
@@ -224,6 +257,7 @@ impl Runtime {
             if p[0] == "data" {
                 return Err("data is read-only".into());
             }
+            self.writable(&p)?;
             Ok(p)
         };
         let set = |p: Vec<String>, v: Value| -> Result<Effect, String> {

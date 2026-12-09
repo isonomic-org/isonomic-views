@@ -41,8 +41,17 @@ signatures is `views_expr::FUNCTIONS`, which also generates the function section
 authoring guide.
 
 `indexOf`, `padStart`, `padEnd` and `repeat` count in characters. `indexOf` gives -1 when
-nothing is found, as a position a view can compare. A pad or a repeat longer than
-`max_text` is a size error, checked before the text is built.
+nothing is found, as a position a view can compare.
+
+Text a formula builds is held to `max_text`: a function or `+` that builds text (`text`,
+`upper`, `lower`, `trim`, `padStart`, `padEnd`, `repeat`, `replace`, `join`, `formatDate`,
+`formatTime`, `plural`, `currency`, `number`, ...) gives a size error for a result longer than
+`max_text` and longer than the longest text it was given; for `repeat`, the pads and
+`replace` that is checked before the text is built. A list or record shown as text, by these
+functions or by any function that reads text (`split`, `indexOf`, `contains`), stops being
+built once it is longer than both the limit and its longest item. So a long text a host passes
+in goes through at its length (`coalesce`, `first`, `max`, `trim`, `replace(t, 'a', 'b')`,
+`t + ''`, `join([t])`), but nothing grows it further.
 
 `slice(list_or_text, start, end?)` counts in items or characters: a negative position counts
 from the end (`slice(l, -1)` is the last item), positions past either end are clamped, a
@@ -74,6 +83,10 @@ first two as well as seconds and shows them as written, in no time zone (`parse_
 `parse_stamp`); other text is a type error. The date functions read the day of a day with
 a time, and a month as its first day (`parse_month`), so `formatDate(m, "MMMM yyyy")`
 shows a month and `addMonths(date(m), 1)` is the first day of the next.
+
+`date(text)` reads `YYYY-MM-DD`: four, two and two digits, nothing else (no sign, no
+one-digit month or day); what follows the day, such as a time, is ignored unless it is
+another digit. Other text gives null.
 
 Dates run from 0001-01-01 to 9999-12-31, the years `date(text)` reads. `date(y, m, d)`,
 `addDays`, `addMonths`, `date + n`, `date - n` and `today()` give null for a day outside
