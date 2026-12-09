@@ -55,6 +55,10 @@ fn a_word_in_a_binding_is_a_name_not_a_number() {
         r#"<TagInput bind={local.t} max={1e400} />"#,
         r#"<CodeInput bind={local.c} length={1e400} />"#,
         r#"<Text lines={1e400}>a</Text>"#,
+        r#"<CodeInput bind={local.c} length={+20} />"#,
+        r#"<CodeInput bind={local.c} length={20.} />"#,
+        r#"<Text lines={.5}>a</Text>"#,
+        r#"<TagInput bind={local.t} max={-.5} />"#,
     ] {
         assert_eq!(codes(body), ["expr-syntax"], "{body}");
     }

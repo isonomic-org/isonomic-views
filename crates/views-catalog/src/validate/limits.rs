@@ -23,9 +23,13 @@ pub(super) fn written(n: &Node, prop: &str) -> Option<f64> {
     match n.props.get(prop) {
         Some(s) => number(s),
         None => {
+            // As a formula writes a number: an optional minus, digits, and a fraction after
+            // a point. Any other shape is left to the formula checks, so it is told once.
             let s = n.bindings.get(prop)?.trim();
-            let digits = |b: u8| b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'.');
-            s.bytes().all(digits).then(|| s.parse().ok()).flatten()
+            let body = s.strip_prefix('-').unwrap_or(s);
+            let (int, frac) = body.split_once('.').unwrap_or((body, "0"));
+            let all = |p: &str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
+            (all(int) && all(frac)).then(|| s.parse().ok()).flatten()
         }
     }
 }
