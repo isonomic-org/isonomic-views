@@ -10,11 +10,18 @@ What is built, newest first. Every deviation from the issues is stated here.
   kinds, date edges and the clock at the reader's midnight and at +14:00 and -12:00 are
   written in `docs/spec/expressions.md` and pinned by `text_edges.rs`, `truthiness.rs` and
   `date_edges.rs` in views-expr and `clock_edges.rs` in views-runtime.
-- Changed: a clock set back keeps the wait each running timer and request timeout had left;
-  before, a timer waited until the time caught up. A `$clock` offset that is not a finite
+- Changed: a clock set back keeps the wait each running timer and request timeout had left,
+  measured from the last time known; before, a timer waited until the time caught up. A
+  request's timeout counts from the time of the frame it started in, not the host's time. A `$clock` offset that is not a finite
   number reads as UTC. The rows of `len`, `split`, `replace` and `isEmail` in the functions
   table say what they do at their edges.
 - Not built: an offset outside the real range (-12:00 to +14:00) is taken as given.
+
+## 2026-12-09 · 1.0.0-rc.2
+
+- Every crate is at 1.0.0-rc.2; `CHANGELOG.md` has its section, and `docs/integration.md` a
+  first part on pinning a release: this repository at its tag next to the component library
+  at the commit in `UI_REF`, with `views-gpui` as a path dependency.
 
 ## 2026-12-09 · Keyed siblings as fixed points
 

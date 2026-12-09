@@ -27,7 +27,7 @@ Every command needs Isonomic UI checked out next to this repository, at the comm
 `UI_REF` (CI does the same). Both repositories are public, so HTTPS needs no credentials:
 
 ```sh
-git clone https://github.com/isonomic-org/isonomic-ui.git ../isonomic-ui
+git clone https://github.com/isonomic-org/isonomic-ui-kit.git ../isonomic-ui
 git -C ../isonomic-ui checkout "$(cat UI_REF)"
 ```
 
