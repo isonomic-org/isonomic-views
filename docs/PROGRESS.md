@@ -85,8 +85,8 @@ files do.
 | `Icon label` and `Slot label` are accessible names; a denied slot's notice names it; an icon name from an expression outside the set is a `bad-value` warning | | merged (#161) |
 | `List` record icons drawn; table default columns and `percent` and `date` formats specified and tested | | merged (#160) |
 | Popups inside the pane by default (`Host::contain_overlays`): popovers, menus, tooltips, lists, calendars, dialogs, questions and notifications, with keys and focus | | merged (#159) |
-| 1.0.0-rc.4: version, changelog section, the integration guide pins the tag | | this pull request |
-| Every form control named on its own node (component library pin moved forward) | | this pull request |
+| 1.0.0-rc.4: version, changelog section, the integration guide pins the tag | | merged (#162) |
+| Every form control named on its own node (component library pin moved forward) | | merged (#163) |
 | Playground tests (diagnostics list, examples, replay pace, clock in UTC); `report` in the required checks; digests of the generated guide checked | | merged (#164) |
 | Edits merge state at every depth; row binds follow their key; one row write re-evaluates one row; `bad-bind` for loop positions and computed-list items; `shadowed-name` | | merged (#165) |
 | Timers hidden between frames stop at once; due timers in document order; constant `Timer every` checked | | merged (#166) |
@@ -95,10 +95,11 @@ files do.
 | Word, block and shift-click selection tested; `truncate` tested, and cut after its one line with `lines` | | merged (#170) |
 | Text cursor over every text field (`CodeInput` fixed); hover and pressed looks of the controls and of a sentence link tested | | merged (#171) |
 | Unfinished formulas reported once their node is complete; lambda parameters named like a scope warned; hints offer parameters and `event` | | merged (#172) |
-| A comment between expressions or inline tags adds no space; identical siblings that moved keep their IDs as moves | | this pull request (open) |
+| A comment between expressions or inline tags adds no space; identical siblings that moved keep their IDs as moves | | merged (#173) |
 | Crossed computed bounds told while drawn; `SegmentedControl disabled`; charts whole in their first frame | | merged (#174) |
 | A cut frame keeps the state of skipped rows and warns where it was cut; `xtask deps` checks that only `ui` names the library | | merged (#175) |
-| Forms: pattern rule, own words for a rule, values as the submit event, pending submit, shared reset, lines on leave, focus on the first wrong field | | this pull request (open) |
+| Forms: pattern rule, own words for a rule, values as the submit event, pending submit, shared reset, lines on leave, focus on the first wrong field | | merged (#176) |
+| 1.0.0-rc.5: version, changelog section, the integration guide pins the tag | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

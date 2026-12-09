@@ -2,6 +2,13 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · 1.0.0-rc.5
+
+- Every crate is at 1.0.0-rc.5; `CHANGELOG.md` has its section, with a Breaking entry for
+  the failed `Effect::Host` of an answer at once that cannot be stored. The sections for
+  1.0.0-rc.4 and 1.0.0-rc.3 moved to `docs/changelog-1.0.0-rc.4.md`.
+  `docs/integration.md` pins the tag `v1.0.0-rc.5`.
+
 ## 2026-12-09 · Forms: a pattern rule, own words, values as the event, pending submit, shared reset, lines on leave, focus on the first wrong field
 
 - `pattern` on a `TextField` or a `TextArea`: `digits`, `letters`, `alphanumeric`, `slug` or
