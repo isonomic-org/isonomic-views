@@ -65,6 +65,8 @@ pub struct Tokens {
     pub accordion: Hsla,
     /// No color at all, for the parts drawn on a surface.
     pub clear: Hsla,
+    /// The veil behind a dialog.
+    pub overlay: Hsla,
     pub blue: Hsla,
     pub green: Hsla,
     pub red: Hsla,
@@ -148,6 +150,7 @@ pub fn tokens(cx: &App) -> Tokens {
         chart_grid: t.chart_grid,
         accordion: *t.tokens.accordion,
         clear: t.transparent,
+        overlay: t.overlay,
         blue: t.blue,
         green: t.green,
         red: t.red,

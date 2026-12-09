@@ -28,6 +28,8 @@
 
 mod chart;
 mod clamp;
+mod contain;
+mod contain_parts;
 mod dates;
 mod dialog;
 mod display;

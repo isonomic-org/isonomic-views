@@ -121,6 +121,7 @@ impl ViewPane {
         };
         let state: Entity<InputState> = state.clone();
         let disabled = self.flag(id, "disabled", frame);
+        let contained = self.contained();
         let full = tags.len() >= most(self.num(id, "max", frame));
         let mut field = Input::new(&state)
             .disabled(disabled || full)
@@ -138,16 +139,19 @@ impl ViewPane {
             if disabled {
                 return chip;
             }
-            chip.child(
-                Button::new(ui::ElementId::from(i))
-                    .ghost()
-                    .xsmall()
-                    .icon(style::remove_icon())
-                    .tooltip(format!("Remove {gone}"))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.remove_tag(id, &f, i, &gone, cx);
-                    })),
-            )
+            let remove = Button::new(ui::ElementId::from(i))
+                .ghost()
+                .xsmall()
+                .icon(style::remove_icon());
+            // A contained pane draws no popup the window places.
+            let remove = if contained {
+                remove
+            } else {
+                remove.tooltip(format!("Remove {gone}"))
+            };
+            chip.child(remove.on_click(cx.listener(move |this, _, _, cx| {
+                this.remove_tag(id, &f, i, &gone, cx);
+            })))
         });
         v_flex()
             .gap_1p5()

@@ -135,6 +135,12 @@ impl ViewPane {
             }
             "Progress" => self.progress(id, frame, cx),
             "ProgressRing" => self.ring(id, frame, window, cx),
+            // A chart's hover box is placed by the window; a contained pane shows none.
+            "Chart" if self.contained() => div()
+                .relative()
+                .child(self.chart(id, frame, cx))
+                .child(div().absolute().top_0().left_0().size_full().occlude())
+                .into_any_element(),
             "Chart" => self.chart(id, frame, cx),
             "Icon" => {
                 let name = self
@@ -190,6 +196,9 @@ impl ViewPane {
             "Tooltip" => {
                 let text: SharedString = self.s(id, "text", frame).unwrap_or_default().into();
                 let kids = self.kids(id, frame, window, cx);
+                if self.contained() {
+                    return self.contained_tooltip(id, frame, kids, cx);
+                }
                 h_flex()
                     .id(self.eid(id, frame))
                     .children(kids)

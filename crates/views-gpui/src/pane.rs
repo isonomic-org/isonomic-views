@@ -92,6 +92,7 @@ pub struct ViewPane {
     pub(crate) watch_cut: Option<crate::select::OnCut>,
     /// Images by asset name: the host's bytes and the picture made from them, if they are one.
     pub(crate) pictures: HashMap<String, crate::image::Picture>,
+    pub(crate) contain: crate::contain::Contain,
     /// Text each node showed in the last frame (first instance). For tests and the report.
     pub(crate) shown: HashMap<NodeId, String>,
     pub(crate) clock: Box<dyn FrameClock>,
@@ -183,6 +184,7 @@ impl ViewPane {
             cut: HashSet::new(),
             watch_cut: None,
             pictures: HashMap::new(),
+            contain: Default::default(),
             shown: HashMap::new(),
             clock: Box::new(RealClock(None)),
             built: 0,
@@ -434,6 +436,7 @@ impl Render for ViewPane {
         self.no_select = false;
         self.dialogs_wanted.clear();
         self.sweep_popovers();
+        self.contain_begin();
         let focus = self.focus.get_or_insert_with(|| cx.focus_handle()).clone();
         let viewport = window.viewport_size().width.as_f32();
         self.width = self.width_of(&None).min(viewport).max(0.0);
@@ -495,7 +498,9 @@ impl Render for ViewPane {
                     .child("This view took too long to draw; part of it is hidden."),
             );
         }
+        let root = root.children(body).into_any_element();
+        let root = self.contain_root(root, window, cx);
         self.build_us = self.clock.elapsed_us();
-        root.children(body)
+        root
     }
 }

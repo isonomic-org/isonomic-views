@@ -385,6 +385,8 @@ impl ViewPane {
                 style::apply(e.child(body), class.as_deref(), cx).into_any_element()
             }
             "Slot" => self.slot_el(id, frame, window, cx),
+            "Menu" if self.contained() => self.contained_menu(id, frame, cx),
+            "Popover" if self.contained() => self.contained_popover(id, frame, window, cx),
             "Menu" => self.menu_el(id, frame, cx),
             "Popover" => self.popover_el(id, frame, cx),
             _ => self.widget(n, frame, window, cx),

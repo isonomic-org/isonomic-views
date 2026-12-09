@@ -122,6 +122,9 @@ impl ViewPane {
             self.months.remove(&key);
             return opener.into_any_element();
         }
+        if self.contained() {
+            return self.contained_month(id, frame, opener, cx);
+        }
         let pane = cx.entity().downgrade();
         let (on_change, f) = (pane.clone(), frame.clone());
         let f2 = frame.clone();
@@ -136,6 +139,38 @@ impl ViewPane {
                     .unwrap_or_else(|_| div().into_any_element())
             })
             .into_any_element()
+    }
+
+    /// The month picker of a contained pane: the grid opens in the pane's own layer.
+    fn contained_month(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        opener: Button,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let key = self.key(id, frame);
+        let open = self.months.contains_key(&key);
+        let f = frame.clone();
+        let opener = opener.on_click(cx.listener(move |this, _, _, cx| {
+            this.month_open(id, &f, !open, cx);
+        }));
+        let el = self.anchored(key.clone(), opener.into_any_element());
+        if open {
+            let slot = self.layer_slot();
+            let grid = self.month_grid(id, frame, cx);
+            let body = self.surface(cx).p_3().child(grid).into_any_element();
+            let f = frame.clone();
+            self.popup_at(
+                slot,
+                &key,
+                |p| p.popup(None, false, false),
+                body,
+                std::rc::Rc::new(move |this, cx| this.month_open(id, &f, false, cx)),
+                cx,
+            );
+        }
+        el
     }
 
     /// The reader opened or closed the grid. It opens on the year of the month picked, or

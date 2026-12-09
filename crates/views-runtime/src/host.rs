@@ -93,6 +93,14 @@ pub trait Host {
         Err(HostError::Denied("a dialog".into()))
     }
 
+    /// Must everything the view opens over other content (a popover, a menu, a tooltip, the
+    /// list of a `Select`, a dialog, a question, a notification) stay inside the pane's own
+    /// bounds? When true the pane places and clips every such popup to its box, whatever the
+    /// app set with `ViewPane::set_contained`. The default leaves the choice to the app.
+    fn contain_overlays(&self) -> bool {
+        false
+    }
+
     /// The time, for `today()`, `now()` and `Timer`. The runtime asks once per frame. A host
     /// that gives none (the default) leaves those formulas null and timers still.
     fn time(&self) -> Option<crate::Time> {

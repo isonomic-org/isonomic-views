@@ -56,6 +56,23 @@ impl ViewPane {
     /// Show what the last actions asked for. Runs after the frame, when the window is free.
     pub(crate) fn show_overlays(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         // A question whose dialog was closed from outside counts as declined.
+        if self.contained() {
+            for effect in std::mem::take(&mut self.outbox) {
+                match effect {
+                    Effect::Notify { text, tone } => {
+                        self.overlays.0 += 1;
+                        self.contained_note(text, tone);
+                    }
+                    Effect::Confirm(ask) => {
+                        self.overlays.1 += 1;
+                        self.asked = true;
+                        self.contain.ask = Some(ask);
+                    }
+                    _ => {}
+                }
+            }
+            return;
+        }
         if self.asked && self.outbox.is_empty() && self.rt.asking().is_some() {
             let pane = cx.entity().downgrade();
             window.defer(cx, move |window, cx| {

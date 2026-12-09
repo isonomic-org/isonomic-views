@@ -34,7 +34,7 @@ mod pick;
 mod tags;
 mod time;
 
-pub(crate) use choice::options;
+pub(crate) use choice::{options, same_choice};
 pub use combo::ComboEntity;
 pub(crate) use combo::Made;
 pub use month::MonthPart;
