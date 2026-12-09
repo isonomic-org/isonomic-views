@@ -85,6 +85,8 @@ pub struct ViewPane {
     pub(crate) link_down: Option<crate::inline::LinkAt>,
     /// Whether the subtree being drawn opted out of text selection.
     pub(crate) no_select: bool,
+    /// Whether the subtree being drawn is inside `truncate`: its text keeps to one line.
+    pub(crate) one_line: bool,
     /// Focus for the view as a whole: a drag over its text takes it, so copy reaches the view.
     pub(crate) focus: Option<FocusHandle>,
     /// Clamped texts the reader opened, and those the last paint found cut to fit.
@@ -185,6 +187,7 @@ impl ViewPane {
             link_hover: None,
             link_down: None,
             no_select: false,
+            one_line: false,
             focus: None,
             expanded: HashSet::new(),
             cut: HashSet::new(),
@@ -441,6 +444,7 @@ impl Render for ViewPane {
         self.truncated = false;
         self.pressed.clear();
         self.no_select = false;
+        self.one_line = false;
         self.dialogs_wanted.clear();
         self.sweep_popovers();
         self.contain_begin();

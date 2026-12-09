@@ -236,5 +236,9 @@ name = "markdown"
 harness = false
 
 [[test]]
+name = "select_clicks"
+harness = false
+
+[[test]]
 name = "headings"
 harness = false
