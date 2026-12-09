@@ -5,6 +5,17 @@ workspace shares one version.
 
 ## Unreleased
 
+## 1.0.0-rc.3 (2026-12-09)
+
+The third release candidate. For apps, the headline is how Views is built in: `ui` now takes
+the component library from git at the commit in `UI_REF`, so an app depends on `views-gpui`
+and `ui` from git at this tag and, if it builds the library from its own checkout, patches
+that git source once in its workspace manifest; `docs/integration.md` part 0 shows both. The
+host API of 1.0.0-rc.2 is kept and added to: `Limits` gains three fields, so a `Limits`
+written field by field needs `..Limits::default()`, and diagnostic lists are capped per code.
+Besides that, this release adds a stable list of diagnostic codes with positions, limits on
+state size, and tightens formula, markup, patch, action, clock, timer and request edges.
+
 ### Added
 
 - `views_ir::CODES`, `is_code` and `code_meaning`: every diagnostic code with its meaning, a
