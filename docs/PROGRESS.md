@@ -85,6 +85,7 @@ file of their own and leave a pointer, as those files do.
 | `List` record icons drawn; table default columns and `percent` and `date` formats specified and tested | | merged (#160) |
 | Popups inside the pane by default (`Host::contain_overlays`): popovers, menus, tooltips, lists, calendars, dialogs, questions and notifications, with keys and focus | | merged (#159) |
 | 1.0.0-rc.4: version, changelog section, the integration guide pins the tag | | this pull request |
+| Every form control named on its own node (component library pin moved forward) | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

@@ -51,10 +51,10 @@ stays. An `Accordion`'s box is drawn as a `Card`'s is, a rounded border in the b
 over the sections, so the corners stay whole; its sections, `Tabs`, rows, columns, grid
 columns and the view's title: [renderer-layout.md](renderer-layout.md).
 
-Every form control's `label` is its accessible name. Controls that take a name themselves
-get it directly; a `RadioGroup`, `SegmentedControl`, `Rating`, `DatePicker`, `CodeInput` or
-`ColorPicker` sits in a group that carries it. A `MonthPicker`'s button says its label and
-the month it holds ("Start: March 2026").
+Every form control's `label` is its accessible name, on the control's own node (a contained
+popup's opener button included). A `SegmentedControl` or `ColorPicker`, a set of buttons, sits
+in a group that carries it. A `MonthPicker`'s button says its label and the month it holds
+("Start: March 2026").
 
 `Slider` and `NumberInput` read `min` and `max` through one rule: a bound that is not a
 finite number is no bound (the slider's 0 and 100 stand in), and crossed bounds are swapped,
