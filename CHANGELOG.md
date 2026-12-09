@@ -11,6 +11,12 @@ workspace shares one version.
   popovers, menus, tooltips, select lists, calendars, month grids, dialogs, questions and
   notifications inside its own bounds and clips them there; its time pickers are typed fields
   and its text fields have no right-click menu. A host's requirement cannot be turned off.
+- `ViewPane::title`: the view's `title` for the host; it is also the accessible name of the
+  view's root.
+- A `Grid cols` constant outside 1 to 6, or a fraction, is a `bad-value` warning.
+- Enter and Space on a focused `Accordion` header open or close its section.
+- Tests and spec text (`docs/spec/renderer-layout.md`) for rows, columns, `Divider vertical`,
+  `Tabs` `onChange`, accordion sections and the view title.
 - Corpus views `sprint-board` and `storage-plan`. The corpus now uses every palette name,
   height word and kind of class the authoring guide lists, and a test holds that.
 - `views_catalog::PATTERNS`, the utility patterns of the authoring guide, is public.
@@ -26,6 +32,16 @@ workspace shares one version.
 
 ### Changed
 
+- A button, a link, a `Menu` or `Popover` opener or a toggle (`Checkbox`, `Switch`,
+  `SegmentedControl`, `Rating`, `ColorPicker`, `CodeInput`) in a `View`, `Col`, `Card`, `Tab`,
+  `Section`, `Form`, `Sticky`, `ScrollArea`, `Dialog` or a `Popover`'s body keeps its natural
+  width and stands at the start instead of stretching across, also inside `If`, `Else` and
+  `For`. A `Col` `align`, an `items-*` class on a `View`, `Col`, `Card`, `Form` or `Sticky`,
+  or a width class on the control (not on a `Menu` or `Popover` opener) still places it.
+- A field with a width class keeps that width in a `Row` instead of taking a share of it.
+- An `Accordion` keeps its open sections by section, so a section added before an open one
+  does not open in its place.
+- A press on the tab already selected no longer writes the value or runs `onChange`.
 - A `NumberInput` steps by its `step` on its buttons and the Up and Down keys, held to `min`
   and `max`, in decimals (three steps of 0.1 store 0.3); before, it stepped by 1. A `step`
   that is not a positive finite number is 1.

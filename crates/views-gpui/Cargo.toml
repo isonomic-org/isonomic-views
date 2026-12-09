@@ -198,5 +198,13 @@ name = "field_notes"
 harness = false
 
 [[test]]
+name = "flex_layout"
+harness = false
+
+[[test]]
+name = "containers"
+harness = false
+
+[[test]]
 name = "contained"
 harness = false

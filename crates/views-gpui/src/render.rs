@@ -7,16 +7,9 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use ui::{
-    AnyElement, Context, ElementId, FontWeight, IntoElement, ParentElement, SharedString, Styled,
-    Window,
-    component::{
-        accordion::Accordion,
-        h_flex,
-        separator::Separator,
-        tab::{Tab, TabBar},
-        text::TextView,
-        v_flex,
-    },
+    AnyElement, Context, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    SharedString, StatefulInteractiveElement, Styled, TestSupportExt, Window,
+    component::{h_flex, separator::Separator, text::TextView, v_flex},
     div,
 };
 use views_expr::Value;
@@ -190,7 +183,7 @@ impl ViewPane {
         cx.notify();
     }
 
-    fn element(
+    pub(crate) fn element(
         &mut self,
         id: NodeId,
         frame: &Frame,
@@ -240,9 +233,17 @@ impl ViewPane {
         let el: AnyElement = match n.tag.as_str() {
             "View" => {
                 let kids = self.kids(id, frame, window, cx);
-                style::apply(v_flex().w_full().gap_3().p_4(), class.as_deref(), cx)
-                    .children(kids)
-                    .into_any_element()
+                let e = style::apply(v_flex().w_full().gap_3().p_4(), class.as_deref(), cx)
+                    .id(self.eid(id, frame))
+                    .test_support()
+                    .children(kids);
+                // The title is not drawn: it is the accessible name of the view's root. The
+                // root keeps its element ID either way, so a title that comes and goes moves
+                // no state below it.
+                match self.title().filter(|_| self.rt.doc().root == Some(id)) {
+                    Some(t) => e.role(ui::Role::Group).aria_label(t).into_any_element(),
+                    None => e.into_any_element(),
+                }
             }
             "Row" => {
                 let kids = self.kids(id, frame, window, cx);
@@ -385,133 +386,25 @@ impl ViewPane {
                 style::apply(e.child(body), class.as_deref(), cx).into_any_element()
             }
             "Slot" => self.slot_el(id, frame, window, cx),
-            "Menu" if self.contained() => self.contained_menu(id, frame, cx),
-            "Popover" if self.contained() => self.contained_popover(id, frame, window, cx),
-            "Menu" => self.menu_el(id, frame, cx),
-            "Popover" => self.popover_el(id, frame, cx),
+            "Menu" => {
+                let el = if self.contained() {
+                    self.contained_menu(id, frame, cx)
+                } else {
+                    self.menu_el(id, frame, cx)
+                };
+                self.natural(id, el)
+            }
+            "Popover" => {
+                let el = if self.contained() {
+                    self.contained_popover(id, frame, window, cx)
+                } else {
+                    self.popover_el(id, frame, cx)
+                };
+                self.natural(id, el)
+            }
             _ => self.widget(n, frame, window, cx),
         };
         el
-    }
-
-    fn tabs_el(
-        &mut self,
-        id: NodeId,
-        frame: &Frame,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let tabs: Vec<(NodeId, String, String)> = self
-            .rt
-            .doc()
-            .node(id)
-            .map(|n| n.children.clone())
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|c| self.rt.doc().node(*c).is_some_and(|n| n.is("Tab")))
-            .map(|c| {
-                let label = self.s(c, "label", frame).unwrap_or_default();
-                let value = self.s(c, "value", frame).unwrap_or_else(|| label.clone());
-                (c, label, value)
-            })
-            .collect();
-        let key = self.key(id, frame);
-        let bound = self
-            .rt
-            .has(id, "bind")
-            .then(|| self.rt.eval(id, "bind", frame).to_text());
-        let selected = bound
-            .and_then(|b| tabs.iter().position(|t| t.2 == b))
-            .or_else(|| self.tabs.get(&key).copied())
-            .unwrap_or(0)
-            .min(tabs.len().saturating_sub(1));
-        let values: Vec<String> = tabs.iter().map(|t| t.2.clone()).collect();
-        let f = frame.clone();
-        let bar = TabBar::new(self.eid(id, frame))
-            .selected_index(selected)
-            .children(tabs.iter().map(|t| Tab::new().label(t.1.clone())))
-            .on_click(cx.listener(move |this, ix: &usize, _, cx| {
-                this.tabs.insert((id, f.inst.clone()), *ix);
-                if let Some(v) = values.get(*ix) {
-                    let v = Value::str(v);
-                    if this.rt.has(id, "bind") {
-                        let _ = this.rt.write_bind(id, &f, v.clone());
-                    }
-                    this.fire(id, "onChange", &f, v, cx);
-                }
-                cx.notify();
-            }));
-        let body = match tabs.get(selected) {
-            Some((c, _, _)) => self.element(*c, frame, window, cx),
-            None => div().into_any_element(),
-        };
-        let class = self.class(id);
-        style::apply(v_flex().w_full().gap_3(), class.as_deref(), cx)
-            .child(bar)
-            .child(body)
-            .into_any_element()
-    }
-
-    fn accordion_el(
-        &mut self,
-        id: NodeId,
-        frame: &Frame,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let sections: Vec<NodeId> = self
-            .rt
-            .doc()
-            .node(id)
-            .map(|n| n.children.clone())
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|c| self.rt.doc().node(*c).is_some_and(|n| n.is("Section")))
-            .collect();
-        let key = self.key(id, frame);
-        // The sections marked `open` until the reader presses one, read on every frame, so a
-        // section that streams in after the first frame opens too. Then the reader's choice.
-        let open = match self.open.get(&key) {
-            Some(open) => open.clone(),
-            None => sections
-                .iter()
-                .enumerate()
-                .filter(|(_, s)| self.flag(**s, "open", frame))
-                .map(|(i, _)| i)
-                .collect(),
-        };
-        // The box is drawn here, as a Card's is: a border paints over the sections, so its
-        // rounded corners stay whole, and the sections show the box's surface through.
-        let theme = style::tokens(cx);
-        let mut acc = Accordion::new(self.eid(id, frame))
-            .multiple(self.flag(id, "multiple", frame))
-            .bordered(false);
-        let clear = theme.clear;
-        for (i, s) in sections.iter().enumerate() {
-            let title = self.s(*s, "title", frame).unwrap_or_default();
-            let is_open = open.contains(&i);
-            let body = if is_open {
-                Some(self.element(*s, frame, window, cx))
-            } else {
-                None
-            };
-            acc = acc.item(move |item| {
-                let item = item.title(title).open(is_open).bg(clear);
-                match body {
-                    Some(b) => item.child(b),
-                    None => item,
-                }
-            });
-        }
-        let k = key.clone();
-        acc = acc.on_toggle_click(cx.listener(move |this, open: &[usize], _, cx| {
-            this.open.insert(k.clone(), open.to_vec());
-            cx.notify();
-        }));
-        let class = self.class(id);
-        style::apply(style::accordion_box(div(), &theme), class.as_deref(), cx)
-            .child(acc)
-            .into_any_element()
     }
 }
 
