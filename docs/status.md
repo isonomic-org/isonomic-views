@@ -2,6 +2,32 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Text cursor over every text field; hover and pressed looks tested
+
+- Fixed: a `CodeInput` showed the arrow over its boxes, the one text field without the text
+  cursor. The row of its boxes now asks for the text cursor while it takes digits; a disabled
+  code keeps the arrow.
+- Fixed: a link in a sentence was drawn in its rest colour under the pointer and pressed
+  wherever the theme's link colour is the text colour (the default theme's): a highlight's
+  colour is blended onto the text colour, so the see-through steps vanished and only the
+  underline changed. The hover and pressed steps are now the library link's fade laid over
+  the background, so they are drawn.
+- Tests: `crates/views-gpui/tests/cursors.rs`. A `TextField`, a password field, a `TextArea`,
+  the input of a `NumberInput`, a `TagInput` and a `CodeInput` ask for the text cursor, a
+  disabled field does not; a press on selectable text starts a selection and one on text in
+  or under `select-none` does not (the cursor the text paints is not read in a test); a
+  sentence link's hover and pressed colours are opaque steps from the link colour towards the
+  background, with a fainter underline at rest.
+- Tests: `crates/views-gpui/tests/control_looks.rs` (takes screenshots, so it runs where the
+  screenshots do). It compares the window at rest, under the pointer, pressed and after the
+  release. A button and a link have a hover and a pressed look; a checkbox, segment, radio,
+  tab and the menu and popover buttons a hover look; a disabled button, checkbox and switch
+  neither; a link in a sentence is drawn rest, hover and pressed, and at rest again once the
+  pointer leaves.
+- Partial: the component library draws no hover look on a switch or an accordion header and
+  no pressed look on a checkbox, segment, radio or tab (a menu or popover button opens on the
+  press). Those looks belong in the library; the test does not assert them.
+
 ## 2026-12-09 · Word and block selection by clicks; `truncate` with `lines`
 
 - Tests: `crates/views-gpui/tests/select_clicks.rs`. A double click selects one word (never
