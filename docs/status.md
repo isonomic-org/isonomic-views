@@ -10,6 +10,11 @@ What is built, newest first. Every deviation from the issues is stated here.
   and no key: the component library comes from git at the commit in `UI_REF`, as in every
   other build.
 
+## 2026-12-09 · View files keep line feeds on Windows
+
+- `.gitattributes` keeps every `.view` file at LF line ends, so a Windows checkout holds the
+  same source as any other: the demo app's edit case looked for `\n` and found `\r\n`.
+
 ## 2026-12-09 · Every palette name, height word and class kind in the corpus
 
 - Added: two corpus views, `sprint-board` and `storage-plan`. With the others the corpus now
