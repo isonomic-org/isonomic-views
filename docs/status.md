@@ -2,6 +2,27 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Menus through branches, callout tones, tooltips with no text
+
+- Changed: the children of an `If`, `Else` or `For` inside a `Menu`, through any number of
+  them, follow the menu's rule: a `Button`, a `Text` or loose text there is an
+  `invalid-child`, as it is directly in the menu. Before, it got no diagnostic and was left
+  out when the menu was drawn. Tests: `overlay_props.rs` in views-catalog (with 400
+  generated nestings).
+- Changed: with no `icon`, each `Callout` tone shows its own icon (`info` for neutral and
+  info, `circle-check`, `triangle-alert`, `circle-x`, and `sparkles` for accent), and
+  `accent` draws in the accent colour instead of as `neutral`. `style::callout_icon` and
+  `style::callout_accent` hold the mapping.
+- Changed: a `Tooltip` whose `text` is empty or blank shows nothing.
+- Added: `overlay_props.rs` in views-gpui reads in a window that a tooltip with no text
+  shows nothing, that `size` sets the height of a popover's button and the room of a
+  spinner, that a disabled menu (also by a formula) reads disabled and opens nothing, that a
+  disabled item ignores a press and is passed over by the arrow keys, and that each callout
+  tone draws its own icon and colours, a title line and wrapped text. Spec:
+  `docs/spec/renderer-feedback.md`.
+- Not built: a disabled `MenuItem` is not marked disabled for assistive technology; the
+  component library's menu item has no way to set it yet.
+
 ## 2026-12-09 · Every palette name, height word and class kind in the corpus
 
 - Added: two corpus views, `sprint-board` and `storage-plan`. With the others the corpus now

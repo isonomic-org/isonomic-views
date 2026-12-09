@@ -1,0 +1,46 @@
+# Renderer: tooltips, menus, spinners and callouts
+
+Part of the [renderer](renderer.md) spec.
+
+## Tooltips
+
+A `Tooltip` draws its children in a row and shows its `text` beside them once the pointer has
+rested on them for the library's delay. A `text` that is empty or only whitespace shows no
+tooltip at all: the children draw as they would without the `Tooltip`, and no empty box
+appears. A missing `text` is a `missing-prop`.
+
+## Button sizes
+
+The button of a `Popover` or a `Menu` takes `size` as a `Button` does: `sm` is shorter and
+`lg` taller than `md`, the default. A `Spinner` takes `sm`, `md` (the default) or `lg`, and
+takes more room in that order. Any other size is a `bad-value` and draws as `md`.
+
+## Disabled menus and items
+
+A `Menu` whose `disabled` is true, by the bare prop or by a formula, draws its button
+disabled (assistive technology reads it as disabled) and opens nothing on a press or a key.
+When the value turns false the button opens its menu again.
+
+A disabled `MenuItem` is drawn dimmed in the open menu. A press on it runs nothing and leaves
+the menu open, and the Up and Down keys pass over it to the next item. The component library
+does not yet mark the item itself as disabled for assistive technology.
+
+## Callouts
+
+A `Callout` is a box in the colours of its `tone`, with an icon, its `title` (if any) as a bold
+first line and its text children below, wrapped to the width it has. With no `icon`, each tone
+shows its own icon, so the tone is not told by colour alone:
+
+| Tone | Icon |
+|---|---|
+| `neutral` (the default) | `info` |
+| `info` | `info` |
+| `success` | `circle-check` |
+| `warning` | `triangle-alert` |
+| `danger` | `circle-x` |
+| `accent` | `sparkles` |
+
+An `icon` from the catalog takes the place of the tone's icon. `accent` draws in the accent
+colour (the theme's primary) the way the other tones draw in theirs: the text and icon in it,
+over a faint wash of it, inside a light rule of it. `neutral` draws in the page's text colour
+on the page's background.
