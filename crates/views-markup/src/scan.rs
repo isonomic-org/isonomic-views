@@ -365,6 +365,11 @@ impl<'a> Scanner<'a> {
                     Ok(None) => {}
                     Err(()) => return self.open_partial(el, attrs),
                 },
+                b'=' => {
+                    if self.nameless().is_err() {
+                        return self.open_partial(el, attrs);
+                    }
+                }
                 _ => {
                     let s = self.st.i;
                     let ch = self.src[s..].chars().next().map_or(1, char::len_utf8);

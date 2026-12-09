@@ -98,10 +98,11 @@ pub(crate) fn line_ends(s: String) -> String {
     s.replace("\r\n", "\n").replace('\r', "\n")
 }
 
-/// Whitespace that collapses in text. A no-break space, written as `&nbsp;` or as the
-/// character itself, is kept as it is.
+/// Whitespace that collapses in text: space, tab, line feed, carriage return and form feed,
+/// as in HTML. Every other space, such as a no-break space (written as `&nbsp;` or as the
+/// character itself) or an ideographic space, is kept as it is.
 pub(crate) fn is_space(ch: char) -> bool {
-    ch.is_whitespace() && !matches!(ch, '\u{a0}' | '\u{2007}' | '\u{202f}')
+    ch.is_ascii_whitespace()
 }
 
 pub(crate) fn collapse(s: &str) -> String {
