@@ -19,9 +19,9 @@ pub const FORM: Component = Component {
           must hold an address; a text field with pattern must have that shape. A field \
           that breaks a rule says so under it, in its own words when its messages give \
           some (keyed required, minLength, maxLength, min, max, type, length or \
-          pattern), once a submit was stopped or once the reader changed it and left it; so \
-          does a field whose error is not empty. A stopped submit puts the focus in the \
-          first field that breaks a rule. onSubmit runs only when no field does, with the \
+          pattern), once a submit was stopped or, for a text field, text area or number input, \
+          once the reader changed it and left it; so does a field whose error is not \
+          empty. A stopped submit puts the focus in the first field that stops it. onSubmit runs only when no field does, with the \
           fields' values as event: a record of each value under the last name of its \
           bind path. While a request onSubmit started waits for its answer, the submit \
           buttons are busy and the form takes no other submit. A Button with \

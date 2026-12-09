@@ -82,6 +82,13 @@ fn a_rule_is_shown_when_its_field_is_left() {
     );
     s.press_button(1);
     assert_eq!(s.error("TextField", 0), None, "a reset forgets the visit");
+    // The focus stayed in the field through the reset: leaving it now says nothing.
+    enter(&mut s, "NumberInput", 0);
+    assert_eq!(
+        s.error("TextField", 0),
+        None,
+        "left untouched after a reset"
+    );
 }
 
 /// Given the form with the focus in the note, when it is submitted with the address empty,

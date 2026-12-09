@@ -162,13 +162,16 @@ impl ViewPane {
             return false;
         };
         let effects = self.rt.reset(form, &at);
-        // The fields of the form were put back: none of them was left changed any more.
+        // The fields of the form were put back: none of them was left changed any more. A
+        // field that has the focus forgets the value it had then, so leaving it untouched
+        // says nothing; the reader's next change takes a fresh one.
         let of = &self.form_of;
         let ours = |k: &StateKey| {
             of.get(k)
                 .is_some_and(|(n, f)| *n == form && f.inst == at.inst)
         };
         self.visits.left.retain(|k| !ours(k));
+        self.visits.at_focus.retain(|k, _| !ours(k));
         self.took(effects, cx);
         cx.notify();
         true

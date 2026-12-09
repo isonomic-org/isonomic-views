@@ -15,8 +15,8 @@ workspace shares one version.
 - `Runtime::form_pending`: while a request a form's submit started waits, the form takes
   no submit and its submit buttons are busy and disabled.
 - `resetShared` on `Form`: a reset also puts fields bound to shared state back.
-- A field changed and left shows its broken rule before any submit; a stopped submit puts
-  the focus in the first wrong field (`Runtime::form_first_problem`).
+- A text field, text area or number field changed and left shows its broken rule before
+  any submit; a stopped submit puts the focus in the first wrong field (`Runtime::form_first_problem`).
 - A frame cut by its budget gives a `limit` warning on the first node it did not draw.
 - `cargo xtask deps` fails when a package other than `ui` names the component library or the
   framework in code or in a manifest.

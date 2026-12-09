@@ -21,8 +21,10 @@ What is built, newest first. Every deviation from the issues is stated here.
   or the form leaving the view ends it (`crates/views-runtime/tests/form_pending.rs`).
 - `resetShared` on a `Form`: a reset also puts fields bound to shared state back to what
   the view declared. Without it shared state is left alone, as before.
-- A field the reader changed and then left shows its broken rule before any submit; a
-  field only visited shows nothing; a reset forgets the visits.
+- A text field, text area or number field the reader changed and then left shows its
+  broken rule before any submit; a field only visited shows nothing; a reset forgets the
+  visits, also of the field that has the focus. Deviation: other controls show theirs
+  only after a stopped submit.
 - A stopped submit puts the focus in the first field that stops it
   (`Runtime::form_first_problem`). Deviation: only a text field, a text area or a number
   field takes it; other controls leave the focus where it was, and nothing scrolls it
