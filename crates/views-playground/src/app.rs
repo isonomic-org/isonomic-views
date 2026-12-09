@@ -62,7 +62,11 @@ impl Playground {
         let src = EXAMPLES[0].1;
         let editor = cx.new(|cx| TextareaState::new(window, cx).rows(36).default_value(src));
         // The sample host's clock follows the system's (in UTC), so timers run here.
-        let host = Rc::new(views_gpui::fixtures::host().with_time(system_seconds(), 0));
+        let host = Rc::new(
+            views_gpui::fixtures::host()
+                .with_time(system_seconds(), 0)
+                .contained(),
+        );
         let clock_host = host.clone();
         let pane = cx.new(|_| {
             let mut pane = ViewPane::with_host(src, host, MemoryStore::handle(), Limits::default());

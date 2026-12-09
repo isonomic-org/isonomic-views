@@ -28,13 +28,14 @@ mod code;
 mod color;
 mod combo;
 mod date;
+mod day;
 mod month;
 mod number;
 mod pick;
 mod tags;
 mod time;
 
-pub(crate) use choice::options;
+pub(crate) use choice::{options, same_choice};
 pub use combo::ComboEntity;
 pub(crate) use combo::Made;
 pub use month::MonthPart;
@@ -365,6 +366,7 @@ impl ViewPane {
                 self.given.insert(key.clone(), wanted);
             }
             let invalid = self.field_error(id, frame).is_some();
+            self.menu_inside(&state, cx);
             let mut e = Textarea::new(&state).disabled(disabled).invalid(invalid);
             if let Some(name) = self.name(id, frame) {
                 e = e.aria_label(name);
@@ -423,6 +425,7 @@ impl ViewPane {
             window,
             cx,
         );
+        self.menu_inside(&state, cx);
         let mut e = Input::new(&state).disabled(disabled).invalid(invalid);
         if let Some(name) = self.name(id, frame) {
             e = e.aria_label(name);

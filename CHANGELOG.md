@@ -7,6 +7,10 @@ workspace shares one version.
 
 ### Added
 
+- `Host::contain_overlays` and `ViewPane::set_contained`, `contained()` and
+  `FixtureHost::contained()`. A contained pane draws its popovers, menus, tooltips, lists,
+  calendars, month grids, dialogs, questions and notifications inside its own bounds, clipped
+  there, and they take the keys.
 - `Runtime::checked_text` and `views_catalog::icon_hint`: an icon name an expression gives
   that is not in the icon set is a `bad-value` warning with near names, one per loop
   instance, that follows the value.
@@ -46,6 +50,13 @@ workspace shares one version.
 
 ### Changed
 
+- Popups now stay inside the view's pane for every host that does not return `false` from
+  `Host::contain_overlays`, including existing hosts: menus, popovers, tooltips, select lists,
+  calendars, dialogs, questions and notifications no longer reach over the window. In a contained
+  pane a `TimePicker` is a typed field, text fields have no right-click menu, a finger's long press
+  or double tap selects no text (taps and scrolling still work), a chart shows no hover box, and a
+  `Combobox` lists its options without the search box. The demo app's notifications now show in the
+  pane and go by themselves after five seconds.
 - `Icon label` is the icon's accessible name and is not drawn; an icon without one is
   decorative. `Slot label` names the slot as a group, and a denied slot's notice names it.
 - A `List` record with a description and no title shows the description alone.

@@ -66,6 +66,12 @@ impl ViewPane {
             for d in gone.iter().filter(|d| is_wanted(d)) {
                 let _ = self.rt.write_bind(d.id, &d.frame, Value::Bool(false));
             }
+            // A contained pane draws its dialogs itself, from the list.
+            if self.contained() {
+                self.focus_back(0, window, cx);
+                cx.notify();
+                return;
+            }
             let (count, pane) = (gone.len(), pane.clone());
             window.defer(cx, move |window, cx| {
                 for _ in 0..count {
@@ -92,6 +98,11 @@ impl ViewPane {
                 frame,
                 seen: HashSet::new(),
             });
+            if self.contained() {
+                self.popup_focus(&(id, inst), cx).focus(window, cx);
+                cx.notify();
+                continue;
+            }
             let pane = pane.clone();
             window.defer(cx, move |window, cx| open(pane, id, inst, window, cx));
         }
@@ -173,14 +184,17 @@ fn open(pane: WeakEntity<ViewPane>, id: NodeId, inst: Inst, window: &mut Window,
 
 /// The reader closed the dialog (close button, Escape, a press outside): state follows.
 fn closed_by_reader(pane: &WeakEntity<ViewPane>, id: NodeId, inst: &Inst, cx: &mut App) {
-    let _ = pane.update(cx, |pane, cx| {
-        let Some(ix) = pane.dialogs.iter().position(|d| d.is(id, inst)) else {
-            return;
-        };
-        let closed = pane.dialogs.remove(ix);
-        let _ = pane
-            .rt
-            .write_bind(closed.id, &closed.frame, Value::Bool(false));
-        pane.fire(closed.id, "onClose", &closed.frame, Value::Null, cx);
-    });
+    let _ = pane.update(cx, |pane, cx| closed(pane, id, inst, cx));
+}
+
+/// The reader closed the dialog of `id` in loop instance `inst`.
+pub(crate) fn closed(pane: &mut ViewPane, id: NodeId, inst: &Inst, cx: &mut Context<ViewPane>) {
+    let Some(ix) = pane.dialogs.iter().position(|d| d.is(id, inst)) else {
+        return;
+    };
+    let closed = pane.dialogs.remove(ix);
+    let _ = pane
+        .rt
+        .write_bind(closed.id, &closed.frame, Value::Bool(false));
+    pane.fire(closed.id, "onClose", &closed.frame, Value::Null, cx);
 }

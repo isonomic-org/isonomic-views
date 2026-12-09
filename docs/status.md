@@ -2,6 +2,37 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Popups that stay inside the pane
+
+- Changed: everything a view opens over other content stays inside its pane by default. The
+  new `Host::contain_overlays` defaults to `true`; a host whose view may reach over the window
+  returns `false`. The pane reads it once, when it is made. `ViewPane::set_contained(true)`
+  contains such a pane too, `false` takes back only that, and `contained()` says which applies.
+  `FixtureHost` keeps window-wide popups unless made with `.contained()`.
+- A contained pane draws every `Popover`, `Menu`, `Tooltip`, the lists of `Select`, `Combobox`
+  and a multiple `Select` (without the search box; a single choice not `required` has a "No
+  choice" row), the calendar of a `DatePicker`, the `MonthPicker` grid, `Dialog`, the `confirm`
+  question and notifications itself, in a layer over its content, beside the opener, inside the
+  pane and clipped to it. Popups opened inside a dialog are drawn above it. A press inside a
+  popup closes only those opened from it; a press elsewhere closes them all. When the pane or an
+  opener moves, the frame that sees it asks for another, which places the popups again.
+- Keys: a list takes the focus, Up, Down, Home and End move, Enter or Space chooses, Escape
+  closes the innermost popup; rows are menu items or list options. A dialog or question takes
+  the focus and keeps it, closes on Escape, and holds back the view's `onKey`.
+- Focus goes back to the popup or dialog a closed popup was opened from; a tall dialog scrolls;
+  notifications are announced, take presses and go by themselves after five seconds (the demo
+  app's now show in the pane); frames are asked for only while a popup is open.
+- A contained `TimePicker` is a typed field with no list; text fields have no right-click menu; a
+  finger's long press or double tap selects no text (taps and scrolling still work); a chart shows
+  no hover box and lets the wheel through; a tag's remove button has no tooltip. Only the system's
+  input method window cannot be contained.
+- Tests: views-gpui `contained.rs` (support in `contained_support`) puts a pane smaller than the
+  window away from its corner, opens each popup near the pane's edges and checks that no pixel
+  outside the pane changes and that the popup is open; it chooses with the keys, closes with
+  Escape, keeps a popover open under its list, draws a list over a dialog, places a popup again
+  after the pane moves without drawing frames by force, and checks the chart. Two cases show
+  that without containment the popover and the text field's menu do reach past the pane.
+
 ## 2026-12-09 · Icon and slot labels are read out
 
 - Changed: an `Icon label` is the icon's accessible name: a labelled icon is an image named by
