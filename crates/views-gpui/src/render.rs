@@ -506,13 +506,7 @@ impl ViewPane {
             cx.notify();
         }));
         let class = self.class(id);
-        let frame_el = div()
-            .w_full()
-            .border_1()
-            .border_color(theme.border)
-            .rounded(theme.radius_lg)
-            .bg(theme.accordion);
-        style::apply(frame_el, class.as_deref(), cx)
+        style::apply(style::accordion_box(div(), &theme), class.as_deref(), cx)
             .child(acc)
             .into_any_element()
     }

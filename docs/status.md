@@ -9,10 +9,12 @@ Fixes #128 and #129.
 - `slice(list_or_text, start, end?)` counts a negative position from the end:
   `slice([1, 2, 3], -1)` is `3`, `slice([1, 2, 3], 1, -1)` is `2` and
   `slice("abc", -2)` is `bc`. Positions past either end are clamped and a fraction is cut
-  toward zero. Before, a negative position counted as 0.
+  toward zero; NaN counts as 0 and an infinite position is clamped. Before, a negative position
+  counted as 0. The stress case for #128 runs by default now.
 - `Accordion`: the renderer draws its box as it draws a `Card`'s, a rounded border in the
   border color painted over the sections on the accordion's surface, so the four corners are
-  whole in light and dark. Before, the corner arcs were missing and the edges stopped short.
+  whole in light and dark (`style::accordion_box`, tested in `tests/tokens.rs`). Before, the
+  corner arcs were missing and the edges stopped short.
 
 ## 2026-12-08 · Stress and integration tests
 

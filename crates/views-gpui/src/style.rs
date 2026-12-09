@@ -104,6 +104,17 @@ pub fn appearance(cx: &App) -> Appearance {
     }
 }
 
+/// An `Accordion`'s box, drawn around its sections as a `Card`'s is: full width, a one-pixel
+/// rounded border in the border color, on the accordion's surface. The border is painted over
+/// the sections, so its corners stay whole.
+pub fn accordion_box<E: Styled>(e: E, t: &Tokens) -> E {
+    e.w_full()
+        .border_1()
+        .border_color(t.border)
+        .rounded(t.radius_lg)
+        .bg(t.accordion)
+}
+
 /// The current theme as tokens.
 pub fn tokens(cx: &App) -> Tokens {
     let t = cx.theme();
