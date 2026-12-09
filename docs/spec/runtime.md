@@ -85,8 +85,9 @@ more arguments than it takes (`action_arity`) is refused.
 
 A failed action leaves what the actions before it stored, and the list goes on: an error, a
 refused `open` or `notify`. A `query` or `call` that fails, at the host or before it reaches
-it (a bad argument or `into` path, an answer that cannot be stored), drops the rest, and so
-does a `confirm` that is refused or has nothing to ask.
+it (a bad argument or `into` path, an answer that cannot be stored), drops the rest (a
+request gives `Effect::Host { ok: false }`, see [runtime-requests.md](runtime-requests.md)),
+and so does a `confirm` that is refused or has nothing to ask.
 
 Stored state has a size limit, measured whole, so a value that holds itself
 (`set(local.a, [local.a, local.a])`) or a `Timer` that appends cannot grow it without bound.
@@ -113,27 +114,7 @@ a time: a list that asks while one is open is an error and runs nothing further.
 `confirm` runs none of the later actions. Both ask the host first (`Host::notify`,
 `Host::confirm`) because they draw outside the view's own box.
 
-`query` and `call` go to `Host::query_begin` and `Host::call_begin` with a `Request { ticket,
-name, args }`. `Reply::Now(value)` stores the value and the list goes on. `Reply::Later` gives
-`Effect::Waiting { request, ticket }` and holds the rest of the list, with its loop variables
-and `event`, until `Runtime::settle(ticket, answer)`: a value is stored and the rest runs; a
-failure records a diagnostic and drops the rest. A failure at once also stops the list. A
-newer request of the same kind and name replaces one still waiting (its answer is then
-ignored), and at most `MAX_WAITING` (16) wait at once. `Runtime::waiting()` lists them.
-A request also stops waiting, its rest dropped and a late answer ignored, when a list runs
-`cancel(name)` (every query and call of that name; nothing waiting is no error, and the request
-reads as neither pending nor failed), when the node whose list started it leaves the document,
-or when `Runtime::set_request_timeout(Some(seconds))` is set and that much host time has passed
-since it started (checked by `tick`; `request.NAME.error` says it timed out; a request that
-began while the host gave no time counts from the first tick that has one). Each is told to
-the host through `Host::cancel(ticket)`, and `cancel` and a timeout give
-`Effect::Cancelled { requests }`. A request started from a row of a `For` belongs to the node
-in the template, not to the row: taking the row out of the list leaves the request waiting,
-and its answer runs the rest in that row's frame.
-
-The read-only `request` scope holds, for the latest request of each name, `pending` (true or
-false) and `error` (the message, or null): `request.orders.pending`. A name never requested
-reads as null. Bindings that read it are recomputed when a request starts or ends.
+`query`, `call`, `cancel` and the `request` scope are in [runtime-requests.md](runtime-requests.md).
 
 `Runtime::load()` runs the root's `onLoad` list, once in the life of a runtime: not before the
 root's opening tag has fully arrived (the root has a child or is closed), and never again for
