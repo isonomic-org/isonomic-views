@@ -279,3 +279,21 @@ fn an_open_element_does_not_take_a_finished_sibling_that_moved() {
         "and so does its text"
     );
 }
+
+#[test]
+fn growing_next_to_a_keyed_sibling_keeps_every_id_in_place() {
+    for (prev, next) in [
+        (
+            r#"<View><Row key="q" /><Col></Col><Col>"#,
+            r#"<View><Row key="q" /><Col></Col><Col></Col><Col>"#,
+        ),
+        (
+            r#"<View><Row key="q" /><Col><Text>c</Text></Col><Col><Text>c</Te"#,
+            r#"<View><Row key="q" /><Col><Text>c</Text></Col><Col><Text>c</Text></Col><Col><Text>c</"#,
+        ),
+    ] {
+        let (old, re, app) = grown_ids(prev, next);
+        assert_eq!(&re[..old.len()], &old[..], "reparse: {next}");
+        assert_eq!(app, re, "append and reparse differ: {next}");
+    }
+}

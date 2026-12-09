@@ -406,11 +406,12 @@ fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> 
     let new_before = before(&out.iter().map(Option::is_some).collect::<Vec<_>>());
     let old_seg: Vec<usize> = oi.iter().map(|&i| old_before[i]).collect();
     let new_seg: Vec<usize> = nj.iter().map(|&j| new_before[j]).collect();
-    // A finished new node identical to a finished old one is left to that one (here or in the
-    // move pass below), so the open element is charged for taking it too. Both charges apply
-    // only where a keyed child was matched.
+    // A finished new node identical to a finished old one on the other side of a keyed match
+    // moved there; it is left to that one (in the move pass below), so the open element is
+    // charged for taking it too. A source that only grows moves nothing across a keyed match,
+    // so streaming is not charged. Both charges apply only where a keyed child was matched.
     let has_twin: Vec<bool> = (0..nj.len())
-        .map(|b| (0..oi.len()).any(|a| identical(a, b)))
+        .map(|b| (0..oi.len()).any(|a| identical(a, b) && old_seg[a] != new_seg[b]))
         .collect();
     let any_keyed = used.iter().any(|&u| u);
     let scale = (oi.len().min(nj.len()) + 1) as i64;
