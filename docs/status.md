@@ -11,7 +11,7 @@ What is built, newest first. Every deviation from the issues is stated here.
   `{1}<!-- c --> {2}` still reads `1 2`. Deviation: the span of such a node covers the
   comment after it. A streamed view sends that wider span as a `set_meta` patch when the
   comment arrives after the node was finished, so streaming ends with the same map as a
-  full parse.
+  full parse. At the top level, where nothing reads the gaps, a comment joins no span.
 - Fixed: identical siblings that moved lost their IDs when matching by place claimed them
   first: two cards swapped across a fixed sibling were rewritten in place, a reversal
   removed and inserted cards, and random orders lost cards. Alignment now matches identical

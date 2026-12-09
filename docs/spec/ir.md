@@ -4,9 +4,10 @@
 
 `Doc { root, nodes: BTreeMap<NodeId, Node>, next_id, diagnostics }`. Each node has a kind
 (`element`, `text`, `expr`), a tag, literal `props`, expression `bindings`, text, children,
-parent, source span (from its first byte to its last; a comment directly after the node, with
-no whitespace between, is part of it) and `complete` (the source for the node has fully arrived: an element was
-explicitly closed, text was ended by a tag or an expression). The map serializes to JSON with
+parent, source span (from its first byte to its last; inside an element, a comment directly
+after the node, with no whitespace between, is part of it) and `complete` (the source for the
+node has fully arrived: an element was explicitly closed, text was ended by a tag or an
+expression). The map serializes to JSON with
 serde and reads back equal. Reading refuses a map whose links do not hold together: a key
 that differs from its node's `id`, a root, parent or child that names no node, or a child whose
 `parent` is another node.

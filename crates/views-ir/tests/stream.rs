@@ -130,7 +130,8 @@ const TRICKY: &[&str] = &[
     "<View><Col><Text>a</Text><Text>a</Text><Text>a</Text><Divider /><Divider /></Col></View>",
     "<View/><View><Text>second</Text></View>",
     "<View><Text>{1}<!-- c -->{2}<Strong>a</Strong><!-- d --><Em>b</Em></Text></View>",
-    "<View><Col><Card>x</Card><!-- a --><!-- b --><Card>y</Card></Col><!-- c --></View><!-- d -->",
+    "<View><Col><Card>x</Card><!-- a --><!-- b --><Card>y</Card></Col><!-- c --></View><View/><!-- d -->",
+    "<!--a--><View/><!--b--><View><Text>s</Text><!--c--></View><!--d-->",
 ];
 
 #[test]
