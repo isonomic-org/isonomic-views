@@ -7,6 +7,9 @@ workspace shares one version.
 
 ### Added
 
+- `Runtime::checked_text` and `views_catalog::icon_hint`: an icon name an expression gives
+  that is not in the icon set is a `bad-value` warning with near names, one per loop
+  instance, that follows the value.
 - `Runtime::open_link` and `Runtime::text_images`: a followed link and the pictures in a
   text body go to the host as the `open` action and an `Image` do. `text_images` takes the
   instance of the body, so each instance inside a `For` has its own picture warning, and
@@ -39,6 +42,8 @@ workspace shares one version.
 
 ### Changed
 
+- `Icon label` is the icon's accessible name and is not drawn; an icon without one is
+  decorative. `Slot label` names the slot as a group, and a denied slot's notice names it.
 - A link in `Markdown` opens through `Host::open` only, never through the system, and a
   refusal warns as a refused `open` does. A refused `Link to` now warns too.
 - A picture in `Markdown` is an asset name the host provides, as for `Image`; a URL or path is

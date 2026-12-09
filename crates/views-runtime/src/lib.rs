@@ -15,6 +15,7 @@ mod actions;
 mod ask;
 mod branch;
 mod chart;
+mod checked;
 mod clock;
 mod colors;
 mod figures;

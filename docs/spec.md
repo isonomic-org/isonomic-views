@@ -19,7 +19,7 @@ Area specs:
 | Node map, IDs, patches, limits | [spec/ir.md](spec/ir.md) | views-ir |
 | State, bindings, actions, host | [spec/runtime.md](spec/runtime.md) | views-runtime |
 | Catalog, schema, guide, validator | [spec/catalog.md](spec/catalog.md) | views-catalog |
-| Renderer and playground | [spec/renderer.md](spec/renderer.md), [spec/renderer-limits.md](spec/renderer-limits.md), [spec/renderer-fields.md](spec/renderer-fields.md), [spec/renderer-layout.md](spec/renderer-layout.md), [spec/renderer-feedback.md](spec/renderer-feedback.md), [spec/renderer-host.md](spec/renderer-host.md) | views-gpui, views-playground |
+| Renderer and playground | [spec/renderer.md](spec/renderer.md), [spec/renderer-limits.md](spec/renderer-limits.md), [spec/renderer-fields.md](spec/renderer-fields.md), [spec/renderer-layout.md](spec/renderer-layout.md), [spec/renderer-feedback.md](spec/renderer-feedback.md), [spec/renderer-host.md](spec/renderer-host.md), [spec/renderer-names.md](spec/renderer-names.md) | views-gpui, views-playground |
 | Create and update operations | [artifact-contract.md](artifact-contract.md) | (contract for the chat runtime) |
 
 What an HTML block can do that a view cannot yet, and the order of that work:

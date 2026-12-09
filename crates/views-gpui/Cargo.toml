@@ -160,6 +160,10 @@ name = "icons"
 harness = false
 
 [[test]]
+name = "media_labels"
+harness = false
+
+[[test]]
 name = "table_cells"
 harness = false
 

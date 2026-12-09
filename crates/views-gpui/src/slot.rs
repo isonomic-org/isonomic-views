@@ -5,8 +5,9 @@
 //! whether the slot may be shown; the pane then asks its [`SlotContent`] for the element.
 
 use ui::{
-    AnyElement, App, Context, IntoElement, ParentElement, Styled, Window,
-    component::skeleton::Skeleton, div, px,
+    AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement, Role,
+    StatefulInteractiveElement, Styled, TestSupportExt, Window, component::skeleton::Skeleton, div,
+    px,
 };
 use views_runtime::{Frame, SlotRequest};
 
@@ -47,10 +48,12 @@ impl ViewPane {
         let theme = style::tokens(cx);
         let height = self.s(id, "height", frame).unwrap_or_else(|| "sm".into());
         let class = self.class(id);
+        let label = self.name(id, frame).map(|l| l.trim().to_string());
         let req = match self.rt.slot(id, frame) {
             Ok(r) => r,
             Err(_) => {
-                self.note(id, frame, "slot denied");
+                let notice = denied_notice(label.as_deref());
+                self.note(id, frame, &notice);
                 let e = div()
                     .w_full()
                     .px_3()
@@ -60,8 +63,9 @@ impl ViewPane {
                     .rounded(theme.radius)
                     .text_sm()
                     .text_color(theme.muted_foreground)
-                    .child("This content is not available here.");
-                return style::apply(e, class.as_deref(), cx).into_any_element();
+                    .child(notice);
+                let e = style::apply(e, class.as_deref(), cx).into_any_element();
+                return self.slot_group(id, frame, label, e);
             }
         };
         self.note(id, frame, &format!("slot {}", req.name));
@@ -77,8 +81,39 @@ impl ViewPane {
                 .rounded(theme.radius)
                 .into_any_element(),
         };
-        style::apply(div().w_full(), class.as_deref(), cx)
+        let e = style::apply(div().w_full(), class.as_deref(), cx)
             .child(body)
+            .into_any_element();
+        self.slot_group(id, frame, label, e)
+    }
+
+    /// `el` in a group named by the slot's `label`, granted or denied, so a screen reader
+    /// names the content before reading it; `el` alone when there is no label.
+    fn slot_group(
+        &self,
+        id: views_ir::NodeId,
+        frame: &Frame,
+        label: Option<String>,
+        el: AnyElement,
+    ) -> AnyElement {
+        let Some(label) = label else {
+            return el;
+        };
+        div()
+            .w_full()
+            .id(self.eid_as("slot", id, frame))
+            .test_support()
+            .role(Role::Group)
+            .aria_label(label)
+            .child(el)
             .into_any_element()
+    }
+}
+
+/// The sentence a denied slot shows in its place: what it was for, when it has a label.
+pub(crate) fn denied_notice(label: Option<&str>) -> String {
+    match label {
+        Some(l) => format!("{l} is not available here."),
+        None => "This content is not available here.".to_string(),
     }
 }
