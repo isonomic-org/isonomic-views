@@ -186,7 +186,8 @@ fn the_replay_feeds_six_characters_every_16_ms() {
         ticks += 1;
         assert!(ticks < 100, "the replay does not end");
     }
-    assert!(30 + ticks * 6 - chars.len() < 6, "{ticks} ticks");
+    assert!(30 + ticks * 6 >= chars.len(), "{ticks} ticks");
+    assert!(30 + ticks * 6 < chars.len() + 6, "{ticks} ticks");
     assert_eq!(o.shown_source(), src);
     assert_eq!(o.read(|p, cx| p.editor_text(cx)), src);
     o.pass(Duration::from_millis(160));

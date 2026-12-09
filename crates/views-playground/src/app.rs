@@ -165,10 +165,13 @@ impl Playground {
     }
 
     /// Let `dt` pass on a [`Clock::manual`]: the host's clock is set from the clock, and a
-    /// replay under way feeds what is due in that time.
+    /// replay under way feeds what is due in that time. On [`Clock::system`] the playground's
+    /// own timers move time, so this only sets the host's clock and feeds nothing.
     pub fn advance(&mut self, dt: Duration, cx: &mut Context<Self>) {
         self.sync_clock(cx);
-        self.feed(dt, cx);
+        if !self.clock.timers {
+            self.feed(dt, cx);
+        }
     }
 
     /// The pane that draws the view.
@@ -185,6 +188,14 @@ impl Playground {
     pub fn diagnostic_lines(&self, cx: &ui::App) -> Vec<String> {
         let pane = self.pane.read(cx);
         crate::diagnostic_lines(pane.source(), &pane.diagnostics())
+    }
+
+    /// The pane's diagnostics and the lines made from them, from one read.
+    fn diagnostics_and_lines(&self, cx: &ui::App) -> (Vec<views_ir::Diagnostic>, Vec<String>) {
+        let pane = self.pane.read(cx);
+        let diags = pane.diagnostics();
+        let lines = crate::diagnostic_lines(pane.source(), &diags);
+        (diags, lines)
     }
 
     /// A replay is under way.
@@ -257,8 +268,7 @@ impl Playground {
 impl Render for Playground {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = views_gpui::style::tokens(cx);
-        let diags = self.pane.read(cx).diagnostics();
-        let lines = self.diagnostic_lines(cx);
+        let (diags, lines) = self.diagnostics_and_lines(cx);
         let replaying = self.replay.is_some();
         let toolbar = h_flex()
             .gap_2()

@@ -135,10 +135,10 @@ fn screenshots() -> bool {
 }
 
 /// Timings for a 500-node view and streamed patches. A release build, except under CI
-/// (`CI` set), where the build the screenshots made is reused so the check stays quick: there
+/// (`CI` set, and not `0` or `false`), where the build the screenshots made is reused so the check stays quick: there
 /// the report checks that every view draws and streams in whole, and its timings only inform.
 fn report() -> bool {
-    let ci = std::env::var("CI").is_ok_and(|v| !v.is_empty() && v != "false");
+    let ci = std::env::var("CI").is_ok_and(|v| !matches!(v.trim(), "" | "0" | "false"));
     let mut c = cargo();
     c.args(["run", "--locked", "--quiet"]);
     if !ci {

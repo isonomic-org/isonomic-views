@@ -44,8 +44,8 @@ struct Stream {
     total_us: f64,
     worst_us: f64,
     full_reparses: u64,
-    /// Nodes of the streamed view once the whole source is in.
-    nodes: usize,
+    /// The streamed view once the whole source is in.
+    doc: Doc,
 }
 
 /// Feed the source `CHUNK` bytes at a time, as a model would.
@@ -65,7 +65,7 @@ fn stream(src: &str, lim: Limits) -> Stream {
         total_us: us(t),
         worst_us: worst,
         full_reparses: art.full_reparses(),
-        nodes: art.doc().len(),
+        doc: art.doc().clone(),
     }
 }
 
@@ -108,10 +108,10 @@ fn section(cx: &mut ui::HeadlessAppContext, cards: usize, lim: Limits) -> Result
         return Err("the view drew nothing".into());
     }
     let s = stream(&src, lim);
-    if s.nodes != nodes {
+    if s.doc.root != doc.root || s.doc.nodes != doc.nodes {
         return Err(format!(
-            "streamed in, the view has {} nodes; parsed at once, {nodes}",
-            s.nodes
+            "streamed in, the view differs from the one parsed at once ({} nodes, {nodes} parsed)",
+            s.doc.len()
         ));
     }
 

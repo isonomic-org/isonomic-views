@@ -12,7 +12,8 @@ workspace shares one version.
   gains `time`, `pane`, `editor_text`, `diagnostic_lines`, `replaying`, `open_example`,
   `load` and `start_replay`, and `views_playground::Replay` is the replay's pace.
 - `cargo xtask guide --check`, and `docs/generated.sha256`: the digests of the generated
-  guide, schema and icon list, checked by the required checks.
+  guide, schema and icon list. The required checks compare them in a test of the xtask
+  crate.
 
 ### Changed
 

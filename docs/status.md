@@ -14,13 +14,14 @@ What is built, newest first. Every deviation from the issues is stated here.
   `diagnostic_lines` (the list drawn below the view), `replaying`, `open_example`, `load`
   and `start_replay`.
 - `cargo xtask report` exits non-zero when a view has an error, draws nothing or streams in
-  to a different number of nodes than parsed at once; its timing targets still only inform.
-  Under CI (`CI` set) it reuses the screenshots' debug build instead of a release build, so
-  it stays quick, and the required checks now run it.
+  to other nodes than those parsed at once; its timing targets still only inform. Under CI
+  (`CI` set, not `0` or `false`) it reuses the screenshots' debug build instead of a release
+  build, so it stays quick, and the required checks now run it.
 - `cargo xtask guide` still writes the guide, the schema and the icon list to
   `target/generated` (68 KB, 254 KB and 33 KB, each over the file limit), and now also
   `docs/generated.sha256`, their digests in the format `sha256sum -c` reads. `cargo xtask
-  guide --check` and an xtask test (so the required checks) fail when that file is stale.
+  guide --check` and a test of the xtask crate, which the required checks run, fail when
+  that file is stale; a CR LF checkout of it still compares equal.
   The schema's keys are written in order, so its text is the same however `serde_json` was
   built.
 - Tests: `crates/views-playground/tests/app.rs` (the list below the view, each example

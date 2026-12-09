@@ -90,7 +90,10 @@ pub fn write(root: &Path) -> bool {
 /// The committed digests are those of what the catalog generates now.
 pub fn check(root: &Path) -> bool {
     let want = manifest(&outputs(root));
-    let have = fs::read_to_string(root.join(MANIFEST)).unwrap_or_default();
+    // A checkout may have turned the line feeds into CR LF.
+    let have = fs::read_to_string(root.join(MANIFEST))
+        .unwrap_or_default()
+        .replace("\r\n", "\n");
     if have == want {
         println!("{MANIFEST}: up to date");
         true

@@ -8,8 +8,10 @@ With the `headless` feature, `headless::render` opens a hidden window, draws, ca
 screenshot and crops it to its content. `views-shots` renders files to PNG in light and dark;
 `views-report` prints timings, and exits non-zero when a view has an error, draws nothing or
 streams in to a different view than the one parsed at once; the timing targets only inform.
-`cargo xtask report` builds it for release, or under CI (`CI` set) reuses the screenshots'
-debug build, and the required checks run it. On Linux this needs a Vulkan driver; Mesa's
+`cargo xtask report` builds it for release, or under CI (`CI` set, and not `0` or `false`)
+reuses the screenshots' debug build, and the required checks run it. The digests of the
+generated guide files (`docs/generated.sha256`) are compared by a test of the xtask crate,
+which the required checks run with the other tests. On Linux this needs a Vulkan driver; Mesa's
 software driver is enough.
 
 A corpus view may have a `<name>.drag` file: `x0 y0 x1 y1`, a pointer drag made before the
