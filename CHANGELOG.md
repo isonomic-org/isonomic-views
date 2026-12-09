@@ -7,6 +7,7 @@ workspace shares one version.
 
 ### Added
 
+- `shadowed-name`: a warning on a loop whose `as` or `index` is named like a scope or `event`.
 - The validator warns (`bad-value`) when a constant `Timer every` never runs (no number, 0 or
   below) or is below the least period of 0.1 seconds.
 - `views_playground::Clock` (`system()`, `manual(..)`) and `Playground::with_clock`, so the
@@ -19,17 +20,26 @@ workspace shares one version.
 
 ### Changed
 
+- The to-do example loops over its stored list and filters with an `If`, so its checkboxes
+  write under every filter.
+- The component library pin moves forward. Every form control carries its `label` as the
+  accessible name of its own node, with the control's role: a `RadioGroup`, `Rating`,
+  `DatePicker` and `CodeInput` are named directly instead of through a group around them.
 - `cargo xtask report` is part of the required checks. It exits non-zero when a view has an
   error, draws nothing or streams in to a different view; under CI it reuses the
   screenshots' debug build.
 - The generated schema is written with its keys in order.
 
-- The component library pin moves forward. Every form control carries its `label` as the
-  accessible name of its own node, with the control's role: a `RadioGroup`, `Rating`,
-  `DatePicker` and `CodeInput` are named directly instead of through a group around them.
-
 ### Fixed
 
+- An edit adds new starting fields inside records the state already holds, in `local` and
+  `shared`, and keeps every value held, null included.
+- A write through a loop item in a keyed list finds its row by key, so it lands on the row the
+  reader saw after rows were added, removed or moved; a row that is gone refuses the write.
+- A write inside one row of a stored list re-evaluates that row only, and a write of the value
+  already held re-evaluates nothing and does not raise the store's version.
+- The validator reports `bad-bind` for binds to a loop index, to items of a computed list and
+  to a whole scope, which the runtime refuses.
 - A `Timer` hidden between two frames, by its branch or by its row leaving a `For`, no
   longer runs once more in the next frame.
 - Timers due in the same frame run in document order, `For` rows in list order.

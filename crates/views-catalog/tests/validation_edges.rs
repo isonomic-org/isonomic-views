@@ -178,15 +178,19 @@ fn lines_is_checked_however_the_constant_is_written() {
 
 #[test]
 fn names_follow_the_enclosing_loops_and_lambdas() {
-    let ok = r#"<For each={data.xs} as="row" index="i">
+    let ok = r#"<For each={local.xs} as="row" index="i">
   <For each={row.kids} key={item.id}>
     <Text>{row.a}{i}{item}{index}</Text>
     <Checkbox bind={item.done} />
     <Text>{filter(row.kids, k => k.n > i)}{map(data.xs, (x, n) => x + n + index)}</Text>
   </For>
-</For>
-<For each={data.xs} as="local"><Text>{local.x}</Text></For>"#;
+</For>"#;
     assert!(body_codes(ok).is_empty(), "{:?}", body_codes(ok));
+    // A loop name may hide a scope; it reads as the loop variable and is reported.
+    assert_eq!(
+        body_codes(r#"<For each={data.xs} as="local"><Text>{local.x}</Text></For>"#),
+        ["shadowed-name"]
+    );
     for (bad, name) in [
         // A loop's own names are for its key and its children, not for `each`.
         (r#"<For each={item.kids}><Text>a</Text></For>"#, "item"),

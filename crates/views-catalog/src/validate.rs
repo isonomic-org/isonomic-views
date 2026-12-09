@@ -5,6 +5,7 @@
 //! its own output.
 
 mod actions;
+mod bind;
 mod clamp;
 mod form;
 mod inline;
@@ -165,6 +166,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         inline::check(doc, n, &mut out);
         form::check(doc, n, &mut out);
         limits::check(n, &mut out);
+        scope::check_names(n, &mut out);
         if c.tag == "Timer" {
             timer::check(n, &mut out);
         }
@@ -201,6 +203,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         for (name, src) in n.bindings.iter() {
             match c.prop(name) {
                 Some(p) => check_binding(
+                    doc,
                     n,
                     p,
                     src,
@@ -390,7 +393,14 @@ fn check_literal(n: &Node, p: &Prop, v: &str, out: &mut Vec<Diagnostic>) {
     }
 }
 
-fn check_binding(n: &Node, p: &Prop, src: &str, vars: &[String], out: &mut Vec<Diagnostic>) {
+fn check_binding(
+    doc: &Doc,
+    n: &Node,
+    p: &Prop,
+    src: &str,
+    vars: &[String],
+    out: &mut Vec<Diagnostic>,
+) {
     if p.literal_only {
         out.push(
             Diagnostic::new(
@@ -405,24 +415,8 @@ fn check_binding(n: &Node, p: &Prop, src: &str, vars: &[String], out: &mut Vec<D
     match p.ty {
         Type::Action => actions::check(n, p.name, src, vars, out),
         Type::Bind(_) => {
-            if check_expr(n, p.name, src, vars, false, out)
-                && let Ok(e) = views_expr::parse(src)
-            {
-                let root = e.as_path().and_then(|p| p.first().cloned());
-                if !root.is_some_and(|r| r == "local" || r == "shared" || vars.contains(&r)) {
-                    out.push(
-                        Diagnostic::new(
-                            "bad-bind",
-                            Severity::Error,
-                            format!(
-                                "{} must name writable state, like local.x or shared.x",
-                                p.name
-                            ),
-                        )
-                        .on(n)
-                        .hint("data is read-only; computed values cannot be bound"),
-                    );
-                }
+            if check_expr(n, p.name, src, vars, false, out) {
+                bind::check(doc, n, p.name, src, out);
             }
         }
         _ => {

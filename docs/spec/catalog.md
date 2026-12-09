@@ -179,6 +179,14 @@ Codes include `root-not-view`, `missing-version`, `unknown-component`, `misplace
 `bad-bind`, `bad-action`, and the parser's and limits' codes; the full list with meanings is
 `views_ir::CODES` (see the node map page). Hints suggest the nearest valid name.
 
+`bind` must name a field of `local` or `shared`, or a loop item that stands for a stored row:
+the item of a `For` (or the row of a `Table`) whose list is a path through `local`, `shared`
+or such an item. Anything else is `bad-bind`: `data` and `request`, a whole scope, a formula,
+the index of a loop and the item of a computed list (`filter(...)`, a literal list), whose
+writes the runtime refuses. A loop whose `as` or `index` is `local`, `shared`, `data`,
+`request` or `event` is `shadowed-name` (a warning): inside the loop the name is the loop
+variable, for reads and writes alike.
+
 `validate` is for a map that may still be streaming. A catalog diagnostic on a node of the
 open path waits until that node is complete: the open path is the root if it is not complete,
 then its last child if that is not complete, and so on, the nodes the end of the source is
