@@ -15,15 +15,17 @@ content, as with a height class (`h-64`) or inside a stretched grid cell.
 
 Fields (text, number, select, date and time pickers, tags, sliders, radio groups) fill the
 width of a column and share the width of a row equally, so a field beside a button takes what
-the button leaves. Buttons, links, the openers of a `Menu` and a `Popover`, and toggles
-(`Checkbox`, `Switch`, `SegmentedControl`, `Rating`, `ColorPicker`, `CodeInput`) keep their
-natural size: in a container that stacks its children (`View`, `Col`, `Card`, `Tab`,
-`Section`, `Form`, `Sticky`, `ScrollArea`, `Dialog` and a `Popover`'s body) they stand at the
-start. The container is the one that draws the control's box, past `If`, `Else` and `For`,
-which draw nothing of their own. A `Col` with `align`, or a container with an `items-*` class,
-places them as it says (`stretch` makes them as wide as the column), and a width class on the
-control (`w-full`, `w-32`) wins over the natural size. A `Grid` cell stretches what it holds
-to the cell's width.
+the button leaves; a field with a width class (`w-64`) keeps that width in a row too. Buttons,
+links, the openers of a `Menu` and a `Popover`, and toggles (`Checkbox`, `Switch`,
+`SegmentedControl`, `Rating`, `ColorPicker`, `CodeInput`) keep their natural size: in a
+container that stacks its children (`View`, `Col`, `Card`, `Tab`, `Section`, `Form`, `Sticky`,
+`ScrollArea`, `Dialog` and a `Popover`'s body) they stand at the start. The container is the
+one that draws the control's box, past `If`, `Else` and `For`, which draw nothing of their
+own. A `Col` with `align` places them as it says (`stretch` makes them as wide as the column),
+and so does an `items-*` class on a `View`, `Col`, `Card`, `Form` or `Sticky`; in the other
+containers they stay at the start. A width class on a button, link or toggle (`w-full`,
+`w-32`) wins over the natural size; the openers of a `Menu` and a `Popover` do not read a width
+class. A `Grid` cell stretches what it holds to the cell's width.
 
 A `Divider vertical` inside a `Row` is a one-pixel line as tall as the row, with the row's gap
 on each side, also in a row with `align="center"` and in a row that wraps.

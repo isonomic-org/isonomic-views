@@ -101,15 +101,18 @@ impl ViewPane {
 
     /// Whether a control of natural size holds itself to the start: the container that
     /// draws it stacks its children and stretches them across, and neither its `align` nor
-    /// an `items-*` class places them otherwise.
+    /// an `items-*` class (on a `View`, `Col`, `Card`, `Form` or `Sticky`) places them.
     pub(crate) fn holds_start(&self, id: NodeId) -> bool {
         let Some((p, tag)) = self.drawn_parent(id) else {
             return false;
         };
+        // Only these containers apply their class to the box that stacks the children.
+        let classed = matches!(tag.as_str(), "View" | "Col" | "Card" | "Form" | "Sticky");
         let placed = (tag == "Col" && self.rt.has(p, "align"))
-            || self
-                .class(p)
-                .is_some_and(|c| c.split_whitespace().any(|w| w.starts_with("items-")));
+            || (classed
+                && self
+                    .class(p)
+                    .is_some_and(|c| c.split_whitespace().any(|w| w.starts_with("items-"))));
         COLUMNS.contains(&tag.as_str()) && !placed
     }
 
@@ -247,8 +250,13 @@ impl ViewPane {
         };
         // Fields fill the width of a column and share the width of a row; buttons and toggles
         // keep their natural size.
+        // A width class on a field in a row wins over its share of the row.
         let in_row = self.drawn_parent(id).is_some_and(|p| p.1 == "Row");
+        let sized = class
+            .as_deref()
+            .is_some_and(|c| c.split_whitespace().any(|w| w.starts_with("w-")));
         let wrap = match (field, in_row) {
+            (true, true) if sized => div(),
             (true, true) => div().flex_1().min_w_0(),
             (true, false) => div().w_full(),
             (false, _) if self.holds_start(id) => div().self_start(),

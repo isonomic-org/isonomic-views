@@ -32,7 +32,9 @@ workspace shares one version.
   `SegmentedControl`, `Rating`, `ColorPicker`, `CodeInput`) in a `View`, `Col`, `Card`, `Tab`,
   `Section`, `Form`, `Sticky`, `ScrollArea`, `Dialog` or a `Popover`'s body keeps its natural
   width and stands at the start instead of stretching across, also inside `If`, `Else` and
-  `For`. A `Col` `align`, an `items-*` class or a width class still places it.
+  `For`. A `Col` `align`, an `items-*` class on a `View`, `Col`, `Card`, `Form` or `Sticky`,
+  or a width class on the control (not on a `Menu` or `Popover` opener) still places it.
+- A field with a width class keeps that width in a `Row` instead of taking a share of it.
 - An `Accordion` keeps its open sections by section, so a section added before an open one
   does not open in its place.
 - A press on the tab already selected no longer writes the value or runs `onChange`.

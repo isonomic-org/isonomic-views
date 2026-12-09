@@ -9,8 +9,9 @@ What is built, newest first. Every deviation from the issues is stated here.
   children (`View`, `Col`, `Card`, `Tab`, `Section`, `Form`, `Sticky`, `ScrollArea`, `Dialog`,
   a `Popover`'s body), also through `If`, `Else` and `For`, keeps its natural width and stands
   at the start; before, it stretched to the container's width. A `Col` with `align`, an
-  `items-*` class on the container and a width class on the control still place it. A `Grid`
-  cell still stretches what it holds.
+  `items-*` class on a `View`, `Col`, `Card`, `Form` or `Sticky`, and a width class on the
+  control (a `Menu` or `Popover` opener reads none) still place it. A `Grid` cell still
+  stretches what it holds. A field with a width class keeps that width in a `Row`.
 - Changed: the view's root always has its element ID, so state below it does not depend on
   whether there is a title.
 - Changed: the title of each `Accordion` header takes the keyboard focus, and Enter or Space

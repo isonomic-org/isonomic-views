@@ -267,6 +267,24 @@ fn a_field_takes_what_a_button_leaves_in_a_row() {
     );
 }
 
+/// Given fields with `w-64` in rows, placed directly and through `If` and `For`, beside a
+/// field without a class, when drawn, then each keeps its 256 px and the other field takes
+/// the rest of the row.
+fn a_width_class_on_a_field_in_a_row_wins() {
+    let mut s = Shown::of(view(
+        r#"<Row><TextField bind={local.a} placeholder="one" class="w-64" /><TextField bind={local.b} placeholder="rest" /></Row>
+<Row><If when={true}><TextField bind={local.a} placeholder="two" class="w-64" /></If><TextField bind={local.b} placeholder="rest2" /></Row>
+<Row><For each={[1]} as="it"><TextField bind={local.a} placeholder="three" class="w-64" /></For><TextField bind={local.c} placeholder="rest3" /></Row>"#,
+    ));
+    assert!(s.codes().is_empty(), "{:?}", s.codes());
+    for (sized, rest) in [("one", "rest"), ("two", "rest2"), ("three", "rest3")] {
+        let (a, b) = (field(&mut s, sized), field(&mut s, rest));
+        let inset = f(a.left()) - PAD;
+        near(f(a.size.width) + 2. * inset, 256., sized);
+        near(f(b.right()) + inset, WIDTH - PAD, rest);
+    }
+}
+
 /// Given a `Row` with a button, a `Divider vertical` and a button, when drawn, then the
 /// buttons stand on one line with two gaps and a one-pixel line between them; the same in a
 /// row with `align="center"` and in a row that wraps.
@@ -318,6 +336,10 @@ fn main() {
             (
                 "menu_and_popover_openers_keep_their_size_too",
                 menu_and_popover_openers_keep_their_size_too,
+            ),
+            (
+                "a_width_class_on_a_field_in_a_row_wins",
+                a_width_class_on_a_field_in_a_row_wins,
             ),
             (
                 "a_field_takes_what_a_button_leaves_in_a_row",
