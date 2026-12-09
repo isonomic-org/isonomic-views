@@ -24,7 +24,12 @@ pub fn json_schema() -> Value {
     for c in COMPONENTS {
         let mut props = Map::new();
         let mut required = Vec::new();
+        // A component's own prop wins over a universal one of the same name (`Table`'s
+        // `key` names rows), as `Component::prop` finds it.
         for p in c.props.iter().chain(UNIVERSAL.iter()) {
+            if props.contains_key(p.name) {
+                continue;
+            }
             props.insert(p.name.into(), prop_schema(p.ty, p.literal_only, p.doc));
             if p.required {
                 required.push(p.name);
