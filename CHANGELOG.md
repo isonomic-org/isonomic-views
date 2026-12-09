@@ -8,6 +8,8 @@ workspace shares one version.
 ### Added
 
 - `shadowed-name`: a warning on a loop whose `as` or `index` is named like a scope or `event`.
+- The validator warns (`bad-value`) when a constant `Timer every` never runs (no number, 0 or
+  below) or is below the least period of 0.1 seconds.
 - `views_playground::Clock` (`system()`, `manual(..)`) and `Playground::with_clock`, so the
   playground can run on a clock a test moves with `Playground::advance`; `Playground` also
   gains `time`, `pane`, `editor_text`, `diagnostic_lines`, `replaying`, `open_example`,
@@ -48,6 +50,9 @@ workspace shares one version.
   later answer does.
 - The `request` scope follows the newest request of each name: an older `query` of a name
   that ends no longer clears `pending` while a newer `call` of that name waits.
+- A `Timer` hidden between two frames, by its branch or by its row leaving a `For`, no
+  longer runs once more in the next frame.
+- Timers due in the same frame run in document order, `For` rows in list order.
 
 ## 1.0.0-rc.4 (2026-12-09)
 
