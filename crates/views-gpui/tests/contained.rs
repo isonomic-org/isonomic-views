@@ -348,6 +348,13 @@ fn a_tall_dialog_scrolls_inside_the_pane() {
         px(contained_support::PANE.1 + 200.),
     );
     s.send(
+        ui::MouseMoveEvent {
+            position: at,
+            ..Default::default()
+        }
+        .to_platform_input(),
+    );
+    s.send(
         ui::ScrollEvent {
             position: at,
             delta: ui::ScrollDelta::Pixels(point(px(0.), px(-200.))),

@@ -129,7 +129,8 @@ impl ViewPane {
                     }),
                 );
             }
-            let card = div()
+            // The card itself is the dialog, so its height is held to the pane's.
+            let card = card
                 .id(self.eid_as("dc", id, &frame))
                 .role(Role::Dialog)
                 .track_focus(&focus)
@@ -144,8 +145,7 @@ impl ViewPane {
                             this.focus_back(0, window, cx);
                         }
                     }
-                }))
-                .child(card);
+                }));
             out.push(scrim.child(card).into_any_element());
             out.extend(inside.into_iter().flatten());
         }
