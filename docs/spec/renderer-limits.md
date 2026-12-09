@@ -33,21 +33,29 @@ is the one a wide window gets back.
 
 ## Popups inside the pane
 
-A pane is contained when the app calls `ViewPane::set_contained(true)` or the host returns
-`true` from `Host::contain_overlays`; the host's answer is read every frame and the app cannot
-turn it off. A contained pane draws every popup the view opens itself (`contain.rs`,
-`contain_parts.rs`), in a layer over its content, and clips the pane and the layer to the pane's
-bounds. A popup opens beside its opener, as placed in the last frame: below it, or above when
-there is more room there (a tooltip prefers above), at the opener's start edge (`align="end"`:
-its end edge), moved in to keep one step from the pane's edges, never wider or taller than the
-room inside the pane, and scrolling when its content is taller. A press anywhere outside an
-open popover, menu, select list or month grid closes it. A `Dialog` and the question of
-`confirm` cover the pane, not the window, with their card in the middle. Notifications stack
-in the pane's top corner, at most three, each with a close button. A `Combobox` and a multiple
-`Select` open a list of their options like a `Select`, without the search box; a multiple one
-stays open while options are ticked. A chart shows no hover box and a tag's remove button no
-tooltip. A `DatePicker` is a button with the day that opens a calendar in the layer (two
-months with `range`, a typed time field under it with `time`); a picked day, or a whole range,
-is stored and closes it, and a picker with a time stays open for the time. A `TimePicker` is the
-typed hour and minute field alone, with no list to open. A text field, text area, number field
-or tag field has no right-click menu, since the window places it; the editing keys still work.
+A pane is contained unless its host returned `false` from `Host::contain_overlays` when the
+pane was made (the answer is read once); `ViewPane::set_contained(true)` contains such a pane
+too, and `false` takes back only that. A contained pane draws every popup the view opens itself
+(`contain.rs`, `contain_parts.rs`, `contain_modal.rs`), in a layer over its content, and clips
+the pane and the layer to the pane's bounds. A popup opens beside its opener, as placed in the
+last frame drawn: below it, or above when there is more room there (a tooltip prefers above),
+at the opener's start edge (`align="end"`: its end edge), moved in to keep one step from the
+pane's edges, never wider or taller than the room inside the pane, and scrolling when its
+content is taller. When the opener or the pane moves, that frame asks for another, which places
+the popup again.
+
+Open popups form a stack, outermost first. A press inside one closes those opened from it; a
+press on the pane outside every popup, or outside the pane, closes them all; Escape closes the
+innermost. A list (`Menu`, `Select`, `Combobox`, a multiple `Select`) takes the focus when it
+opens: Up, Down, Home and End move the active row, Enter or Space chooses it (a multiple one
+stays open), and rows carry the menu item or list option role. A `Dialog` and the question of
+`confirm` cover the pane, take the focus and keep it (Tab goes round inside), close on Escape
+(a dialog only when dismissible; the question is declined) and hold back the view's `onKey`;
+popups opened inside a dialog are drawn above it. Notifications stack in the pane's top corner,
+at most three, each with a close button. A `DatePicker` is a button with the day that opens a
+calendar (two months with `range`, a typed time field under it with `time`); a picked day, or
+a whole range, is stored and closes it. A `TimePicker` is the typed hour and minute field
+alone. A `Combobox` and a multiple `Select` list their options without the search box; a single
+choice that is not `required` has a "No choice" row. A text field, text area, number field or
+tag field has no right-click menu. A chart shows no hover box and lets the wheel through, and a
+tag's remove button has no tooltip. The system's input method window cannot be contained.

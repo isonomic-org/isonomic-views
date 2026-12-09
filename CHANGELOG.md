@@ -7,10 +7,10 @@ workspace shares one version.
 
 ### Added
 
-- `Host::contain_overlays` and `ViewPane::set_contained`: a contained pane draws its
-  popovers, menus, tooltips, select lists, calendars, month grids, dialogs, questions and
-  notifications inside its own bounds and clips them there; its time pickers are typed fields
-  and its text fields have no right-click menu. A host's requirement cannot be turned off.
+- `Host::contain_overlays` and `ViewPane::set_contained`, `contained()` and
+  `FixtureHost::contained()`. A contained pane draws its popovers, menus, tooltips, lists,
+  calendars, month grids, dialogs, questions and notifications inside its own bounds, clipped
+  there, and they take the keys.
 - `ViewPane::title`: the view's `title` for the host; it is also the accessible name of the
   view's root.
 - A `Grid cols` constant outside 1 to 6, or a fraction, is a `bad-value` warning.
@@ -32,6 +32,11 @@ workspace shares one version.
 
 ### Changed
 
+- Popups now stay inside the view's pane for every host that does not return `false` from
+  `Host::contain_overlays`, including existing hosts: menus, popovers, tooltips, select lists,
+  calendars, dialogs, questions and notifications no longer reach over the window. In a
+  contained pane a `TimePicker` is a typed field, text fields have no right-click menu, a chart
+  shows no hover box, and a `Combobox` lists its options without the search box.
 - A button, a link, a `Menu` or `Popover` opener or a toggle (`Checkbox`, `Switch`,
   `SegmentedControl`, `Rating`, `ColorPicker`, `CodeInput`) in a `View`, `Col`, `Card`, `Tab`,
   `Section`, `Form`, `Sticky`, `ScrollArea`, `Dialog` or a `Popover`'s body keeps its natural

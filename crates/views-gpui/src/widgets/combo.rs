@@ -5,6 +5,7 @@
 //! whose options carry a tick; the combobox has a search box above them. The bound value is
 //! one value, or with `multiple` the list of chosen values in the order they were chosen.
 
+use std::rc::Rc;
 use ui::{
     AnyElement, AppContext, Context, IntoElement, ParentElement, Styled, Window,
     component::{
@@ -15,6 +16,7 @@ use ui::{
     },
     div,
 };
+
 use views_expr::Value;
 use views_ir::NodeId;
 use views_runtime::Frame;
@@ -51,6 +53,9 @@ impl Made {
             .collect()
     }
 }
+
+/// The row of a contained single choice that takes the choice away.
+const CLEAR: &str = "No choice";
 
 /// What the trigger says while nothing is chosen and the view gave no placeholder.
 const NO_CHOICE: &str = "Please select";
@@ -247,7 +252,7 @@ impl ViewPane {
             .w_full()
             .label(label)
             .dropdown_caret(true)
-            .on_click(cx.listener(move |this, _, _, cx| this.list_toggle(&k, cx)));
+            .on_click(cx.listener(move |this, _, w, cx| this.list_toggle(&k, w, cx)));
         opener = ui::component::Disableable::disabled(opener, disabled);
         if let Some(name) = self.name(id, frame) {
             opener = opener.accessibility_label(name);
@@ -256,23 +261,29 @@ impl ViewPane {
         if disabled || self.contain.list.as_ref() != Some(&key) {
             return el;
         }
-        let slot = self.layer_slot();
-        let rows = labels
-            .into_iter()
-            .enumerate()
-            .map(|(n, label)| {
-                let (f, want) = (frame.clone(), want.clone());
-                let on = want.contains(&n);
-                let row = Row {
-                    label,
-                    checked: on,
-                    stay: multiple,
-                    ..Row::default()
-                };
-                self.list_row(
-                    self.eid_as(&format!("co{n}-"), id, frame),
-                    row,
-                    move |this, cx| {
+        let (f, required) = (frame.clone(), self.flag(id, "required", frame));
+        let mut rows: Vec<Row> = Vec::new();
+        // A single choice that need not be given can be taken away again.
+        if !multiple && !required && !want.is_empty() {
+            rows.push(Row {
+                label: CLEAR.to_string(),
+                act: Some(Rc::new(
+                    move |this: &mut ViewPane, cx: &mut Context<ViewPane>| {
+                        this.combo_changed(id, &f, &[], cx)
+                    },
+                )),
+                ..Row::default()
+            });
+        }
+        rows.extend(labels.into_iter().enumerate().map(|(n, label)| {
+            let (f, want) = (frame.clone(), want.clone());
+            let on = want.contains(&n);
+            Row {
+                label,
+                checked: on,
+                stay: multiple,
+                act: Some(Rc::new(
+                    move |this: &mut ViewPane, cx: &mut Context<ViewPane>| {
                         let picked: Vec<usize> = if !multiple {
                             vec![n]
                         } else if on {
@@ -282,11 +293,11 @@ impl ViewPane {
                         };
                         this.combo_changed(id, &f, &picked, cx);
                     },
-                    cx,
-                )
-            })
-            .collect();
-        self.list_popup(slot, &key, rows, cx);
+                )),
+                ..Row::default()
+            }
+        }));
+        self.list_popup(&key, ui::Role::ListBox, rows, false, cx);
         el
     }
 

@@ -67,6 +67,7 @@ impl ViewPane {
                         self.overlays.1 += 1;
                         self.asked = true;
                         self.contain.ask = Some(ask);
+                        self.ask_focus(cx).focus(window, cx);
                     }
                     _ => {}
                 }

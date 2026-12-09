@@ -98,6 +98,7 @@ impl ViewPane {
                 seen: HashSet::new(),
             });
             if self.contained() {
+                self.popup_focus(&(id, inst), cx).focus(window, cx);
                 cx.notify();
                 continue;
             }

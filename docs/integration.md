@@ -155,18 +155,28 @@ frame; it then fails with "timed out"). The host hears each ticket through `Host
 a late `settle` for one does nothing. A cancel or a timeout also gives the effect
 `Effect::Cancelled`, which names them; a request whose node left gives no effect.
 
-**Popups inside the pane.** By default what a view opens over other content (a popover, a
-menu, a tooltip, the list of a `Select`, the grid of a `MonthPicker`, a dialog, the question of
-`confirm`, a notification) is drawn over the whole window, like the app's own popups. A host
-that embeds a view in a part of its window, such as a preview, keeps all of it inside the
-pane's bounds by returning `true` from `Host::contain_overlays`; the pane then places every
-popup inside its box and clips it there, and `ViewPane::set_contained(false)` does not turn
-that off. The view itself has no say. An app can also contain one pane on its own with
-`pane.update(cx, |p, cx| p.set_contained(true, cx))`; `p.contained()` says whether it is.
-In a contained pane a chart shows no hover box, a tag's remove button no tooltip, and a
-`Combobox` or a multiple `Select` lists its options without the search box, a `DatePicker`
-opens its calendar inside the pane, a `TimePicker` is a typed field with no list, and a text
-field has no right-click menu (its keys still cut, copy and paste).
+**Popups inside the pane.** Everything a view opens over other content stays inside the
+pane's own bounds by default: the pane draws it in a layer over its content, places it beside
+what opened it and clips it to its box. That covers a `Popover`, a `Menu`, a `Tooltip`, the
+lists of `Select`, `Combobox` and a multiple `Select` (without the search box; a single choice
+that is not `required` has a "No choice" row), the calendar of a `DatePicker` (with a typed
+time field under it for `time`), the grid of a `MonthPicker`, a `Dialog`, the question of
+`confirm` and notifications (in the pane's top corner, three at most). A `TimePicker` is a
+typed field with no list, a text field has no right-click menu (its keys still cut, copy and
+paste), a chart shows no hover box (the wheel still scrolls over it) and a tag's remove button
+no tooltip. Popups take the keys: Up, Down, Home and End move along a list, Enter or Space
+chooses, Escape closes the innermost popup; a dialog or a question takes the focus and keeps
+it, and the view's `onKey` waits while one is open.
+
+A host whose view may reach over the whole window, as the app's own popups do, returns
+`false` from `Host::contain_overlays`. The pane asks once, when it is made, and the view has no
+say. An app can still contain such a pane with
+`pane.update(cx, |p, cx| p.set_contained(true, cx))`; `set_contained(false)` takes back only
+the app's own `true`, never the host's requirement, and `p.contained()` says which applies.
+`FixtureHost` lets popups reach over the window unless it is made with `.contained()`.
+
+One thing cannot be kept inside the pane: the system's input method window (the candidate list
+of an input method while composing text) belongs to the system and is placed by it.
 
 ## 5. State
 

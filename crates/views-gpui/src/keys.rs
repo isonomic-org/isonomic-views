@@ -27,7 +27,7 @@ impl ViewPane {
         let Some(root) = self.rt.doc().root else {
             return;
         };
-        if !self.rt.has(root, ON_KEY) {
+        if !self.rt.has(root, ON_KEY) || self.modal_open() {
             return;
         }
         let (k, m) = (&ev.keystroke, ev.keystroke.modifiers);

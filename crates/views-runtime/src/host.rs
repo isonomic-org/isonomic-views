@@ -94,11 +94,12 @@ pub trait Host {
     }
 
     /// Must everything the view opens over other content (a popover, a menu, a tooltip, the
-    /// list of a `Select`, a dialog, a question, a notification) stay inside the pane's own
-    /// bounds? When true the pane places and clips every such popup to its box, whatever the
-    /// app set with `ViewPane::set_contained`. The default leaves the choice to the app.
+    /// list of a `Select`, a calendar, a dialog, a question, a notification) stay inside the
+    /// pane's own bounds? The pane asks once, when it is made. True (the default) places and
+    /// clips every such popup to the pane's box; a host that lets the view's popups reach over
+    /// the whole window returns false.
     fn contain_overlays(&self) -> bool {
-        false
+        true
     }
 
     /// The time, for `today()`, `now()` and `Timer`. The runtime asks once per frame. A host
@@ -122,7 +123,8 @@ impl Host for DenyAll {}
 /// An in-memory host with fixed data, used by tests, screenshots and the playground.
 /// Queries and calls named in `results` return that value; `open` records the target; slots
 /// named in `slots` are granted, and so are the images in `images`. Notifications and
-/// questions are allowed and recorded in `said`; dialogs are allowed. Requests named in
+/// questions are allowed and recorded in `said`; dialogs are allowed, and popups reach over
+/// the window unless it is made `contained`. Requests named in
 /// `later` are taken for later and listed in `asked`, for the test to settle; the tickets
 /// the runtime stopped waiting for are in `cancelled`.
 #[derive(Debug, Default)]
@@ -138,6 +140,8 @@ pub struct FixtureHost {
     pub cancelled: std::cell::RefCell<Vec<u64>>,
     /// The time this host gives; a test moves it with [`FixtureHost::advance`].
     pub time: std::cell::Cell<Option<crate::Time>>,
+    /// Popups stay inside the pane (`contain_overlays`); off, they reach over the window.
+    pub contained: bool,
 }
 
 impl FixtureHost {
@@ -153,6 +157,12 @@ impl FixtureHost {
 
     pub fn with_image(mut self, name: &str, bytes: impl Into<Arc<[u8]>>) -> Self {
         self.images.insert(name.into(), bytes.into());
+        self
+    }
+
+    /// Keep the view's popups inside its pane.
+    pub fn contained(mut self) -> Self {
+        self.contained = true;
         self
     }
 
@@ -196,6 +206,11 @@ impl FixtureHost {
 }
 
 impl Host for FixtureHost {
+    /// The fixture lets popups reach over the window unless made with `contained`.
+    fn contain_overlays(&self) -> bool {
+        self.contained
+    }
+
     fn data(&self, name: &str) -> Result<Value, HostError> {
         self.data
             .get(name)

@@ -135,11 +135,19 @@ impl ViewPane {
             }
             "Progress" => self.progress(id, frame, cx),
             "ProgressRing" => self.ring(id, frame, window, cx),
-            // A chart's hover box is placed by the window; a contained pane shows none.
+            // A chart's hover box is placed by the window; a contained pane shows none, and the
+            // wheel still scrolls past it.
             "Chart" if self.contained() => div()
                 .relative()
                 .child(self.chart(id, frame, cx))
-                .child(div().absolute().top_0().left_0().size_full().occlude())
+                .child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full()
+                        .block_mouse_except_scroll(),
+                )
                 .into_any_element(),
             "Chart" => self.chart(id, frame, cx),
             "Icon" => {

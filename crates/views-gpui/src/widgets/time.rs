@@ -6,7 +6,7 @@
 
 use chrono::{NaiveTime, Timelike};
 use ui::{
-    AnyElement, AppContext, Context, IntoElement, ParentElement, Window,
+    AnyElement, AppContext, Context, IntoElement, Window,
     component::{
         Disableable,
         time_field::{HourCycle, TimeField, TimeFieldEvent, TimeFieldState, TimePrecision},
@@ -120,9 +120,7 @@ impl ViewPane {
         if let Some(label) = self.s(id, "label", frame) {
             e = e.aria_label(label);
         }
-        ui::TestSupportExt::test_support(ui::InteractiveElement::id(div(), self.eid(id, frame)))
-            .child(e)
-            .into_any_element()
+        e.into_any_element()
     }
 }
 

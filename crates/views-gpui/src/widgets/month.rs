@@ -152,21 +152,27 @@ impl ViewPane {
         let key = self.key(id, frame);
         let open = self.months.contains_key(&key);
         let f = frame.clone();
-        let opener = opener.on_click(cx.listener(move |this, _, _, cx| {
+        let k = key.clone();
+        let opener = opener.on_click(cx.listener(move |this, _, window, cx| {
             this.month_open(id, &f, !open, cx);
+            if !open {
+                this.popup_focus(&k, cx).focus(window, cx);
+            }
         }));
         let el = self.anchored(key.clone(), opener.into_any_element());
         if open {
-            let slot = self.layer_slot();
+            let f = frame.clone();
+            let (slot, depth) = self.open_popup(std::rc::Rc::new(move |this, cx| {
+                this.month_open(id, &f, false, cx)
+            }));
             let grid = self.month_grid(id, frame, cx);
             let body = self.surface(cx).p_3().child(grid).into_any_element();
-            let f = frame.clone();
             self.popup_at(
                 slot,
                 &key,
                 |p| p.popup(None, false, false),
                 body,
-                std::rc::Rc::new(move |this, cx| this.month_open(id, &f, false, cx)),
+                (depth, ui::Role::Dialog),
                 cx,
             );
         }

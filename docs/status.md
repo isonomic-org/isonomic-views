@@ -4,21 +4,30 @@ What is built, newest first. Every deviation from the issues is stated here.
 
 ## 2026-12-09 · Popups that stay inside the pane
 
-- Added: a contained mode for `ViewPane`. A host requires it by returning `true` from the new
-  `Host::contain_overlays` (default `false`), and then `set_contained(false)` does not turn it
-  off; an app can turn it on for one pane with `ViewPane::set_contained(true)`.
-  `ViewPane::contained()` says whether a pane is contained.
-- In a contained pane the pane draws every `Popover`, `Menu`, `Tooltip`, one-choice `Select`
-  list, `Combobox` and multiple `Select` list (without the search box), `MonthPicker` grid,
-  `Dialog`, `confirm` question and notification itself, in a layer
-  over its content, placed beside the opener inside the pane and clipped to the pane's bounds.
-  A chart shows no hover box and a tag's remove button no tooltip there.
-- A contained `DatePicker` opens its calendar in the pane (two months with `range`, a typed
-  time field with `time`); a contained `TimePicker` is a typed field with no list; text fields
-  have no right-click menu there, as the window would place it.
-- Tests: views-gpui `contained.rs` puts a pane smaller than the window away from its corner,
-  opens each popup near the pane's edges and checks that no pixel outside the pane changes;
-  one case checks that without containment the popover does reach past the pane.
+- Changed: everything a view opens over other content stays inside its pane by default. The
+  new `Host::contain_overlays` defaults to `true`; a host whose view may reach over the window
+  returns `false`. The pane reads it once, when it is made. `ViewPane::set_contained(true)`
+  contains such a pane too, `false` takes back only that, and `contained()` says which applies.
+  `FixtureHost` keeps window-wide popups unless made with `.contained()`.
+- A contained pane draws every `Popover`, `Menu`, `Tooltip`, the lists of `Select`, `Combobox`
+  and a multiple `Select` (without the search box; a single choice not `required` has a "No
+  choice" row), the calendar of a `DatePicker`, the `MonthPicker` grid, `Dialog`, the `confirm`
+  question and notifications itself, in a layer over its content, beside the opener, inside the
+  pane and clipped to it. Popups opened inside a dialog are drawn above it. A press inside a
+  popup closes only those opened from it; a press elsewhere closes them all. When the pane or an
+  opener moves, the frame that sees it asks for another, which places the popups again.
+- Keys: a list takes the focus, Up, Down, Home and End move, Enter or Space chooses, Escape
+  closes the innermost popup; rows are menu items or list options. A dialog or question takes
+  the focus and keeps it, closes on Escape, and holds back the view's `onKey`.
+- A contained `TimePicker` is a typed field with no list; text fields have no right-click menu;
+  a chart shows no hover box and lets the wheel through; a tag's remove button has no tooltip.
+  The system's input method window cannot be contained.
+- Tests: views-gpui `contained.rs` (support in `contained_support`) puts a pane smaller than the
+  window away from its corner, opens each popup near the pane's edges and checks that no pixel
+  outside the pane changes and that the popup is open; it chooses with the keys, closes with
+  Escape, keeps a popover open under its list, draws a list over a dialog, places a popup again
+  after the pane moves without drawing frames by force, and checks the chart. Two cases show
+  that without containment the popover and the text field's menu do reach past the pane.
 
 ## 2026-12-09 · Layout containers: buttons, accordion keys, tabs, grid columns, view title
 

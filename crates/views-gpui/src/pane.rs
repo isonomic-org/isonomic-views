@@ -170,6 +170,7 @@ impl ViewPane {
         limits: Limits,
     ) -> ViewPane {
         let artifact = Artifact::create(source, limits);
+        let required = host.contain_overlays();
         let rt = Runtime::new(artifact.doc().clone(), host, store, limits);
         ViewPane {
             artifact,
@@ -187,7 +188,7 @@ impl ViewPane {
             cut: HashSet::new(),
             watch_cut: None,
             pictures: HashMap::new(),
-            contain: Default::default(),
+            contain: crate::contain::Contain::new(required),
             shown: HashMap::new(),
             clock: Box::new(RealClock(None)),
             built: 0,

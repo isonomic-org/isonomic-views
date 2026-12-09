@@ -80,7 +80,7 @@ file of their own and leave a pointer, as those files do.
 | Every palette name, height word and class kind used by the corpus; spacing, size, flex, `items-*`, `justify-*` and grid classes measured as drawn; `xtask deps` holds that only `style.rs` reads the theme | | merged (#152) |
 | Layout containers: natural-size buttons, accordion keys, tabs `onChange` on a change, grid `cols` range, view title | | this pull request |
 | Every palette name, height word and class kind used by the corpus; spacing, size, flex, `items-*`, `justify-*` and grid classes measured as drawn; `xtask deps` holds that only `style.rs` reads the theme | | this pull request |
-| Contained panes: popovers, menus, tooltips, select lists, dialogs, questions and notifications drawn inside the pane, required by `Host::contain_overlays` | | this pull request |
+| Popups inside the pane by default (`Host::contain_overlays`): popovers, menus, tooltips, lists, calendars, dialogs, questions and notifications, with keys and focus | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

@@ -107,7 +107,7 @@ impl ViewPane {
             .h(style::size(FIELD))
             .label(label)
             .dropdown_caret(true)
-            .on_click(cx.listener(move |this, _, _, cx| this.list_toggle(&k, cx)));
+            .on_click(cx.listener(move |this, _, w, cx| this.list_toggle(&k, w, cx)));
         opener = opener.disabled(disabled);
         if let Some(name) = self.name(id, frame) {
             opener = opener.accessibility_label(name);
@@ -116,7 +116,7 @@ impl ViewPane {
         if disabled || !open {
             return el;
         }
-        let slot = self.layer_slot();
+        let (slot, depth) = self.open_popup(Self::list_close());
         let mut body = v_flex()
             .gap_2()
             .child(Calendar::new(&calendar).number_of_months(if range { 2 } else { 1 }));
@@ -129,7 +129,7 @@ impl ViewPane {
             &key,
             |p| p.popup(None, false, false),
             body,
-            Self::list_close(),
+            (depth, ui::Role::Dialog),
             cx,
         );
         el

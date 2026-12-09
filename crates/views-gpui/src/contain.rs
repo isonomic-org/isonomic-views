@@ -1,15 +1,16 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Contained overlays. By default a popup a view opens (a popover, a menu, a tooltip, the list
-//! of a `Select`, a dialog, a question, a notification) is drawn over the whole window. When
-//! the pane is contained (the app turned it on with [`ViewPane::set_contained`], or the host
-//! requires it with [`Host::contain_overlays`](views_runtime::Host::contain_overlays)) the
-//! pane draws every one of them itself, in a layer over its own content: placed inside the
-//! pane's bounds and clipped to them, so nothing the view opens reaches past its box.
+//! Contained overlays. A popup a view opens (a popover, a menu, a tooltip, the list of a
+//! `Select`, a calendar, a dialog, a question, a notification) is drawn by the pane itself, in
+//! a layer over its own content, placed inside the pane's bounds and clipped to them, so
+//! nothing the view opens reaches past its box. This is the default: a host that wants
+//! window-wide popups says so with
+//! [`Host::contain_overlays`](views_runtime::Host::contain_overlays), and an app can still
+//! contain such a pane with [`ViewPane::set_contained`].
 //!
-//! The layer is laid out over the pane, so a popup is placed from where its opener was drawn
-//! in the last frame; the first frame after a move draws again with the new place.
+//! A popup is placed from where its opener was drawn in the last frame. When an opener or the
+//! pane moves, the frame that sees it asks for another, which places the popup again.
 
 use std::{
     cell::{Cell, RefCell},
@@ -18,18 +19,17 @@ use std::{
 };
 
 use ui::{
-    AnyElement, Bounds, Context, Div, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    Pixels, StatefulInteractiveElement, Styled, Window, canvas, div, px,
-};
-use ui::{
-    Entity, Subscription,
+    AnyElement, Bounds, Context, Div, Entity, FocusHandle, InteractiveElement, IntoElement,
+    KeyDownEvent, MouseButton, ParentElement, Pixels, StatefulInteractiveElement, Styled,
+    Subscription, Window, canvas,
     component::{calendar::CalendarState, time_field::TimeFieldState},
+    div, px,
 };
 use views_runtime::{Ask, Tone};
 
 use crate::{ViewPane, pane::StateKey, style};
 
-/// What closes a popup.
+/// What closes a popup, or what a row of a list does.
 pub(crate) type Close = Rc<dyn Fn(&mut ViewPane, &mut Context<ViewPane>)>;
 
 /// The most notifications a contained pane shows at once; a new one pushes out the oldest.
@@ -40,6 +40,8 @@ const MAX_NOTES: usize = 3;
 pub(crate) struct Contain {
     /// Turned on by the app.
     pub on: bool,
+    /// Required by the host, read once when the pane was made.
+    pub required: bool,
     /// The pane's bounds in the window when it was last drawn.
     pane: Rc<Cell<Option<Bounds<Pixels>>>>,
     /// Where each opener was drawn in the window, by its node and loop instance.
@@ -47,12 +49,21 @@ pub(crate) struct Contain {
     /// The popups to draw over the pane this frame, in order; a slot is taken before a popup's
     /// content is built, so one opened inside another is drawn above it.
     layer: Vec<Option<AnyElement>>,
-    /// The menu or `Select` list that is open.
+    /// The open popups of the last frame drawn, outermost first: what closes each.
+    pub stack: Vec<Close>,
+    /// The focus of each popup and modal, by its opener.
+    focus: HashMap<StateKey, FocusHandle>,
+    /// The menu or list that is open.
     pub list: Option<StateKey>,
-    /// The `Tooltip` under the pointer.
+    /// The row of the open list the keys are on, and what each row does (None: no choice).
+    pub active: usize,
+    pub rows: Vec<Option<(Close, bool)>>,
+    /// The `Tooltip` under the pointer, and whether the last frame drew it.
     pub tip: Option<StateKey>,
-    /// The question of a `confirm` action waiting for its answer.
+    pub tip_shown: bool,
+    /// The question of a `confirm` action waiting for its answer, and its focus.
     pub ask: Option<Ask>,
+    ask_focus: Option<FocusHandle>,
     /// Notifications shown, oldest first.
     pub notes: Vec<(u64, String, Tone)>,
     pub note_seq: u64,
@@ -62,20 +73,13 @@ pub(crate) struct Contain {
     pub days: HashMap<StateKey, DayHeld>,
 }
 
-/// A text field whose right-click menu can be turned off.
-pub(crate) trait MenuSwitch {
-    fn menu(&mut self, on: bool);
-}
-
-impl MenuSwitch for ui::component::input::InputState {
-    fn menu(&mut self, on: bool) {
-        self.set_context_menu_enabled(on);
-    }
-}
-
-impl MenuSwitch for ui::component::input::TextareaState {
-    fn menu(&mut self, on: bool) {
-        self.set_context_menu_enabled(on);
+impl Contain {
+    /// What a pane keeps, `required` by its host or not.
+    pub fn new(required: bool) -> Self {
+        Contain {
+            required,
+            ..Default::default()
+        }
     }
 }
 
@@ -94,6 +98,23 @@ pub(crate) struct DayHeld {
     pub mode: crate::dates::Mode,
     pub bounds: crate::dates::Bounds,
     pub _subs: Vec<Subscription>,
+}
+
+/// A text field whose right-click menu can be turned off.
+pub(crate) trait MenuSwitch {
+    fn menu(&mut self, on: bool);
+}
+
+impl MenuSwitch for ui::component::input::InputState {
+    fn menu(&mut self, on: bool) {
+        self.set_context_menu_enabled(on);
+    }
+}
+
+impl MenuSwitch for ui::component::input::TextareaState {
+    fn menu(&mut self, on: bool) {
+        self.set_context_menu_enabled(on);
+    }
 }
 
 /// Where a popup goes, in the pane's own coordinates.
@@ -145,10 +166,10 @@ impl Place {
 }
 
 impl ViewPane {
-    /// Draw every popup the view opens inside the pane, placed and clipped to its bounds, or
-    /// over the window as the library does (the default). A host that requires it
-    /// ([`Host::contain_overlays`](views_runtime::Host::contain_overlays)) keeps it on, and
-    /// `false` here does not turn it off.
+    /// Draw every popup the view opens inside the pane, placed and clipped to its bounds. A
+    /// pane is contained unless its host returned `false` from
+    /// [`Host::contain_overlays`](views_runtime::Host::contain_overlays) when it was made;
+    /// `true` here contains such a pane too, and `false` takes back only the app's own `true`.
     pub fn set_contained(&mut self, on: bool, cx: &mut Context<Self>) {
         self.contain.on = on;
         cx.notify();
@@ -156,19 +177,29 @@ impl ViewPane {
 
     /// Whether the pane draws its popups inside its own bounds.
     pub fn contained(&self) -> bool {
-        self.contain.on || self.rt.host().contain_overlays()
+        self.contain.on || self.contain.required
     }
 
     /// At the start of a frame.
     pub(crate) fn contain_begin(&mut self) {
         self.contain.layer.clear();
+        self.contain.stack.clear();
+        self.contain.tip_shown = false;
         let doc = self.rt.doc();
+        let gone = |k: &StateKey| doc.nodes.contains_key(&k.0);
+        self.contain.times.retain(|k, _| gone(k));
+        self.contain.days.retain(|k, _| gone(k));
+        self.contain.focus.retain(|k, _| gone(k));
+        self.contain.anchors.borrow_mut().retain(|k, _| gone(k));
+    }
+
+    /// The focus of the popup or modal opened from `key`.
+    pub(crate) fn popup_focus(&mut self, key: &StateKey, cx: &mut Context<Self>) -> FocusHandle {
         self.contain
-            .times
-            .retain(|k, _| doc.nodes.contains_key(&k.0));
-        self.contain
-            .days
-            .retain(|k, _| doc.nodes.contains_key(&k.0));
+            .focus
+            .entry(key.clone())
+            .or_insert_with(|| cx.focus_handle())
+            .clone()
     }
 
     /// `el`, noting where it is drawn so a popup can open beside it. Unchanged when the pane
@@ -185,8 +216,9 @@ impl ViewPane {
                 canvas(
                     move |b, window, _| {
                         let old = anchors.borrow_mut().insert(key.clone(), b);
+                        // A popup beside it was placed from the old bounds: place it again.
                         if old != Some(b) {
-                            window.refresh();
+                            window.request_animation_frame();
                         }
                     },
                     |_, _, _, _| {},
@@ -199,8 +231,8 @@ impl ViewPane {
             .into_any_element()
     }
 
-    /// A text field's right-click menu is placed by the window, so a contained pane turns it
-    /// off; the field's keys (cut, copy, paste, select all) still work.
+    /// A text field's right-click menu is placed by the window (or the system), so a contained
+    /// pane turns it off; the field's keys (cut, copy, paste, select all) still work.
     pub(crate) fn menu_inside<S: MenuSwitch + 'static>(
         &self,
         state: &Entity<S>,
@@ -211,7 +243,7 @@ impl ViewPane {
     }
 
     /// Where a popup beside the opener `key` goes; None until the opener and the pane have
-    /// been drawn once.
+    /// been drawn once (that frame asks for the next).
     pub(crate) fn place(&self, key: &StateKey) -> Option<Place> {
         let pane = self.contain.pane.get()?;
         let at = *self.contain.anchors.borrow().get(key)?;
@@ -219,6 +251,28 @@ impl ViewPane {
             at: Bounds::new(at.origin - pane.origin, at.size),
             room: pane.size,
         })
+    }
+
+    /// The focus of the question of a `confirm` action.
+    pub(crate) fn ask_focus(&mut self, cx: &mut Context<Self>) -> FocusHandle {
+        self.contain
+            .ask_focus
+            .get_or_insert_with(|| cx.focus_handle())
+            .clone()
+    }
+
+    /// The layer as built so far, leaving it empty.
+    pub(crate) fn take_layer(&mut self) -> Vec<Option<AnyElement>> {
+        std::mem::take(&mut self.contain.layer)
+    }
+
+    pub(crate) fn contain_layer_mut(&mut self) -> &mut Vec<Option<AnyElement>> {
+        &mut self.contain.layer
+    }
+
+    /// Whether a dialog or a question covers the contained pane: the view's own keys wait.
+    pub(crate) fn modal_open(&self) -> bool {
+        self.contained() && (!self.dialogs.is_empty() || self.contain.ask.is_some())
     }
 
     /// Take a place in the layer for a popup whose content is built next.
@@ -245,37 +299,77 @@ impl ViewPane {
             .shadow_md()
     }
 
-    /// A popup open beside the opener `key`: a press anywhere else closes it with `close`.
+    /// Note a popup open this frame, outermost first; its place in the stack.
+    pub(crate) fn push_open(&mut self, close: Close) -> usize {
+        self.contain.stack.push(close);
+        self.contain.stack.len() - 1
+    }
+
+    /// Close the open popups from `from` on (all of them with 0), innermost first.
+    pub(crate) fn close_from(&mut self, from: usize, cx: &mut Context<Self>) {
+        let stack = self.contain.stack.clone();
+        for close in stack.iter().skip(from).rev() {
+            close(self, cx);
+        }
+        cx.notify();
+    }
+
+    /// Open a popup closed by `close`: its slot in the layer and its depth in the stack, taken
+    /// before its content is built so a popup opened inside it lies above it.
+    pub(crate) fn open_popup(&mut self, close: Close) -> (usize, usize) {
+        (self.layer_slot(), self.push_open(close))
+    }
+
+    /// A popup open beside the opener `key`, at `depth` in the stack of open popups. A press
+    /// inside it closes the popups opened from it; a press on the pane outside every popup
+    /// closes them all, as does a press outside the pane; Escape closes the innermost.
     pub(crate) fn popup_at(
         &mut self,
         slot: usize,
         key: &StateKey,
         place: impl FnOnce(&Place) -> Div,
         body: AnyElement,
-        close: Close,
+        (depth, role): (usize, ui::Role),
         cx: &mut Context<Self>,
     ) {
         let Some(p) = self.place(key) else {
-            cx.notify();
             return;
         };
-        let (shut, shut_out) = (close.clone(), close);
+        let focus = self.popup_focus(key, cx);
+        let list = self.contain.list.as_ref() == Some(key);
         let popup = place(&p)
             .id(ui::ElementId::Name(format!("contained-{key:?}").into()))
+            .role(role)
+            .track_focus(&focus)
             .occlude()
             .overflow_y_scroll()
-            .on_mouse_down_out(cx.listener(move |this, _, _, cx| shut_out(this, cx)))
+            .capture_any_mouse_down(cx.listener(move |this, _, _, cx| {
+                if this.contain.stack.len() > depth + 1 {
+                    this.close_from(depth + 1, cx);
+                }
+            }))
+            .on_key_down(cx.listener(move |this, ev: &KeyDownEvent, window, cx| {
+                if ev.keystroke.key == "escape" {
+                    cx.stop_propagation();
+                    this.close_from(depth, cx);
+                    this.focus_pane(window, cx);
+                } else if list && this.list_key(&ev.keystroke.key, cx) {
+                    cx.stop_propagation();
+                }
+            }))
             .child(body);
-        let scrim = div()
-            .absolute()
-            .top_0()
-            .left_0()
-            .size_full()
-            .occlude()
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, _, _, cx| shut(this, cx)),
-            );
+        let scrim = (depth == 0).then(|| {
+            div()
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full()
+                .occlude()
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, _, _, cx| this.close_from(0, cx)),
+                )
+        });
         self.layer_put(
             slot,
             div()
@@ -283,14 +377,21 @@ impl ViewPane {
                 .top_0()
                 .left_0()
                 .size_full()
-                .child(scrim)
+                .children(scrim)
                 .child(popup)
                 .into_any_element(),
         );
     }
 
+    /// Give the focus back to the pane.
+    pub(crate) fn focus_pane(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(f) = &self.focus {
+            f.focus(window, cx);
+        }
+    }
+
     /// The pane's root, with its overlay layer over it and everything clipped to its bounds
-    /// when it is contained.
+    /// when it is contained. Popups opened inside a dialog are drawn above that dialog.
     pub(crate) fn contain_root(
         &mut self,
         root: AnyElement,
@@ -312,12 +413,17 @@ impl ViewPane {
             .relative()
             .size_full()
             .overflow_hidden()
+            .on_mouse_down_out(cx.listener(|this, _, _, cx| {
+                if !this.contain.stack.is_empty() {
+                    this.close_from(0, cx);
+                }
+            }))
             .child(root)
             .child(
                 canvas(
                     move |b, window, _| {
                         if pane.replace(Some(b)) != Some(b) {
-                            window.refresh();
+                            window.request_animation_frame();
                         }
                     },
                     |_, _, _, _| {},
@@ -342,5 +448,11 @@ impl ViewPane {
     /// Notifications shown in the pane and not yet closed. For tests.
     pub fn contained_notes_shown(&self) -> usize {
         self.contain.notes.len()
+    }
+
+    /// How many popups the last frame drew over the pane's content, a tooltip included (not
+    /// counting dialogs, questions and notifications). For tests.
+    pub fn contained_popups(&self) -> usize {
+        self.contain.stack.len() + usize::from(self.contain.tip_shown)
     }
 }
