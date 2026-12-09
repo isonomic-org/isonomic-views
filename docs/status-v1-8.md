@@ -1,0 +1,108 @@
+# Status: timers, edits, playground checks, form control names and 1.0.0-rc.4 (9 December 2026)
+
+Later entries of 9 December 2026: timers hidden between frames and timer periods, edits that
+merge state at every depth, the playground and tool checks, every form control named on its
+own node and 1.0.0-rc.4, newest first, moved out of [status.md](status.md) to keep both files
+under the size limit. Every deviation from the issues is stated here.
+
+## 2026-12-09 · Timers hidden between frames, timers in document order, timer periods checked
+
+- Fixed: a `Timer` hidden between two frames, by its `If` or `Else` turning or by its row
+  leaving a `For` or a `Table`, no longer runs once more in the next frame; it stops there
+  and starts afresh when shown again. Before it runs, the tick checks the way down to each due
+  timer with this frame's state, working out the rows of each list once per tick until a
+  timer's actions write; a row whose item changed runs with the item as it is now, and a
+  timer hidden by one that ran before it in the same frame does not run. In a part only the
+  renderer hides (a closed `Dialog`, a `Table` row on another page), a timer is still checked
+  as it was last named.
+- Fixed: timers due in the same frame run their `onTick` in document order, the rows of a
+  `For` in the order of its list as it stands and those of a `Table` in the order of `rows`,
+  instead of an order made from the row keys.
+- Added: a constant `Timer every` that is no number, 0 or below is a `bad-value` warning that
+  the timer never runs; one below 0.1 is a `bad-value` warning that it runs every 0.1
+  seconds. `every="2"` stays a number, as for every number prop.
+- The clock and timers part of the runtime spec moved to `docs/spec/runtime-time.md`.
+- Tests: `crates/views-runtime/tests/timer_shown.rs`, `crates/views-catalog/tests/timer_period.rs`.
+## 2026-12-09 · Edits merge state at every depth; row binds follow their key
+
+- Fixed: when the document changes, a field added inside a record the state already holds
+  (`form.email` beside a typed `form.name`) gets its starting value, in `local` and in
+  `shared` (`MemoryStore::init` merges at every depth too). A value the state holds is kept,
+  null included: a field the reader cleared is no longer refilled by the next edit. A field
+  whose starting value was null and still holds null takes a new starting value. A changed
+  starting value still does not replace what is held.
+- Fixed: in a `For` (or `Table`) with a `key`, a write through the item (`bind={row.done}`,
+  `set(row.n, 5)`) finds its row by key when it is made, so it lands on the row the reader
+  saw after another viewer removed or moved rows, or while the list is sorted under a field
+  being typed in, through nested loops too. A row that is gone refuses the write with an
+  error and nothing is stored. Without a key, the position is used as before.
+- Fixed: the rows of a stored list depend on the list's order and length only, so a write
+  inside one row re-evaluates that row's readers and the list, not every row (ticking one row
+  of 200 re-evaluates two bindings instead of 401). A write to the list or above it reaches
+  every row. Rows of a computed list keep depending on all the list reads. A value cached for
+  a keyed row is used only at the position it was computed at, so a row whose key passes to
+  another row (a write to `rows.0.id`, rows swapped one write at a time) shows its own values.
+- A `bind` to a whole scope (`bind={local}`) is refused by the runtime as by the validator.
+- Fixed: a write of the value already held stores nothing, re-evaluates nothing and does not
+  raise the store's version. Writing null where nothing was still stores it.
+- Fixed: the validator reports `bad-bind` for a bind to a loop index, to the item of a
+  computed list (`filter(...)`, `sortBy(...)`, a literal list, a ternary, `data`), to items of
+  loops nested inside one, and to a whole scope (`bind={local}`), as the runtime refuses those
+  writes; the hint says to loop over the stored list with an `If` inside.
+- Added: `shadowed-name`, a warning on a loop whose `as` or `index` is `local`, `shared`,
+  `data`, `request` or `event`; inside the loop the name is the loop variable for reads and
+  writes alike.
+- Changed: the to-do example loops over the stored list with an `If` inside, so its
+  checkboxes write when a filter is chosen.
+- Tests: views-runtime `edit_merge.rs`, `row_writes.rs` (with a property test of ticks
+  through stale frames while the list is shuffled and shrunk), `row_cache.rs` (evaluation
+  counts, with a property test over random row writes); views-catalog `bind_roots.rs`, which
+  also checks that the validator and the runtime agree on every bind case.
+
+## 2026-12-09 · Playground and tool checks
+
+- The playground takes its clock as a `Clock`: `Clock::system()` (what `Playground::new`
+  uses) or `Clock::manual`, a function the playground reads and no timers, so time passes
+  only through `Playground::advance`. The sample host's clock is set from it in UTC (offset
+  0), every `CLOCK_TICK` (250 ms) on the system clock. A replay is a `Replay`: one chunk of
+  `REPLAY_CHUNK` (6) characters per whole `REPLAY_TICK` (16 ms) that passes, the rest of a
+  tick carried over. The playground's behaviour is the same as before.
+- `Playground` gains `with_clock`, `advance`, `time`, `pane`, `editor_text`,
+  `diagnostic_lines` (the list drawn below the view), `replaying`, `open_example`, `load`
+  and `start_replay`.
+- `cargo xtask report` exits non-zero when a view has an error, draws nothing or streams in
+  to other nodes than those parsed at once; its timing targets still only inform. Under CI
+  (`CI` set, not `0` or `false`) it reuses the screenshots' debug build instead of a release
+  build, so it stays quick, and the required checks now run it.
+- `cargo xtask guide` still writes the guide, the schema and the icon list to
+  `target/generated` (68 KB, 254 KB and 33 KB, each over the file limit), and now also
+  `docs/generated.sha256`, their digests in the format `sha256sum -c` reads. `cargo xtask
+  guide --check` and a test of the xtask crate, which the required checks run, fail when
+  that file is stale; a CR LF checkout of it still compares equal.
+  The schema's keys are written in order, so its text is the same however `serde_json` was
+  built.
+- Tests: `crates/views-playground/tests/app.rs` (the list below the view, each example
+  button, the replay's pace, the clock in UTC across a new year), the xtask tests of the
+  digests.
+
+Deviations:
+- The generated files are not committed under `docs/`: the schema alone would take 13 files
+  under the limit. The catalog spec says so, and the committed digests take their place.
+
+## 2026-12-09 · Every form control named on its own node
+
+- The component library moves to the commit that lets every form control take an accessible
+  name. A `TextField`, `TextArea`, `NumberInput`, `Select`, `Combobox`, `Checkbox`, `Switch`,
+  `RadioGroup`, `Slider`, `Rating`, `DatePicker`, `TimePicker`, `TagInput` and `CodeInput` now
+  carry their `label` on the control's own node, with its role; a `RadioGroup`, `Rating`,
+  `DatePicker` and `CodeInput` no longer sit in a named group. A `SegmentedControl` and a
+  `ColorPicker` keep the named group around their buttons. In a contained pane the opener
+  button of a `Select`, `Combobox` or `DatePicker` carries the name.
+- Tests: `crates/views-gpui/tests/names.rs`, one case per control kind, in both popup modes
+  where a control has a popup.
+
+## 2026-12-09 · 1.0.0-rc.4
+
+- Every crate is at 1.0.0-rc.4; `CHANGELOG.md` has its section (the sections for 1.0.0-rc.2
+  and earlier moved to `docs/changelog-1.0.0-rc.2.md`), and `docs/integration.md` pins the
+  tag `v1.0.0-rc.4`.
