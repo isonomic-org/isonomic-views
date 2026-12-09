@@ -23,7 +23,7 @@ pub use classes::{PLACES, Utility, at_width, parse_class, resolve_class};
 pub use components::{COMPONENTS, TRACKS};
 pub use guide::authoring_guide;
 pub use icons::{COMMON_ICONS, icons, is_icon, suggest_icons};
-pub use report::{Report, check, validate, validate_complete};
+pub use report::{Report, check, validate, validate_artifact, validate_complete};
 pub use schema::json_schema;
 pub use tokens::{BREAKPOINTS, PALETTE, SIZES, SPACING, TONES, size_px};
 pub use validate::{MAX_LINES, clamp_lines};

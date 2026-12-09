@@ -14,11 +14,14 @@ workspace shares one version.
 - `Diagnostic::position`, `Diagnostic::end_position`, `views_ir::position` and `Position`:
   1-based line and column in characters.
 - `views_catalog::validate_complete`: every diagnostic of a map whose source has ended.
+- `views_catalog::validate_artifact` and `Artifact::is_streaming`: diagnostics wait only while
+  the source streams in.
 
 ### Changed
 
-- `views_catalog::validate` holds back a catalog diagnostic on a node still streaming until
-  the node is complete; `validate`, `check` and `Runtime::diagnostics` return capped lists.
+- `views_catalog::validate` holds back a catalog diagnostic on a node the end of the source
+  is still inside until the node is complete; `validate`, `check` and `Runtime::diagnostics`
+  return capped lists. The viewer pane holds back only while the view streams in.
 - `markup::line_col` counts `\r\n` and a lone `\r` as one line break.
 - The authoring guide lists the diagnostic codes and says that maps, media players and
   embedded pages are a `Slot`.

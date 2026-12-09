@@ -4,7 +4,8 @@
 //! A catalog diagnostic on a node still streaming waits until the node is complete, so a
 //! half-written attribute, text or child does not flash an error.
 
-use views_catalog::{check, validate, validate_complete};
+use views_catalog::{check, validate, validate_artifact, validate_complete};
+use views_ir::Edit;
 use views_ir::{Artifact, Diagnostic, Doc, Limits, Span};
 
 fn corpus() -> Vec<(String, String)> {
@@ -159,4 +160,80 @@ fn streamed_and_parsed_prefixes_validate_alike() {
         );
     }
     assert_eq!(shape(&validate(a.doc())), shape(&check(src).diagnostics));
+}
+
+/// An element its ancestor's closing tag closed is not complete, but the source has moved
+/// past it: its mistakes are reported, by `validate` as by `check`.
+#[test]
+fn an_element_closed_by_its_ancestor_is_reported() {
+    for src in [
+        r#"<View version="0.1"><Col><Frob>x</Col></View>"#,
+        r#"<View version="0.1"><Col><Frob>x</Col>"#,
+        r#"<View version="0.1"><Col><Badge tone="loud"></Col><Text>a</Text>"#,
+    ] {
+        let doc = Doc::parse(src, &Limits::default());
+        let streamed: Vec<String> = validate(&doc)
+            .into_iter()
+            .filter(|d| !from_parser(d))
+            .map(|d| d.code)
+            .collect();
+        assert_eq!(streamed.len(), 1, "{src}: {streamed:?}");
+        assert!(
+            ["unknown-component", "bad-value"].contains(&streamed[0].as_str()),
+            "{src}: {streamed:?}"
+        );
+        assert!(!check(src).ok, "{src}");
+    }
+}
+
+/// The root's diagnostics wait while the end of the source is inside the root, and are given
+/// once the source is finished.
+#[test]
+fn the_root_waits_while_it_is_open() {
+    let src = r#"<View><Col><Text>a</Text></Col>"#;
+    let doc = Doc::parse(src, &Limits::default());
+    assert!(validate(&doc).iter().all(from_parser));
+    assert!(
+        validate_complete(&doc)
+            .iter()
+            .any(|d| d.code == "missing-version")
+    );
+    assert!(
+        check(src)
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "missing-version")
+    );
+}
+
+/// An artifact holds back only while it streams: a source given whole, replaced or edited is
+/// finished.
+#[test]
+fn an_artifact_holds_back_only_while_it_streams() {
+    let src = r#"<View><Col><Text>a</Text></Col>"#;
+    let has_version = |a: &Artifact| {
+        validate_artifact(a)
+            .iter()
+            .any(|d| d.code == "missing-version")
+    };
+    let mut a = Artifact::create(src, Limits::default());
+    assert!(!a.is_streaming());
+    assert!(has_version(&a), "a source given whole is finished");
+    a.append("<Text>b</Text>");
+    assert!(a.is_streaming());
+    assert!(!has_version(&a), "the root is still arriving");
+    a.apply_edits(&[Edit::new("<Text>b</Text>", "<Text>c</Text>")])
+        .unwrap();
+    assert!(!a.is_streaming());
+    assert!(has_version(&a), "an edited source is finished");
+    a.append(" ");
+    a.replace_source(src.to_string());
+    assert!(!a.is_streaming());
+    assert!(has_version(&a), "a replaced source is finished");
+    let mut s = Artifact::create("", Limits::default());
+    for c in src.chars() {
+        s.append(&c.to_string());
+    }
+    assert!(!has_version(&s));
+    assert_eq!(shape(&validate_artifact(&s)), shape(&validate(s.doc())));
 }

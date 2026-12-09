@@ -4,9 +4,12 @@ What is built, newest first. Every deviation from the issues is stated here.
 
 ## 2026-12-09 · Diagnostics: streaming, a cap per code, positions, a published list of codes
 
-- `validate` holds back a catalog diagnostic on a node that is not complete until it is, so a
-  half-written attribute, text or child does not flash an error; no prefix of a corpus view
-  raises one. `check` and the new `validate_complete` hold nothing back.
+- `validate` holds back a catalog diagnostic on a node of the open path (the nodes the end of
+  the source is still inside) until it is complete, so a half-written attribute, text or child
+  does not flash an error; no prefix of a corpus view raises one. An element closed by an
+  ancestor's closing tag is reported. `check` and the new `validate_complete` hold nothing
+  back; `validate_artifact` holds back only while the artifact streams (`is_streaming`), and
+  the viewer pane uses it, so a source given whole, replaced or edited shows everything.
 - `views_ir::cap` folds one mistake repeated past 10 of its code into the first, ending
   `(and N more like it)`, and keeps at most 10 of a code, the last `and N more like these`.
   The validator and `Runtime::diagnostics` return capped lists. Two tests that counted 11 or

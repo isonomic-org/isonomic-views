@@ -96,7 +96,8 @@ fn rust_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     }
 }
 
-/// Engine source with unit tests cut off.
+/// Engine source with unit-test modules cut off: everything from a top-level
+/// `#[cfg(test)]` line that is followed by a `mod` line.
 fn engine_sources() -> Vec<(String, String)> {
     let mut files = Vec::new();
     for c in ENGINE {
@@ -107,27 +108,81 @@ fn engine_sources() -> Vec<(String, String)> {
         .into_iter()
         .map(|p| {
             let s = std::fs::read_to_string(&p).unwrap_or_default();
-            let s = s
-                .split("#[cfg(test)]\nmod tests")
-                .next()
-                .unwrap_or_default()
-                .to_string();
-            (p.display().to_string(), s)
+            let lines: Vec<&str> = s.lines().collect();
+            let end = (0..lines.len())
+                .find(|&i| {
+                    lines[i] == "#[cfg(test)]"
+                        && lines.get(i + 1).is_some_and(|l| l.starts_with("mod "))
+                })
+                .unwrap_or(lines.len());
+            let p = p.display().to_string().replace('\\', "/");
+            (p, lines[..end].join("\n"))
         })
         .collect()
 }
 
-/// Code literals in the source: the first argument of `Diagnostic::new(` and of the parser's
-/// `diag(`, and the value of a `code:` field.
-fn literal_codes(src: &str) -> Vec<String> {
+/// Constructors whose first argument is the code.
+const OPENERS: &[&str] = &["Diagnostic::new(", "self.diag(", "code: "];
+
+/// The first argument of each constructor call in the source: `Ok` for a code literal, `Err`
+/// for anything else (a variable).
+fn first_arguments(src: &str) -> Vec<Result<String, String>> {
     let mut out = Vec::new();
-    for opener in ["Diagnostic::new(", "self.diag(", "code: "] {
+    for opener in OPENERS {
         for (at, _) in src.match_indices(opener) {
             let rest = src[at + opener.len()..].trim_start();
-            if let Some(lit) = rest.strip_prefix('"')
-                && let Some(end) = lit.find('"')
-            {
-                out.push(lit[..end].to_string());
+            match rest.strip_prefix('"') {
+                Some(lit) => out.push(Ok(lit[..lit.find('"').unwrap_or(0)].to_string())),
+                // A `code:` field is only read when it is a literal: the text also holds
+                // records such as `{code: event}` in examples.
+                None if *opener == "code: " => {}
+                None => {
+                    let end = rest.find([',', ')', '\n']).unwrap_or(rest.len());
+                    out.push(Err(rest[..end].trim().to_string()));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The places a code reaches a constructor through a variable: the file, the variable, and
+/// the codes it may hold (each written as a literal in that file). The builder's `d.code` is
+/// the parser's own code, which its `self.diag(` calls give as literals.
+const THROUGH_VARIABLES: &[(&str, &str, &[&str])] = &[
+    (
+        "views-catalog/src/validate.rs",
+        "code",
+        &["unknown-name", "unknown-function"],
+    ),
+    (
+        "views-runtime/src/image.rs",
+        "code",
+        &["url-not-allowed", "host-denied"],
+    ),
+    ("views-ir/src/build.rs", "d.code", &[]),
+];
+
+/// Every code a constructor in the engine is given: the literals, and what the variables in
+/// [`THROUGH_VARIABLES`] hold.
+fn used_codes() -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for (file, src) in engine_sources() {
+        for arg in first_arguments(&src) {
+            match arg {
+                Ok(code) => out.push((file.clone(), code)),
+                Err(var) => {
+                    let Some((_, _, codes)) = THROUGH_VARIABLES
+                        .iter()
+                        .find(|(f, v, _)| file.ends_with(f) && *v == var)
+                    else {
+                        panic!("{file}: a code passed as `{var}`; add it to THROUGH_VARIABLES");
+                    };
+                    for code in *codes {
+                        assert!(src.contains(&format!("\"{code}\"")), "{file}: {code}");
+                        out.push((file.clone(), code.to_string()));
+                    }
+                }
             }
         }
     }
@@ -136,30 +191,36 @@ fn literal_codes(src: &str) -> Vec<String> {
 
 #[test]
 fn every_code_written_in_the_engine_is_listed() {
-    let sources = engine_sources();
-    assert!(sources.len() > 20, "{} files", sources.len());
-    let mut found = 0;
-    for (file, src) in &sources {
-        for code in literal_codes(src) {
-            found += 1;
-            assert!(is_code(&code), "{file}: `{code}` is not in CODES");
-        }
+    let used = used_codes();
+    assert!(used.len() > 40, "only {} codes found", used.len());
+    for (file, code) in &used {
+        assert!(is_code(code), "{file}: `{code}` is not in CODES");
     }
-    assert!(found > 40, "only {found} code literals found");
 }
 
 #[test]
-fn every_listed_code_is_written_in_the_engine() {
-    // The list itself does not count.
-    let all: String = engine_sources()
-        .into_iter()
-        .filter(|(f, _)| !f.ends_with("views-ir/src/codes.rs"))
-        .map(|(_, s)| s)
-        .collect();
+fn every_variable_site_is_still_there() {
+    let sources = engine_sources();
+    for (file, var, _) in THROUGH_VARIABLES {
+        let (_, src) = sources
+            .iter()
+            .find(|(f, _)| f.ends_with(file))
+            .unwrap_or_else(|| panic!("{file} is gone"));
+        assert!(
+            first_arguments(src).contains(&Err(var.to_string())),
+            "{file} no longer passes `{var}`"
+        );
+    }
+}
+
+#[test]
+fn every_listed_code_is_given_to_a_constructor() {
+    let used: std::collections::BTreeSet<String> =
+        used_codes().into_iter().map(|(_, c)| c).collect();
     for (code, _) in CODES {
         assert!(
-            all.contains(&format!("\"{code}\"")),
-            "`{code}` is listed but nothing reports it"
+            used.contains(*code),
+            "`{code}` is listed but no constructor is given it"
         );
     }
 }
