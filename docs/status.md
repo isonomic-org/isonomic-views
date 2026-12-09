@@ -26,6 +26,50 @@ What is built, newest first. Every deviation from the issues is stated here.
   that same-tag matching by place has already claimed (a swap across a fixed sibling, a
   reversal of distinct cards) still keep their IDs by place, not by content.
 
+## 2026-12-09 · State, host, timer and catalog edges
+
+- `Timer` reads `every`, `repeat` and `running` written as text; a pause written between
+  frames holds before that frame's run; a one-shot timer that has run frees its place under
+  `MAX_TIMERS`. A loop variable named `$clock` no longer stands in for the host's time.
+- A denied data name keeps its `host-denied` diagnostic through edits and streaming; a later
+  dialog grant clears the refusal warning; a title-only question is shown to the host by its
+  title; a `query` or `call` that fails at once by its own error drops the rest of the list;
+  an own write to `shared` picks up another viewer's earlier change.
+- The node limit is reported once per cut, in a full build and while streaming alike.
+- Nearest-name hints are not offered for names of one or two letters.
+- Not changed: per-row cache precision inside `For`, keyed stored paths for `For` items,
+  per-field `shared` sync, the nested merge of new state fields, and the validator checks of
+  `every` and `repeat` constants. Tests: `timer_edges.rs`, `host_state_edges.rs`
+  (views-runtime), `node_limit.rs` (views-ir), `hints_roots.rs` (views-catalog).
+
+## 2026-12-09 · Formula language and function edges
+
+- Number literals, the names a formula reads, index access, equality, arithmetic, cut input
+  and the limits are pinned by `language_edges.rs`; `round`, `floor`, `ceil`, `sqrt`,
+  `clamp`, `startsWith`, `text`, `sortBy`, `reverse`, `merge` and `coalesce` at null, NaN,
+  infinity, wrong types and large inputs by `function_edges.rs`, both in views-expr.
+- Changed: a number literal too large for a double is a parse error, not infinity. A number
+  shown as text keeps its shortest form up to ten decimals (`1234567.891`). `rows['0']` on
+  a list reads item 0, as `set` and `bind` write it. Comparing lists or records costs a step
+  per item. A cut `=`, `&`, `|` or `!` at the end, and a cut lambda parameter list, are
+  incomplete. `clamp` keeps `lo` on a reversed range and lets NaN through. `round`, `floor`
+  and `ceil` never give -0. `coalesce` stops at the first value that is not null.
+- Not built: a loop variable named after a state root (`local`, `shared`, `data`,
+  `request`) hides it inside the loop with no diagnostic. `sqrt` of a negative number stays
+  NaN, as the spec says.
+
+## 2026-12-09 · The component library from git
+
+- `crates/ui` takes Isonomic UI from git at the commit in `UI_REF`
+  (`https://github.com/isonomic-org/isonomic-ui`), not from a path next to the repository. An
+  app depends on `views-gpui` and `ui` from git at a tag and, when it builds the library from
+  its own checkout, adds one `[patch."https://github.com/isonomic-org/isonomic-ui"]` stanza;
+  `docs/integration.md` says how. `cargo xtask deps` checks that `UI_REF` and the rev agree.
+- `cargo xtask scratch-host` writes an app next to the repository that takes Views from git at
+  the current commit with that patch, and checks that one patched copy of the library is
+  linked; `--build` also compiles it. CI runs it. It needs the network (git and crates.io),
+  so it is a task, not a test.
+
 ## 2026-12-09 · Diagnostics: streaming, a cap per code, positions, a published list of codes
 
 - `validate` holds back a catalog diagnostic on a node of the open path (the nodes the end of

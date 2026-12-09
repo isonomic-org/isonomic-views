@@ -155,9 +155,10 @@ impl Runtime {
     /// added; cached values whose source changed are recomputed on next use.
     pub fn set_doc(&mut self, doc: Doc) {
         self.doc = doc;
+        // Diagnostics of the view as a whole (a denied data name) sit on node 0 and stay.
         self.errors
             .borrow_mut()
-            .retain(|(id, _), _| self.doc.nodes.contains_key(id));
+            .retain(|(id, _), _| *id == 0 || self.doc.nodes.contains_key(id));
         self.recheck_action_syntax();
         self.end_orphaned();
         self.dup_keys
@@ -411,13 +412,15 @@ impl Runtime {
         let mut out = BTreeSet::new();
         for d in deps {
             let segs: Vec<&str> = d.split('.').collect();
-            if let Some(var) = frame.vars.iter().rev().find(|v| v.name == segs[0]) {
+            if segs[0] == expr::CLOCK {
+                out.insert(d.clone());
+            } else if let Some(var) = frame.vars.iter().rev().find(|v| v.name == segs[0]) {
                 if let Some(src) = &var.source {
                     let mut p = src.clone();
                     p.extend(segs[1..].iter().map(|s| s.to_string()));
                     out.insert(p.join("."));
                 }
-            } else if STATE_ROOTS.contains(&segs[0]) || d == expr::CLOCK {
+            } else if STATE_ROOTS.contains(&segs[0]) {
                 out.insert(d.clone());
             }
         }
@@ -481,11 +484,16 @@ impl Runtime {
                 *self.local.borrow_mut() = next;
             }
             Some("shared") => {
+                // A change another viewer made since the last sync is picked up with this one.
+                let missed = self.store.borrow().version() != self.seen_version.get();
                 let before = self.store.borrow().get();
                 let next = before.with_path(&path[1..], value.clone());
                 self.check_size(path, &value, &before, &next)?;
                 self.store.borrow_mut().set(&path[1..], value);
                 self.seen_version.set(self.store.borrow().version());
+                if missed {
+                    self.invalidate("shared");
+                }
             }
             _ => {
                 return Err(format!(
@@ -526,6 +534,10 @@ struct Env<'a> {
 
 impl Scope for Env<'_> {
     fn lookup(&self, name: &str) -> Option<Value> {
+        // Only the host gives the time: a loop variable cannot stand in for the clock.
+        if name == expr::CLOCK {
+            return self.rt.clock.borrow().value();
+        }
         if let Some(v) = self.frame.var(name) {
             return Some(v.clone());
         }
@@ -534,7 +546,6 @@ impl Scope for Env<'_> {
             "shared" => Some(self.rt.store.borrow().get()),
             "data" => Some(Value::map(self.rt.data.borrow().clone())),
             "request" => Some(self.rt.requests.borrow().value()),
-            expr::CLOCK => self.rt.clock.borrow().value(),
             "event" => self.event.cloned(),
             _ => None,
         }

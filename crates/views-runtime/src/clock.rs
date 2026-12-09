@@ -120,7 +120,12 @@ impl Runtime {
         let mut out = self.end_timed_out(now);
         let _by = self.started(true);
         for (key, frame, n) in late {
-            let once = self.eval(key.0, "repeat", &frame) == Value::Bool(false);
+            // A pause written since the last frame holds before this frame's run.
+            if !self.timer_on(key.0, &frame) {
+                self.clock.borrow_mut().timers.remove(&key);
+                continue;
+            }
+            let once = !repeats(&self.eval(key.0, "repeat", &frame));
             let next = match self.period(key.0, &frame) {
                 Some(every) if !once => now + every,
                 _ => f64::INFINITY,
@@ -135,10 +140,7 @@ impl Runtime {
 
     /// The `Timer` node `id` is shown in this frame. A new one starts counting from now.
     pub fn timer(&self, id: NodeId, frame: &Frame) {
-        let running = match self.eval(id, "running", frame) {
-            Value::Null => true,
-            v => v.truthy(),
-        };
+        let running = self.timer_on(id, frame);
         let every = self.period(id, frame);
         let key = (id, frame.inst.clone());
         let mut c = self.clock.borrow_mut();
@@ -157,7 +159,8 @@ impl Runtime {
         let Some(every) = every else {
             return;
         };
-        if c.timers.len() >= MAX_TIMERS {
+        // A one-shot timer that has run keeps no place.
+        if c.timers.values().filter(|t| t.due.is_finite()).count() >= MAX_TIMERS {
             drop(c);
             let mut d = Diagnostic::new(
                 "limit",
@@ -170,6 +173,8 @@ impl Runtime {
             self.errors.borrow_mut().insert((id, "every".into()), d);
             return;
         }
+        // A timer that has a place now no longer carries the warning that it had none.
+        self.errors.borrow_mut().remove(&(id, "every".to_string()));
         c.timers.insert(
             key,
             Running {
@@ -184,10 +189,23 @@ impl Runtime {
     /// The period of a timer in seconds, held to the shortest allowed; nothing when `every`
     /// is not a positive number.
     fn period(&self, id: NodeId, frame: &Frame) -> Option<f64> {
-        self.eval(id, "every", frame)
-            .as_num()
+        let every = match self.eval(id, "every", frame) {
+            Value::Str(s) => s.trim().parse::<f64>().ok(),
+            v => v.as_num(),
+        };
+        every
             .filter(|e| e.is_finite() && *e > 0.0)
             .map(|e| e.max(MIN_TIMER_SECONDS))
+    }
+
+    /// Whether `running` lets the timer run: missing, `null` or truthy, but not the text
+    /// `"false"`.
+    fn timer_on(&self, id: NodeId, frame: &Frame) -> bool {
+        match self.eval(id, "running", frame) {
+            Value::Null => true,
+            Value::Str(s) if s.trim() == "false" => false,
+            v => v.truthy(),
+        }
     }
 
     /// Seconds from this frame's time to the next timer that is due, for the renderer to ask
@@ -206,4 +224,9 @@ impl Runtime {
     pub fn timers(&self) -> usize {
         self.clock.borrow().timers.len()
     }
+}
+
+/// Whether `repeat` asks for more than one run: anything but `false` or the text `"false"`.
+fn repeats(v: &Value) -> bool {
+    !matches!(v, Value::Bool(false)) && !matches!(v, Value::Str(s) if s.trim() == "false")
 }

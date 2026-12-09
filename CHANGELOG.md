@@ -24,9 +24,18 @@ workspace shares one version.
   mixed-kind comparison, nonexistent days, month clamping and the widest offsets.
 - Tests for the markup depth limit, hostile bytes, CR LF with a byte-order mark across the
   corpus, and `apply(old, diff(old, new)) == new` for keyed reorders and moves between parents.
+- Tests for timer props written as text, pauses between frames, the timer limit, the clock
+  scope, dialog grants, failing requests, data denials across edits, shared changes next to
+  an own write, the node limit, nearest-name hints and the root of a view.
+- Tests and spec text for number literals, names, index access, equality, arithmetic, cut
+  input, and `round`, `floor`, `ceil`, `sqrt`, `clamp`, `startsWith`, `text`, `sortBy`,
+  `reverse`, `merge` and `coalesce` at their edges.
 
 ### Changed
 
+- `ui` takes the component library from git at the commit in `UI_REF`, so an app depends on
+  `views-gpui` and `ui` from git at a tag and patches the library's git source to its own
+  checkout if it has one; `cargo xtask scratch-host` checks it.
 - `views_catalog::validate` holds back a catalog diagnostic on a node the end of the source
   is still inside until the node is complete; `validate`, `check` and `Runtime::diagnostics`
   return capped lists. The viewer pane holds back only while the view streams in.
@@ -51,6 +60,19 @@ workspace shares one version.
 - Patches: the index of an insert or move is read against the list as it stands, so moves
   replay in order; a removed parent goes after its child moved out. `Doc::from_json` refuses
   maps whose links disagree.
+- `Timer` reads `every`, `repeat` and `running` written as text, a pause holds before a due
+  run, and a finished one-shot timer frees its place. A loop variable named `$clock` no
+  longer hides the host's time.
+- A denied data name keeps its diagnostic through edits; a later dialog grant clears the
+  refusal; a title-only question reaches the host by its title; a request that fails at once
+  drops the rest of its list; an own `shared` write picks up other viewers' changes.
+- The node limit is reported once, not once per dropped node. Names of one or two letters get
+  no nearest-name hint.
+- A number literal too large for a double is a parse error, and a number shown as text keeps
+  its shortest form up to ten decimals. `rows['0']` on a list reads item 0. Comparing lists
+  or records costs a step per item. A formula cut after `=`, `&`, `|` or `!`, or inside
+  lambda parameters, is incomplete. `clamp` keeps `lo` on a reversed range; `round`, `floor`
+  and `ceil` never give -0; `coalesce` stops at the first value that is not null.
 
 ## 1.0.0-rc.2 (2026-12-09)
 

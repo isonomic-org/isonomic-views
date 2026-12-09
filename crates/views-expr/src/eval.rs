@@ -270,8 +270,8 @@ impl<'a> Evaluator<'a> {
     fn binary_values(&mut self, op: BinOp, l: Value, r: Value) -> EvalResult {
         use Value::*;
         Ok(match (op, &l, &r) {
-            (BinOp::Eq, _, _) => Bool(l == r),
-            (BinOp::Ne, _, _) => Bool(l != r),
+            (BinOp::Eq, _, _) => Bool(crate::equal::equal(self, &l, &r)?),
+            (BinOp::Ne, _, _) => Bool(!crate::equal::equal(self, &l, &r)?),
             (BinOp::Add, Num(x), Num(y)) => Num(x + y),
             (BinOp::Add, Date(d), Num(n)) => date::add_days(*d, *n).map_or(Null, Date),
             (BinOp::Add, List(x), List(y)) => {

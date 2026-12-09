@@ -11,10 +11,12 @@ license.workspace = true
 test-support = ["isonomic-ui/test-support"]
 
 [dependencies]
-# Isonomic UI is a sibling checkout (../isonomic-ui next to this repository) at the commit in
-# UI_REF; CI checks it out there with the UI_DEPLOY_KEY secret. This is the only place the
-# component library is named. Move UI_REF forward deliberately, together with Cargo.lock.
-isonomic-ui = { path = "../../../isonomic-ui/crates/ui" }
+# Isonomic UI from git at the commit in UI_REF (`cargo xtask deps` checks the two agree). An
+# app that builds the library from its own checkout patches this source in its workspace
+# manifest, `[patch."https://github.com/isonomic-org/isonomic-ui"]`, so one copy is linked.
+# This is the only place the component library is named. Move UI_REF and this rev forward
+# deliberately, together with Cargo.lock.
+isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui", rev = "5c64ff530829323a242232631f30d023210005aa" }
 
 [lints]
 workspace = true
