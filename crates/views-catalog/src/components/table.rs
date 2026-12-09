@@ -21,7 +21,7 @@ pub const TABLE: Component = Component {
         p(
             "columns",
             List,
-            "Field names, or records {key, label, format: number|currency|percent|date, align: left|right, sortable}. Default: the first row's fields. Ignored when the table has Column children.",
+            "Field names, or records {key, label, format: number|currency|percent|date, align: left|right, sortable}. Default: the first row's fields, in name order. Ignored when the table has Column children.",
         ),
         p(
             "sortable",
