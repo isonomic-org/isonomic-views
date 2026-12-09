@@ -7,6 +7,10 @@ workspace shares one version.
 
 ### Added
 
+- A `List` record's `icon` is drawn in the bullet's place (after the number when `ordered`).
+- Spec text (`docs/spec/renderer-tables.md`) and tests for a table's default columns, the
+  `percent` and `date` column formats and how a `List` draws its items; corpus view
+  `campaign-results`.
 - `ViewPane::title`: the view's `title` for the host; it is also the accessible name of the
   view's root.
 - A `Grid cols` constant outside 1 to 6, or a fraction, is a `bad-value` warning.
@@ -28,6 +32,7 @@ workspace shares one version.
 
 ### Changed
 
+- A `List` record with a description and no title shows the description alone.
 - A button, a link, a `Menu` or `Popover` opener or a toggle (`Checkbox`, `Switch`,
   `SegmentedControl`, `Rating`, `ColorPicker`, `CodeInput`) in a `View`, `Col`, `Card`, `Tab`,
   `Section`, `Form`, `Sticky`, `ScrollArea`, `Dialog` or a `Popover`'s body keeps its natural
