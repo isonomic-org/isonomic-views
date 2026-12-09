@@ -61,7 +61,7 @@ pub fn in_range(z: i64) -> Option<i64> {
 pub fn add_days(z: i64, n: f64) -> Option<i64> {
     let r = z as f64 + n.trunc();
     // Both bounds are far inside the range of `i64`, so the cast below cannot overflow. On a
-    // host date far out of range the sum may round, but then it is out of range anyway.
+    // host date far out of range (past 2^53 days) the sum may round off by some days.
     (r >= FIRST_DAY as f64 && r <= LAST_DAY as f64).then_some(r as i64)
 }
 
