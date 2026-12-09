@@ -54,3 +54,53 @@ fn spaced_words_around_a_comment_and_inline_tags_keep_one_space() {
         "a b c"
     );
 }
+
+/// Given a comment between text and an inline element or an expression, when the text is
+/// read, then the comment adds no space.
+#[test]
+fn a_comment_beside_an_inline_tag_or_an_expression_adds_no_space() {
+    for src in [
+        "<Text>ab<!-- c --><Strong>cd</Strong></Text>",
+        "<Text><Strong>ab</Strong><!-- c -->cd</Text>",
+        "<Text>ab<!-- c -->{'cd'}</Text>",
+        "<Text>{'ab'}<!-- c -->cd</Text>",
+    ] {
+        assert_eq!(
+            text_of_first(&format!("<View>{src}</View>")),
+            "abcd",
+            "{src}"
+        );
+    }
+}
+
+/// Given whitespace alone between two comments, when the text is read, then it is still one
+/// space between the words.
+#[test]
+fn whitespace_between_two_comments_is_one_space() {
+    for src in [
+        "<Text>a<!-- c --> <!-- d -->b</Text>",
+        "<Text>a<!-- c -->\n<!-- d -->b</Text>",
+        "<Text>a<!-- c --> <!-- d --><Strong>b</Strong></Text>",
+        "<Text><Strong>a</Strong><!-- c --> <!-- d -->b</Text>",
+    ] {
+        assert_eq!(
+            text_of_first(&format!("<View>{src}</View>")),
+            "a b",
+            "{src}"
+        );
+    }
+}
+
+/// Given text that starts or ends with an ideographic or a no-break space, when it is read,
+/// then those spaces are kept: only ASCII whitespace is trimmed at the ends.
+#[test]
+fn only_ascii_whitespace_is_trimmed_at_the_ends() {
+    assert_eq!(
+        text_of_first("<View><Text> \u{3000}a\u{a0} </Text></View>"),
+        "\u{3000}a\u{a0}"
+    );
+    assert_eq!(
+        text_of_first("<View><Text>&nbsp;a&nbsp;</Text></View>"),
+        "\u{a0}a\u{a0}"
+    );
+}

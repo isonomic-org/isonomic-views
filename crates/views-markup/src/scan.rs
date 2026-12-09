@@ -176,15 +176,52 @@ impl<'a> Scanner<'a> {
         })
     }
 
-    /// Text up to the next tag or expression. Text running to the end of the input is cut
-    /// off: more of it may follow.
+    /// Text up to the next tag or expression. A comment inside it is skipped and the text
+    /// goes on after it, so a comment adds nothing to the text and whitespace beside it stays
+    /// in the text. Text running to the end of the input, or into a comment that has not
+    /// ended yet, is cut off: more of it may follow.
     fn text(&mut self) -> Step {
         let start = self.st.i;
-        while self.st.i < self.b.len() && self.b[self.st.i] != b'<' && self.b[self.st.i] != b'{' {
-            self.st.i += 1;
+        let mut raw = String::new();
+        let mut seg = start;
+        let mut complete = false;
+        while self.st.i < self.b.len() {
+            match self.b[self.st.i] {
+                b'{' => {
+                    complete = true;
+                    break;
+                }
+                b'<' => {
+                    let rest = &self.src[self.st.i..];
+                    if rest.starts_with("<!--") {
+                        let Some(e) = rest.find("-->") else {
+                            raw.push_str(&self.src[seg..self.st.i]);
+                            seg = self.b.len();
+                            break;
+                        };
+                        raw.push_str(&self.src[seg..self.st.i]);
+                        self.st.i += e + 3;
+                        seg = self.st.i;
+                        continue;
+                    }
+                    if rest.len() < 4 && "<!--".starts_with(rest) {
+                        raw.push_str(&self.src[seg..self.st.i]);
+                        seg = self.b.len();
+                        break;
+                    }
+                    complete = true;
+                    break;
+                }
+                _ => self.st.i += 1,
+            }
         }
-        let complete = self.st.i < self.b.len();
-        let raw = &self.src[start..self.st.i];
+        if !complete {
+            self.st.i = self.b.len();
+        }
+        if seg < self.st.i {
+            raw.push_str(&self.src[seg..self.st.i]);
+        }
+        let raw = raw.as_str();
         let node = (!raw.trim_matches(is_space).is_empty()).then(|| {
             let keep = self
                 .st

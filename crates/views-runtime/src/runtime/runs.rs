@@ -55,7 +55,10 @@ impl Runtime {
         let mut out = Vec::new();
         self.collect_runs(id, frame, RunStyle::default(), 0, &mut out);
         while let Some(first) = out.first_mut() {
-            let kept = first.text.trim_start().len();
+            let kept = first
+                .text
+                .trim_start_matches(|c: char| c.is_ascii_whitespace())
+                .len();
             let cut = first.text.len() - kept;
             first.text.drain(..cut);
             if kept > 0 {
@@ -76,7 +79,10 @@ impl Runtime {
             !r.text.is_empty()
         });
         while let Some(last) = out.last_mut() {
-            let kept = last.text.trim_end().len();
+            let kept = last
+                .text
+                .trim_end_matches(|c: char| c.is_ascii_whitespace())
+                .len();
             last.text.truncate(kept);
             if kept > 0 {
                 break;
@@ -103,15 +109,14 @@ impl Runtime {
                 continue;
             };
             // Whitespace alone between two children leaves no text node, only a gap in the
-            // source between them. It still separates words, as it does in HTML. A gap between
-            // two text nodes is never whitespace (that would be one text), but something that
-            // leaves no node, such as a comment: it adds nothing. Nor does a gap next to a
-            // space the text already has.
+            // source between them. It still separates words, as it does in HTML. Whitespace
+            // beside text belongs to that text (comments inside text are skipped), so a gap
+            // next to a text node holds only comments and adds nothing.
             if let Some((end, kind)) = previous
                 && cn.span.start > end
-                && !(kind == Kind::Text && cn.kind == Kind::Text)
+                && kind != Kind::Text
+                && cn.kind != Kind::Text
                 && !out.last().is_some_and(|r| r.text.ends_with(' '))
-                && !(cn.kind == Kind::Text && cn.text.starts_with(' '))
             {
                 push(out, " ", style);
             }

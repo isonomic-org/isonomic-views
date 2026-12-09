@@ -296,7 +296,9 @@ pub enum PropValue {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Patch {
-    /// Add a node under `parent` (none: it becomes the root) at `index`.
+    /// Add a node under `parent` (none: it becomes the root) at `index`. The index counts in
+    /// the child list as it stands when the patch is applied; `diff` sets it so the node lands
+    /// right after its previous sibling of the new map (first when it has none).
     Insert {
         parent: Option<NodeId>,
         index: usize,
@@ -304,7 +306,9 @@ pub enum Patch {
     },
     /// Remove a node and everything under it.
     Remove { id: NodeId },
-    /// Move a node to `index` under `parent`.
+    /// Move a node to `index` under `parent`. The index counts in the child list as it stands
+    /// when the patch is applied, after the node left its old place; `diff` sets it so the
+    /// node lands right after its previous sibling of the new map (first when it has none).
     Move {
         id: NodeId,
         parent: NodeId,

@@ -386,11 +386,13 @@ fn comments_at_their_edges() {
         assert_eq!((d.nodes.len(), d.consumed), (0, src.len()), "{src:?}");
         assert!(d.diagnostics.is_empty(), "{src:?}");
     }
-    // Text on both sides of a comment stays two complete nodes.
+    // Text on both sides of a comment is one node: the comment adds nothing to it.
     let d = parse("<T>a<!-- x -->b</T>");
     let t = el(&d.nodes[0]);
-    assert_eq!((text(&t.children[0]), text(&t.children[1])), ("a", "b"));
-    // A comment the input has not finished hides everything after its start.
+    assert_eq!(t.children.len(), 1);
+    assert_eq!(text(&t.children[0]), "ab");
+    // A comment the input has not finished hides everything after its start; the text
+    // before it is shown but not yet complete.
     for src in [
         "<T>a<!",
         "<T>a<!-",
@@ -399,8 +401,9 @@ fn comments_at_their_edges() {
         "<T>a<!-- </T> --!>",
     ] {
         let d = parse(src);
-        assert_eq!(d.consumed, 4, "{src:?}");
-        assert_eq!(el(&d.nodes[0]).children.len(), 1, "{src:?}");
+        let t = el(&d.nodes[0]);
+        assert_eq!(t.children.len(), 1, "{src:?}");
+        assert_eq!(text(&t.children[0]), "a", "{src:?}");
     }
     // Only `<!--` opens a comment.
     let d = parse("<T><!x><!-x></T>");
