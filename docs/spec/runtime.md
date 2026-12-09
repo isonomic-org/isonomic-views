@@ -227,29 +227,7 @@ fields, so it cannot be submitted.") until a reset.
 
 ## Time
 
-The runtime has no clock. `Runtime::tick()`, called by the renderer at the start of a frame,
-asks `Host::time()` for a `Time { seconds, offset_minutes }` (seconds since 1970 in UTC; the
-reader's offset from UTC) or nothing. Formulas read it through the scope name `$clock`:
-`today()` is the reader's date, `now()` the seconds, and both are null without a clock.
-Every formula of a frame sees the time of its tick, and bindings that use `today()`, `now()`
-or `formatTime()` are computed again when it moves. A host may give a clock only after the
-first frame or take it away: the formulas become null and timers stop without one, and start
-afresh once it is there. A time that moves backwards, also from the last time known before
-the clock went away, is shown as it is, but running timers and request timeouts keep the
-wait they had left. A request's timeout counts from the time of the frame it started in,
-or from the next frame with a time when that one had none.
-
-A `Timer` runs while the renderer names it in each frame (`Runtime::timer(id, frame)`), so one
-in a hidden branch stops and starts afresh when shown again. It first fires `every` seconds
-after it was first named, then every `every` seconds counted from the frame in which it
-fired; one that is several periods late fires once. `repeat` false fires a single time; `running`
-false stops it. Written as text, `every="2"` is the period and `repeat="false"` and
-`running="false"` are false. A pause written between frames holds before that frame's run, and
-a one-shot timer that has run keeps no place under the limit; a timer that then gets a place
-loses its `limit` warning. `event` in `onTick` counts the runs from 1. The period is at least
-`MIN_TIMER_SECONDS` (0.1), at most `MAX_TIMERS` (16) run at once (more leave a `limit`
-diagnostic), and without a clock none runs. `onTick` stands as `onLoad` does: no `call`
-and no `open` without a `confirm`. `Runtime::next_tick()` is the wait until the next timer.
+The clock, `today()`, `now()` and the `Timer` component are in [runtime-time.md](runtime-time.md).
 
 `Runtime::open_dialog(id, frame)` asks `Host::dialog` for a `Dialog` node whose value turned
 true. A refusal writes `false` back to the bound path and leaves a diagnostic on the node; a
