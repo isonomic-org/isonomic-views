@@ -101,7 +101,7 @@ pub const CODES: &[(&str, &str)] = &[
     ("root-not-view", "the root element is not <View>"),
     (
         "shadowed-name",
-        "a loop item or index named like a scope or event; it hides that name inside the loop",
+        "a loop item, loop index or lambda parameter named like a scope or event; it hides that name there",
     ),
     ("stray-close", "a closing tag with no matching open tag"),
     ("stray-lt", "a '<' in text that starts no tag"),

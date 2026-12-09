@@ -1,28 +1,10 @@
-# Status: timers, edits, playground checks, form control names and 1.0.0-rc.4 (9 December 2026)
+# Status: edits that merge state, playground checks, form control names, 1.0.0-rc.4 (9 December 2026)
 
-Later entries of 9 December 2026: timers hidden between frames and timer periods, edits that
-merge state at every depth, the playground and tool checks, every form control named on its
-own node and 1.0.0-rc.4, newest first, moved out of [status.md](status.md) to keep both files
-under the size limit. Every deviation from the issues is stated here.
+Entries of 9 December 2026: edits that merge state at every depth, the playground and tool
+checks, every form control named on its own node and 1.0.0-rc.4, newest first, moved out of
+[status.md](status.md) to keep both files under the size limit. Every deviation from the
+issues is stated here.
 
-## 2026-12-09 · Timers hidden between frames, timers in document order, timer periods checked
-
-- Fixed: a `Timer` hidden between two frames, by its `If` or `Else` turning or by its row
-  leaving a `For` or a `Table`, no longer runs once more in the next frame; it stops there
-  and starts afresh when shown again. Before it runs, the tick checks the way down to each due
-  timer with this frame's state, working out the rows of each list once per tick until a
-  timer's actions write; a row whose item changed runs with the item as it is now, and a
-  timer hidden by one that ran before it in the same frame does not run. In a part only the
-  renderer hides (a closed `Dialog`, a `Table` row on another page), a timer is still checked
-  as it was last named.
-- Fixed: timers due in the same frame run their `onTick` in document order, the rows of a
-  `For` in the order of its list as it stands and those of a `Table` in the order of `rows`,
-  instead of an order made from the row keys.
-- Added: a constant `Timer every` that is no number, 0 or below is a `bad-value` warning that
-  the timer never runs; one below 0.1 is a `bad-value` warning that it runs every 0.1
-  seconds. `every="2"` stays a number, as for every number prop.
-- The clock and timers part of the runtime spec moved to `docs/spec/runtime-time.md`.
-- Tests: `crates/views-runtime/tests/timer_shown.rs`, `crates/views-catalog/tests/timer_period.rs`.
 ## 2026-12-09 · Edits merge state at every depth; row binds follow their key
 
 - Fixed: when the document changes, a field added inside a record the state already holds

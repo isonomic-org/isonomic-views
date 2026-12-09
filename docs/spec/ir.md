@@ -4,8 +4,10 @@
 
 `Doc { root, nodes: BTreeMap<NodeId, Node>, next_id, diagnostics }`. Each node has a kind
 (`element`, `text`, `expr`), a tag, literal `props`, expression `bindings`, text, children,
-parent, source span and `complete` (the source for the node has fully arrived: an element was
-explicitly closed, text was ended by a tag or an expression). The map serializes to JSON with
+parent, source span (from its first byte to its last; inside an element, a comment directly
+after the node, with no whitespace between, is part of it) and `complete` (the source for the
+node has fully arrived: an element was explicitly closed, text was ended by a tag or an
+expression). The map serializes to JSON with
 serde and reads back equal. Reading refuses a map whose links do not hold together: a key
 that differs from its node's `id`, a root, parent or child that names no node, or a child whose
 `parent` is another node.
@@ -16,8 +18,13 @@ IDs are never derived from position. Each re-parse is aligned against the previo
 by parent, and old IDs are carried over:
 
 1. Children with an explicit `key` match the old child with the same tag and key.
-2. The rest are aligned in order by a weighted longest common subsequence: an identical subtree
-   (same content fingerprint, old and new node both complete) scores 3; a node the old open
+2. Identical subtrees (same content fingerprint, old and new node both complete) match next,
+   wherever they moved: as many as possible in order (a longest common subsequence; of sets
+   as large, the one that leaves the most of the other siblings in order, then the earliest
+   pairs, so a sibling edited into a copy of another keeps its place), then each remaining new one, in order, takes the first free identical
+   old one. Identical twins therefore keep their order, and a subtree that only moved keeps its
+   ID and arrives as a move, also across a fixed sibling or in a reversal.
+3. The rest are aligned in order by a weighted longest common subsequence: a node the old open
    node could have grown into (it keeps the old node's finished children and text, and its
    props once the old node has children, so its opening tag was complete) scores 2; the same
    tag scores 1; different tags, or two different keys, never match. Ties go to the earliest
@@ -26,7 +33,6 @@ by parent, and old IDs are carried over:
    one that does not pair the old open element across a keyed child, or with a finished child
    that finished old children of the same content can take, wins, so an open element after a
    keyed sibling keeps its ID when a sibling is added before that keyed one.
-3. Identical subtrees that moved out of order are matched afterwards (they become moves).
 4. Anything unmatched gets a fresh ID. IDs are never reused within a document's life.
 
 So: editing one element changes only that element; inserting a sibling does not shift the
@@ -41,9 +47,10 @@ text.)
 state and scans again only from the start of the construct the previous end of the source cut
 off (text, a literal body, an opening tag, or anything held back). The builder keeps, for each
 open element, its node and how many of its final children it has lowered; a step lowers only
-the children finished since the last step, updates the open elements (their span grows) and
-the text still being written, and emits patches in `diff` order. Complete subtrees are never
-looked at again.
+the children finished since the last step, updates the open elements (their span grows), the
+span of the last finished child when a comment after it joined it, and the text still being
+written, and emits patches in `diff` order. Complete subtrees are otherwise never looked at
+again.
 
 The result is exactly what a full re-parse aligned against the previous map gives, map and
 patches (property tests over the corpus, random chunk sizes and tight limits). If the parser
@@ -142,7 +149,7 @@ guide list all of them.
 | `nested-view` | a <View> that is not the root |
 | `outside-root` | text or an expression outside the root element; it is ignored |
 | `root-not-view` | the root element is not <View> |
-| `shadowed-name` | a loop item or index named like a scope or event; it hides that name inside the loop |
+| `shadowed-name` | a loop item, loop index or lambda parameter named like a scope or event; it hides that name there |
 | `stray-close` | a closing tag with no matching open tag |
 | `stray-lt` | a '<' in text that starts no tag |
 | `too-deep` | nesting deeper than the parser reads; the rest is ignored |

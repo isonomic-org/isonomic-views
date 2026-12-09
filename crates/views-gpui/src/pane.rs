@@ -25,6 +25,8 @@ use crate::{
     widgets::SelectEntity,
 };
 
+mod held;
+
 /// Identifies the component state of one rendered instance of a node.
 pub type StateKey = (NodeId, Inst);
 
@@ -270,7 +272,18 @@ impl ViewPane {
     /// errors. While the view streams in, catalog checks of the nodes still arriving wait.
     pub fn diagnostics(&self) -> Vec<Diagnostic> {
         let mut d = views_catalog::validate_artifact(&self.artifact);
-        d.extend(self.rt.diagnostics());
+        // A problem both find (a formula that does not parse) is listed once, with the
+        // validator's hint. The two may name an expression child's prop differently, so the
+        // message is compared after its "prop: " part.
+        let what = |m: &str| m.split_once(": ").map_or(m, |(_, w)| w).to_string();
+        for r in self.rt.diagnostics() {
+            let same = |v: &Diagnostic| {
+                (&v.code, v.node, what(&v.message)) == (&r.code, r.node, what(&r.message))
+            };
+            if !d.iter().any(same) {
+                d.push(r);
+            }
+        }
         d.extend(self.cut_diagnostic());
         d
     }
@@ -286,90 +299,6 @@ impl ViewPane {
         doc.preorder()
             .into_iter()
             .find(|id| doc.nodes[id].tag == tag)
-    }
-
-    #[doc(hidden)]
-    /// The entity holding a slider's state, if that node is rendered.
-    pub fn slider(&self, id: NodeId) -> Option<Entity<SliderState>> {
-        self.held
-            .iter()
-            .find(|((n, _), _)| *n == id)
-            .and_then(|(_, h)| match &h.slot {
-                Slot::Slider(e) => Some(e.clone()),
-                _ => None,
-            })
-    }
-
-    #[doc(hidden)]
-    /// The entity holding a text or number input's state.
-    pub fn input(&self, id: NodeId) -> Option<Entity<InputState>> {
-        self.held
-            .iter()
-            .find(|((n, _), _)| *n == id)
-            .and_then(|(_, h)| match &h.slot {
-                Slot::Input(e) | Slot::Number(e) => Some(e.clone()),
-                _ => None,
-            })
-    }
-
-    #[doc(hidden)]
-    /// The entity holding the digits of a `CodeInput` (its first instance).
-    pub fn code(&self, id: NodeId) -> Option<Entity<ui::component::input::OtpState>> {
-        self.held
-            .iter()
-            .find(|((n, _), _)| *n == id)
-            .and_then(|(_, h)| match &h.slot {
-                Slot::Code(e, ..) => Some(e.clone()),
-                _ => None,
-            })
-    }
-
-    #[doc(hidden)]
-    /// The entity holding the state of a `Combobox` or of a `Select` that takes several.
-    pub fn combobox(&self, id: NodeId) -> Option<Entity<crate::widgets::ComboEntity>> {
-        self.held
-            .iter()
-            .find(|((n, _), _)| *n == id)
-            .and_then(|(_, h)| match &h.slot {
-                Slot::Combo(e, _) => Some(e.clone()),
-                _ => None,
-            })
-    }
-
-    #[doc(hidden)]
-    /// The entity holding a date picker's state.
-    pub fn date_picker(&self, id: NodeId) -> Option<Entity<DatePickerState>> {
-        self.held
-            .iter()
-            .find(|((n, _), _)| *n == id)
-            .and_then(|(_, h)| match &h.slot {
-                Slot::Date(e, ..) => Some(e.clone()),
-                _ => None,
-            })
-    }
-
-    #[doc(hidden)]
-    /// The entity holding a time picker's state.
-    pub fn time_picker(&self, id: NodeId) -> Option<Entity<TimePickerState>> {
-        self.held
-            .iter()
-            .find(|((n, _), _)| *n == id)
-            .and_then(|(_, h)| match &h.slot {
-                Slot::Time(e, _) => Some(e.clone()),
-                _ => None,
-            })
-    }
-
-    #[doc(hidden)]
-    /// The entity holding a multi-line input's state.
-    pub fn text_area(&self, id: NodeId) -> Option<Entity<TextareaState>> {
-        self.held
-            .iter()
-            .find(|((n, _), _)| *n == id)
-            .and_then(|(_, h)| match &h.slot {
-                Slot::Area(e) => Some(e.clone()),
-                _ => None,
-            })
     }
 
     #[doc(hidden)]

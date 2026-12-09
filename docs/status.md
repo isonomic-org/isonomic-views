@@ -31,6 +31,54 @@ What is built, newest first. Every deviation from the issues is stated here.
   and manifests found; comments, strings and longer names left alone; names read from a
   manifest and lock file; general crates such as `serde` never forbidden; the repository
   passes).
+
+## 2026-12-09 · Comments between expressions add no space; moved cards keep their IDs
+
+- Fixed: a comment directly between two expressions or two inline tags read as a space
+  (`{1}<!-- c -->{2}` read `1 2`). A comment right after an element or an expression (no
+  whitespace between) now joins that node's span, as a comment inside text joins the text,
+  so the gap the runtime reads as a space is whitespace only. `{1}<!-- c -->{2}` reads `12`;
+  `{1}<!-- c --> {2}` still reads `1 2`. Deviation: the span of such a node covers the
+  comment after it. A streamed view sends that wider span as a `set_meta` patch when the
+  comment arrives after the node was finished, so streaming ends with the same map as a
+  full parse. At the top level, where nothing reads the gaps, a comment joins no span.
+- Fixed: identical siblings that moved lost their IDs when matching by place claimed them
+  first: two cards swapped across a fixed sibling were rewritten in place, a reversal
+  removed and inserted cards, and random orders lost cards. Alignment now matches identical
+  finished subtrees right after keys, wherever they moved (as many as possible in order,
+  then the rest in order, so twins keep their order), and only then aligns the rest by
+  place. Of the in-order sets of identical subtrees, the one that leaves the most of the
+  rest in order wins, so a sibling edited into a copy of another keeps its place. Such a card
+  keeps its ID and arrives as a move. Streaming and edit stability are
+  unchanged (their tests pass as they were). The alignment moved to `build/align.rs`.
+- The test of every order of five keyed cards also checks that each key keeps its ID and
+  that the moves are as few as the order allows.
+- Tests: `crates/views-ir/tests/moves.rs`, `crates/views-runtime/tests/comment_gap.rs`,
+  `crates/views-ir/tests/replay.rs`, two streamed sources with comments in
+  `crates/views-ir/tests/stream.rs`; the scanner's span check allows comments after an
+  expression.
+
+## 2026-12-09 · Unfinished formulas reported once their node is complete; lambda names
+
+- Fixed: the runtime held back an incomplete formula (null, nothing reported) for good, even
+  in a node that had finished arriving, so `{local.n +}` in a finished view showed a blank
+  with no runtime diagnostic. It now holds one back only while its node is still being
+  written; on a complete node it is `expr-syntax`, like the validator says.
+- Added: a lambda parameter named `local`, `shared`, `data`, `request` or `event` is
+  `shadowed-name` (a warning), as a loop item or index already was. The "did you mean" hint of
+  an `unknown-name` now also looks at the lambda parameters and loop names in scope, innermost
+  first, and at `event` in an action. The spec states the lookup order.
+- Fixed: a formula that does not parse was listed twice by `ViewPane::diagnostics`, once by
+  the validator and once by the runtime (since the runtime now reports a formula that stops
+  early on a finished node, also in the host demo's status line). The pane lists a runtime
+  diagnostic only when the validator has not reported the same code on the same node with the
+  same message, the prop name aside; the validator's copy keeps its hint.
+- The name checks moved from `validate.rs` to `validate/names.rs`, the runtime's name lookup
+  to `runtime/env.rs`, and the pane's accessors for control state to `pane/held.rs`.
+- Tests: `crates/views-runtime/tests/unfinished_formula.rs`,
+  `crates/views-catalog/tests/lambda_names.rs`, `crates/views-gpui/tests/live.rs`
+  (`a_syntax_error_is_listed_once`).
+
 ## 2026-12-09 · Text cursor over every text field; hover and pressed looks tested
 
 - Fixed: a `CodeInput` showed the arrow over its boxes, the one text field without the text
@@ -108,11 +156,29 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Tests: `crates/views-runtime/tests/request_scope.rs`; `state_size.rs` now expects the failed
   request at once.
 
-## Timers, edits, playground checks and 1.0.0-rc.4 (9 December 2026)
+## 2026-12-09 · Timers hidden between frames, timers in document order, timer periods checked
 
-Timers hidden between frames and timer periods, edits that merge state at every depth, the
-playground and tool checks, every form control named on its own node and 1.0.0-rc.4 are in
-[status-v1-8.md](status-v1-8.md).
+- Fixed: a `Timer` hidden between two frames, by its `If` or `Else` turning or by its row
+  leaving a `For` or a `Table`, no longer runs once more in the next frame; it stops there
+  and starts afresh when shown again. Before it runs, the tick checks the way down to each due
+  timer with this frame's state, working out the rows of each list once per tick until a
+  timer's actions write; a row whose item changed runs with the item as it is now, and a
+  timer hidden by one that ran before it in the same frame does not run. In a part only the
+  renderer hides (a closed `Dialog`, a `Table` row on another page), a timer is still checked
+  as it was last named.
+- Fixed: timers due in the same frame run their `onTick` in document order, the rows of a
+  `For` in the order of its list as it stands and those of a `Table` in the order of `rows`,
+  instead of an order made from the row keys.
+- Added: a constant `Timer every` that is no number, 0 or below is a `bad-value` warning that
+  the timer never runs; one below 0.1 is a `bad-value` warning that it runs every 0.1
+  seconds. `every="2"` stays a number, as for every number prop.
+- The clock and timers part of the runtime spec moved to `docs/spec/runtime-time.md`.
+- Tests: `crates/views-runtime/tests/timer_shown.rs`, `crates/views-catalog/tests/timer_period.rs`.
+
+## Edits that merge state, playground checks, form control names, 1.0.0-rc.4 (9 December 2026)
+
+Edits that merge state at every depth, the playground and tool checks, every form control
+named on its own node and 1.0.0-rc.4 are in [status-v1-8.md](status-v1-8.md).
 
 ## Popups inside the pane, icon labels and list icons (9 December 2026)
 
