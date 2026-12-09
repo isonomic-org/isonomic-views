@@ -92,6 +92,7 @@ files do.
 | Edits merge state at every depth; row binds follow their key; one row write re-evaluates one row; `bad-bind` for loop positions and computed-list items; `shadowed-name` | | merged (#165) |
 | Timers hidden between frames stop at once; due timers in document order; constant `Timer every` checked | | merged (#166) |
 | Requests: an answer at once that cannot be stored fails; the `request` scope follows the newest request of a name and recomputes only its readers | | this pull request (open) |
+| A comment between expressions or inline tags adds no space; identical siblings that moved keep their IDs as moves | | this pull request (open) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

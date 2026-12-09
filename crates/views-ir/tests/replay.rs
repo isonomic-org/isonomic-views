@@ -220,6 +220,20 @@ fn a_keyed_reorder_round_trips_through_its_moves() {
     );
 }
 
+/// Length of the longest increasing run (not necessarily adjacent) of `xs`.
+fn increasing_run(xs: &[usize]) -> usize {
+    let mut tails: Vec<usize> = Vec::new();
+    for &x in xs {
+        let k = tails.partition_point(|&t| t < x);
+        if k == tails.len() {
+            tails.push(x);
+        } else {
+            tails[k] = x;
+        }
+    }
+    tails.len()
+}
+
 fn permutations(n: usize) -> Vec<Vec<usize>> {
     if n == 0 {
         return vec![vec![]];
@@ -236,18 +250,32 @@ fn permutations(n: usize) -> Vec<Vec<usize>> {
 }
 
 /// Given five keyed cards, when each of the 120 orders is re-parsed and its
-/// patches applied to the old map, then every result equals the new map.
+/// patches applied to the old map, then every result equals the new map, every key keeps
+/// its card's ID and the moves are as few as the order allows.
 #[test]
 fn every_order_of_five_keyed_cards_round_trips() {
     let start: Vec<usize> = (0..5).collect();
     let a = Doc::parse(&keyed_col(&start), &lim());
+    let key_id = |d: &Doc, k: usize| {
+        let key = format!("k{k}");
+        d.nodes
+            .values()
+            .find(|n| n.prop("key") == Some(key.as_str()))
+            .map(|n| n.id)
+    };
     let bad: Vec<Vec<usize>> = permutations(5)
         .into_iter()
         .filter(|order| {
             let (b, patches) = a.reparse(&keyed_col(order), &lim());
             let mut c = a.clone();
             apply(&mut c, &patches);
-            !same(&c, &b)
+            let kept = start.iter().all(|&k| key_id(&a, k) == key_id(&b, k));
+            let moves = patches
+                .iter()
+                .filter(|p| matches!(p, Patch::Move { .. }))
+                .count();
+            let visible = patches.iter().filter(|p| p.is_visible()).count();
+            !same(&c, &b) || !kept || moves != 5 - increasing_run(order) || visible != moves
         })
         .collect();
     assert!(

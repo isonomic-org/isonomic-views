@@ -118,13 +118,12 @@ fn a_comment_between_two_expressions_or_inline_tags_adds_no_space() {
         ("<Text>{1} <!-- c -->{2}</Text>", "1 2"),
         ("<Text>{1}<!-- c --> {2}</Text>", "1 2"),
         ("<Text>{1}<!-- c -->\n<!-- d -->{2}</Text>", "1 2"),
-        ("<Text><Strong>a</Strong><!-- c --> <Em>b</Em></Text>", "a b"),
+        (
+            "<Text><Strong>a</Strong><!-- c --> <Em>b</Em></Text>",
+            "a b",
+        ),
     ] {
-        assert_eq!(
-            text_of_first(&format!("<View>{src}</View>")),
-            want,
-            "{src}"
-        );
+        assert_eq!(text_of_first(&format!("<View>{src}</View>")), want, "{src}");
     }
 }
 

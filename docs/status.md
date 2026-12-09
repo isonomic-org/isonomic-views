@@ -2,6 +2,27 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Comments between expressions add no space; moved cards keep their IDs
+
+- Fixed: a comment directly between two expressions or two inline tags read as a space
+  (`{1}<!-- c -->{2}` read `1 2`). A comment right after an element or an expression (no
+  whitespace between) now joins that node's span, as a comment inside text joins the text,
+  so the gap the runtime reads as a space is whitespace only. `{1}<!-- c -->{2}` reads `12`;
+  `{1}<!-- c --> {2}` still reads `1 2`. Deviation: the span of such a node covers the
+  comment after it.
+- Fixed: identical siblings that moved lost their IDs when matching by place claimed them
+  first: two cards swapped across a fixed sibling were rewritten in place, a reversal
+  removed and inserted cards, and random orders lost cards. Alignment now matches identical
+  finished subtrees right after keys, wherever they moved (as many as possible in order,
+  then the rest in order, so twins keep their order), and only then aligns the rest by
+  place. Such a card keeps its ID and arrives as a move. Streaming and edit stability are
+  unchanged (their tests pass as they were). The alignment moved to `build/align.rs`.
+- The test of every order of five keyed cards also checks that each key keeps its ID and
+  that the moves are as few as the order allows.
+- Tests: `crates/views-ir/tests/moves.rs`, `crates/views-runtime/tests/comment_gap.rs`,
+  `crates/views-ir/tests/replay.rs`; the scanner's span check allows comments after an
+  expression.
+
 ## 2026-12-09 · Requests: an answer at once that cannot be stored fails; the scope follows the newest request
 
 - Fixed: an answer at once (`Reply::Now`) that cannot be stored, over a limit on the size of

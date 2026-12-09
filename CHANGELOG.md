@@ -20,6 +20,7 @@ workspace shares one version.
 
 ### Changed
 
+- The span of an element or an expression covers a comment that follows it directly.
 - The to-do example loops over its stored list and filters with an `If`, so its checkboxes
   write under every filter.
 - The component library pin moves forward. Every form control carries its `label` as the
@@ -37,6 +38,10 @@ workspace shares one version.
 
 ### Fixed
 
+- A comment directly between two expressions or two inline tags no longer reads as a space.
+- Siblings that only moved (a swap across a fixed sibling, a reversal, any reorder) keep their
+  IDs and arrive as moves, instead of having their content rewritten or being removed and
+  inserted again.
 - An edit adds new starting fields inside records the state already holds, in `local` and
   `shared`, and keeps every value held, null included.
 - A write through a loop item in a keyed list finds its row by key, so it lands on the row the

@@ -8,13 +8,15 @@ use std::collections::{BTreeMap, HashMap};
 use super::{Tmp, fp_of};
 use crate::{Doc, Node, NodeId};
 
-/// Match new children to old ones. Explicit keys match first; the rest are aligned in order,
-/// preferring identical subtrees (score 3), then nodes an open one can grow into (score 2),
-/// over same-tag nodes (score 1). Only a node whose
-/// source has fully arrived counts as identical, and ties go to the earliest match, so a
-/// source that only grew keeps every node where it was. Keyed matches are fixed points for the
-/// old open element: of matchings that score the same, one that does not pair it across a
-/// keyed match wins.
+/// Match new children to old ones, in three steps. Explicit keys match first. Then finished
+/// subtrees whose content did not change find their old node wherever it moved: as many as
+/// possible in order, the rest (moved out of order) to the first free identical old node, so
+/// identical twins keep their order. The rest are aligned in order, preferring nodes an open
+/// one can grow into (score 2) over same-tag nodes (score 1). Only a node whose source has
+/// fully arrived counts as identical, and ties go to the earliest match, so a source that only
+/// grew keeps every node where it was. Keyed matches are fixed points for the old open
+/// element: of matchings that score the same, one that does not pair it across a keyed match
+/// wins.
 pub(super) fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> {
     let mut out = vec![None; new.len()];
     let Some(prev) = prev else { return out };
@@ -52,6 +54,27 @@ pub(super) fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Optio
     // by what it grew from (score 2), not by a finished sibling with the same content.
     let identical =
         |a: usize, b: usize| old[oi[a]].complete && new[nj[b]].complete && ofp[a] == new[nj[b]].fp;
+    // Identical subtrees first, wherever they moved, so a node matched by place never takes
+    // the ID of a sibling that only moved: as many as possible in order, then the rest.
+    let keyed_new: Vec<bool> = out.iter().map(Option::is_some).collect();
+    let mut old_taken = vec![false; oi.len()];
+    let mut new_taken = vec![false; nj.len()];
+    let same = |a: usize, b: usize| compatible(a, b) && identical(a, b);
+    let in_order = lcs(oi.len(), nj.len(), |a, b| i64::from(same(a, b)));
+    for (a, b) in in_order {
+        old_taken[a] = true;
+        new_taken[b] = true;
+        out[nj[b]] = Some(old[oi[a]].id);
+    }
+    for b in 0..nj.len() {
+        if !new_taken[b]
+            && let Some(a) = (0..oi.len()).find(|&a| !old_taken[a] && same(a, b))
+        {
+            old_taken[a] = true;
+            new_taken[b] = true;
+            out[nj[b]] = Some(old[oi[a]].id);
+        }
+    }
     // A node still open can grow into any new node that has all it had. Preferring such a
     // node (score 2) keeps an open node's ID when a sibling of the same tag is added or
     // removed before it; while the source only grows, ties still keep the earliest pairs.
@@ -84,7 +107,7 @@ pub(super) fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Optio
             .collect()
     };
     let old_before = before(&used);
-    let new_before = before(&out.iter().map(Option::is_some).collect::<Vec<_>>());
+    let new_before = before(&keyed_new);
     let old_seg: Vec<usize> = oi.iter().map(|&i| old_before[i]).collect();
     let new_seg: Vec<usize> = nj.iter().map(|&j| new_before[j]).collect();
     let any_keyed = used.iter().any(|&u| u);
@@ -92,8 +115,6 @@ pub(super) fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Optio
     let base = |a: usize, b: usize| -> i64 {
         if !compatible(a, b) {
             -1
-        } else if identical(a, b) {
-            3
         } else if grows.get(a).and_then(|g| g.get(b)) == Some(&true) {
             2
         } else {
@@ -102,7 +123,7 @@ pub(super) fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Optio
     };
     let open = |a: usize| !old[oi[a]].complete;
     // A finished new node whose content the finished old nodes hold at least as often as the
-    // finished new ones do can get its ID from one of them (here or in the move pass below),
+    // finished new ones do can get its ID from one of them,
     // so the open element is charged for taking it. When the source only grew, the open
     // element's finished copy is one more than the old ones hold, and nothing is charged.
     let mut twin = vec![false; nj.len()];
@@ -129,23 +150,11 @@ pub(super) fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Optio
         let charged = any_keyed && open(a) && (old_seg[a] != new_seg[b] || twin[b]);
         s * scale - i64::from(charged)
     };
-    let (h, w) = (oi.len(), nj.len());
-    for (a, b) in lcs(h, w, score) {
-        out[nj[b]] = Some(old[oi[a]].id);
-    }
-    // Moved subtrees: identical content out of order.
-    let taken: std::collections::HashSet<NodeId> = out.iter().flatten().copied().collect();
-    let mut free: Vec<usize> = (0..h)
-        .filter(|&a| !taken.contains(&old[oi[a]].id))
-        .collect();
-    for (b, &j) in nj.iter().enumerate() {
-        if out[j].is_none()
-            && let Some(k) = free
-                .iter()
-                .position(|&a| compatible(a, b) && identical(a, b))
-        {
-            out[j] = Some(old[oi[free.remove(k)]].id);
-        }
+    // Over the nodes still free only, so ties keep the earliest of those.
+    let ra: Vec<usize> = (0..oi.len()).filter(|&a| !old_taken[a]).collect();
+    let rb: Vec<usize> = (0..nj.len()).filter(|&b| !new_taken[b]).collect();
+    for (a, b) in lcs(ra.len(), rb.len(), |a, b| score(ra[a], rb[b])) {
+        out[nj[rb[b]]] = Some(old[oi[ra[a]]].id);
     }
     out
 }

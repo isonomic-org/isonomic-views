@@ -16,8 +16,12 @@ IDs are never derived from position. Each re-parse is aligned against the previo
 by parent, and old IDs are carried over:
 
 1. Children with an explicit `key` match the old child with the same tag and key.
-2. The rest are aligned in order by a weighted longest common subsequence: an identical subtree
-   (same content fingerprint, old and new node both complete) scores 3; a node the old open
+2. Identical subtrees (same content fingerprint, old and new node both complete) match next,
+   wherever they moved: as many as possible in order (a longest common subsequence, ties to
+   the earliest pairs), then each remaining new one, in order, takes the first free identical
+   old one. Identical twins therefore keep their order, and a subtree that only moved keeps its
+   ID and arrives as a move, also across a fixed sibling or in a reversal.
+3. The rest are aligned in order by a weighted longest common subsequence: a node the old open
    node could have grown into (it keeps the old node's finished children and text, and its
    props once the old node has children, so its opening tag was complete) scores 2; the same
    tag scores 1; different tags, or two different keys, never match. Ties go to the earliest
@@ -26,7 +30,6 @@ by parent, and old IDs are carried over:
    one that does not pair the old open element across a keyed child, or with a finished child
    that finished old children of the same content can take, wins, so an open element after a
    keyed sibling keeps its ID when a sibling is added before that keyed one.
-3. Identical subtrees that moved out of order are matched afterwards (they become moves).
 4. Anything unmatched gets a fresh ID. IDs are never reused within a document's life.
 
 So: editing one element changes only that element; inserting a sibling does not shift the
