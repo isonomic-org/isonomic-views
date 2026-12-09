@@ -2,6 +2,23 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Heading levels checked and clamped; Markdown honours `select-none`
+
+- Fixed: a `Heading` with a computed `level` below 1 drew at the smallest size; it now draws
+  as level 1. Above 4 is level 4, a fraction drops to the level below, and a value that is no
+  number (a word, `0 / 0`) is the default level 2. `views_catalog::heading_level` is the one
+  rule, used by the renderer.
+- Changed: a constant `level` that is not 1, 2, 3 or 4 (`{0}`, `{5}`, `{2.5}`, `"big"`) is
+  `bad-value` with the hint "use 1, 2, 3 or 4; 1 is the largest". The generated schema gives
+  the literal form of `level` as an integer from 1 to 4.
+- Fixed: a `Markdown` body in a `select-none` subtree, or with `select-none` itself, was still
+  selected and copied; it is now left out like other text, and `select-text` takes it back.
+- Tests: `crates/views-catalog/tests/heading_levels.rs` (accepted and rejected levels, the
+  clamp, the schema); `crates/views-gpui/tests/headings.rs` (each level drawn at its own
+  height, largest first, no level as level 2, out-of-range levels at the nearest);
+  `crates/views-gpui/tests/select.rs` (one drag through a Markdown list and code block in
+  reading order; Markdown that opted out is not selected).
+
 ## 2026-12-09 · Edits merge state at every depth; row binds follow their key
 
 - Fixed: when the document changes, a field added inside a record the state already holds

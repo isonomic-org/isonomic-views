@@ -116,6 +116,11 @@ required `alt`, a `fit` (cover, contain, fill), a box from `ratio` (a fixed list
 (a height token), `rounded` and a `caption`. An asset name that is a URL, a data URL or a path
 is `url-not-allowed` (`views_runtime::is_location`). `Avatar` takes the same `asset`.
 
+A `Heading` takes `level`, 1 (largest) to 4, and is level 2 without one. A constant that is
+not one of the four is `bad-value`; a computed one is drawn at the nearest level, a fraction
+at the level below and no number at 2 (`views_catalog::heading_level`). The schema allows only
+the four as a literal.
+
 `Text` and `Heading` take `lines`, a whole number from 1 to 10 (`views_catalog::clamp_lines`):
 the text is cut after that many lines. A constant outside the range is `bad-value`. A
 `Skeleton` draws 1 to 12 lines, the nearest of those for a number outside, and is not checked
