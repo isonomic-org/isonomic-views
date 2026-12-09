@@ -24,7 +24,7 @@ Fixes #68, #72, #74, #77, #81, #82, #87 and #91.
 - The 1 to 10 `lines` range applies to `Text` and `Heading` only; `<Skeleton lines="12">`
   validates (the renderer draws 1 to 12).
 - Class numbers are plain tokens: `gap-+3`, `p-03`, `w-008` are `bad-class`.
-- Tests: `crates/views-runtime/tests/action_paths.rs`,
+- Tests: `crates/views-runtime/tests/write_paths.rs`,
   `crates/views-expr/tests/text_limit_dates.rs`, `crates/views-catalog/tests/lines_numbers.rs`
   and the unit test in `crates/views-expr/src/bounded.rs`.
 
