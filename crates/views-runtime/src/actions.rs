@@ -212,7 +212,9 @@ impl Runtime {
                     self.hold(*ticket, id, prop, frame, event, &calls[i + 1..]);
                     true
                 }
-                Effect::Host { ok: false, .. } => named("query") || named("call"),
+                Effect::Host { ok: false, .. } | Effect::Error(_) => {
+                    named("query") || named("call")
+                }
                 _ => false,
             };
             out.push(eff);
@@ -401,7 +403,13 @@ impl Runtime {
                 if self.paused.borrow().is_some() {
                     return Err("a question is already open".into());
                 }
-                Ok(match self.host.confirm(&ask.text) {
+                // A question with only a title is shown to the host by its title.
+                let shown = if ask.text.is_empty() {
+                    &ask.title
+                } else {
+                    &ask.text
+                };
+                Ok(match self.host.confirm(shown) {
                     Ok(()) => Effect::Confirm(ask),
                     Err(e) => Effect::Host {
                         request: "confirm".into(),

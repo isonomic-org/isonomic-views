@@ -138,7 +138,11 @@ impl Runtime {
     pub fn open_dialog(&self, id: NodeId, frame: &Frame) -> bool {
         let title = self.eval(id, "title", frame).to_text();
         match self.host.dialog(&title) {
-            Ok(()) => true,
+            Ok(()) => {
+                // A refusal that no longer holds is not reported.
+                self.errors.borrow_mut().remove(&(id, "open".to_string()));
+                true
+            }
             Err(e) => {
                 let _ = self.write_bind(id, frame, Value::Bool(false));
                 let mut d = Diagnostic::new("action", Severity::Warning, e.to_string());
