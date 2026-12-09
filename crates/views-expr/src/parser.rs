@@ -156,7 +156,9 @@ impl Parser {
     }
 
     fn err(&self, msg: impl Into<String>) -> ParseError {
-        if self.peek() == &Tok::Eof {
+        // A `!` as the last token may be the first half of `!=`.
+        let cut_ne = self.peek() == &Tok::Punct("!") && self.peek_at(1) == &Tok::Eof;
+        if self.peek() == &Tok::Eof || cut_ne {
             ParseError::incomplete(msg, self.offset())
         } else {
             ParseError::new(msg, self.offset())

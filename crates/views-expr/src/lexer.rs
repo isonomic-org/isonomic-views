@@ -93,7 +93,10 @@ pub fn lex(src: &str) -> Result<Vec<Token>, ParseError> {
                 let ch = src[i..].chars().next().unwrap_or('?');
                 // The first half of `==`, `=>`, `&&` or `||` at the very end: input ended early.
                 if i + 1 == src.len() && matches!(c, b'=' | b'&' | b'|') {
-                    return Err(ParseError::incomplete(format!("unexpected end after '{ch}'"), i));
+                    return Err(ParseError::incomplete(
+                        format!("unexpected end after '{ch}'"),
+                        i,
+                    ));
                 }
                 return Err(ParseError::new(format!("unexpected character '{ch}'"), i));
             }
