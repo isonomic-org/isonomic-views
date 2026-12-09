@@ -30,35 +30,45 @@ struct Shown {
     pane: Entity<ViewPane>,
 }
 
+/// Open a window `width` px wide with the view in it.
+fn open_window(
+    cx: &mut HeadlessAppContext,
+    host: Rc<dyn Host>,
+    width: f32,
+) -> (AnyWindowHandle, Entity<ViewPane>) {
+    cx.update(|cx| {
+        ui::open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(Bounds {
+                    origin: Default::default(),
+                    size: size(px(width), px(600.)),
+                })),
+                focus: false,
+                show: false,
+                ..Default::default()
+            },
+            cx,
+            |_, cx| {
+                cx.new(|_| ViewPane::with_host(SRC, host, MemoryStore::handle(), Limits::default()))
+            },
+        )
+    })
+    .expect("window")
+}
+
 impl Shown {
     fn with(host: Rc<dyn Host>) -> Self {
+        Self::sized(host, 720.)
+    }
+
+    fn sized(host: Rc<dyn Host>, width: f32) -> Self {
         let mut cx = HeadlessAppContext::with_platform(
             ui::platform::current_platform(true).text_system(),
             Arc::new(AllAssets),
             ui::platform::current_headless_renderer,
         );
         cx.update(ui::init);
-        let (h, pane) = cx
-            .update(|cx| {
-                ui::open_window(
-                    WindowOptions {
-                        window_bounds: Some(WindowBounds::Windowed(Bounds {
-                            origin: Default::default(),
-                            size: size(px(720.), px(600.)),
-                        })),
-                        focus: false,
-                        show: false,
-                        ..Default::default()
-                    },
-                    cx,
-                    |_, cx| {
-                        cx.new(|_| {
-                            ViewPane::with_host(SRC, host, MemoryStore::handle(), Limits::default())
-                        })
-                    },
-                )
-            })
-            .expect("window");
+        let (h, pane) = open_window(&mut cx, host, width);
         let mut s = Self { cx, h, pane };
         s.frames();
         s
@@ -208,6 +218,114 @@ fn an_answer_that_comes_later_runs_the_rest_and_shows_its_notification() {
     assert_eq!((s.rows(), s.state().2), (Value::Num(9.0), 1));
 }
 
+/// Given a window 360 px wide, when the view shows a notification,
+/// then the toast lies inside the window, and the width it gets is the room between the
+/// window's margins.
+fn a_toast_fits_a_narrow_window() {
+    let mut s = Shown::sized(Rc::new(FixtureHost::default()), 360.);
+    s.press_remove();
+    s.dialog(|window, cx| window.click("ok", cx));
+    assert_eq!(s.state(), (false, false, 1));
+    let toasts =
+        s.cx.update_window(s.h, |_, window, _| window.find_all("notification"))
+            .expect("window");
+    assert!(!toasts.is_empty(), "the toast was drawn");
+    for t in toasts {
+        let b = t.bounds();
+        assert!(
+            b.origin.x >= px(0.) && b.origin.x + b.size.width <= px(360.),
+            "toast at {b:?}"
+        );
+    }
+    let fit = views_gpui::style::notification_width;
+    assert_eq!(fit(px(360.), px(32.), px(382.)), px(328.));
+    assert_eq!(fit(px(1200.), px(32.), px(382.)), px(382.));
+    assert_eq!(fit(px(10.), px(32.), px(382.)), px(0.));
+}
+
+impl Shown {
+    /// The left and right edge of every toast drawn.
+    fn toasts(&mut self) -> Vec<(ui::Pixels, ui::Pixels)> {
+        self.cx
+            .update_window(self.h, |_, window, _| window.find_all("notification"))
+            .expect("window")
+            .into_iter()
+            .map(|t| {
+                (
+                    t.bounds().origin.x,
+                    t.bounds().origin.x + t.bounds().size.width,
+                )
+            })
+            .collect()
+    }
+
+    fn resize(&mut self, width: f32) {
+        self.cx
+            .update_window(self.h, |_, window, cx| {
+                window.resize(size(px(width), px(600.)));
+                // What the platform does when it has resized a window.
+                window.bounds_changed(cx);
+            })
+            .expect("window");
+        self.frames();
+    }
+
+    fn toast_width(&mut self) -> ui::Pixels {
+        let toasts = self.toasts();
+        assert!(!toasts.is_empty(), "the toast was drawn");
+        toasts
+            .iter()
+            .map(|(l, r)| *r - *l)
+            .fold(px(0.), ui::Pixels::max)
+    }
+}
+
+/// Given a toast up in a window 720 px wide, when the window narrows
+/// to 360 px, then the toast narrows with it and stays inside; when it widens again, the
+/// toast gets the theme's width back.
+fn a_toast_that_is_up_narrows_with_its_window() {
+    let mut s = Shown::with(Rc::new(FixtureHost::default()));
+    s.press_remove();
+    s.dialog(|window, cx| window.click("ok", cx));
+    let wide = s.toast_width();
+    assert!(wide > px(328.), "a wide window keeps the theme's width");
+    s.resize(360.);
+    for (l, r) in s.toasts() {
+        assert!(l >= px(0.) && r <= px(360.), "toast from {l:?} to {r:?}");
+    }
+    assert_eq!(s.toast_width(), px(328.));
+    s.resize(720.);
+    assert_eq!(s.toast_width(), wide);
+}
+
+/// Given notifications fitted to a narrow window, when the theme
+/// gets a new notification width and the window widens, then toasts get the new width,
+/// not the one the theme had before.
+fn a_new_theme_width_is_kept() {
+    let mut s = Shown::sized(Rc::new(FixtureHost::default()), 360.);
+    s.press_remove();
+    s.dialog(|window, cx| window.click("ok", cx));
+    assert_eq!(s.toast_width(), px(328.));
+    s.cx.update(|cx| ui::component::Theme::global_mut(cx).notification.width = px(250.));
+    s.resize(720.);
+    assert_eq!(s.toast_width(), px(250.));
+}
+
+/// Given a second window 360 px wide beside a wide one, when the wide
+/// one shows a toast, then it fits the narrow window too: the app has one notification
+/// width. When the narrow window closes, the toast gets the theme's width back.
+fn the_narrowest_window_sets_the_width_until_it_closes() {
+    let mut s = Shown::with(Rc::new(FixtureHost::default()));
+    let (narrow, _) = open_window(&mut s.cx, Rc::new(FixtureHost::default()), 360.);
+    s.press_remove();
+    s.dialog(|window, cx| window.click("ok", cx));
+    assert_eq!(s.toast_width(), px(328.));
+    s.cx.update_window(narrow, |_, window, _| window.remove_window())
+        .expect("window");
+    s.frames();
+    assert!(s.toast_width() > px(328.), "the theme's width is back");
+}
+
 type Test = (&'static str, fn());
 
 const TESTS: &[Test] = &[
@@ -231,6 +349,16 @@ const TESTS: &[Test] = &[
     (
         "a_host_that_says_no_shows_nothing_and_runs_nothing",
         a_host_that_says_no_shows_nothing_and_runs_nothing,
+    ),
+    ("a_toast_fits_a_narrow_window", a_toast_fits_a_narrow_window),
+    (
+        "a_toast_that_is_up_narrows_with_its_window",
+        a_toast_that_is_up_narrows_with_its_window,
+    ),
+    ("a_new_theme_width_is_kept", a_new_theme_width_is_kept),
+    (
+        "the_narrowest_window_sets_the_width_until_it_closes",
+        the_narrowest_window_sets_the_width_until_it_closes,
     ),
 ];
 

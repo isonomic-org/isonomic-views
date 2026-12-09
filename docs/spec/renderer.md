@@ -186,7 +186,10 @@ draws rows whose cells grow by their shares. A `Stack` is a box as wide as its c
 (as its first child when that child has a `w-N` class) with each later child over it in a
 layer aligned by `place-*`; only the child itself takes the pointer, so the topmost wins a
 press. A `ScrollArea` draws a `Sticky` first child above the part that scrolls; sideways,
-its content keeps its own width. Utility classes map to the theme's spacing scale,
+its content keeps its own width. The pane itself scrolls vertically when the view is taller
+than the space the app gives it, so a long view is reachable with the wheel. A `Stat` value
+stays on one line and ends in an ellipsis when its box is too narrow; its label wraps between
+words. Utility classes map to the theme's spacing scale,
 radii and colors (`style.rs`). Tones map to the theme's semantic colors, palette names to its
 named colors and chart series. Fields fill the width of a column and share the width of a row;
 buttons and toggles keep their natural size. An unknown tag renders as a visible placeholder.
@@ -221,7 +224,8 @@ dialog with the two labels and, for `danger`, `warning` and `success`, an OK but
 tone. OK or Enter agrees; Cancel, Escape or the dialog closing in any other way declines, and
 each dialog answers once. A question whose dialog the host closed is declined on the next
 frame, so a view is never left waiting. The dialog and the notification are the library's, so
-their buttons keep its cursors, hover and pressed states.
+their buttons keep its cursors, hover and pressed states. A notification fits a narrow window
+([renderer-limits.md](renderer-limits.md)).
 
 `ViewPane::settle(ticket, answer, cx)` is how a host gives the answer to a request it took
 for later: the actions that waited run, their notifications and questions are shown, and the
@@ -273,8 +277,8 @@ playground grant `notes` and draw sample text (`fixtures::SampleSlots`).
 
 ## Limits
 
-The pane checks a `FrameClock` before each node. Past `Limits::max_render_us` the rest of the
-frame is skipped, a notice is shown, and `truncated()` is true. Tests inject a fake clock.
+The budget of a frame, what a cut list and a failed `Stat` show, and one press per
+frame: [renderer-limits.md](renderer-limits.md).
 
 ## Headless rendering
 

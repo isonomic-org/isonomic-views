@@ -36,10 +36,25 @@ let pane = cx.new(|_| ViewPane::with_host(source, host.clone(), MemoryStore::han
   which grants nothing.
 - The store holds the `shared` scope. Give every viewer of the same view the same store, and
   implement `SharedStore` to save it (section 5).
-- `Limits::default()` caps nodes, depth, text, list length, expression steps and render time.
+- `Limits::default()` caps nodes, depth, text, list length, expression steps, and the
+  elements and time of one frame. The element count makes a cut the same on every machine.
 
 A `ViewPane` is an entity; put it in the app's element tree like any other
-(`.child(pane.clone())`). It fills the width it is given and lays out responsively.
+(`.child(pane.clone())`). It fills the width and height it is given, lays out responsively,
+and scrolls vertically when the view is taller.
+
+Tab and Shift-Tab move the focus through the window's controls only from somewhere inside the
+window: the binding belongs to the window's root, and with nothing focused no key reaches it.
+Keep a focus handle on the app's own root element (`.track_focus(&handle)`) and focus it
+while nothing else has the focus, at the start and after the focused control went away:
+
+```rust
+if window.focused(cx).is_none() {
+    self.focus.focus(window, cx);
+}
+```
+
+`examples/host-demo` does this at the top of its `render`.
 
 ## 3. Feed it markup
 
