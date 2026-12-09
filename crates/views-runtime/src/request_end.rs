@@ -51,7 +51,7 @@ impl Runtime {
     pub(crate) fn cancel_named(&self, name: &str) -> Effect {
         let ended = self.end_waiting(|w| w.name == name);
         for w in &ended {
-            self.note_request(&w.name, false, None);
+            self.note_request(&w.name, w.ticket, false, None);
         }
         Effect::Cancelled {
             requests: Self::named(&ended),
@@ -72,7 +72,7 @@ impl Runtime {
         }
         let message = format!("timed out after {limit} seconds");
         for w in &ended {
-            self.note_request(&w.name, false, Some(message.clone()));
+            self.note_request(&w.name, w.ticket, false, Some(message.clone()));
             if let Some(id) = w.id {
                 let mut d = Diagnostic::new("action", Severity::Warning, message.clone());
                 if let Some(n) = self.doc.nodes.get(&id) {
@@ -90,7 +90,7 @@ impl Runtime {
     pub(crate) fn end_orphaned(&self) {
         let ended = self.end_waiting(|w| w.id.is_some_and(|id| !self.doc.nodes.contains_key(&id)));
         for w in &ended {
-            self.note_request(&w.name, false, None);
+            self.note_request(&w.name, w.ticket, false, None);
         }
     }
 }
