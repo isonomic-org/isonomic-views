@@ -11,17 +11,56 @@ What is built, newest first. Every deviation from the issues is stated here.
   space, tab, line feed, carriage return and form feed collapse in text; an ideographic space
   is kept. Tests: `attributes.rs` and `hostile_bytes.rs` in views-markup, `bad_values.rs` in
   views-ir.
-- Changed: a comment in text adds no space: `ab<!-- c -->cd` reads `abcd` and
-  `a <!-- c --> b` reads `a b` (`comment_gap.rs` in views-runtime).
+- Changed: a comment inside text is skipped and the text goes on after it as one node, so
+  `ab<!-- c -->cd` reads `abcd`, a comment next to an inline tag or an expression adds no
+  space, and whitespace between two comments stays one space. Read text is trimmed of ASCII
+  whitespace only, so ideographic and no-break spaces at its ends are kept
+  (`comment_gap.rs` in views-runtime).
 - Changed: the `index` of an insert or move is read against the child list as it stands when
   the patch is applied (right after the previous new sibling), so keyed reorders with several
   moves replay to the new order; a removed parent whose child moved elsewhere is removed after
   that move. `Doc::from_json` refuses a map whose keys, root, parents or children disagree.
   Tests: `replay.rs` and `map_json.rs` in views-ir.
-- Not built: a comment between two expressions (`{1}<!-- c -->{2}`) still reads as a space,
-  since the node map does not tell a comment from whitespace there. Moved identical siblings
+- Not built: a comment between two expressions or inline tags (`{1}<!-- c -->{2}`) still
+  reads as a space, since the node map does not tell a comment from whitespace there. Moved identical siblings
   that same-tag matching by place has already claimed (a swap across a fixed sibling, a
   reversal of distinct cards) still keep their IDs by place, not by content.
+
+## 2026-12-09 · Diagnostics: streaming, a cap per code, positions, a published list of codes
+
+- `validate` holds back a catalog diagnostic on a node of the open path (the nodes the end of
+  the source is still inside) until it is complete, so a half-written attribute, text or child
+  does not flash an error; no prefix of a corpus view raises one. An element closed by an
+  ancestor's closing tag is reported. `check` and the new `validate_complete` hold nothing
+  back; `validate_artifact` holds back only while the artifact streams (`is_streaming`), and
+  the viewer pane uses it, so a source given whole, replaced or edited shows everything.
+- `views_ir::cap` folds one mistake repeated past 10 of its code into the first, ending
+  `(and N more like it)`, and keeps at most 10 of a code, the last `and N more like these`.
+  The validator and `Runtime::diagnostics` return capped lists. Two tests that counted 11 or
+  more identical diagnostics now count one with its count.
+- `Diagnostic::position(src)` and `end_position`, and `views_ir::position`: 1-based line and
+  column in characters. `markup::line_col` now treats `\r\n` as one break and a lone `\r` as
+  one, and no longer counts the `\r` as a column.
+- `views_ir::CODES` lists the 43 codes with their meanings; the node map page and the
+  authoring guide list them, and tests check every emitted code against it. The guide's
+  `Slot` entry says maps, media players and embedded pages are a `Slot`.
+- Spans are tested over streamed prefixes of the corpus, with multi-byte text and CR LF, past
+  the source limit and after an edit removed the node.
+
+## 2026-12-09 · State size limits and the edges of actions
+
+- Stored state is bounded whole: every list and record in a write, and each scope's values
+  and text (`Limits::max_state_values`, `max_state_text`, `max_record_fields`, read with
+  their defaults from older saved limits). A write past a limit stores nothing and leaves a
+  `limit-state` diagnostic.
+- A path through a number, a text, a true/false value or a date is refused; through null it
+  makes records. After an edit, writes follow the stored value and `reset` the new start.
+- `toggle` on a value that is not true, false or null, `append` and `remove` on one that is
+  not a list or null, `remove` below position 0, a blank `open` and too many arguments are
+  refused. `action_arity` is shared with the catalog's checks.
+- A `query` or `call` that fails before it reaches the host now drops the rest of its list,
+  as one that fails at the host does, and an answer too big to store fails its request with
+  a reason in `request.NAME.error`; other failed actions let the list go on, as before.
 
 ## 2026-12-09 · Function and clock edges
 

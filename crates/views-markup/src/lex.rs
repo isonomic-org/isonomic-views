@@ -4,14 +4,32 @@
 //! Byte classes, brace matching, whitespace and entities.
 
 /// 1-based line and column (in characters) of a byte offset.
+///
+/// A line ends at `\n`, at `\r\n` (one break) or at a `\r` alone. An offset past the end is
+/// the end; one inside a character is that character; one between the `\r` and the `\n` of a
+/// break is the `\r`.
 pub fn line_col(src: &str, offset: usize) -> (usize, usize) {
     let mut off = offset.min(src.len());
     while !src.is_char_boundary(off) {
         off -= 1;
     }
-    let before = &src[..off];
-    let line = before.matches('\n').count() + 1;
-    let col = before.rsplit('\n').next().map_or(0, |l| l.chars().count()) + 1;
+    let b = src.as_bytes();
+    if off > 0 && b.get(off) == Some(&b'\n') && b[off - 1] == b'\r' {
+        off -= 1;
+    }
+    let (mut line, mut col) = (1, 1);
+    let mut after_cr = false;
+    for c in src[..off].chars() {
+        match c {
+            '\n' if after_cr => {}
+            '\n' | '\r' => {
+                line += 1;
+                col = 1;
+            }
+            _ => col += 1,
+        }
+        after_cr = c == '\r';
+    }
     (line, col)
 }
 
