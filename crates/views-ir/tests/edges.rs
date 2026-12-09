@@ -195,3 +195,127 @@ fn removing_an_identical_finished_sibling_keeps_the_open_ones_id() {
         assert_eq!(re.root_node().unwrap().children, [open], "{src}");
     }
 }
+
+#[test]
+fn a_keyed_sibling_keeps_an_open_element_on_its_side() {
+    // A sibling added before a keyed one does not take the ID of the open element after it.
+    for (src, after) in [
+        (
+            r#"<View><Col key="a"></Col><Col>"#,
+            r#"<View><Col></Col><Col key="a"></Col><Col>"#,
+        ),
+        (
+            r#"<View><Column key="id" /><Column k"#,
+            r#"<View><Column /><Column key="id" /><Column k"#,
+        ),
+        (
+            r#"<View><Row key="a"><Text>x</Text></Row><Row><Text>y</Text>"#,
+            r#"<View><Row><Text>y</Text></Row><Row key="a"><Text>x</Text></Row><Row><Text>y</Text>"#,
+        ),
+    ] {
+        let d = Doc::parse(src, &lim());
+        let old = d.root_node().unwrap().children.clone();
+        let (re, _) = d.reparse(after, &lim());
+        let new = re.root_node().unwrap().children.clone();
+        assert_eq!(new.len(), 3, "{after}");
+        assert!(
+            !old.contains(&new[0]),
+            "the added sibling took an old ID: {after}"
+        );
+        assert_eq!(&new[1..], &old[..], "{after}");
+    }
+}
+
+#[test]
+fn an_unkeyed_sibling_still_follows_keyed_ones_that_swap() {
+    // Keyed siblings that swap places leave the unkeyed one between them its ID.
+    let src = r#"<View><Col key="a"></Col><Text>x</Text><Col key="b"></Col></View>"#;
+    let after = r#"<View><Col key="b"></Col><Text>x</Text><Col key="a"></Col></View>"#;
+    let d = Doc::parse(src, &lim());
+    let old = d.root_node().unwrap().children.clone();
+    let (re, _) = d.reparse(after, &lim());
+    let new = re.root_node().unwrap().children.clone();
+    assert_eq!(new, [old[2], old[1], old[0]]);
+}
+
+#[test]
+fn a_finished_sibling_that_moves_past_a_keyed_one_keeps_its_id() {
+    let src = r#"<View><Col><Text>a</Text></Col><Row key="k" /><Col><Text>b</Text></Col><Col><Text>c</Text></Col></View>"#;
+    let after = r#"<View><Col><Text>b</Text></Col><Col><Text>x</Text></Col><Row key="k" /><Col><Text>a</Text></Col></View>"#;
+    let d = Doc::parse(src, &lim());
+    let old = d.root_node().unwrap().children.clone();
+    let (re, _) = d.reparse(after, &lim());
+    let new = re.root_node().unwrap().children.clone();
+    assert_eq!(new[0], old[2], "b keeps its ID");
+    assert_eq!(new[2], old[1], "the keyed Row keeps its ID");
+    assert_eq!(
+        new[3], old[0],
+        "a keeps its ID after moving past the keyed Row"
+    );
+
+    let src = r#"<View><Row><Text>t0</Text></Row><Row key="k1"><Text>t1</Text></Row><Row><Text>t2</Text></Row><Row><Text>t3</Text></Row><Row key="k4""#;
+    let after = r#"<View><Row key="k1"><Text>t1</Text></Row><Row><Text>t2</Text></Row><Row><Text>t0</Text></Row><Row><Text>t3</Text></Row></View>"#;
+    let d = Doc::parse(src, &lim());
+    let old = d.root_node().unwrap().children.clone();
+    let (re, _) = d.reparse(after, &lim());
+    let new = re.root_node().unwrap().children.clone();
+    assert_eq!(new, [old[1], old[2], old[0], old[3]]);
+}
+
+#[test]
+fn an_open_element_does_not_take_a_finished_sibling_that_moved() {
+    // `a` moves past the keyed `Col`; the open `Col` must not take its ID.
+    let src = r#"<View><Col><Text>a</Text></Col><Col><Text>b</Text></Col><Col key="k"></Col><Col>"#;
+    let after = r#"<View><Col><Text>b</Text></Col><Col></Col><Col key="k"></Col><Col><Text>a</Text></Col></View>"#;
+    let d = Doc::parse(src, &lim());
+    let old = d.root_node().unwrap().children.clone();
+    let (re, _) = d.reparse(after, &lim());
+    let new = re.root_node().unwrap().children.clone();
+    assert_eq!(new[0], old[1], "b");
+    assert_eq!(new[2], old[2], "the keyed Col");
+    assert_eq!(new[3], old[0], "a keeps its ID");
+    assert_eq!(
+        re.nodes[&new[3]].children, d.nodes[&old[0]].children,
+        "and so does its text"
+    );
+}
+
+#[test]
+fn growing_next_to_a_keyed_sibling_keeps_every_id_in_place() {
+    for (prev, next) in [
+        (
+            r#"<View><Row key="q" /><Col></Col><Col>"#,
+            r#"<View><Row key="q" /><Col></Col><Col></Col><Col>"#,
+        ),
+        (
+            r#"<View><Row key="q" /><Col><Text>c</Text></Col><Col><Text>c</Te"#,
+            r#"<View><Row key="q" /><Col><Text>c</Text></Col><Col><Text>c</Text></Col><Col><Text>c</"#,
+        ),
+        (
+            r#"<View><Col></Col><Row key="q" /><Col>"#,
+            r#"<View><Col></Col><Row key="q" /><Col></Col><Col>"#,
+        ),
+        (
+            r#"<View><Col><Text>c</Text></Col><Row key="q" /><Col><Text>c</Te"#,
+            r#"<View><Col><Text>c</Text></Col><Row key="q" /><Col><Text>c</Text></Col><Col><Text>c</"#,
+        ),
+    ] {
+        let (old, re, app) = grown_ids(prev, next);
+        assert_eq!(&re[..old.len()], &old[..], "reparse: {next}");
+        assert_eq!(app, re, "append and reparse differ: {next}");
+    }
+}
+
+#[test]
+fn finished_siblings_that_swap_after_a_keyed_one_keep_their_ids() {
+    let src = r#"<View><Col></Col><Col key="k1"><Text>x</Text></Col><Col><Text>x</Text><Text>a</Text></Col><Col><Text>c</Text><Text>c</Text></Col><Col "#;
+    let after = r#"<View><Col></Col><Col key="k1"><Text>x</Text></Col><Col><Text>c</Text><Text>c</Text></Col><Col><Text>x</Text><Text>a</Text></Col><Col /></View>"#;
+    let d = Doc::parse(src, &lim());
+    let old = d.root_node().unwrap().children.clone();
+    let (re, _) = d.reparse(after, &lim());
+    let new = re.root_node().unwrap().children.clone();
+    assert_eq!(&new[..2], &old[..2]);
+    assert_eq!(new[2], old[3], "the Col with c, c");
+    assert_eq!(new[3], old[2], "the Col with x, a");
+    assert_eq!(re.nodes[&new[3]].children, d.nodes[&old[2]].children);
+}

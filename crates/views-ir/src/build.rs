@@ -331,7 +331,9 @@ fn insert(
 /// preferring identical subtrees (score 3), then nodes an open one can grow into (score 2),
 /// over same-tag nodes (score 1). Only a node whose
 /// source has fully arrived counts as identical, and ties go to the earliest match, so a
-/// source that only grew keeps every node where it was.
+/// source that only grew keeps every node where it was. Keyed matches are fixed points for the
+/// old open element: of matchings that score the same, one that does not pair it across a
+/// keyed match wins.
 fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> {
     let mut out = vec![None; new.len()];
     let Some(prev) = prev else { return out };
@@ -383,7 +385,30 @@ fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> 
                 .collect()
         })
         .collect();
-    let score = |a: usize, b: usize| -> i64 {
+    // Keyed siblings matched above are fixed points: a pair whose two nodes have a different
+    // number of keyed matches before them crosses one. Such a pair of the old open element
+    // costs one unit, and every score is scaled past the number of pairs, so this only chooses
+    // between matchings that are otherwise equal: an open node next to a keyed sibling keeps
+    // its place, not the ID of a sibling added on the keyed node's other side. Finished nodes
+    // are charged nothing, and without a keyed match nothing changes.
+    let before = |matched: &[bool]| -> Vec<usize> {
+        let mut n = 0;
+        matched
+            .iter()
+            .map(|&m| {
+                let here = n;
+                n += usize::from(m);
+                here
+            })
+            .collect()
+    };
+    let old_before = before(&used);
+    let new_before = before(&out.iter().map(Option::is_some).collect::<Vec<_>>());
+    let old_seg: Vec<usize> = oi.iter().map(|&i| old_before[i]).collect();
+    let new_seg: Vec<usize> = nj.iter().map(|&j| new_before[j]).collect();
+    let any_keyed = used.iter().any(|&u| u);
+    let scale = (oi.len().min(nj.len()) + 1) as i64;
+    let base = |a: usize, b: usize| -> i64 {
         if !compatible(a, b) {
             -1
         } else if identical(a, b) {
@@ -394,34 +419,38 @@ fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> 
             1
         }
     };
-    // Weighted longest common subsequence over suffixes, read forward so ties keep the
-    // earliest pairs.
-    let (h, w) = (oi.len(), nj.len());
-    let at = |a: usize, b: usize| a * (w + 1) + b;
-    let mut dp = vec![0i64; (h + 1) * (w + 1)];
-    for a in (0..h).rev() {
-        for b in (0..w).rev() {
-            let mut best = dp[at(a + 1, b)].max(dp[at(a, b + 1)]);
-            let s = score(a, b);
-            if s > 0 {
-                best = best.max(dp[at(a + 1, b + 1)] + s);
+    let open = |a: usize| !old[oi[a]].complete;
+    // A finished new node whose content the finished old nodes hold at least as often as the
+    // finished new ones do can get its ID from one of them (here or in the move pass below),
+    // so the open element is charged for taking it. When the source only grew, the open
+    // element's finished copy is one more than the old ones hold, and nothing is charged.
+    let mut twin = vec![false; nj.len()];
+    if any_keyed && (0..oi.len()).any(open) {
+        let mut held: HashMap<u64, isize> = HashMap::new();
+        for a in (0..oi.len()).filter(|&a| old[oi[a]].complete) {
+            *held.entry(ofp[a]).or_default() += 1;
+        }
+        for &j in &nj {
+            if new[j].complete {
+                *held.entry(new[j].fp).or_default() -= 1;
             }
-            dp[at(a, b)] = best;
+        }
+        for (b, t) in twin.iter_mut().enumerate() {
+            let n = &new[nj[b]];
+            *t = n.complete && held.get(&n.fp).is_some_and(|&d| d >= 0);
         }
     }
-    let (mut a, mut b) = (0, 0);
-    while a < h && b < w {
-        let s = score(a, b);
-        let here = dp[at(a, b)];
-        if s > 0 && here == dp[at(a + 1, b + 1)] + s {
-            out[nj[b]] = Some(old[oi[a]].id);
-            a += 1;
-            b += 1;
-        } else if here == dp[at(a, b + 1)] {
-            b += 1;
-        } else {
-            a += 1;
+    let score = |a: usize, b: usize| -> i64 {
+        let s = base(a, b);
+        if s < 0 {
+            return s;
         }
+        let charged = any_keyed && open(a) && (old_seg[a] != new_seg[b] || twin[b]);
+        s * scale - i64::from(charged)
+    };
+    let (h, w) = (oi.len(), nj.len());
+    for (a, b) in lcs(h, w, score) {
+        out[nj[b]] = Some(old[oi[a]].id);
     }
     // Moved subtrees: identical content out of order.
     let taken: std::collections::HashSet<NodeId> = out.iter().flatten().copied().collect();
@@ -472,4 +501,38 @@ fn grows_into(prev: &Doc, o: &Node, n: &Tmp, memo: &mut HashMap<NodeId, u64>) ->
             grows_into(prev, c, nc, memo)
         }
     })
+}
+
+/// Weighted longest common subsequence of `h` old and `w` new nodes under `score` (a pair
+/// with a score of 0 or less never matches), over suffixes and read forward, so ties keep
+/// the earliest pairs.
+fn lcs(h: usize, w: usize, score: impl Fn(usize, usize) -> i64) -> Vec<(usize, usize)> {
+    let at = |a: usize, b: usize| a * (w + 1) + b;
+    let mut dp = vec![0i64; (h + 1) * (w + 1)];
+    for a in (0..h).rev() {
+        for b in (0..w).rev() {
+            let mut best = dp[at(a + 1, b)].max(dp[at(a, b + 1)]);
+            let s = score(a, b);
+            if s > 0 {
+                best = best.max(dp[at(a + 1, b + 1)] + s);
+            }
+            dp[at(a, b)] = best;
+        }
+    }
+    let (mut a, mut b) = (0, 0);
+    let mut pairs = Vec::new();
+    while a < h && b < w {
+        let s = score(a, b);
+        let here = dp[at(a, b)];
+        if s > 0 && here == dp[at(a + 1, b + 1)] + s {
+            pairs.push((a, b));
+            a += 1;
+            b += 1;
+        } else if here == dp[at(a, b + 1)] {
+            b += 1;
+        } else {
+            a += 1;
+        }
+    }
+    pairs
 }
