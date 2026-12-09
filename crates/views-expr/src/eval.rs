@@ -9,7 +9,7 @@ use std::{
 };
 
 use crate::{
-    Value,
+    Value, date,
     parser::{BinOp, Expr, UnOp},
     stdlib,
 };
@@ -273,7 +273,7 @@ impl<'a> Evaluator<'a> {
             (BinOp::Eq, _, _) => Bool(l == r),
             (BinOp::Ne, _, _) => Bool(l != r),
             (BinOp::Add, Num(x), Num(y)) => Num(x + y),
-            (BinOp::Add, Date(d), Num(n)) => Date(d + *n as i64),
+            (BinOp::Add, Date(d), Num(n)) => date::add_days(*d, *n).map_or(Null, Date),
             (BinOp::Add, List(x), List(y)) => {
                 self.check_list(x.len() + y.len())?;
                 self.tick((x.len() + y.len()) as u64)?;
@@ -285,8 +285,8 @@ impl<'a> Evaluator<'a> {
                 Value::str(s)
             }
             (BinOp::Sub, Num(x), Num(y)) => Num(x - y),
-            (BinOp::Sub, Date(x), Date(y)) => Num((x - y) as f64),
-            (BinOp::Sub, Date(d), Num(n)) => Date(d - *n as i64),
+            (BinOp::Sub, Date(x), Date(y)) => Num(date::days_between(*y, *x)),
+            (BinOp::Sub, Date(d), Num(n)) => date::add_days(*d, -n).map_or(Null, Date),
             (BinOp::Mul, Num(x), Num(y)) => Num(x * y),
             (BinOp::Div, Num(_), Num(y)) if *y == 0.0 => {
                 return Err(EvalError::new(ErrorKind::Math, "division by zero"));
@@ -335,6 +335,31 @@ pub fn compare(a: &Value, b: &Value) -> Option<std::cmp::Ordering> {
         (Value::Bool(x), Value::Bool(y)) => Some(x.cmp(y)),
         _ => None,
     }
+}
+
+/// The order of `sortBy` keys, total on any keys so the sort can never fail: numbers, then
+/// text, dates, true/false and other values (all equal), each kind in its own order; a key that
+/// is null or NaN (a missing field) comes last whichever way the list is sorted. `desc`
+/// reverses the order within and between the kinds, but not the place of missing keys.
+pub(crate) fn sort_order(a: &Value, b: &Value, desc: bool) -> std::cmp::Ordering {
+    let rank = |v: &Value| match v {
+        Value::Num(n) if n.is_nan() => 5,
+        Value::Num(_) => 0,
+        Value::Str(_) => 1,
+        Value::Date(_) => 2,
+        Value::Bool(_) => 3,
+        Value::Null => 5,
+        _ => 4,
+    };
+    let (ra, rb) = (rank(a), rank(b));
+    if ra == 5 || rb == 5 {
+        return ra.cmp(&rb).then(std::cmp::Ordering::Equal);
+    }
+    let o = ra.cmp(&rb).then_with(|| match (a, b) {
+        (Value::Num(x), Value::Num(y)) => x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal),
+        _ => compare(a, b).unwrap_or(std::cmp::Ordering::Equal),
+    });
+    if desc { o.reverse() } else { o }
 }
 
 pub(crate) fn type_err(what: &str, v: &Value) -> EvalError {

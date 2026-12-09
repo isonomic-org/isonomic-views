@@ -59,6 +59,16 @@ first two as well as seconds and shows them as written, in no time zone (`parse_
 a time, and a month as its first day (`parse_month`), so `formatDate(m, "MMMM yyyy")`
 shows a month and `addMonths(date(m), 1)` is the first day of the next.
 
+Dates run from 0001-01-01 to 9999-12-31, the years `date(text)` reads. `date(y, m, d)`,
+`addDays`, `addMonths`, `date + n`, `date - n` and `today()` give null for a day outside
+that range, and for a count that is NaN or infinite; a fraction of a day or month is cut
+toward zero. No date arithmetic can overflow, also on a date a host passes in.
+
+`sortBy(list, x => key, desc?)` orders keys of any kind and never fails: numbers, then text,
+dates, true and false, then other values (lists and records, kept in their order), each kind
+in its own order. `desc` reverses that order. A key that is null or NaN, a missing field,
+comes last either way. Items with equal keys keep their order.
+
 ## Dependencies
 
 `deps(expr)` returns the state paths an expression reads (`shared.seats`), cut at the first
