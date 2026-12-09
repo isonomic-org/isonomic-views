@@ -197,8 +197,8 @@ fn a_disabled_control_has_no_hover_look() {
     }
 }
 
-/// A link in a sentence: lighter under the pointer, lighter still pressed, and back to rest
-/// once the pointer leaves it.
+/// A link in a sentence: lighter under the pointer, lighter still pressed, the hover look once
+/// let go, and back to rest once the pointer leaves it.
 fn a_sentence_link_is_drawn_lighter_on_hover_and_press() {
     let mut s = Shown::of(view(
         "<Text>See <Link onClick={set(local.n, 3)}>the terms</Link> now.</Text>",
@@ -222,8 +222,10 @@ fn a_sentence_link_is_drawn_lighter_on_hover_and_press() {
     assert_ne!(rest, hover, "a hover look");
     assert_ne!(hover, pressed, "a pressed look");
     assert_ne!(rest, pressed, "pressed is not the rest look");
-    s.move_to(line(1.), Some(MouseButton::Left));
-    s.up(line(1.));
+    // Let go on the link (a drag off it would select the words it crossed), then leave it.
+    s.up(at);
+    assert_eq!(picture(&mut s), hover, "the hover look again once let go");
+    s.move_to(line(1.), None);
     assert_eq!(picture(&mut s), rest, "back to rest");
 }
 
