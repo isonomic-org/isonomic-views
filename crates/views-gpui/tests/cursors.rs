@@ -374,22 +374,30 @@ fn selectable_text_takes_a_press_and_opted_out_text_does_not() {
     assert_eq!(one, 1);
 }
 
-/// A link in a sentence is drawn from the link tokens: the rest colour, lighter under the
-/// pointer and lighter still pressed, all of one hue, as the library's own link steps; the
-/// underline is fainter at rest and the link colour on hover and press.
+/// A link in a sentence is drawn from the link tokens: the rest colour, then steps towards
+/// the background under the pointer and further pressed, as the library's own link fades. The
+/// steps are opaque, because a highlight's colour is blended onto the text colour, and the
+/// link token may be the text colour itself. The underline is fainter at rest.
 fn link_tokens_step_by_alpha() {
     let mut s = Shown::new();
     let t = s.cx.update(|cx| views_gpui::style::tokens(cx));
-    let same_hue = |a: ui::Hsla, b: ui::Hsla| (a.h, a.s, a.l) == (b.h, b.s, b.l);
-    for c in [t.link_hover, t.link_pressed, t.link_rule] {
-        assert!(same_hue(c, t.link), "{c:?} against {:?}", t.link);
-    }
+    let rgb = |c: ui::Hsla| {
+        let c = c.to_rgb();
+        [c.r, c.g, c.b]
+    };
+    let gap = |a: ui::Hsla, b: ui::Hsla| {
+        let (a, b) = (rgb(a), rgb(b));
+        (0..3).map(|i| (a[i] - b[i]).abs()).sum::<f32>()
+    };
+    assert_eq!((t.link_hover.a, t.link_pressed.a), (1., 1.), "{t:?}");
+    let (rest, hover, pressed) = (
+        gap(t.link, t.background),
+        gap(t.link_hover, t.background),
+        gap(t.link_pressed, t.background),
+    );
     assert!(
-        t.link.a > t.link_hover.a && t.link_hover.a > t.link_pressed.a,
-        "rest {:?}, hover {:?}, pressed {:?}",
-        t.link,
-        t.link_hover,
-        t.link_pressed
+        rest > hover && hover > pressed && pressed > 0.,
+        "distance from the background: rest {rest}, hover {hover}, pressed {pressed}"
     );
     assert!(t.link_rule.a < t.link.a, "the underline at rest is fainter");
 }

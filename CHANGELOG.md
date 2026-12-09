@@ -37,6 +37,8 @@ workspace shares one version.
 
 ### Fixed
 
+- A link in a sentence is drawn lighter under the pointer and lighter still pressed also where
+  the theme's link colour is the text colour.
 - The pointer is the text cursor over the boxes of a `CodeInput`, as over other text fields;
   a disabled one keeps the arrow.
 - An edit adds new starting fields inside records the state already holds, in `local` and
