@@ -400,8 +400,8 @@ fn split_and_join_round_trip_and_stop_at_the_limits() {
     assert_eq!(kind("split(repeat('a,', 1000), ',')"), ErrorKind::Size);
     assert_eq!(text("len(split(repeat('a', 1000), ''))"), "1000");
     assert_eq!(kind("split(repeat('a', 1001), '')"), ErrorKind::Size);
-    // A joined text at the text limit, and one byte over it: 1000 one-digit-to-three-digit
-    // numbers are 2890 bytes, and 999 separators carry the rest.
+    // 1000 numbers of one to three digits are 2890 bytes; then a joined text at the text
+    // limit, and one with separators that take it past the limit.
     assert_eq!(text("len(join(range(1000), ''))"), "2890");
     let limit = Limits::default().max_text;
     let fits = format!(
