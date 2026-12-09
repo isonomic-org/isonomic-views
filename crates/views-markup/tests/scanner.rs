@@ -37,9 +37,8 @@ fn span_ok(src: &str, s: Span, what: &str) {
     );
 }
 
-/// What every tree must satisfy, whatever the input: spans lie inside the source on character
-/// boundaries, name the text they claim to, nest, and follow each other in source order; only
-/// the last node of the tree may be text that is still growing.
+/// What every tree must satisfy: spans inside the source on character boundaries, naming
+/// their text, nested and in order; only the last node may be growing text.
 fn check_nodes(src: &str, d: &Document, nodes: &[Node], within: Span, last_path: bool) {
     let mut at = within.start;
     for (k, n) in nodes.iter().enumerate() {
