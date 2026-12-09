@@ -5,6 +5,14 @@ workspace shares one version.
 
 ## Unreleased
 
+## 1.0.0-rc.2 (2026-12-09)
+
+The second release candidate. It keeps the host API of 1.0.0-rc.1 and adds request ends,
+the source cut while streaming and `duplicate-key`; it fixes every known way a view could
+panic (sorting, dates, long formula chains, crossed bounds), and tightens numbers, text
+limits, action paths, markup edges and ID stability. `docs/integration.md` says how to pin
+this release.
+
 ### Added
 
 - `cancel(name)` action, `Effect::Cancelled`, `Host::cancel(ticket)` (does nothing by
