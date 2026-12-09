@@ -237,3 +237,27 @@ fn an_unkeyed_sibling_still_follows_keyed_ones_that_swap() {
     let new = re.root_node().unwrap().children.clone();
     assert_eq!(new, [old[2], old[1], old[0]]);
 }
+
+#[test]
+fn a_finished_sibling_that_moves_past_a_keyed_one_keeps_its_id() {
+    let src = r#"<View><Col><Text>a</Text></Col><Row key="k" /><Col><Text>b</Text></Col><Col><Text>c</Text></Col></View>"#;
+    let after = r#"<View><Col><Text>b</Text></Col><Col><Text>x</Text></Col><Row key="k" /><Col><Text>a</Text></Col></View>"#;
+    let d = Doc::parse(src, &lim());
+    let old = d.root_node().unwrap().children.clone();
+    let (re, _) = d.reparse(after, &lim());
+    let new = re.root_node().unwrap().children.clone();
+    assert_eq!(new[0], old[2], "b keeps its ID");
+    assert_eq!(new[2], old[1], "the keyed Row keeps its ID");
+    assert_eq!(
+        new[3], old[0],
+        "a keeps its ID after moving past the keyed Row"
+    );
+
+    let src = r#"<View><Row><Text>t0</Text></Row><Row key="k1"><Text>t1</Text></Row><Row><Text>t2</Text></Row><Row><Text>t3</Text></Row><Row key="k4""#;
+    let after = r#"<View><Row key="k1"><Text>t1</Text></Row><Row><Text>t2</Text></Row><Row><Text>t0</Text></Row><Row><Text>t3</Text></Row></View>"#;
+    let d = Doc::parse(src, &lim());
+    let old = d.root_node().unwrap().children.clone();
+    let (re, _) = d.reparse(after, &lim());
+    let new = re.root_node().unwrap().children.clone();
+    assert_eq!(new, [old[1], old[2], old[0], old[3]]);
+}

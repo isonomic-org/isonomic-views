@@ -331,7 +331,9 @@ fn insert(
 /// preferring identical subtrees (score 3), then nodes an open one can grow into (score 2),
 /// over same-tag nodes (score 1). Only a node whose
 /// source has fully arrived counts as identical, and ties go to the earliest match, so a
-/// source that only grew keeps every node where it was.
+/// source that only grew keeps every node where it was. Keyed matches are fixed points for the
+/// old open element: of matchings that score the same, one that does not pair it across a
+/// keyed match wins.
 fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> {
     let mut out = vec![None; new.len()];
     let Some(prev) = prev else { return out };
@@ -384,30 +386,40 @@ fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> 
         })
         .collect();
     // Keyed siblings matched above are fixed points: a pair whose two nodes have a different
-    // number of keyed matches before them crosses one. Such a pair costs one unit, and every
-    // score is scaled past the number of pairs, so this only chooses between matchings that
-    // are otherwise equal (an open node next to a keyed sibling keeps its place, not the ID of
-    // a sibling added on the keyed node's other side). Without keys nothing changes.
-    let keyed_before = |matched: &dyn Fn(usize) -> bool, upto: usize| -> usize {
-        (0..upto).filter(|&k| matched(k)).count()
+    // number of keyed matches before them crosses one. Such a pair of the old open element
+    // costs one unit, and every score is scaled past the number of pairs, so this only chooses
+    // between matchings that are otherwise equal: an open node next to a keyed sibling keeps
+    // its place, not the ID of a sibling added on the keyed node's other side. Finished nodes
+    // are matched as before (one that moved past a keyed sibling is still found by its content
+    // afterwards), and without keys nothing changes.
+    let before = |matched: &[bool]| -> Vec<usize> {
+        let mut n = 0;
+        matched
+            .iter()
+            .map(|&m| {
+                let here = n;
+                n += usize::from(m);
+                here
+            })
+            .collect()
     };
-    let old_seg: Vec<usize> = oi.iter().map(|&i| keyed_before(&|k| used[k], i)).collect();
-    let new_seg: Vec<usize> = nj
-        .iter()
-        .map(|&j| keyed_before(&|k| out[k].is_some(), j))
-        .collect();
+    let old_before = before(&used);
+    let new_before = before(&out.iter().map(Option::is_some).collect::<Vec<_>>());
+    let old_seg: Vec<usize> = oi.iter().map(|&i| old_before[i]).collect();
+    let new_seg: Vec<usize> = nj.iter().map(|&j| new_before[j]).collect();
     let scale = (oi.len().min(nj.len()) + 1) as i64;
     let score = |a: usize, b: usize| -> i64 {
-        let base = if !compatible(a, b) {
+        if !compatible(a, b) {
             return -1;
-        } else if identical(a, b) {
+        }
+        let base = if identical(a, b) {
             3
         } else if grows.get(a).and_then(|g| g.get(b)) == Some(&true) {
             2
         } else {
             1
         };
-        base * scale - i64::from(old_seg[a] != new_seg[b])
+        base * scale - i64::from(!old[oi[a]].complete && old_seg[a] != new_seg[b])
     };
     // Weighted longest common subsequence over suffixes, read forward so ties keep the
     // earliest pairs.
