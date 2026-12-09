@@ -317,14 +317,14 @@ fn slice_counts_negative_positions_from_the_end() {
 #[test]
 fn slice_with_positions_that_are_no_finite_numbers() {
     // NaN counts as 0; an infinite position is past that end and is clamped.
-    assert_eq!(text("slice([1, 2, 3], num('NaN'))"), "1, 2, 3");
-    assert_eq!(text("slice([1, 2, 3], 1, num('NaN'))"), "");
+    assert_eq!(text("slice([1, 2, 3], sqrt(-1))"), "1, 2, 3");
+    assert_eq!(text("slice([1, 2, 3], 1, sqrt(-1))"), "");
     assert_eq!(text("slice('abc', sqrt(-1), 2)"), "ab");
-    assert_eq!(text("slice('abc', num('inf'))"), "");
-    assert_eq!(text("slice('abc', -num('inf'))"), "abc");
-    assert_eq!(text("slice([1, 2, 3], 0, num('inf'))"), "1, 2, 3");
-    assert_eq!(text("slice([1, 2, 3], 0, -num('inf'))"), "");
-    assert_eq!(text("slice([1, 2, 3], -num('inf'), num('inf'))"), "1, 2, 3");
+    assert_eq!(text("slice('abc', pow(10, 400))"), "");
+    assert_eq!(text("slice('abc', -pow(10, 400))"), "abc");
+    assert_eq!(text("slice([1, 2, 3], 0, pow(10, 400))"), "1, 2, 3");
+    assert_eq!(text("slice([1, 2, 3], 0, -pow(10, 400))"), "");
+    assert_eq!(text("slice([1, 2, 3], -pow(10, 400), pow(10, 400))"), "1, 2, 3");
 }
 
 #[test]
