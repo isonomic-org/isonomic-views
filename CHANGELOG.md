@@ -42,6 +42,10 @@ workspace shares one version.
 ### Fixed
 
 - `SegmentedControl disabled` takes no press and no key, and draws its segments disabled.
+- A link in a sentence is drawn lighter under the pointer and lighter still pressed also where
+  the theme's link colour is the text colour.
+- The pointer is the text cursor over the boxes of a `CodeInput`, as over other text fields;
+  a disabled one keeps the arrow.
 - Text with `lines` under the `truncate` class (its own or a container's) is cut after its one
   line, so the ellipsis is in view and a selection holds only the drawn words.
 - A `Heading` with a computed level below 1 draws as level 1, not as the smallest; a value that
