@@ -205,8 +205,9 @@ reader's offset from UTC) or nothing. Formulas read it through the scope name `$
 Every formula of a frame sees the time of its tick, and bindings that use `today()`, `now()`
 or `formatTime()` are computed again when it moves. A host may give a clock only after the
 first frame or take it away: the formulas become null and timers stop without one, and start
-afresh once it is there. A time that moves backwards is shown as it is, but running timers
-and request timeouts keep the wait they had left.
+afresh once it is there. A time that moves backwards, also from the last time known before
+the clock went away, is shown as it is, but running timers and request timeouts keep the
+wait they had left. A request's timeout counts from the time of the frame it started in.
 
 A `Timer` runs while the renderer names it in each frame (`Runtime::timer(id, frame)`), so one
 in a hidden branch stops and starts afresh when shown again. It first fires `every` seconds

@@ -40,6 +40,8 @@ struct Running {
 #[derive(Default)]
 pub(crate) struct Clock {
     time: Option<Time>,
+    /// The last time a frame had, kept while the host gives none.
+    last: Option<f64>,
     timers: BTreeMap<(NodeId, Inst), Running>,
 }
 
@@ -48,6 +50,11 @@ impl Clock {
     pub fn value(&self) -> Option<Value> {
         self.time
             .map(|t| views_expr::clock_value(t.seconds, t.offset_minutes))
+    }
+
+    /// The seconds of the current frame, if it has a time.
+    pub(crate) fn seconds(&self) -> Option<f64> {
+        self.time.map(|t| t.seconds)
     }
 }
 
@@ -72,10 +79,14 @@ impl Runtime {
             let mut c = self.clock.borrow_mut();
             let moved = c.time != time;
             // A clock set back keeps each wait as long as it had left.
-            let back = match (c.time, time) {
-                (Some(was), Some(is)) if is.seconds < was.seconds => was.seconds - is.seconds,
+            // Measured from the last time known, also across frames without one.
+            let back = match (c.last, time) {
+                (Some(was), Some(is)) if is.seconds < was => (was - is.seconds).min(f64::MAX),
                 _ => 0.0,
             };
+            if let Some(t) = time {
+                c.last = Some(t.seconds);
+            }
             for t in c.timers.values_mut() {
                 t.due -= back;
             }

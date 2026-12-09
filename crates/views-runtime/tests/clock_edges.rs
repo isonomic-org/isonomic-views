@@ -227,3 +227,76 @@ fn a_request_timeout_keeps_the_wait_it_had_left_when_the_clock_is_set_back() {
     rt.tick();
     assert!(rt.waiting().is_empty());
 }
+
+const QUERY: &str = r#"<View local={{ rows: [] }}><Button onClick={query("orders", local.rows)}>Load</Button></View>"#;
+
+fn query_rt(host: Rc<FixtureHost>) -> Runtime {
+    let rt = rt(QUERY, host);
+    rt.set_request_timeout(Some(5.0));
+    rt
+}
+
+fn load(rt: &Runtime) {
+    rt.dispatch(
+        nodes(rt, "Button")[0],
+        "onClick",
+        &Frame::root(),
+        Value::Null,
+    );
+}
+
+#[test]
+fn a_request_started_after_the_clock_was_set_back_waits_its_full_timeout() {
+    let host = Rc::new(FixtureHost::default().with_later("orders").with_time(T0, 0));
+    let rt = query_rt(host.clone());
+    rt.tick();
+    // Set back before the next frame, and the request starts in between.
+    host.advance(-3600.0);
+    load(&rt);
+    rt.tick();
+    assert_eq!(rt.waiting().len(), 1);
+    host.advance(4.0);
+    rt.tick();
+    assert_eq!(rt.waiting().len(), 1);
+    host.advance(1.0);
+    rt.tick();
+    assert!(rt.waiting().is_empty());
+}
+
+#[test]
+fn a_clock_that_comes_back_earlier_keeps_a_request_wait() {
+    let host = Rc::new(FixtureHost::default().with_later("orders").with_time(T0, 0));
+    let rt = query_rt(host.clone());
+    rt.tick();
+    load(&rt);
+    host.advance(2.0);
+    rt.tick();
+    host.time.set(None);
+    rt.tick();
+    // Back an hour earlier than the last time known: three seconds are left.
+    set_time(&host, T0 + 2.0 - 3600.0, 0);
+    rt.tick();
+    host.advance(2.0);
+    rt.tick();
+    assert_eq!(rt.waiting().len(), 1);
+    host.advance(1.0);
+    rt.tick();
+    assert!(rt.waiting().is_empty());
+}
+
+#[test]
+fn a_clock_set_back_across_the_whole_range_does_not_break() {
+    let host = Rc::new(
+        FixtureHost::default()
+            .with_later("orders")
+            .with_time(1e308, 0),
+    );
+    let rt = query_rt(host.clone());
+    frame(&rt);
+    load(&rt);
+    set_time(&host, -1e308, 0);
+    frame(&rt);
+    set_time(&host, f64::NAN, 0);
+    frame(&rt);
+    assert_eq!(rt.today(), None);
+}
