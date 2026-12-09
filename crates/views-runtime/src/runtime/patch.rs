@@ -16,8 +16,12 @@ impl Runtime {
     /// copied, and only their diagnostics, cached values and data names looked at, so a
     /// streamed chunk costs in proportion to its patches, not to the size of the view.
     ///
+    /// The work is that of the patches, plus copying the child lists of the parents they
+    /// touch and the map's list of diagnostics.
+    ///
     /// Patches that do not lead to `next` are caught when the two maps then differ in size;
-    /// the whole of `next` is then taken, as `set_doc` does.
+    /// the whole of `next` is then taken, as `set_doc` does, and [`Runtime::fallbacks`]
+    /// counts it. Builds with debug assertions also check that the maps are equal.
     pub fn apply(&mut self, next: &Doc, patches: &[Patch]) {
         let touched = self.touched(patches);
         let mut removed = BTreeSet::new();
@@ -38,9 +42,15 @@ impl Runtime {
         self.doc.next_id = next.next_id;
         self.doc.diagnostics.clone_from(&next.diagnostics);
         if self.doc.nodes.len() != next.nodes.len() {
+            self.fallbacks.set(self.fallbacks.get() + 1);
             self.set_doc(next.clone());
             return;
         }
+        // Wrong patches that keep the number of nodes are caught in test builds.
+        debug_assert!(
+            self.doc == *next,
+            "the patches do not lead to the map given"
+        );
         {
             let mut errors = self.errors.borrow_mut();
             for id in removed.iter().filter(|id| **id != 0) {
@@ -129,5 +139,12 @@ impl Runtime {
     #[doc(hidden)]
     pub fn doc_work(&self) -> u64 {
         self.work.get()
+    }
+
+    /// How many times [`Runtime::apply`] was handed patches that did not fit and took the
+    /// whole map instead. For tests: zero while the patches come from the artifact.
+    #[doc(hidden)]
+    pub fn fallbacks(&self) -> u64 {
+        self.fallbacks.get()
     }
 }

@@ -10,7 +10,9 @@ What is built, newest first. Every deviation from the issues is stated here.
   removed node), drops the parsed formulas, cached values, diagnostics and repeated-key
   warnings of removed nodes only, re-checks the action lists of the nodes it copied and asks
   the host only for the data names those nodes read. `Runtime::set_doc` stays the full path
-  and gives the same result.
+  and gives the same result. The work is that of the patches, plus copying the child list of
+  each parent they touch (a row added to a list of 700 copies that list once) and the map's
+  list of diagnostics.
 - Changed: the runtime keeps its parsed formulas and cached values per node, so the entries
   of a removed node go without a sweep over the others.
 - Added: `Runtime::doc_work` (hidden; for tests) counts the nodes and table entries document
@@ -20,14 +22,20 @@ What is built, newest first. Every deviation from the issues is stated here.
   that `apply` keeps in step (one clone per touched node, not one per change); merging the
   root's starting records still compares them in full when the root's start is evaluated, and
   requests still waiting are checked one by one. Patches that do not lead to the new map are
-  caught only when the maps then differ in size; the whole map is taken then.
+  caught only when the maps then differ in size; the whole map is taken then and
+  `Runtime::fallbacks` (hidden; for tests) counts it. Builds with debug assertions also
+  check that the maps are equal, so wrong patches that keep the size fail in tests.
 - Tests: `crates/views-runtime/tests/patches.rs` (every corpus view streamed one character
   at a time and every line removed, swapped and put back, plus one edit: map, diagnostics,
   state, data, every value and the number of evaluations equal those of `set_doc`; a starting
   field added by patches is merged; one streamed row and one removed row of a view of over
   2,000 nodes stay within a few units of work per patch while `set_doc` passes 2,000;
-  patches that do not fit fall back to the whole map). The existing stability and state
-  tests pass unchanged.
+  patches that do not fit fall back to the whole map; no fallback while streaming or
+  editing); `crates/views-runtime/tests/patch_scenarios.rs` (requests waiting when their
+  node leaves, action-list syntax errors fixed, broken and removed, a formula changed on the
+  same node, repeated keys, a denied data name on the view as a whole);
+  `crates/views-runtime/tests/patch_random.rs` (60 mixed changes per corpus view and seed
+  under tight limits). The existing stability and state tests pass unchanged.
 
 ## 2026-12-09 · A cut frame keeps its rows' state and says where it was cut; only `ui` names the library
 

@@ -120,6 +120,8 @@ pub struct Runtime {
     evals: Cell<u64>,
     /// Nodes and table entries document updates looked at (see `doc_work`).
     work: Cell<u64>,
+    /// Times `apply` took the whole map because its patches did not fit.
+    fallbacks: Cell<u64>,
     pub(crate) errors: RefCell<BTreeMap<(NodeId, String), Diagnostic>>,
     /// The warning keys `checked_text` looked at since the renderer last called
     /// `keep_text_images`.
@@ -165,6 +167,7 @@ impl Runtime {
             seen_version: Cell::new(0),
             evals: Cell::new(0),
             work: Cell::new(0),
+            fallbacks: Cell::new(0),
             errors: RefCell::new(BTreeMap::new()),
             checked_now: RefCell::new(Default::default()),
             dup_keys: RefCell::default(),

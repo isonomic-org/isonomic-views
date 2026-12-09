@@ -87,6 +87,7 @@ impl Pair {
             );
         }
         assert_eq!(a.evals(), b.evals(), "{at}: evaluations");
+        assert_eq!(a.fallbacks(), 0, "{at}: the patches did not fit");
     }
 }
 
@@ -241,4 +242,5 @@ fn patches_that_do_not_fit_fall_back_to_the_whole_map() {
         .reparse("<View><Text>a</Text><Text>b</Text></View>", &lim);
     rt.apply(&next, &[]);
     assert_eq!(rt.doc(), &next);
+    assert_eq!(rt.fallbacks(), 1);
 }
