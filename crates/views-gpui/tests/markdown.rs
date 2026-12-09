@@ -14,7 +14,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use ui::{
     AnyWindowHandle, AppContext, Bounds, Entity, HeadlessAppContext, WindowBounds, WindowOptions,
-    assets::AllAssets, point, px, size,
+    assets::AllAssets, point, px, size, test::TestWindowExt,
 };
 use views_gpui::{Effect, Host, HostError, Limits, MemoryStore, ViewEvent, ViewPane};
 
