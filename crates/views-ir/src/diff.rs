@@ -160,6 +160,9 @@ pub fn apply(doc: &mut Doc, patches: &[Patch]) {
                 index,
                 node,
             } => {
+                if parent.is_some_and(|par| !doc.nodes.contains_key(&par)) {
+                    continue;
+                }
                 let n = crate::Node {
                     id: node.id,
                     kind: node.kind,
@@ -180,6 +183,9 @@ pub fn apply(doc: &mut Doc, patches: &[Patch]) {
                 }
             }
             Patch::Move { id, parent, index } => {
+                if !doc.nodes.contains_key(id) || bad_target(doc, *parent, *id) {
+                    continue;
+                }
                 if let Some(old) = doc.nodes.get(id).and_then(|n| n.parent)
                     && let Some(o) = doc.nodes.get_mut(&old)
                 {
@@ -218,6 +224,25 @@ pub fn apply(doc: &mut Doc, patches: &[Patch]) {
             }
         }
     }
+}
+
+/// Moving `id` under `parent` would leave it out of the tree: `parent` is unknown, is `id`
+/// itself, or lies under it.
+fn bad_target(doc: &Doc, parent: NodeId, id: NodeId) -> bool {
+    let Some(mut n) = doc.nodes.get(&parent) else {
+        return true;
+    };
+    // Bounded, so a map whose parent links form a loop cannot stall it.
+    for _ in 0..=doc.nodes.len() {
+        if n.id == id {
+            return true;
+        }
+        match n.parent.and_then(|p| doc.nodes.get(&p)) {
+            Some(p) => n = p,
+            None => return false,
+        }
+    }
+    true
 }
 
 fn place(doc: &mut Doc, id: NodeId, parent: NodeId, index: usize) {
