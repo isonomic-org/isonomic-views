@@ -35,9 +35,9 @@ fn default_columns_need_a_record_first() {
     }
 }
 
-/// Given no `columns` and rows whose first row changes, when the rows are written again with
-/// other fields first, then the columns follow the new first row (a
-/// cell for a field the row lacks is blank).
+/// Given no `columns` and the same two rows in either order, each with another field, when
+/// drawn, then the columns are the fields of whichever row comes first, and the other row's
+/// cell under them is blank, so it selects nothing.
 fn default_columns_follow_the_first_row() {
     let mut a = table(r#"[{x: 1}, {y: 2}]"#, "");
     let mut b = table(r#"[{y: 2}, {x: 1}]"#, "");

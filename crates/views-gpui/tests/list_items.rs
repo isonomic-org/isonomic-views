@@ -37,15 +37,63 @@ fn a_list_of_records_draws_title_description_and_badge() {
     assert!(lo > 360., "the badge sits at the right, from {lo}");
 }
 
-/// Given a record with an `icon` from the icon list, when drawn, then the icon is drawn in the
-/// marker's place at the left, and the title reads as before.
+/// The runs of columns, in logical pixels, where something is drawn on the line of `title`
+/// left of the title's text: the marker and the icon. Read before any selection is left on.
+fn marks(s: &mut Shown, title: &str) -> Vec<(f32, f32)> {
+    let top = s.find_y(title).expect("the title is drawn");
+    let mut bottom = top;
+    while s.line_at(bottom + 1.).starts_with(title) {
+        bottom += 1.;
+    }
+    let (px, scale, width) = s.pixels();
+    let text_left = s.left_of(top, title).expect("the title is selectable");
+    let rows = px.len() / width;
+    let end = ((text_left - 1.) * scale) as usize;
+    let (r0, r1) = (
+        ((top - 1.) * scale) as usize,
+        ((bottom + 1.) * scale) as usize,
+    );
+    // The page behind the item, just left of the title's text.
+    let band = |c: usize| (r0..r1.min(rows)).any(|r| px[r * width + c] != px[r * width + end]);
+    let mut runs = Vec::new();
+    let mut open: Option<usize> = None;
+    for c in 1..=end {
+        match (band(c) && c < end, open) {
+            (true, None) => open = Some(c),
+            (false, Some(a)) => {
+                runs.push((a as f32 / scale, c as f32 / scale));
+                open = None;
+            }
+            _ => {}
+        }
+    }
+    runs
+}
+
+/// Given a record with an `icon` from the icon list, when drawn, then the icon is drawn in
+/// the bullet's place: one mark left of the title, starting where the bullet starts, and no
+/// bullet beside it. The title reads as before.
 fn a_record_icon_takes_the_marker_s_place() {
     let mut with = list(r#"[{title: "Ada", icon: "star"}]"#, "");
     let mut without = list(r#"[{title: "Ada"}]"#, "");
-    assert_eq!(with.lines(), ["Ada"]);
     assert_ne!(with.picture(), without.picture(), "the icon is not drawn");
-    let (lo, _) = with.differs_from(&mut without).expect("drawn differently");
-    assert!(lo < 40., "the icon sits at the left, from {lo}");
+    let bullet = marks(&mut without, "Ada");
+    let icon = marks(&mut with, "Ada");
+    assert_eq!(bullet.len(), 1, "one bullet: {bullet:?}");
+    assert_eq!(
+        icon.len(),
+        1,
+        "the icon alone, no bullet beside it: {icon:?}"
+    );
+    assert!(
+        (icon[0].0 - bullet[0].0).abs() < 4.,
+        "the icon starts where the bullet does: {icon:?} {bullet:?}"
+    );
+    assert!(
+        icon[0].1 - icon[0].0 > bullet[0].1 - bullet[0].0,
+        "{icon:?} {bullet:?}"
+    );
+    assert_eq!(with.lines(), ["Ada"]);
 }
 
 /// Given two icons, when drawn, then each is drawn as itself: the pictures differ.
@@ -65,19 +113,27 @@ fn an_unknown_icon_keeps_the_bullet() {
     }
 }
 
-/// Given an ordered list whose record has an icon, when drawn, then the number stays and the
-/// icon is drawn as well: the picture differs from the numbered item without an icon, and
-/// only the title is selectable.
+/// Given an ordered list whose record has an icon, when drawn, then the number is drawn as
+/// without the icon and the icon follows it: the marks left of the title are the number's,
+/// unmoved, and then one more that starts after the number ends. Only the title selects.
 fn a_numbered_item_keeps_its_number_beside_its_icon() {
     let mut with = list(r#"[{title: "Ada", icon: "star"}]"#, " ordered");
     let mut without = list(r#"[{title: "Ada"}]"#, " ordered");
-    assert_eq!(with.lines(), ["Ada"]);
-    let (lo, _) = with.differs_from(&mut without).expect("the icon is drawn");
-    // The number comes first, so the change starts after it, still in the marker's column.
-    assert!(
-        lo > 0. && lo < 80.,
-        "the icon follows the number, from {lo}"
+    let number = marks(&mut without, "Ada");
+    let both = marks(&mut with, "Ada");
+    assert!(!number.is_empty(), "the number is drawn");
+    assert_eq!(both.len(), number.len() + 1, "{both:?} {number:?}");
+    assert_eq!(
+        &both[..number.len()],
+        &number[..],
+        "the number stays where it was"
     );
+    let ends = number.last().map_or(0., |r| r.1);
+    assert!(
+        both[number.len()].0 > ends,
+        "the icon starts after the number: {both:?}"
+    );
+    assert_eq!(with.lines(), ["Ada"]);
 }
 
 /// Given a record with a description and no title, when drawn, then the description is the
