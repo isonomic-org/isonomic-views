@@ -12,8 +12,9 @@ JavaScript-like, deliberately small:
 - Names: `local`, `shared`, `data`, `request`, loop variables, `event` (in actions), lambda
   parameters. Inside a lambda its parameter hides a scope name of the same name. A missing
   field is null; a name that no scope has is an error.
-- Access: `a.b`, `a[0]`, `a["key"]`. A list takes a whole number from 0, or the same number
-  written as text (`rows['0']`, the path `set` and `bind` write); a record takes text.
+- Access: `a.b`, `a[0]`, `a["key"]`. A list takes a whole number from 0, or text that reads
+  as one in decimal digits, leading zeros and a `+` allowed (`rows['0']`, the path `set` and
+  `bind` write); a record takes text.
   Any other key, or a key past the end, gives null.
 - Operators by precedence (low to high): `??`, `||`, `&&`, `== !=`, `< <= > >=`, `+ -`,
   `* / %`, unary `! -`. Conditional `c ? a : b`.
@@ -48,7 +49,8 @@ lambda (`map(xs, (v, i)`). A finished formula with a fault (`a b`, `a = b`) is n
   floating point (`pow(10, 400)` is infinite, `sqrt(-1)` is NaN).
 - `==` and `!=` never convert: values of different kinds are unequal (`null == false`,
   `0 == false` and `1 == '1'` are false), lists and records compare by content, and NaN
-  equals nothing. Comparing lists or records costs a step for every item compared. `<`, `<=`, `>` and `>=` order two numbers, texts (by code point), dates or
+  equals nothing. Comparing lists or records costs a step for every item compared. `<`, `<=`,
+  `>` and `>=` order two numbers, texts (by code point), dates or
   booleans; any other pair, null or NaN on either side, is a type error.
 - Formatting is fixed to English conventions in this milestone (`1,234.50`, `$`, `Nov 14, 2026`).
 
@@ -97,7 +99,8 @@ part.
 decimal text of the number (what Rust's `{}` prints) is rounded a half away from zero.
 `round(2.5)` is 3, `round(1.45, 1)` is 1.5, `round(1.005, 2)` is 1.01, `number(2.5)` is `3`,
 `currency(0.125)` is `$0.13`. `percent` moves the point two places in that text, so
-`percent(0.285)` is `29%`. A number too large to have a fraction is already rounded and comes back unchanged.
+`percent(0.285)` is `29%`. A number too large to have a fraction is already rounded and comes
+back unchanged.
 `compact` takes the unit of the rounded value (`999999` is `1M`, not `1000K`). Every format
 writes an infinite number as `∞` with its sign: `compact` gives `-∞`, `currency` `-$∞`.
 `num(text)` reads digits with an optional sign, point, exponent and thousands commas; other
@@ -113,7 +116,8 @@ null, so a later argument that would fail or cost much is never evaluated.
 
 `min`, `max`, `avg` and `sum` of several values skip a null wherever it stands, as they do
 inside a list: `min(null, 3)` is 3. `merge` names the type of the argument that is not a
-record: `merge(5, {a: 1})` fails with "merge does not accept number", and a null first argument gives null while a null
+record: `merge(5, {a: 1})` fails with "merge does not accept number", and a null first argument
+gives null while a null
 second one is that error. `merge` is shallow: a record in `b` replaces the one in `a`.
 
 `today()`, `now()` and `formatTime()` read the scope name `$clock` (`views_expr::CLOCK`,
@@ -152,5 +156,6 @@ comes last either way. Items with equal keys keep their order.
 ## Dependencies
 
 `deps(expr)` returns the state paths an expression reads (`shared.seats`), cut at the first
-dynamic index and excluding lambda parameters. A formula that calls `today()`, `now()` or `formatTime()`
+dynamic index and excluding lambda parameters. A formula that calls `today()`, `now()` or
+`formatTime()`
 also depends on `$clock`. The runtime's reactive cache is built on it.

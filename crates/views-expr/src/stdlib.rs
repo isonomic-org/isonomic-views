@@ -199,17 +199,7 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
     let null_in = v.first().is_some_and(Value::is_null)
         && !matches!(
             n,
-            "coalesce"
-                | "text"
-                | "len"
-                | "date"
-                | "plural"
-                | "join"
-                | "count"
-                | "sum"
-                | "min"
-                | "max"
-                | "avg"
+            "text" | "len" | "date" | "plural" | "join" | "count" | "sum" | "min" | "max" | "avg"
         );
     if null_in {
         return Ok(Value::Null);
@@ -498,7 +488,6 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
             let pat = opt_text(ev, v.get(1), "MMM d, yyyy")?;
             Value::str(date::format(date_of(n, &v[0])?, &pat))
         }
-        "coalesce" => v.iter().find(|x| !x.is_null()).cloned().unwrap_or_default(),
         "num" => {
             one(1, 1)?;
             match &v[0] {

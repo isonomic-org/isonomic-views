@@ -418,8 +418,9 @@ pub const SLOT: Component = Component {
     role: "group",
     children: Children::None,
     parent: None,
-    doc: "Content the host draws and edits itself, such as rich text. Shown only when the host \
-          grants it; otherwise a notice takes its place.",
+    doc: "Content the host draws and edits itself, such as rich text. A map, a media player \
+          or an embedded page is a Slot too: there is no tag for them. Shown only when the \
+          host grants it; otherwise a notice takes its place.",
     props: &[
         p(
             "name",

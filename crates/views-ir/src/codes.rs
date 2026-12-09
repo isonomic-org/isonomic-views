@@ -1,0 +1,151 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Every diagnostic code the engine reports, with what it means. The list is stable: a code
+//! keeps its name and meaning, new codes are added, none is renamed.
+
+/// Every diagnostic code the parser, the builder and its limits, the validator and the
+/// runtime report, sorted by name, each with a one-line meaning. A code not in this list is a
+/// bug; tests check every code the engine emits against it.
+pub const CODES: &[(&str, &str)] = &[
+    (
+        "action",
+        "an action failed when it ran (a bad path, a value of the wrong kind, a refusal)",
+    ),
+    (
+        "bad-action",
+        "an event prop holds something that is not a known action with the right arguments",
+    ),
+    (
+        "bad-attribute",
+        "a character in a tag that starts no attribute",
+    ),
+    (
+        "bad-bind",
+        "bind names something that is not writable local or shared state",
+    ),
+    ("bad-class", "a class word that is not an allowed utility"),
+    (
+        "bad-value",
+        "a literal outside its prop's type, range or options",
+    ),
+    (
+        "bare-text",
+        "text directly inside a container; wrap it in <Text>",
+    ),
+    (
+        "duplicate-attribute",
+        "an attribute set twice on one tag; the last one wins",
+    ),
+    ("duplicate-key", "rows of a For repeat a key"),
+    (
+        "else-without-if",
+        "an <Else> that does not follow an <If> or an <Else when=...>",
+    ),
+    ("empty", "the view has no root element"),
+    ("empty-expression", "an empty { } in text"),
+    ("expr-eval", "an expression failed when it was evaluated"),
+    ("expr-syntax", "an expression that does not parse"),
+    (
+        "extra-root",
+        "an element after the root element; it is ignored",
+    ),
+    (
+        "host-denied",
+        "the host refused or failed a request for data, an image, a slot or a call",
+    ),
+    ("invalid-child", "a child its parent does not accept"),
+    (
+        "limit",
+        "more of something than the runtime allows, such as timers; the rest does not run",
+    ),
+    (
+        "limit-depth",
+        "nesting deeper than the depth limit is dropped",
+    ),
+    (
+        "limit-list",
+        "a list longer than the list limit; only the first items are shown",
+    ),
+    (
+        "limit-nodes",
+        "more nodes than the node limit; the rest is dropped",
+    ),
+    (
+        "limit-source",
+        "a source longer than the source limit; the rest is ignored",
+    ),
+    (
+        "limit-state",
+        "a write that would take stored state past a size limit; nothing is stored",
+    ),
+    ("limit-text", "a text longer than the text limit is cut"),
+    (
+        "literal-required",
+        "a prop that must be written as a literal was written as an expression",
+    ),
+    (
+        "misplaced",
+        "a component outside the parent it must be in, or inside one it may not be in",
+    ),
+    ("missing-prop", "a required prop is missing"),
+    (
+        "missing-version",
+        "the root does not declare a catalog version",
+    ),
+    ("nested-view", "a <View> that is not the root"),
+    (
+        "outside-root",
+        "text or an expression outside the root element; it is ignored",
+    ),
+    ("root-not-view", "the root element is not <View>"),
+    ("stray-close", "a closing tag with no matching open tag"),
+    ("stray-lt", "a '<' in text that starts no tag"),
+    (
+        "too-deep",
+        "nesting deeper than the parser reads; the rest is ignored",
+    ),
+    ("unclosed-tag", "an element the source never closes"),
+    ("unknown-component", "a tag that is not in the catalog"),
+    (
+        "unknown-function",
+        "a call to a function that does not exist",
+    ),
+    (
+        "unknown-name",
+        "a name that is no scope or variable in reach",
+    ),
+    (
+        "unknown-prop",
+        "a prop the component does not have; it is ignored",
+    ),
+    (
+        "unquoted-value",
+        "an attribute value without quotes or braces",
+    ),
+    (
+        "unsupported-version",
+        "the view declares a catalog version this host does not support",
+    ),
+    (
+        "url-not-allowed",
+        "a URL or path where only a name the host resolves is allowed",
+    ),
+    (
+        "wrong-bracket",
+        "an expression closed by the wrong bracket; it is ignored",
+    ),
+];
+
+/// Whether `code` is in [`CODES`].
+pub fn is_code(code: &str) -> bool {
+    CODES.binary_search_by(|(c, _)| (*c).cmp(code)).is_ok()
+}
+
+/// The meaning of a code, if it is one.
+pub fn code_meaning(code: &str) -> Option<&'static str> {
+    CODES
+        .binary_search_by(|(c, _)| (*c).cmp(code))
+        .ok()
+        .map(|i| CODES[i].1)
+}
