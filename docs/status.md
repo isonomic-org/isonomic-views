@@ -7,11 +7,13 @@ What is built, newest first. Every deviation from the issues is stated here.
 Fixes #140.
 
 - Matching old and new children in order now treats keyed children, matched first, as fixed
-  points: among matchings that score the same, one that does not pair the old open element
-  across a keyed child wins. `<View><Col key="a"></Col><Col>` edited to `<View><Col></Col><Col
-  key="a"></Col><Col>` keeps the open `Col`'s ID, and the added `Col` gets a new one; before,
-  the added one took it. Finished children, and all children without keys, are matched as
-  before, and an unkeyed child between keyed ones that swap keeps its ID.
+  points for the old open element: among matchings that score the same, one that does not pair
+  it across a keyed child, or with a finished child identical to a finished old one, wins.
+  `<View><Col key="a"></Col><Col>` edited to `<View><Col></Col><Col key="a"></Col><Col>` keeps
+  the open `Col`'s ID, and the added `Col` gets a new one; before, the added one took it.
+  Lists without a keyed child, and finished children, are matched as before; an unkeyed child
+  between keyed ones that swap, and a finished child that moves past a keyed one, keep their
+  IDs.
 
 ## 2026-12-09 · Tests of catalog validation at its edges
 

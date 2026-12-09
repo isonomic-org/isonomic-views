@@ -390,8 +390,7 @@ fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> 
     // costs one unit, and every score is scaled past the number of pairs, so this only chooses
     // between matchings that are otherwise equal: an open node next to a keyed sibling keeps
     // its place, not the ID of a sibling added on the keyed node's other side. Finished nodes
-    // are matched as before (one that moved past a keyed sibling is still found by its content
-    // afterwards), and without keys nothing changes.
+    // are charged nothing, and without a keyed match nothing changes.
     let before = |matched: &[bool]| -> Vec<usize> {
         let mut n = 0;
         matched
@@ -407,6 +406,13 @@ fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> 
     let new_before = before(&out.iter().map(Option::is_some).collect::<Vec<_>>());
     let old_seg: Vec<usize> = oi.iter().map(|&i| old_before[i]).collect();
     let new_seg: Vec<usize> = nj.iter().map(|&j| new_before[j]).collect();
+    // A finished new node identical to a finished old one is left to that one (here or in the
+    // move pass below), so the open element is charged for taking it too. Both charges apply
+    // only where a keyed child was matched.
+    let has_twin: Vec<bool> = (0..nj.len())
+        .map(|b| (0..oi.len()).any(|a| identical(a, b)))
+        .collect();
+    let any_keyed = used.iter().any(|&u| u);
     let scale = (oi.len().min(nj.len()) + 1) as i64;
     let score = |a: usize, b: usize| -> i64 {
         if !compatible(a, b) {
@@ -419,7 +425,9 @@ fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> 
         } else {
             1
         };
-        base * scale - i64::from(!old[oi[a]].complete && old_seg[a] != new_seg[b])
+        let charged =
+            any_keyed && !old[oi[a]].complete && (old_seg[a] != new_seg[b] || has_twin[b]);
+        base * scale - i64::from(charged)
     };
     // Weighted longest common subsequence over suffixes, read forward so ties keep the
     // earliest pairs.

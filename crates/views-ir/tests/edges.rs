@@ -261,3 +261,21 @@ fn a_finished_sibling_that_moves_past_a_keyed_one_keeps_its_id() {
     let new = re.root_node().unwrap().children.clone();
     assert_eq!(new, [old[1], old[2], old[0], old[3]]);
 }
+
+#[test]
+fn an_open_element_does_not_take_a_finished_sibling_that_moved() {
+    // `a` moves past the keyed `Col`; the open `Col` must not take its ID.
+    let src = r#"<View><Col><Text>a</Text></Col><Col><Text>b</Text></Col><Col key="k"></Col><Col>"#;
+    let after = r#"<View><Col><Text>b</Text></Col><Col></Col><Col key="k"></Col><Col><Text>a</Text></Col></View>"#;
+    let d = Doc::parse(src, &lim());
+    let old = d.root_node().unwrap().children.clone();
+    let (re, _) = d.reparse(after, &lim());
+    let new = re.root_node().unwrap().children.clone();
+    assert_eq!(new[0], old[1], "b");
+    assert_eq!(new[2], old[2], "the keyed Col");
+    assert_eq!(new[3], old[0], "a keeps its ID");
+    assert_eq!(
+        re.nodes[&new[3]].children, d.nodes[&old[0]].children,
+        "and so does its text"
+    );
+}
