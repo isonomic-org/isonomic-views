@@ -147,7 +147,22 @@ fn cross_axis_alignment_places_the_child() {
     near(f(at("items-end").bottom()), PAD + 64., "end");
     let c = at("items-center");
     near((f(c.top()) + f(c.bottom())) / 2., PAD + 32., "center");
-    near(f(at("items-stretch").size.height), 64., "stretch");
+    // A stretched column is as tall as the row, so its last child can sit at the bottom.
+    let tall = |word: &str| {
+        boxes(
+            &format!(
+                r#"<Row class="{word}"><Col class="h-16">{}</Col><Col class="justify-end">{}</Col></Row>"#,
+                a(),
+                b()
+            ),
+            2,
+        )[1]
+    };
+    near(f(tall("items-stretch").bottom()), PAD + 64., "stretch");
+    assert!(
+        f(tall("items-start").bottom()) < PAD + 32.,
+        "start does not stretch"
+    );
 }
 
 /// Given a `Row` with each `justify-*` word, when drawn, then its child sits at the start,
@@ -268,24 +283,27 @@ fn height_words_set_the_height() {
         ("lg", 320.),
         ("xl", 440.),
     ];
-    let after = |el: &str| {
+    // The measured text after `el`, which holds `inner` measured texts of its own.
+    let after = |el: &str, inner: usize| {
         boxes(
             &format!(r#"<Col class="gap-0">{el}{}</Col>"#, probe("After", "")),
-            1,
-        )[0]
+            inner + 1,
+        )[inner]
     };
     for (word, h) in heights {
-        let s = after(&format!(
-            r#"<ScrollArea height="{word}"><Text>a</Text></ScrollArea>"#
-        ));
+        let s = after(
+            &format!(r#"<ScrollArea height="{word}">{}</ScrollArea>"#, a()),
+            1,
+        );
         near(f(s.top()), PAD + h, &format!("ScrollArea {word}"));
     }
-    let chart = |word: &str| {
-        f(after(&format!(
+    let chart =
+        |word: &str| {
+            f(after(&format!(
             r#"<Chart type="bar" data={{[{{k: "a", v: 1}}]}} x="k" y="v" height="{word}" />"#
-        ))
+        ), 0)
         .top())
-    };
+        };
     let md = chart("md");
     for (word, h) in heights {
         near(chart(word) - md, h - 240., &format!("Chart {word}"));
