@@ -2,6 +2,27 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Every palette name, height word and class kind in the corpus
+
+- Added: two corpus views, `sprint-board` and `storage-plan`. With the others the corpus now
+  uses all twelve palette names, every height word and every kind of class the authoring
+  guide lists. `the_corpus_uses_every_palette_name_height_word_and_class` in views-catalog's
+  `corpus.rs` reads the class words from `PATTERNS` (now public), the height words from the
+  catalog and the palette names from props and parsed string values, and fails when one goes
+  unused.
+- Added: `class_layout.rs` in views-gpui measures in a window what these classes draw:
+  `gap-x-N`, `gap-y-N`, `px-N`, `py-N`, `pt-N`, `pb-N`, `w-N`, `max-w-N`, `w-full`, `h-N`,
+  `h-full`, `grow`, `shrink-0`, `flex-1` with `min-w-0`, the `items-*` and `justify-*` words
+  (a class wins over the `justify` prop), `grid-cols-N` with `col-span-N`, `truncate` and the
+  inset of `border`. It checks that each text size is taller than the one before and bold is
+  wider than normal, and measures the height of a `ScrollArea` and a `Chart` for each height
+  word. Text alignment, `text-muted`, backgrounds and radii are not measured; `tokens.rs`
+  tests their mapping. The two new views draw without diagnostics in light and dark.
+- Added: `cargo xtask deps` reads every source file under `crates/views-gpui/src` and fails
+  on one other than `style.rs` that reads the theme or names icons (rule 5), and on a public
+  re-export of either from `style.rs`, naming the file and line. Comments and strings are
+  left out. Tests: `xtask/src/theme_tests.rs`.
+
 ## 2026-12-09 · Form controls: steps, decimal sliders, changes only on a change
 
 - Changed: a `NumberInput` steps by its `step` on a press of its up or down button and on the

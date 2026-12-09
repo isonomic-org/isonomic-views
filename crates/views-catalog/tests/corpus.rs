@@ -7,7 +7,8 @@
 
 use std::collections::BTreeSet;
 
-use views_catalog::{COMPONENTS, validate};
+use views_catalog::{COMPONENTS, PALETTE, PATTERNS, Type, parse_class, validate};
+use views_expr::{Expr, Value, parse};
 use views_ir::{Doc, Limits, Patch, Severity, apply};
 
 fn corpus() -> Vec<(String, String)> {
@@ -143,4 +144,133 @@ fn the_corpus_covers_the_catalog_scopes_and_actions() {
     ] {
         assert!(text.contains(action), "action {action}");
     }
+}
+
+/// Utilities whose word is a kind of its own: each text size, weight, surface and radius.
+const VALUED: &[&str] = &["TextSize", "Font", "Bg", "Rounded"];
+
+/// A utility with its step, ratio or place left out, so `gap-x-2` and `gap-x-5` are one kind,
+/// as are `aspect-1/1` and `aspect-16/9`; `text-lg` and `text-sm` are two.
+fn kind(word: &str) -> Option<String> {
+    let (ok, _) = parse_class(word);
+    let u = format!("{:?}", ok.first()?);
+    Some(match u.split_once('(') {
+        Some((k, _)) if !VALUED.contains(&k) => k.to_string(),
+        _ => u,
+    })
+}
+
+/// Every class word the authoring guide lists, with `N` replaced by a step the utility
+/// accepts and `a|b|c` spelled out (`items-start|center` is `items-start items-center`).
+/// Breakpoint prefixes are left out: they wrap the other words.
+fn guide_words() -> Vec<String> {
+    let mut out = Vec::new();
+    for (pattern, _) in PATTERNS {
+        for w in pattern.split_whitespace().filter(|w| !w.contains(':')) {
+            let mut alts = w.split('|');
+            let first = alts.next().unwrap_or_default();
+            let prefix = first.find('-').map_or("", |i| &first[..=i]);
+            let mut words = vec![first.to_string()];
+            words.extend(alts.map(|a| format!("{prefix}{a}")));
+            for w in words {
+                let word = match w.strip_suffix('N') {
+                    Some(stem) => ["1", "8"]
+                        .iter()
+                        .map(|n| format!("{stem}{n}"))
+                        .find(|c| parse_class(c).1.is_empty())
+                        .unwrap_or(w),
+                    None => w,
+                };
+                assert!(parse_class(&word).1.is_empty(), "{word} does not parse");
+                out.push(word);
+            }
+        }
+    }
+    out
+}
+
+/// Every string literal in an expression.
+fn strings(e: &Expr, out: &mut BTreeSet<String>) {
+    match e {
+        Expr::Lit(Value::Str(s)) => {
+            out.insert(s.to_string());
+        }
+        Expr::Lit(_) | Expr::Var(_) => {}
+        Expr::Member(b, _) | Expr::Unary(_, b) | Expr::Lambda(_, b) => strings(b, out),
+        Expr::Index(a, b) | Expr::Binary(_, a, b) => {
+            strings(a, out);
+            strings(b, out);
+        }
+        Expr::Cond(a, b, c) => {
+            strings(a, out);
+            strings(b, out);
+            strings(c, out);
+        }
+        Expr::Call(_, xs) | Expr::List(xs) => xs.iter().for_each(|x| strings(x, out)),
+        Expr::Record(fs) => fs.iter().for_each(|(_, x)| strings(x, out)),
+    }
+}
+
+/// The words a `ScrollArea`'s `height` takes, as the catalog lists them.
+fn height_words() -> &'static [&'static str] {
+    let area = COMPONENTS
+        .iter()
+        .find(|c| c.tag == "ScrollArea")
+        .expect("ScrollArea");
+    match area.props.iter().find(|p| p.name == "height").map(|p| p.ty) {
+        Some(Type::Enum(words)) => words,
+        other => panic!("ScrollArea height is {other:?}"),
+    }
+}
+
+/// Given every corpus view, when its colours, height words and class words are collected,
+/// then every palette name (as a prop or as a string in an expression), every height word the
+/// catalog lists for `ScrollArea`'s `height` (used as the `height` of any component: a
+/// `ScrollArea`, `Chart` or `Skeleton` takes the same words) and every kind of class the
+/// authoring guide lists is used by at least one view.
+#[test]
+fn the_corpus_uses_every_palette_name_height_word_and_class() {
+    let (mut values, mut heights, mut kinds) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
+    for (_, src) in corpus() {
+        let doc = Doc::parse(&src, &Limits::default());
+        for n in doc.nodes.values() {
+            values.extend(n.prop("color").map(str::to_string));
+            heights.extend(n.prop("height").map(str::to_string));
+            for w in n.prop("class").unwrap_or("").split_whitespace() {
+                kinds.extend(kind(w));
+            }
+            for b in n.bindings.values() {
+                if let Ok(e) = parse(b) {
+                    strings(&e, &mut values);
+                }
+            }
+        }
+    }
+    let missing: Vec<&str> = PALETTE
+        .iter()
+        .copied()
+        .filter(|c| !values.contains(*c))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "palette names not in the corpus: {missing:?}"
+    );
+    let words = height_words();
+    assert!(words.len() >= 5, "{words:?}");
+    let missing: Vec<&str> = words
+        .iter()
+        .copied()
+        .filter(|h| !heights.contains(*h))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "height words not in the corpus: {missing:?}"
+    );
+    let words = guide_words();
+    assert!(words.len() > 60, "found only {} guide words", words.len());
+    let missing: Vec<&String> = words
+        .iter()
+        .filter(|w| kind(w).is_none_or(|k| !kinds.contains(&k)))
+        .collect();
+    assert!(missing.is_empty(), "classes not in the corpus: {missing:?}");
 }

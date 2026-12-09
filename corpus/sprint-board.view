@@ -1,0 +1,42 @@
+<View version="0.1" title="Sprint board" local={{ weeks: [
+  {week: "W1", design: 3, build: 8, test: 2, docs: 1, ops: 2},
+  {week: "W2", design: 4, build: 6, test: 4, docs: 2, ops: 1},
+  {week: "W3", design: 2, build: 9, test: 5, docs: 1, ops: 3},
+  {week: "W4", design: 1, build: 7, test: 6, docs: 3, ops: 2}
+], tasks: [
+  {title: "Sketch the new onboarding", label: "Design", color: "magenta"},
+  {title: "Build the import screen", label: "Build", color: "blue"},
+  {title: "Fix totals on the invoice page", label: "Bug", color: "red"},
+  {title: "Write the export guide", label: "Docs", color: "cyan"},
+  {title: "Check the release on staging", label: "Test", color: "green"},
+  {title: "Review open pull requests", label: "Review", color: "yellow"},
+  {title: "Tidy old branches", label: "Chore", color: "gray"}
+] }}>
+  <Col class="gap-4 p-4">
+    <Heading>Sprint board</Heading>
+    <Row class="gap-3 wrap">
+      <Row class="gap-1 items-center"><Icon name="palette" color="magenta" /><Text>Design</Text></Row>
+      <Row class="gap-1 items-center"><Icon name="code" color="blue" /><Text>Build</Text></Row>
+      <Row class="gap-1 items-center"><Icon name="tag" color="red" /><Text>Bug</Text></Row>
+      <Row class="gap-1 items-center"><Icon name="book-open" color="cyan" /><Text>Docs</Text></Row>
+      <Row class="gap-1 items-center"><Icon name="rocket" color="green" /><Text>Test</Text></Row>
+      <Row class="gap-1 items-center"><Icon name="inbox" color="yellow" /><Text>Review</Text></Row>
+      <Row class="gap-1 items-center"><Icon name="folder" color="gray" /><Text>Chore</Text></Row>
+    </Row>
+    <Chart type="bar" label="Tasks closed each week" data={local.weeks} x="week" y={[
+      {key: "design", label: "Design", color: "chart-1"},
+      {key: "build", label: "Build", color: "chart-2"},
+      {key: "test", label: "Test", color: "chart-3"},
+      {key: "docs", label: "Docs", color: "chart-4"},
+      {key: "ops", label: "Ops", color: "chart-5"}
+    ]} stacked legend height="lg" />
+    <ScrollArea height="xl">
+      <For each={local.tasks} as="task">
+        <Row class="gap-2 items-center">
+          <Icon name="tag" color={task.color} label={task.label} />
+          <Text>{task.title}</Text>
+        </Row>
+      </For>
+    </ScrollArea>
+  </Col>
+</View>

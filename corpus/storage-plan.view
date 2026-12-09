@@ -1,0 +1,56 @@
+<View version="0.1" title="Storage plan" local={{ files: [
+  {name: "quarterly-report-final-version-with-appendix.pdf", size: "48 MB"},
+  {name: "team-photo.jpg", size: "12 MB"},
+  {name: "budget.xlsx", size: "2 MB"}
+] }}>
+  <Col class="gap-y-4 px-4 pt-4 pb-6 h-full">
+    <Row class="gap-x-3 items-stretch justify-start">
+      <Col class="w-32 shrink-0 p-3 gap-1 bg-accent rounded-xl justify-center">
+        <Text class="text-2xl font-bold text-center">62 GB</Text>
+        <Text class="text-xs text-muted text-center">of 100 GB used</Text>
+      </Col>
+      <Col class="grow min-w-0 p-3 gap-1 bg-surface border rounded-lg">
+        <Text class="text-lg font-semibold text-left">Team plan</Text>
+        <Text class="text-sm font-normal text-muted">Renews on the first of each month.</Text>
+      </Col>
+    </Row>
+    <Grid cols={3} class="gap-3 w-full">
+      <Col class="col-span-2 p-3 gap-2 bg-muted rounded-md">
+        <Text class="text-base font-medium">Largest files</Text>
+        <For each={local.files} as="f">
+          <Row class="gap-2 justify-between">
+            <Text class="truncate min-w-0">{f.name}</Text>
+            <Text class="text-right text-muted shrink-0">{f.size}</Text>
+          </Row>
+        </For>
+      </Col>
+      <Col class="p-3 gap-2 border rounded justify-end h-full">
+        <Text class="text-xl font-bold text-right">38 GB</Text>
+        <Text class="text-sm text-muted text-right">free</Text>
+      </Col>
+    </Grid>
+    <Col class="grid-cols-2 gap-2">
+      <Row class="h-12 px-3 items-center bg-surface rounded-sm">
+        <Text>Photos</Text>
+      </Row>
+      <Row class="h-12 px-3 items-center border rounded-none">
+        <Text>Documents</Text>
+      </Row>
+    </Col>
+    <Grid cols={3} class="gap-2">
+      <Col class="row-span-2 min-h-24 p-3 bg-muted rounded-md justify-end">
+        <Text class="font-medium">Photos</Text>
+      </Col>
+      <Col class="aspect-16/9 p-3 border rounded-md"><Text>Music</Text></Col>
+      <Col class="aspect-16/9 p-3 border rounded-md"><Text>Videos</Text></Col>
+      <Col class="col-span-2 p-3 gap-1 bg-surface rounded-md select-none">
+        <Text class="text-xs text-muted">Shared folder link</Text>
+        <Text class="select-text truncate">files.example.com/team/shared</Text>
+      </Col>
+    </Grid>
+    <Row class="gap-2 justify-start">
+      <Row class="px-3 py-1 bg-muted rounded-full"><Text class="text-xs">Synced</Text></Row>
+      <Row class="px-3 py-1 border rounded-full"><Text class="text-xs">3 shared folders</Text></Row>
+    </Row>
+  </Col>
+</View>
