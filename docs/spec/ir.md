@@ -22,8 +22,8 @@ by parent, and old IDs are carried over:
    pairs, so an open element keeps its ID when a same-tag sibling is added or removed before
    it. Keyed children matched in step 1 are fixed points: among matchings that score the same,
    one that does not pair the old open element across a keyed child, or with a finished child
-   identical to a finished old one, wins, so an open element after a keyed sibling keeps its ID
-   when a sibling is added before that keyed one.
+   that finished old children of the same content can take, wins, so an open element after a
+   keyed sibling keeps its ID when a sibling is added before that keyed one.
 3. Identical subtrees that moved out of order are matched afterwards (they become moves).
 4. Anything unmatched gets a fresh ID. IDs are never reused within a document's life.
 
