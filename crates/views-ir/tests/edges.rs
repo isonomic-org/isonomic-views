@@ -7,7 +7,7 @@
 mod common;
 
 use common::{by_prop, edit, lim};
-use views_ir::{Artifact, Doc, EditError, Kind, NodeData, Patch, Span, apply};
+use views_ir::{Artifact, Doc, EditError, Kind, NodeData, NodeId, Patch, Span, apply};
 
 #[test]
 fn overlapping_matches_are_ambiguous() {
@@ -154,5 +154,44 @@ fn apply_ignores_unknown_ids() {
         apply(&mut got, &[p]);
         assert_eq!(got.nodes, d.nodes, "{name}");
         assert_eq!(got.root, d.root, "{name}");
+    }
+}
+
+/// IDs of the root's children after `prev` grows into `next`, by a reparse and by appending.
+fn grown_ids(prev: &str, next: &str) -> (Vec<NodeId>, Vec<NodeId>, Vec<NodeId>) {
+    let kids = |d: &Doc| d.root_node().unwrap().children.clone();
+    let old = Doc::parse(prev, &lim());
+    let (re, _) = old.reparse(next, &lim());
+    let mut a = Artifact::create(prev, lim());
+    a.append(&next[prev.len()..]);
+    (kids(&old), kids(&re), kids(a.doc()))
+}
+
+#[test]
+fn a_cut_tag_whose_value_a_later_attribute_changes_keeps_its_id() {
+    for next in [
+        r#"<View><Col a="1" a="2"><Text>x</Text></Col><Col a="1""#,
+        r#"<View><Col a="1" a="2"><Text>x</Text></Col><Col a="1"><Text>y</Text></Col></View>"#,
+        r#"<View><Col a="1" a={x}><Text>x</Text></Col><Col a="1""#,
+    ] {
+        let (old, re, app) = grown_ids(r#"<View><Col a="1""#, next);
+        assert_eq!(re[0], old[0], "reparse: {next}");
+        assert_eq!(app, re, "append and reparse differ: {next}");
+    }
+}
+
+#[test]
+fn removing_an_identical_finished_sibling_keeps_the_open_ones_id() {
+    for (src, after) in [
+        (
+            "<View><Col><Text>a</Text></Col><Col><Text>a</Text>",
+            "<View><Col><Text>a</Text>",
+        ),
+        ("<View><Text>a</Text><Text>a", "<View><Text>a"),
+    ] {
+        let d = Doc::parse(src, &lim());
+        let open = d.root_node().unwrap().children[1];
+        let (re, _) = d.reparse(after, &lim());
+        assert_eq!(re.root_node().unwrap().children, [open], "{src}");
     }
 }

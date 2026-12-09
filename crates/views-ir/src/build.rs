@@ -365,7 +365,10 @@ fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> 
         let keys_clash = matches!((&old_keys[oi[a]], &n.key), (Some(x), Some(y)) if x != y);
         o.kind == n.kind && o.tag == n.tag && !keys_clash
     };
-    let identical = |a: usize, b: usize| old[oi[a]].complete && ofp[a] == new[nj[b]].fp;
+    // Only finished nodes are identical: a node still open may yet differ, so it is matched
+    // by what it grew from (score 2), not by a finished sibling with the same content.
+    let identical =
+        |a: usize, b: usize| old[oi[a]].complete && new[nj[b]].complete && ofp[a] == new[nj[b]].fp;
     // A node still open can grow into any new node that has all it had. Preferring such a
     // node (score 2) keeps an open node's ID when a sibling of the same tag is added or
     // removed before it; while the source only grows, ties still keep the earliest pairs.
@@ -439,7 +442,9 @@ fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> 
 
 /// The open node `o` could have become `n` by more source arriving: same kind and tag, every
 /// prop and binding it had with the same value, its finished children unchanged and its open
-/// ones grown, and text that continues its text.
+/// ones grown, and text that continues its text. An element without children may still be in
+/// its opening tag, where a later attribute of the same name can change a value, so its props
+/// and bindings are not compared.
 fn grows_into(prev: &Doc, o: &Node, n: &Tmp, memo: &mut HashMap<NodeId, u64>) -> bool {
     if o.kind != n.kind || o.tag != n.tag || o.children.len() > n.children.len() {
         return false;
@@ -447,7 +452,8 @@ fn grows_into(prev: &Doc, o: &Node, n: &Tmp, memo: &mut HashMap<NodeId, u64>) ->
     let kept = |a: &BTreeMap<String, String>, b: &BTreeMap<String, String>| {
         a.iter().all(|(k, v)| b.get(k) == Some(v))
     };
-    if !kept(&o.props, &n.props) || !kept(&o.bindings, &n.bindings) {
+    let head_done = !o.children.is_empty();
+    if head_done && (!kept(&o.props, &n.props) || !kept(&o.bindings, &n.bindings)) {
         return false;
     }
     // An entity cut by the end of the input is decoded once it is complete, so compare only
