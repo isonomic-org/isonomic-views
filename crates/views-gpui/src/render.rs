@@ -376,11 +376,19 @@ impl ViewPane {
             }
             "Slot" => self.slot_el(id, frame, window, cx),
             "Menu" => {
-                let el = self.menu_el(id, frame, cx);
+                let el = if self.contained() {
+                    self.contained_menu(id, frame, cx)
+                } else {
+                    self.menu_el(id, frame, cx)
+                };
                 self.natural(id, el)
             }
             "Popover" => {
-                let el = self.popover_el(id, frame, cx);
+                let el = if self.contained() {
+                    self.contained_popover(id, frame, window, cx)
+                } else {
+                    self.popover_el(id, frame, cx)
+                };
                 self.natural(id, el)
             }
             _ => self.widget(n, frame, window, cx),

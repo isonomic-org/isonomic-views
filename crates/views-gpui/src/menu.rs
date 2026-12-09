@@ -27,7 +27,7 @@ use crate::{ViewPane, pane::StateKey, style};
 
 /// One line of a menu, read from the view when its button is drawn.
 #[derive(Clone)]
-enum Line {
+pub(crate) enum Line {
     Item {
         id: NodeId,
         frame: Frame,
@@ -42,7 +42,7 @@ enum Line {
 
 impl ViewPane {
     /// The button that opens a menu or a popover: the node's label, icon, look and size.
-    fn opener(&mut self, id: NodeId, frame: &Frame) -> Button {
+    pub(crate) fn opener(&mut self, id: NodeId, frame: &Frame) -> Button {
         let label = self.s(id, "label", frame).unwrap_or_default();
         self.note(id, frame, &label);
         let mut b = Button::new(self.eid(id, frame)).label(label);
@@ -72,7 +72,7 @@ impl ViewPane {
     }
 
     /// The lines of a menu: its items and dividers, with `If`, `Else` and `For` expanded in place.
-    fn lines(&mut self, ids: &[NodeId], frame: &Frame, out: &mut Vec<Line>) {
+    pub(crate) fn lines(&mut self, ids: &[NodeId], frame: &Frame, out: &mut Vec<Line>) {
         let mut chain = Chain::default();
         for &id in ids {
             let Some(n) = self.rt.doc().node(id) else {
@@ -203,7 +203,13 @@ impl ViewPane {
     }
 
     /// The reader opened or closed the popover: state follows.
-    fn popover_set(&mut self, id: NodeId, frame: &Frame, open: bool, cx: &mut Context<Self>) {
+    pub(crate) fn popover_set(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        open: bool,
+        cx: &mut Context<Self>,
+    ) {
         let key = self.key(id, frame);
         if self.rt.has(id, "bind") {
             let _ = self.rt.write_bind(id, frame, Value::Bool(open));
@@ -217,7 +223,7 @@ impl ViewPane {
 
     /// The content of an open popover. Like a dialog's, it is built outside the pane's own
     /// frame: it gets its own record of the state it used, and leaves the frame's flags alone.
-    fn popover_body(
+    pub(crate) fn popover_body(
         &mut self,
         id: NodeId,
         frame: &Frame,

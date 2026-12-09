@@ -1,0 +1,448 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The popups a contained pane draws itself (see `contain.rs`): `Popover`, `Tooltip`, and the
+//! lists of `Menu` and `Select`, which take the keys: Up and Down (Home, End) move along the
+//! rows, Enter or Space chooses, Escape closes.
+
+use std::rc::Rc;
+
+use ui::{
+    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Role,
+    StatefulInteractiveElement, Styled, Window,
+    component::{Disableable, Icon, button::Button, h_flex, v_flex},
+    div,
+};
+use views_expr::Value;
+use views_ir::NodeId;
+use views_runtime::Frame;
+
+use crate::{
+    ViewPane,
+    contain::Close,
+    menu::Line,
+    pane::StateKey,
+    style,
+    widgets::{options, same_choice},
+};
+
+/// One row of a list popup.
+#[derive(Default)]
+pub(crate) struct Row {
+    pub label: String,
+    pub checked: bool,
+    pub icon: Option<String>,
+    pub danger: bool,
+    pub disabled: bool,
+    /// A press keeps the list open (a choice of several).
+    pub stay: bool,
+    /// A line between rows, not a row.
+    pub rule: bool,
+    /// What choosing it does.
+    pub act: Option<Close>,
+}
+
+/// The row the keys start on: unset until the list is drawn.
+const UNSET: usize = usize::MAX;
+
+impl ViewPane {
+    fn end_aligned(&self, id: NodeId, frame: &Frame) -> bool {
+        self.s(id, "align", frame).as_deref() == Some("end")
+    }
+
+    /// A `Popover` in a contained pane. Opening it moves the focus into it.
+    pub(crate) fn contained_popover(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let opener = self.opener(id, frame);
+        if self.flag(id, "disabled", frame) {
+            return opener.disabled(true).into_any_element();
+        }
+        let key = self.key(id, frame);
+        let open = if self.rt.has(id, "bind") {
+            self.flag(id, "bind", frame)
+        } else {
+            self.popped.contains(&key)
+        };
+        let (f, k) = (frame.clone(), key.clone());
+        let opener = opener.on_click(cx.listener(move |this, _, window, cx| {
+            this.popover_set(id, &f, !open, cx);
+            if !open {
+                this.popup_focus(&k, cx).focus(window, cx);
+            }
+        }));
+        let el = self.anchored(key.clone(), opener.into_any_element());
+        if open {
+            self.popovers_met.insert(key.clone());
+            let f = frame.clone();
+            let close: Close = Rc::new(move |this, cx| this.popover_set(id, &f, false, cx));
+            let (slot, depth) = self.open_popup(&key, close, cx);
+            let body = self.popover_body(id, frame, window, cx);
+            let width = match self.s(id, "width", frame).as_deref() {
+                Some("sm") => style::size(56),
+                Some("lg") => style::size(96),
+                _ => style::size(72),
+            } + style::step(3) * 2.;
+            let end = self.end_aligned(id, frame);
+            let body = self.surface(cx).p_3().child(body).into_any_element();
+            self.popup_at(
+                slot,
+                &key,
+                |p| p.popup(Some(width), end, false),
+                body,
+                (depth, Role::Dialog),
+                cx,
+            );
+        }
+        el
+    }
+
+    pub(crate) fn list_close() -> Close {
+        Rc::new(|this, cx| {
+            this.contain.list = None;
+            cx.notify();
+        })
+    }
+
+    /// Open or close the list of the opener `key`; an opened list takes the focus.
+    pub(crate) fn list_toggle(
+        &mut self,
+        key: &StateKey,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let open = self.contain.list.as_ref() == Some(key);
+        self.contain.list = (!open).then(|| key.clone());
+        self.contain.active = UNSET;
+        self.contain.rows.clear();
+        if !open {
+            self.popup_focus(key, cx).focus(window, cx);
+        }
+        cx.notify();
+    }
+
+    /// Choose row `n` of the open list.
+    fn choose(&mut self, n: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(Some((act, stay))) = self.contain.rows.get(n).cloned() else {
+            return;
+        };
+        self.contain.active = n;
+        if !stay {
+            self.contain.list = None;
+        }
+        act(self, cx);
+        if !stay {
+            // The choice may have closed the popup the list was opened from: the focus goes
+            // back once the next frame shows what is still open.
+            let depth = self.contain.list_depth;
+            cx.on_next_frame(window, move |_, window, cx| {
+                // That frame is drawn after this request; the one after it has the stack.
+                cx.on_next_frame(window, move |this, window, cx| {
+                    let parent_open = depth > 0 && this.contain.stack.len() >= depth;
+                    this.focus_back(if parent_open { depth } else { 0 }, window, cx);
+                });
+            });
+        }
+        cx.notify();
+    }
+
+    /// A key on the open list. True when it was the list's.
+    pub(crate) fn list_key(
+        &mut self,
+        key: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let rows = &self.contain.rows;
+        let can: Vec<usize> = (0..rows.len()).filter(|i| rows[*i].is_some()).collect();
+        if can.is_empty() {
+            return false;
+        }
+        let at = can.iter().position(|i| *i == self.contain.active);
+        let to = match key {
+            "down" => at.map_or(0, |a| (a + 1).min(can.len() - 1)),
+            "up" => at.map_or(0, |a| a.saturating_sub(1)),
+            "home" => 0,
+            "end" => can.len() - 1,
+            "enter" | "space" => {
+                if let Some(a) = at {
+                    self.choose(can[a], window, cx);
+                }
+                return true;
+            }
+            _ => return false,
+        };
+        self.contain.active = can[to];
+        cx.notify();
+        true
+    }
+
+    /// The open list of the opener `key`: its rows in a popup, `role` a menu or a list box.
+    pub(crate) fn list_popup(
+        &mut self,
+        key: &StateKey,
+        role: Role,
+        rows: Vec<Row>,
+        end: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let (slot, depth) = self.open_popup(key, Self::list_close(), cx);
+        self.contain.list_depth = depth;
+        self.contain.rows = rows
+            .iter()
+            .map(|r| {
+                let act = r.act.clone().filter(|_| !r.disabled && !r.rule)?;
+                Some((act, r.stay))
+            })
+            .collect();
+        if self
+            .contain
+            .rows
+            .get(self.contain.active)
+            .is_none_or(Option::is_none)
+        {
+            let first = |want: bool| {
+                (0..rows.len())
+                    .find(|i| self.contain.rows[*i].is_some() && (!want || rows[*i].checked))
+            };
+            self.contain.active = first(true).or_else(|| first(false)).unwrap_or(UNSET);
+        }
+        let t = style::tokens(cx);
+        let item = if role == Role::Menu {
+            Role::MenuItem
+        } else {
+            Role::ListBoxOption
+        };
+        let els: Vec<AnyElement> = rows
+            .into_iter()
+            .enumerate()
+            .map(|(n, r)| {
+                if r.rule {
+                    return div()
+                        .my_1()
+                        .h(style::hairline())
+                        .bg(t.border)
+                        .into_any_element();
+                }
+                let mark = div().w(style::step(4)).children(
+                    r.checked
+                        .then(|| style::icon("check").map(Icon::new))
+                        .flatten(),
+                );
+                let active = n == self.contain.active;
+                let mut row = h_flex()
+                    .id(ui::ElementId::Name(
+                        format!("contained-row-{key:?}-{n}").into(),
+                    ))
+                    .role(item)
+                    .aria_label(r.label.clone())
+                    .aria_selected(r.checked)
+                    .w_full()
+                    .gap_2()
+                    .px_2()
+                    .py_1()
+                    .rounded(t.radius)
+                    .text_sm()
+                    .child(mark)
+                    .children(r.icon.as_deref().and_then(style::icon).map(Icon::new))
+                    .child(r.label);
+                if r.danger {
+                    row = row.text_color(t.danger);
+                }
+                if r.disabled {
+                    return row.text_color(t.muted_foreground).into_any_element();
+                }
+                if active {
+                    row = row.bg(t.accent).aria_active_descendant();
+                }
+                row.cursor_pointer()
+                    .hover(move |s| s.bg(t.accent))
+                    .on_click(cx.listener(move |this, _, window, cx| this.choose(n, window, cx)))
+                    .into_any_element()
+            })
+            .collect();
+        let body = self
+            .surface(cx)
+            .p_1()
+            .child(v_flex().children(els))
+            .into_any_element();
+        self.popup_at(
+            slot,
+            key,
+            |p| p.popup(None, end, false),
+            body,
+            (depth, role),
+            cx,
+        );
+    }
+
+    /// A `Menu` in a contained pane.
+    pub(crate) fn contained_menu(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let opener = self.opener(id, frame);
+        let kids = self
+            .rt
+            .doc()
+            .node(id)
+            .map(|n| n.children.clone())
+            .unwrap_or_default();
+        let mut lines = Vec::new();
+        self.lines(&kids, frame, &mut lines);
+        if self.flag(id, "disabled", frame) || lines.is_empty() {
+            return opener.disabled(true).into_any_element();
+        }
+        let key = self.key(id, frame);
+        let k = key.clone();
+        let opener =
+            opener.on_click(cx.listener(move |this, _, w, cx| this.list_toggle(&k, w, cx)));
+        let el = self.anchored(key.clone(), opener.into_any_element());
+        if self.contain.list.as_ref() != Some(&key) {
+            return el;
+        }
+        let rows = lines
+            .into_iter()
+            .map(|line| match line {
+                Line::Rule => Row {
+                    rule: true,
+                    ..Row::default()
+                },
+                Line::Item {
+                    id: item,
+                    frame: f,
+                    label,
+                    icon,
+                    danger,
+                    checked,
+                    disabled,
+                } => Row {
+                    label,
+                    checked,
+                    icon,
+                    danger,
+                    disabled,
+                    act: Some(Rc::new(
+                        move |this: &mut ViewPane, cx: &mut Context<ViewPane>| {
+                            this.fire(item, "onClick", &f, Value::Null, cx)
+                        },
+                    )),
+                    ..Row::default()
+                },
+            })
+            .collect();
+        let end = self.end_aligned(id, frame);
+        self.list_popup(&key, Role::Menu, rows, end, cx);
+        el
+    }
+
+    /// A one-choice `Select` in a contained pane: a button that opens its options.
+    pub(crate) fn contained_select(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let key = self.key(id, frame);
+        let (labels, values) = options(&self.rt.eval(id, "options", frame));
+        let cur = self.rt.eval(id, "bind", frame);
+        let sel = values.iter().position(|v| same_choice(v, &cur));
+        let shown = sel.and_then(|i| labels.get(i).cloned());
+        self.note(id, frame, shown.as_deref().unwrap_or_default());
+        let label = shown
+            .or_else(|| self.s(id, "placeholder", frame))
+            .unwrap_or_default();
+        let disabled = self.flag(id, "disabled", frame);
+        let k = key.clone();
+        let mut opener = Button::new(self.eid(id, frame))
+            .outline()
+            .w_full()
+            .label(label)
+            .dropdown_caret(true)
+            .disabled(disabled)
+            .on_click(cx.listener(move |this, _, w, cx| this.list_toggle(&k, w, cx)));
+        if let Some(name) = self.name(id, frame) {
+            opener = opener.accessibility_label(name);
+        }
+        let el = self.anchored(key.clone(), opener.into_any_element());
+        if disabled || self.contain.list.as_ref() != Some(&key) {
+            return el;
+        }
+        let rows = labels
+            .into_iter()
+            .zip(values)
+            .enumerate()
+            .map(|(n, (label, v))| {
+                let f = frame.clone();
+                Row {
+                    label,
+                    checked: sel == Some(n),
+                    act: Some(Rc::new(
+                        move |this: &mut ViewPane, cx: &mut Context<ViewPane>| {
+                            // Choosing the option already chosen changes nothing.
+                            if !same_choice(&v, &this.rt.eval(id, "bind", &f)) {
+                                let _ = this.rt.write_bind(id, &f, v.clone());
+                                this.fire(id, "onChange", &f, v.clone(), cx);
+                            }
+                        },
+                    )),
+                    ..Row::default()
+                }
+            })
+            .collect();
+        self.list_popup(&key, Role::ListBox, rows, false, cx);
+        el
+    }
+
+    /// A `Tooltip` in a contained pane: its text shows beside its content while the pointer
+    /// is over it.
+    pub(crate) fn contained_tooltip(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        kids: Vec<AnyElement>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let text = self.s(id, "text", frame).unwrap_or_default();
+        let key = self.key(id, frame);
+        let k = key.clone();
+        let el = h_flex()
+            .id(self.eid(id, frame))
+            .children(kids)
+            .on_hover(cx.listener(move |this, over: &bool, _, cx| {
+                if *over {
+                    this.contain.tip = Some(k.clone());
+                } else if this.contain.tip.as_ref() == Some(&k) {
+                    this.contain.tip = None;
+                }
+                cx.notify();
+            }))
+            .into_any_element();
+        let el = self.anchored(key.clone(), el);
+        if text.trim().is_empty() || self.contain.tip.as_ref() != Some(&key) {
+            return el;
+        }
+        let Some(p) = self.place(&key) else {
+            return el;
+        };
+        let tip = p
+            .popup(None, false, true)
+            .min_w(ui::px(0.))
+            .id(self.eid_as("tip", id, frame))
+            .role(Role::Tooltip)
+            .aria_label(text.clone())
+            .child(self.surface(cx).px_2().py_1().text_xs().child(text))
+            .into_any_element();
+        let slot = self.layer_slot();
+        self.layer_put(slot, tip);
+        self.contain.tip_shown = true;
+        self.note_open(&key);
+        el
+    }
+}

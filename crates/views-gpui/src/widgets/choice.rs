@@ -115,6 +115,9 @@ impl ViewPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        if self.contained() {
+            return self.contained_select(id, frame, cx);
+        }
         let key = self.key(id, frame);
         let (labels, values) = options(&self.rt.eval(id, "options", frame));
         let cur = self.rt.eval(id, "bind", frame);

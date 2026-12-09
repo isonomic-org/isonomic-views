@@ -216,6 +216,10 @@ name = "containers"
 harness = false
 
 [[test]]
+name = "contained"
+harness = false
+
+[[test]]
 name = "list_items"
 harness = false
 

@@ -65,6 +65,8 @@ pub struct Tokens {
     pub accordion: Hsla,
     /// No color at all, for the parts drawn on a surface.
     pub clear: Hsla,
+    /// The veil behind a dialog.
+    pub overlay: Hsla,
     pub blue: Hsla,
     pub green: Hsla,
     pub red: Hsla,
@@ -158,6 +160,7 @@ pub fn tokens(cx: &App) -> Tokens {
         chart_grid: t.chart_grid,
         accordion: *t.tokens.accordion,
         clear: t.transparent,
+        overlay: t.overlay,
         blue: t.blue,
         green: t.green,
         red: t.red,
@@ -228,6 +231,11 @@ fn set_notification_width(width: Pixels, now: Pixels, cx: &mut App) {
     if width != now {
         Theme::global_mut(cx).notification.width = width;
     }
+}
+
+/// How long a notification stays up before it goes by itself, as the window's own do.
+pub fn notification_time() -> std::time::Duration {
+    std::time::Duration::from_secs(5)
 }
 
 /// The width of a notification in a window `room` wide whose notifications keep `margins`

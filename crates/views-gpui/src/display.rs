@@ -147,6 +147,20 @@ impl ViewPane {
             }
             "Progress" => self.progress(id, frame, cx),
             "ProgressRing" => self.ring(id, frame, window, cx),
+            // A chart's hover box is placed by the window; a contained pane shows none, and the
+            // wheel still scrolls past it.
+            "Chart" if self.contained() => div()
+                .relative()
+                .child(self.chart(id, frame, cx))
+                .child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full()
+                        .block_mouse_except_scroll(),
+                )
+                .into_any_element(),
             "Chart" => self.chart(id, frame, cx),
             "Icon" => self.icon_el(id, frame, cx),
             "Avatar" => {
@@ -194,6 +208,9 @@ impl ViewPane {
                 // An empty or blank text shows no tooltip at all, not an empty box.
                 let text = self.s(id, "text", frame).filter(|t| !t.trim().is_empty());
                 let kids = self.kids(id, frame, window, cx);
+                if self.contained() {
+                    return self.contained_tooltip(id, frame, kids, cx);
+                }
                 let e = h_flex().id(self.eid(id, frame)).children(kids);
                 match text.map(SharedString::from) {
                     Some(text) => e

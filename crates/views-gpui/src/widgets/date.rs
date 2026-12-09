@@ -25,6 +25,23 @@ use crate::{
 /// The months a picker of a first and a last day shows side by side.
 const RANGE_MONTHS: usize = 2;
 
+/// What a date picker shows for a bound value, and what `shown` gives for it.
+pub(super) fn shown(cur: &views_expr::Value, range: bool, time: bool) -> String {
+    match span_of(cur).filter(|_| range) {
+        Some((a, b)) => format!("{} to {}", views_expr::iso_date(a), views_expr::iso_date(b)),
+        None if time => moment_of(cur)
+            .map(|(day, at)| {
+                let at = format_time(at.unwrap_or(0));
+                format!("{} {at}", views_expr::iso_date(day))
+            })
+            .unwrap_or_default(),
+        None => day_of(cur)
+            .filter(|_| !range)
+            .map(views_expr::iso_date)
+            .unwrap_or_default(),
+    }
+}
+
 impl ViewPane {
     pub(super) fn date_el(
         &mut self,
@@ -33,6 +50,9 @@ impl ViewPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        if self.contained() {
+            return self.contained_date(id, frame, window, cx);
+        }
         let key = self.key(id, frame);
         let range = self.flag(id, "range", frame);
         // A range picks days only.
@@ -124,19 +144,7 @@ impl ViewPane {
                 state.update(cx, |s, cx| s.set_date(want, window, cx));
             }
         }
-        let shown = match span_of(&cur).filter(|_| range) {
-            Some((a, b)) => format!("{} to {}", views_expr::iso_date(a), views_expr::iso_date(b)),
-            None if time => moment_of(&cur)
-                .map(|(day, at)| {
-                    let at = format_time(at.unwrap_or(0));
-                    format!("{} {at}", views_expr::iso_date(day))
-                })
-                .unwrap_or_default(),
-            None => day_of(&cur)
-                .filter(|_| !range)
-                .map(views_expr::iso_date)
-                .unwrap_or_default(),
-        };
+        let shown = shown(&cur, range, time);
         self.note(id, frame, &shown);
         let mut e = DatePicker::new(&state)
             .disabled(self.flag(id, "disabled", frame))
