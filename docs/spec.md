@@ -17,7 +17,7 @@ Area specs:
 | Formula language | [spec/expressions.md](spec/expressions.md) | views-expr |
 | Markup and the streaming parser | [spec/markup.md](spec/markup.md) | views-markup |
 | Node map, IDs, patches, limits | [spec/ir.md](spec/ir.md) | views-ir |
-| State, bindings, actions, host | [spec/runtime.md](spec/runtime.md), [spec/runtime-time.md](spec/runtime-time.md) | views-runtime |
+| State, bindings, actions, host | [spec/runtime.md](spec/runtime.md), [spec/runtime-time.md](spec/runtime-time.md), [spec/runtime-requests.md](spec/runtime-requests.md) | views-runtime |
 | Pointer and keyboard events | [spec/runtime-events.md](spec/runtime-events.md) | views-runtime |
 | Catalog, schema, guide, validator | [spec/catalog.md](spec/catalog.md) | views-catalog |
 | Renderer and playground | [spec/renderer.md](spec/renderer.md), [spec/renderer-limits.md](spec/renderer-limits.md), [spec/renderer-fields.md](spec/renderer-fields.md), [spec/renderer-layout.md](spec/renderer-layout.md), [spec/renderer-feedback.md](spec/renderer-feedback.md), [spec/renderer-host.md](spec/renderer-host.md), [spec/renderer-tables.md](spec/renderer-tables.md), [spec/renderer-names.md](spec/renderer-names.md), [spec/renderer-tools.md](spec/renderer-tools.md) | views-gpui, views-playground |

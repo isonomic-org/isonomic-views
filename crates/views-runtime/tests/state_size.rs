@@ -199,12 +199,12 @@ fn long_answer() -> Value {
 #[test]
 fn an_answer_too_big_to_store_fails_its_request_with_a_limit_diagnostic() {
     let src = r#"<View local={{ rows: null, after: 0 }}><Button onClick={query("orders", local.rows); set(local.after, 1)}>x</Button></View>"#;
-    // Answered at once.
+    // Answered at once: a failed request, as when it is answered later.
     let host = Rc::new(FixtureHost::default().with_result("orders", long_answer()));
     let rt = rt_with(src, host, Limits::default());
     let eff = press(&rt);
     assert!(
-        matches!(eff.as_slice(), [Effect::Error(m)] if m.contains("at most 500 items")),
+        matches!(eff.as_slice(), [Effect::Host { ok: false, message: Some(m), .. }] if m.contains("at most 500 items")),
         "{eff:?}"
     );
     assert_eq!(rt.state("local.rows"), Value::Null);
