@@ -14,17 +14,17 @@ use std::{rc::Rc, sync::Arc};
 
 use ui::{
     AnyWindowHandle, AppContext, Bounds, Context, Entity, HeadlessAppContext, IntoElement,
-    ParentElement, Render, Styled, Window, WindowBounds, WindowOptions, assets::AllAssets, div,
-    px, size, test::TestWindowExt,
+    ParentElement, Render, Styled, Window, WindowBounds, WindowOptions, assets::AllAssets, div, px,
+    size, test::TestWindowExt,
 };
 use views_gpui::{FixtureHost, Host, Limits, MemoryStore, Value, ViewPane};
 use views_runtime::Frame;
 
 /// The window, and where the pane sits in it.
-const WIN: (f32, f32) = (720., 560.);
-const PANE: (f32, f32, f32, f32) = (180., 140., 340., 240.);
+const WIN: (f32, f32) = (720., 600.);
+const PANE: (f32, f32, f32, f32) = (180., 140., 340., 300.);
 
-const SRC: &str = r#"<View version="0.1" local={{ p: false, d: false, pick: "a" }}>
+const SRC: &str = r#"<View version="0.1" local={{ p: false, d: false, pick: "a", many: [], one: null }}>
   <Col gap="2">
     <Row justify="between">
       <Menu label="Actions">
@@ -45,6 +45,8 @@ const SRC: &str = r#"<View version="0.1" local={{ p: false, d: false, pick: "a" 
       <Button onClick={confirm("Delete the draft?")}>Ask</Button>
       <Button onClick={notify("Saved the draft to the shared folder")}>Tell</Button>
     </Row>
+    <Select multiple bind={local.many} options={["one", "two", "three", "four"]} />
+    <Combobox bind={local.one} options={["north", "south", "east", "west"]} />
     <Dialog bind={local.d} title="A dialog"><Text>Its body.</Text></Dialog>
   </Col>
 </View>"#;
@@ -227,7 +229,10 @@ fn stays_inside(what: &str, open: impl FnOnce(&mut Shown)) {
     let after = s.pixels();
     let (outside, inside) = changed(&before, &after);
     assert!(inside > 0, "the {what} was drawn");
-    assert_eq!(outside, 0, "the {what} drew {outside} pixels outside the pane");
+    assert_eq!(
+        outside, 0,
+        "the {what} drew {outside} pixels outside the pane"
+    );
 }
 
 fn a_menu_opens_inside_the_pane() {
@@ -252,6 +257,30 @@ fn a_tooltip_at_the_pane_edge_shows_inside_it() {
 
 fn a_select_list_opens_inside_the_pane() {
     stays_inside("select list", |s| s.click("Select"));
+}
+
+fn a_list_of_several_choices_and_a_combobox_open_inside() {
+    let mut s = Shown::new(true, false);
+    let before = s.pixels();
+    let id = s.with_pane(|p| {
+        let doc = p.runtime().doc();
+        let many = doc
+            .preorder()
+            .into_iter()
+            .filter(|id| doc.nodes[id].tag == "Select")
+            .nth(1)
+            .expect("multiple");
+        p.opener_id(many, &Frame::root())
+    });
+    s.cx.update_window(s.h, |_, window, cx| window.click(id, cx))
+        .expect("click");
+    let after = s.pixels();
+    let (outside, inside) = changed(&before, &after);
+    assert!(
+        inside > 0 && outside == 0,
+        "{outside} outside, {inside} inside"
+    );
+    stays_inside("combobox list", |s| s.click("Combobox"));
 }
 
 fn a_dialog_covers_only_the_pane() {
@@ -294,7 +323,10 @@ fn the_app_can_contain_a_pane_the_host_does_not() {
     s.set("local.p", Value::Bool(true));
     let after = s.pixels();
     let (outside, inside) = changed(&before, &after);
-    assert!(inside > 0 && outside == 0, "{outside} outside, {inside} inside");
+    assert!(
+        inside > 0 && outside == 0,
+        "{outside} outside, {inside} inside"
+    );
 }
 
 fn the_app_cannot_turn_off_what_the_host_requires() {
@@ -312,7 +344,10 @@ fn an_uncontained_popover_reaches_past_the_pane() {
     s.set("local.p", Value::Bool(true));
     let after = s.pixels();
     let (outside, _) = changed(&before, &after);
-    assert!(outside > 0, "the library's popover is drawn over the window");
+    assert!(
+        outside > 0,
+        "the library's popover is drawn over the window"
+    );
 }
 
 fn main() {
@@ -336,7 +371,14 @@ fn main() {
                 "a_select_list_opens_inside_the_pane",
                 a_select_list_opens_inside_the_pane,
             ),
-            ("a_dialog_covers_only_the_pane", a_dialog_covers_only_the_pane),
+            (
+                "a_list_of_several_choices_and_a_combobox_open_inside",
+                a_list_of_several_choices_and_a_combobox_open_inside,
+            ),
+            (
+                "a_dialog_covers_only_the_pane",
+                a_dialog_covers_only_the_pane,
+            ),
             (
                 "a_question_and_a_notification_stay_inside",
                 a_question_and_a_notification_stay_inside,

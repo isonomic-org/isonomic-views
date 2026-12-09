@@ -115,6 +115,9 @@ impl ViewPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        if self.contained() {
+            return self.contained_combo(id, frame, cx);
+        }
         let key = self.key(id, frame);
         let (labels, values) = options(&self.rt.eval(id, "options", frame));
         let multiple = self.flag(id, "multiple", frame);
@@ -214,6 +217,77 @@ impl ViewPane {
             });
         }
         e.into_any_element()
+    }
+
+    /// A `Combobox` or a multiple `Select` in a contained pane: a button that opens the
+    /// options in the pane's own layer, without the search box. A multiple one stays open
+    /// while options are ticked.
+    fn contained_combo(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) -> AnyElement {
+        use crate::contain_parts::Row;
+        let key = self.key(id, frame);
+        let (labels, values) = options(&self.rt.eval(id, "options", frame));
+        let multiple = self.flag(id, "multiple", frame);
+        let want = chosen(&values, &self.rt.eval(id, "bind", frame), multiple);
+        let shown = want
+            .iter()
+            .filter_map(|i| labels.get(*i).cloned())
+            .collect::<Vec<_>>()
+            .join(", ");
+        self.note(id, frame, &shown);
+        let label = if shown.is_empty() {
+            self.s(id, "placeholder", frame)
+                .unwrap_or_else(|| NO_CHOICE.to_string())
+        } else {
+            shown
+        };
+        let disabled = self.flag(id, "disabled", frame);
+        let k = key.clone();
+        let mut opener = ui::component::button::Button::new(self.eid(id, frame))
+            .outline()
+            .w_full()
+            .label(label)
+            .dropdown_caret(true)
+            .on_click(cx.listener(move |this, _, _, cx| this.list_toggle(&k, cx)));
+        opener = ui::component::Disableable::disabled(opener, disabled);
+        if let Some(name) = self.name(id, frame) {
+            opener = opener.accessibility_label(name);
+        }
+        let el = self.anchored(key.clone(), opener.into_any_element());
+        if disabled || self.contain.list.as_ref() != Some(&key) {
+            return el;
+        }
+        let slot = self.layer_slot();
+        let rows = labels
+            .into_iter()
+            .enumerate()
+            .map(|(n, label)| {
+                let (f, want) = (frame.clone(), want.clone());
+                let on = want.contains(&n);
+                let row = Row {
+                    label,
+                    checked: on,
+                    stay: multiple,
+                    ..Row::default()
+                };
+                self.list_row(
+                    self.eid_as(&format!("co{n}-"), id, frame),
+                    row,
+                    move |this, cx| {
+                        let picked: Vec<usize> = if !multiple {
+                            vec![n]
+                        } else if on {
+                            want.iter().copied().filter(|i| *i != n).collect()
+                        } else {
+                            want.iter().copied().chain([n]).collect()
+                        };
+                        this.combo_changed(id, &f, &picked, cx);
+                    },
+                    cx,
+                )
+            })
+            .collect();
+        self.list_popup(slot, &key, rows, cx);
+        el
     }
 
     /// The reader ticked or cleared an option: `picked` are the places of the ticked ones.

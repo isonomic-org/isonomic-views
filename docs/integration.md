@@ -163,9 +163,9 @@ pane's bounds by returning `true` from `Host::contain_overlays`; the pane then p
 popup inside its box and clips it there, and `ViewPane::set_contained(false)` does not turn
 that off. The view itself has no say. An app can also contain one pane on its own with
 `pane.update(cx, |p, cx| p.set_contained(true, cx))`; `p.contained()` says whether it is.
-In a contained pane a chart shows no hover box and a tag's remove button no tooltip; a
-`DatePicker`, a `TimePicker`, a `Combobox` and a multiple `Select` still open the library's
-popup over the window.
+In a contained pane a chart shows no hover box, a tag's remove button no tooltip, and a
+`Combobox` or a multiple `Select` lists its options without the search box; a `DatePicker`
+and a `TimePicker` still open the library's popup over the window.
 
 ## 5. State
 

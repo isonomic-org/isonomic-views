@@ -43,6 +43,8 @@ its end edge), moved in to keep one step from the pane's edges, never wider or t
 room inside the pane, and scrolling when its content is taller. A press anywhere outside an
 open popover, menu, select list or month grid closes it. A `Dialog` and the question of
 `confirm` cover the pane, not the window, with their card in the middle. Notifications stack
-in the pane's top corner, at most three, each with a close button. A chart shows no hover box
-and a tag's remove button no tooltip. A `DatePicker`, a `TimePicker`, a `Combobox` and a
-multiple `Select` keep the library's popup, which is placed in the window.
+in the pane's top corner, at most three, each with a close button. A `Combobox` and a multiple
+`Select` open a list of their options like a `Select`, without the search box; a multiple one
+stays open while options are ticked. A chart shows no hover box and a tag's remove button no
+tooltip. A `DatePicker` and a `TimePicker` keep the library's popup, which is placed in the
+window.

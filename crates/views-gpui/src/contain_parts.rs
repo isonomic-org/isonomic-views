@@ -31,12 +31,14 @@ use crate::contain::Close;
 
 /// What one row of a list popup shows.
 #[derive(Default)]
-struct Row {
-    label: String,
-    checked: bool,
-    icon: Option<String>,
-    danger: bool,
-    disabled: bool,
+pub(crate) struct Row {
+    pub label: String,
+    pub checked: bool,
+    pub icon: Option<String>,
+    pub danger: bool,
+    pub disabled: bool,
+    /// A press keeps the list open (a choice of several).
+    pub stay: bool,
 }
 
 impl ViewPane {
@@ -92,21 +94,21 @@ impl ViewPane {
         el
     }
 
-    fn list_close() -> Close {
+    pub(crate) fn list_close() -> Close {
         Rc::new(|this, cx| {
             this.contain.list = None;
             cx.notify();
         })
     }
 
-    fn list_toggle(&mut self, key: &crate::pane::StateKey, cx: &mut Context<Self>) {
+    pub(crate) fn list_toggle(&mut self, key: &crate::pane::StateKey, cx: &mut Context<Self>) {
         let open = self.contain.list.as_ref() == Some(key);
         self.contain.list = (!open).then(|| key.clone());
         cx.notify();
     }
 
     /// One row of a list popup: a press runs `act` and closes the list.
-    fn list_row(
+    pub(crate) fn list_row(
         &self,
         eid: ui::ElementId,
         r: Row,
@@ -119,6 +121,7 @@ impl ViewPane {
             icon,
             danger,
             disabled,
+            stay,
         } = r;
         let t = style::tokens(cx);
         let mark = div().w(style::step(4)).children(
@@ -146,7 +149,9 @@ impl ViewPane {
         row.cursor_pointer()
             .hover(move |s| s.bg(t.accent))
             .on_click(cx.listener(move |this, _, _, cx| {
-                this.contain.list = None;
+                if !stay {
+                    this.contain.list = None;
+                }
                 act(this, cx);
                 cx.notify();
             }))
@@ -207,6 +212,7 @@ impl ViewPane {
                         icon,
                         danger,
                         disabled,
+                        stay: false,
                     },
                     move |this, cx| this.fire(item, "onClick", &f, Value::Null, cx),
                     cx,
@@ -287,6 +293,18 @@ impl ViewPane {
                 )
             })
             .collect();
+        self.list_popup(slot, &key, rows, cx);
+        el
+    }
+
+    /// The rows of an open list, in a popup below or above its opener `key`.
+    pub(crate) fn list_popup(
+        &mut self,
+        slot: usize,
+        key: &crate::pane::StateKey,
+        rows: Vec<AnyElement>,
+        cx: &mut Context<Self>,
+    ) {
         let body = self
             .surface(cx)
             .p_1()
@@ -294,13 +312,12 @@ impl ViewPane {
             .into_any_element();
         self.popup_at(
             slot,
-            &key,
+            key,
             |p| p.popup(None, false, false),
             body,
             Self::list_close(),
             cx,
         );
-        el
     }
 
     /// A `Tooltip` in a contained pane: its text shows beside its content while the pointer
