@@ -91,7 +91,10 @@ files do.
 | Playground tests (diagnostics list, examples, replay pace, clock in UTC); `report` in the required checks; digests of the generated guide checked | | merged (#164) |
 | Edits merge state at every depth; row binds follow their key; one row write re-evaluates one row; `bad-bind` for loop positions and computed-list items; `shadowed-name` | | merged (#165) |
 | Timers hidden between frames stop at once; due timers in document order; constant `Timer every` checked | | merged (#166) |
-| Requests: an answer at once that cannot be stored fails; the `request` scope follows the newest request of a name and recomputes only its readers | | this pull request (open) |
+| Requests: an answer at once that cannot be stored fails; the `request` scope follows the newest request of a name and recomputes only its readers | | merged (#167) |
+| `Heading level` checked and drawn at the nearest of its four levels; `Markdown` honours `select-none` | | merged (#169) |
+| Word, block and shift-click selection tested; `truncate` tested, and cut after its one line with `lines` | | merged (#170) |
+| Text cursor over every text field (`CodeInput` fixed); hover and pressed looks of the controls and of a sentence link tested | | merged (#171) |
 | Unfinished formulas reported once their node is complete; lambda parameters named like a scope warned; hints offer parameters and `event` | | this pull request (open) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 

@@ -75,7 +75,9 @@ impl ViewPane {
             .filter_map(|(p, g)| Some((p.name.trim().to_string(), g?)))
             .collect();
         let pane = cx.entity().downgrade();
+        // Like other text, a body in a `select-none` subtree is not selected.
         let view = TextView::markdown(self.eid(id, frame), t)
+            .selectable(!self.no_select)
             .image_source(move |uri| match drawn.get(uri.as_ref().trim()) {
                 Some(pic) => ImageSource::Image(pic.clone()),
                 None => refused(),

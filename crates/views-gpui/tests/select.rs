@@ -185,6 +185,36 @@ fn markdown_is_selected_in_its_place_between_other_text() {
     assert_eq!(down, all);
 }
 
+/// A list and a code block in a `Markdown` body join one drag in reading order, one line break
+/// between blocks and between list items.
+fn one_drag_runs_through_the_blocks_of_markdown() {
+    let mut s = Shown::with(
+        "<View version=\"0.1\">\n  <Text>Before</Text>\n  <Markdown>- one\n- two\n\n```\nlet a = 1;\n```</Markdown>\n  <Text>After</Text>\n</View>",
+    );
+    s.cx.run_until_parked();
+    s.frame();
+    let all = s.drag(point(px(4.), px(4.)), point(px(716.), px(896.)));
+    assert_eq!(all, "Before\none\ntwo\nlet a = 1;\nAfter");
+}
+
+/// `select-none` holds for a `Markdown` body as for any other text: in a subtree that opted
+/// out, or on the body itself, it is left out; `select-text` inside such a subtree takes it
+/// back.
+fn markdown_that_opted_out_is_not_selected() {
+    let mut s = Shown::with(
+        r#"<View version="0.1">
+  <Col class="select-none"><Markdown>Not for **copying**</Markdown></Col>
+  <Markdown class="select-none">Nor this</Markdown>
+  <Col class="select-none"><Markdown class="select-text">Copy *this*</Markdown></Col>
+  <Text>Copy me</Text>
+</View>"#,
+    );
+    s.cx.run_until_parked();
+    s.frame();
+    let all = s.drag(point(px(4.), px(4.)), point(px(716.), px(896.)));
+    assert_eq!(all, "Copy this\nCopy me");
+}
+
 /// A cell too narrow for its text is cut with an ellipsis. The selection follows what is
 /// drawn, also where the cut falls inside text that is not plain ASCII.
 fn text_cut_to_fit_is_selected_as_it_is_drawn() {
@@ -269,6 +299,14 @@ fn long_text_is_cut_and_the_reader_can_open_it() {
 }
 
 const TESTS: &[(&str, fn())] = &[
+    (
+        "one_drag_runs_through_the_blocks_of_markdown",
+        one_drag_runs_through_the_blocks_of_markdown,
+    ),
+    (
+        "markdown_that_opted_out_is_not_selected",
+        markdown_that_opted_out_is_not_selected,
+    ),
     (
         "long_text_is_cut_and_the_reader_can_open_it",
         long_text_is_cut_and_the_reader_can_open_it,

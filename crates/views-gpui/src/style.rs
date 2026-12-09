@@ -143,10 +143,12 @@ pub fn tokens(cx: &App) -> Tokens {
         success: t.success,
         warning: t.warning,
         danger: t.danger,
-        // The same steps the library's own link draws with.
+        // The same steps the library's own link draws with, laid over the background: a
+        // highlight's colour is blended onto the text colour, so a see-through link colour
+        // would vanish wherever the link token is the text colour.
         link: t.link,
-        link_hover: t.link.opacity(0.8),
-        link_pressed: t.link.opacity(0.6),
+        link_hover: t.background.blend(t.link.opacity(0.8)),
+        link_pressed: t.background.blend(t.link.opacity(0.6)),
         link_rule: t.link.opacity(0.5),
         selection: t.selection,
         table_head: t.table_head,
@@ -414,6 +416,11 @@ fn file_name(path: &str) -> Option<&str> {
 /// Cut the text inside after `lines` lines, with an ellipsis.
 pub fn clamp<E: Styled>(e: E, lines: usize) -> E {
     e.line_clamp(lines).text_ellipsis()
+}
+
+/// Whether a class attribute keeps text to one line (`truncate`).
+pub fn truncates(class: Option<&str>) -> bool {
+    class.is_some_and(|c| parse_class(c).0.contains(&Utility::Truncate))
 }
 
 /// What a class attribute says about selecting text: `Some(false)` for `select-none`,

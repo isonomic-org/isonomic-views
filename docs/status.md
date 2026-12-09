@@ -23,6 +23,66 @@ What is built, newest first. Every deviation from the issues is stated here.
   `crates/views-catalog/tests/lambda_names.rs`, `crates/views-gpui/tests/live.rs`
   (`a_syntax_error_is_listed_once`).
 
+## 2026-12-09 · Text cursor over every text field; hover and pressed looks tested
+
+- Fixed: a `CodeInput` showed the arrow over its boxes, the one text field without the text
+  cursor. The row of its boxes now asks for the text cursor while it takes digits; a disabled
+  code keeps the arrow.
+- Fixed: a link in a sentence was drawn in its rest colour under the pointer and pressed
+  wherever the theme's link colour is the text colour (the default theme's): a highlight's
+  colour is blended onto the text colour, so the see-through steps vanished and only the
+  underline changed. The hover and pressed steps are now the library link's fade laid over
+  the background, so they are drawn.
+- Tests: `crates/views-gpui/tests/cursors.rs`. A `TextField`, a password field, a `TextArea`,
+  the input of a `NumberInput`, a `TagInput` and a `CodeInput` ask for the text cursor, a
+  disabled field does not; a press on selectable text starts a selection and one on text in
+  or under `select-none` does not (the cursor the text paints is not read in a test); a
+  sentence link's hover and pressed colours are opaque steps from the link colour towards the
+  background, with a fainter underline at rest.
+- Tests: `crates/views-gpui/tests/control_looks.rs` (takes screenshots, so it runs where the
+  screenshots do). It compares the window at rest, under the pointer, pressed and after the
+  release. A button and a link have a hover and a pressed look; a checkbox, segment, radio,
+  tab and the menu and popover buttons a hover look; a disabled button, checkbox and switch
+  neither; a link in a sentence is drawn rest, hover and pressed, and at rest again once the
+  pointer leaves.
+- Partial: the component library draws no hover look on a switch or an accordion header and
+  no pressed look on a checkbox, segment, radio or tab (a menu or popover button opens on the
+  press). Those looks belong in the library; the test does not assert them.
+
+## 2026-12-09 · Word and block selection by clicks; `truncate` with `lines`
+
+- Tests: `crates/views-gpui/tests/select_clicks.rs`. A double click selects one word (never
+  white space, wherever on the line it lands), a triple click the paragraph and nothing of the
+  next, a shift-click after a click selects across two paragraphs to the point, and after a
+  double click it extends by whole words. The window's selection does all of this already.
+- Tests: `truncate` on a long `Text`, or on a `Col` around it, draws one line ending in an
+  ellipsis, the same line as `lines={1}`; without either the text wraps.
+- Fixed: `truncate` with `lines={3}` drew one line but cut it at the width of three, so the
+  ellipsis was out of view and a selection held words not drawn. `truncate`, on the text or on
+  any container around it, now cuts after the one line. Opened with `expandable`, such text is
+  still one line.
+
+
+## 2026-12-09 · Heading levels checked and clamped; Markdown honours `select-none`
+
+- Fixed: a `Heading` with a computed `level` below 1 drew at the smallest size; it now draws
+  as level 1. Above 4 is level 4, a fraction drops to the level below, and a value that is no
+  number (a word, `0 / 0`) is the default level 2. `views_catalog::heading_level` is the one
+  rule, used by the renderer.
+- Changed: a constant `level` that is not 1, 2, 3 or 4 (`{0}`, `{5}`, `{2.5}`, `"big"`) is
+  `bad-value` with the hint "use 1, 2, 3 or 4; 1 is the largest". The generated schema gives
+  the literal form of `level` as an integer from 1 to 4.
+- Fixed: a `Markdown` body in a `select-none` subtree, or with `select-none` itself, was still
+  selected and copied; it is now left out like other text, and `select-text` takes it back.
+- Tests: `crates/views-catalog/tests/heading_levels.rs` (accepted and rejected levels, the
+  clamp, the schema); `crates/views-gpui/tests/headings.rs` (each level drawn at its own
+  height, largest first, no level as level 2, out-of-range levels at the nearest);
+  `crates/views-gpui/tests/select.rs` (one drag through a Markdown list and code block in
+  reading order; Markdown that opted out is not selected).
+- Docs: the renderer's notifications, questions, dialogs, menus and popovers moved from
+  `docs/spec/renderer.md` into `docs/spec/renderer-overlays.md`, which keeps the first under
+  the file size limit.
+
 ## 2026-12-09 · Requests: an answer at once that cannot be stored fails; the scope follows the newest request
 
 - Fixed: an answer at once (`Reply::Now`) that cannot be stored, over a limit on the size of
