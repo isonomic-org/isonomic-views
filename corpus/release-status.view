@@ -1,0 +1,39 @@
+<View version="0.1" title="Release status" local={{ deploying: true, locked: true, note: "", steps: [
+  {name: "Build", done: true},
+  {name: "Tests", done: true},
+  {name: "Staging", done: false}
+] }}>
+  <Col class="gap-4 p-4">
+    <Row class="gap-2 items-center">
+      <Heading>Release 4.2</Heading>
+      <Spacer />
+      <Popover label="Notes" icon="info" size="sm" width="md">
+        <Text>Steps run in order; a failed step stops the release.</Text>
+      </Popover>
+      <Menu label="Release" icon="rocket" size="lg" disabled={local.locked}>
+        <MenuItem label="Ship to everyone" onClick={set(local.locked, true)} />
+        <MenuItem label="Roll back" tone="danger" disabled={!local.deploying} onClick={set(local.deploying, false)} />
+      </Menu>
+    </Row>
+    <Callout tone="accent" title="Release window">Ship between 10:00 and 16:00 on weekdays.</Callout>
+    <For each={local.steps} as="step">
+      <Row class="gap-2 items-center">
+        <If when={step.done}>
+          <Icon name="circle-check" tone="success" label="Done" />
+        </If>
+        <Else>
+          <Spinner size="sm" />
+        </Else>
+        <Text>{step.name}</Text>
+      </Row>
+    </For>
+    <If when={local.deploying}>
+      <Row class="gap-2 items-center">
+        <Spinner size="lg" label="Deploying to staging" />
+      </Row>
+    </If>
+    <Tooltip text={local.locked ? "Unlocks once staging passes" : ""}>
+      <Button variant="outline" onClick={toggle(local.locked)}>Unlock</Button>
+    </Tooltip>
+  </Col>
+</View>

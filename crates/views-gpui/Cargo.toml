@@ -55,6 +55,10 @@ name = "menu"
 harness = false
 
 [[test]]
+name = "overlay_props"
+harness = false
+
+[[test]]
 name = "events"
 harness = false
 
