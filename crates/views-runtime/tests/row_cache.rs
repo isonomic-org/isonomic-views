@@ -266,3 +266,75 @@ fn random_row_writes_re_evaluate_exactly_the_rows_they_change() {
         assert_eq!(got[at], v.to_string());
     }
 }
+
+const KEYED_LABELS: &str = r#"<View local={{ rows: [{id: "a", t: "A"}, {id: "b", t: "B"}] }}>
+  <For each={local.rows} as="row" key={row.id}><Checkbox label={row.t} /></For>
+</View>"#;
+
+fn labels(rt: &Runtime) -> Vec<String> {
+    read_all(rt, find(rt, "Checkbox"), &["label"])
+}
+
+#[test]
+fn a_row_given_another_rows_key_shows_its_own_values() {
+    let rt = rt(KEYED_LABELS);
+    assert_eq!(labels(&rt), ["A", "B"]);
+    rt.set(&p("local.rows.0.id"), Value::str("b")).unwrap();
+    assert_eq!(labels(&rt), ["A", "B"]);
+}
+
+#[test]
+fn keys_handed_from_row_to_row_never_show_a_value_read_elsewhere() {
+    let rt = rt(KEYED_LABELS);
+    assert_eq!(labels(&rt), ["A", "B"]);
+    rt.set(&p("local.rows.0.id"), Value::str("x")).unwrap();
+    assert_eq!(labels(&rt), ["A", "B"]);
+    rt.set(&p("local.rows.1.id"), Value::str("a")).unwrap();
+    assert_eq!(labels(&rt), ["A", "B"]);
+}
+
+#[test]
+fn rows_swapped_one_at_a_time_show_their_own_values() {
+    let rt = rt(KEYED_LABELS);
+    assert_eq!(labels(&rt), ["A", "B"]);
+    let (a, b) = (rt.get(&p("local.rows.0")), rt.get(&p("local.rows.1")));
+    // After the first write both rows carry key b, at positions 0 and 1.
+    rt.set(&p("local.rows.0"), b).unwrap();
+    assert_eq!(labels(&rt), ["B", "B"]);
+    rt.set(&p("local.rows.1"), a).unwrap();
+    assert_eq!(labels(&rt), ["B", "A"]);
+}
+
+#[test]
+fn a_row_inserted_before_and_a_sort_show_every_row_its_own_values() {
+    let src = r#"<View local={{ rows: [{id: "a", t: "A"}, {id: "b", t: "B"}], asc: true }}>
+  <For each={local.rows} as="row" key={row.id}><Checkbox label={row.t} /></For>
+  <Button onClick={set(local.rows, sortBy(local.rows, r => r.t, local.asc)); toggle(local.asc)}>Sort</Button>
+</View>"#;
+    let rt = rt(src);
+    assert_eq!(labels(&rt), ["A", "B"]);
+    rt.dispatch(
+        tags(&rt, "Button")[0],
+        "onClick",
+        &Frame::root(),
+        Value::Null,
+    );
+    assert_eq!(labels(&rt), ["B", "A"]);
+    // A row inserted before the others moves every position.
+    let c = Value::empty_map()
+        .with_path(&["id"], Value::str("c"))
+        .with_path(&["t"], Value::str("C"));
+    let mut l = vec![c];
+    l.extend(rt.get(&p("local.rows")).as_list().unwrap().iter().cloned());
+    rt.set(&p("local.rows"), Value::list(l)).unwrap();
+    assert_eq!(labels(&rt), ["C", "B", "A"]);
+    // A move of one row inside the list, written as one list.
+    let l = rt.get(&p("local.rows"));
+    let l = l.as_list().unwrap();
+    let mut moved = l.to_vec();
+    moved.rotate_left(1);
+    rt.set(&p("local.rows"), Value::list(moved.clone()))
+        .unwrap();
+    let want: Vec<String> = moved.iter().map(|r| r.field("t").to_text()).collect();
+    assert_eq!(labels(&rt), want);
+}

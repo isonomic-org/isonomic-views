@@ -74,18 +74,19 @@ impl Runtime {
         let items = self.get(list);
         let items = items.as_list().ok_or_else(|| Some(GONE.to_string()))?;
         let key_of = |i: usize| self.key_at(row, outer, &items[i], i);
-        if row.index < items.len() && key_of(row.index) == key {
+        if row.index < items.len() && key_of(row.index).as_deref() == Some(key) {
             return Ok(row.index);
         }
         (0..items.len())
-            .filter(|i| key_of(*i) == key)
+            .filter(|i| key_of(*i).as_deref() == Some(key))
             .nth(nth)
             .ok_or_else(|| Some(GONE.to_string()))
     }
 
-    /// The key text loop `row.node` gives `item` at position `i`.
-    fn key_at(&self, row: &Row, outer: &[Var], item: &Value, i: usize) -> String {
-        let n = &self.doc.nodes[&row.node];
+    /// The key text loop `row.node` gives `item` at position `i`; None when the loop has left
+    /// the document.
+    fn key_at(&self, row: &Row, outer: &[Var], item: &Value, i: usize) -> Option<String> {
+        let n = self.doc.nodes.get(&row.node)?;
         let mut f = Frame {
             vars: outer.to_vec(),
             ..Frame::default()
@@ -102,7 +103,7 @@ impl Runtime {
             source: None,
             row: None,
         });
-        self.eval_in(row.node, "key", &f).to_text()
+        Some(self.eval_in(row.node, "key", &f).to_text())
     }
 
     /// The state path a path in the view stood for when the frame was made, through the

@@ -65,6 +65,14 @@ impl Frame {
             .map(|v| &v.value)
     }
 
+    /// The position of each stored row this frame stands in, outermost first.
+    fn positions(&self) -> Vec<usize> {
+        self.vars
+            .iter()
+            .filter_map(|v| v.row.as_ref().map(|r| r.index))
+            .collect()
+    }
+
     /// The item of the innermost `For` or the row of the innermost `Table` this frame is
     /// for, whatever name it goes by; nothing at the root.
     pub fn item(&self) -> Option<&Value> {
@@ -84,6 +92,8 @@ struct Cached {
     value: Value,
     deps: BTreeSet<String>,
     shallow: BTreeSet<String>,
+    /// The positions of the stored rows the entry was evaluated in (see `Frame::positions`).
+    rows: Vec<usize>,
 }
 
 type Key = (NodeId, String, Inst);
@@ -319,8 +329,12 @@ impl Runtime {
             return Value::Null;
         };
         let key: Key = (id, prop.to_string(), frame.inst.clone());
+        let rows = frame.positions();
+        // A keyed row keeps its instance when it moves, but what it read was read at its old
+        // position: an entry made at another position is not used.
         if let Some(c) = self.cache.borrow().get(&key)
             && c.src == p.src
+            && c.rows == rows
         {
             return c.value.clone();
         }
@@ -368,6 +382,7 @@ impl Runtime {
                 value: value.clone(),
                 deps,
                 shallow,
+                rows,
             },
         );
         value

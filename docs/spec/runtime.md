@@ -39,7 +39,9 @@ on the row the reader saw even after rows above it were added, removed or moved 
 viewer, or while the reader types); a row that is gone refuses the write and nothing is
 stored. Rows whose keys repeat are found by their count. The rows of a stored list depend on
 the list's order and length only: a write inside one row re-evaluates that row's readers, a
-write to the list or above it every row. The rows of a computed list (`filter(...)`) depend on
+write to the list or above it every row. A keyed row keeps its instance when it moves, but a
+value cached at another position is not used, so a row whose key passes to another row (a
+write to `rows.0.id`) shows its own values. The rows of a computed list (`filter(...)`) depend on
 all the list reads. A write of the value already held (every step of its path present)
 stores nothing, re-evaluates nothing and does not raise the store's version. A
 of a `For` with a `key` is its own instance, kept while rows move; rows whose keys repeat are

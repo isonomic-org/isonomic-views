@@ -18,7 +18,10 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Fixed: the rows of a stored list depend on the list's order and length only, so a write
   inside one row re-evaluates that row's readers and the list, not every row (ticking one row
   of 200 re-evaluates two bindings instead of 401). A write to the list or above it reaches
-  every row. Rows of a computed list keep depending on all the list reads.
+  every row. Rows of a computed list keep depending on all the list reads. A value cached for
+  a keyed row is used only at the position it was computed at, so a row whose key passes to
+  another row (a write to `rows.0.id`, rows swapped one write at a time) shows its own values.
+- A `bind` to a whole scope (`bind={local}`) is refused by the runtime as by the validator.
 - Fixed: a write of the value already held stores nothing, re-evaluates nothing and does not
   raise the store's version. Writing null where nothing was still stores it.
 - Fixed: the validator reports `bad-bind` for a bind to a loop index, to the item of a

@@ -305,3 +305,40 @@ fn random_ticks_through_stale_frames_change_only_their_row() {
         }
     }
 }
+
+#[test]
+fn a_bind_to_a_whole_scope_is_refused() {
+    let rt = rt(r#"<View local={{ n: 1 }} shared={{ s: 1 }}>
+  <Switch bind={local} /><Switch bind={shared} />
+</View>"#);
+    let (local, shared) = (rt.local(), rt.shared());
+    for nth in 0..2 {
+        let err = rt
+            .write_bind(find(&rt, "Switch", nth), &Frame::root(), Value::Bool(true))
+            .unwrap_err();
+        assert!(err.contains("whole scope"), "{err}");
+    }
+    assert_eq!((rt.local(), rt.shared()), (local, shared));
+}
+
+#[test]
+fn a_write_through_a_row_whose_loop_left_the_document_is_refused() {
+    let mut rt = rt(KEYED);
+    let cb = find(&rt, "Checkbox", 0);
+    let shown = rt.for_frames(find(&rt, "For", 0), &Frame::root());
+    rt.set(&p("shared.rows"), rows(&[("b", false), ("c", false)]))
+        .unwrap();
+    // The loop is unwrapped, so its node is gone.
+    let (next, _) = rt.doc().reparse(
+        &KEYED
+            .replace(r#"<For each={shared.rows} as="row" key={row.id}>"#, "")
+            .replace("</For>", ""),
+        &Limits::default(),
+    );
+    rt.set_doc(next);
+    let before = rt.shared();
+    let got = rt.write_bind(cb, &shown[0], Value::Bool(true));
+    // Whether or not the checkbox kept its node, nothing panics and nothing is written.
+    assert!(got.is_err());
+    assert_eq!(rt.shared(), before);
+}
