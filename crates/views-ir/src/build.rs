@@ -383,16 +383,31 @@ fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> 
                 .collect()
         })
         .collect();
+    // Keyed siblings matched above are fixed points: a pair whose two nodes have a different
+    // number of keyed matches before them crosses one. Such a pair costs one unit, and every
+    // score is scaled past the number of pairs, so this only chooses between matchings that
+    // are otherwise equal (an open node next to a keyed sibling keeps its place, not the ID of
+    // a sibling added on the keyed node's other side). Without keys nothing changes.
+    let keyed_before = |matched: &dyn Fn(usize) -> bool, upto: usize| -> usize {
+        (0..upto).filter(|&k| matched(k)).count()
+    };
+    let old_seg: Vec<usize> = oi.iter().map(|&i| keyed_before(&|k| used[k], i)).collect();
+    let new_seg: Vec<usize> = nj
+        .iter()
+        .map(|&j| keyed_before(&|k| out[k].is_some(), j))
+        .collect();
+    let scale = (oi.len().min(nj.len()) + 1) as i64;
     let score = |a: usize, b: usize| -> i64 {
-        if !compatible(a, b) {
-            -1
+        let base = if !compatible(a, b) {
+            return -1;
         } else if identical(a, b) {
             3
         } else if grows.get(a).and_then(|g| g.get(b)) == Some(&true) {
             2
         } else {
             1
-        }
+        };
+        base * scale - i64::from(old_seg[a] != new_seg[b])
     };
     // Weighted longest common subsequence over suffixes, read forward so ties keep the
     // earliest pairs.

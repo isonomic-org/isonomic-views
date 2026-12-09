@@ -22,6 +22,8 @@ workspace shares one version.
 
 ### Changed
 
+- An open element after a keyed sibling keeps its ID when a sibling is added before the keyed
+  one; keyed children are fixed points when the rest are matched in order.
 - The JSON Schema keeps a component's own prop where it shares a name with a universal one:
   `Column`'s `key` takes written text again, and `Table`'s `key` has its own description.
 - Actions refuse a whole scope as a path (`set(local, 5)`) and a write through a missing list

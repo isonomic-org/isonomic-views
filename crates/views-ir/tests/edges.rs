@@ -195,3 +195,45 @@ fn removing_an_identical_finished_sibling_keeps_the_open_ones_id() {
         assert_eq!(re.root_node().unwrap().children, [open], "{src}");
     }
 }
+
+#[test]
+fn a_keyed_sibling_keeps_an_open_element_on_its_side() {
+    // A sibling added before a keyed one does not take the ID of the open element after it.
+    for (src, after) in [
+        (
+            r#"<View><Col key="a"></Col><Col>"#,
+            r#"<View><Col></Col><Col key="a"></Col><Col>"#,
+        ),
+        (
+            r#"<View><Column key="id" /><Column k"#,
+            r#"<View><Column /><Column key="id" /><Column k"#,
+        ),
+        (
+            r#"<View><Row key="a"><Text>x</Text></Row><Row><Text>y</Text>"#,
+            r#"<View><Row><Text>y</Text></Row><Row key="a"><Text>x</Text></Row><Row><Text>y</Text>"#,
+        ),
+    ] {
+        let d = Doc::parse(src, &lim());
+        let old = d.root_node().unwrap().children.clone();
+        let (re, _) = d.reparse(after, &lim());
+        let new = re.root_node().unwrap().children.clone();
+        assert_eq!(new.len(), 3, "{after}");
+        assert!(
+            !old.contains(&new[0]),
+            "the added sibling took an old ID: {after}"
+        );
+        assert_eq!(&new[1..], &old[..], "{after}");
+    }
+}
+
+#[test]
+fn an_unkeyed_sibling_still_follows_keyed_ones_that_swap() {
+    // Keyed siblings that swap places leave the unkeyed one between them its ID.
+    let src = r#"<View><Col key="a"></Col><Text>x</Text><Col key="b"></Col></View>"#;
+    let after = r#"<View><Col key="b"></Col><Text>x</Text><Col key="a"></Col></View>"#;
+    let d = Doc::parse(src, &lim());
+    let old = d.root_node().unwrap().children.clone();
+    let (re, _) = d.reparse(after, &lim());
+    let new = re.root_node().unwrap().children.clone();
+    assert_eq!(new, [old[2], old[1], old[0]]);
+}
