@@ -7,6 +7,9 @@ workspace shares one version.
 
 ### Added
 
+- `shadowed-name` also warns on a lambda parameter named like a scope or `event`; the hint
+  of an `unknown-name` offers the lambda parameters and loop names in scope and, in an
+  action, `event`.
 - `shadowed-name`: a warning on a loop whose `as` or `index` is named like a scope or `event`.
 - The validator warns (`bad-value`) when a constant `Timer every` never runs (no number, 0 or
   below) or is below the least period of 0.1 seconds.
@@ -44,6 +47,10 @@ workspace shares one version.
 - Siblings that only moved (a swap across a fixed sibling, a reversal, any reorder) keep their
   IDs and arrive as moves, instead of having their content rewritten or being removed and
   inserted again.
+- A formula that stops early (`{local.n +}`) in a node that has finished arriving is an
+  `expr-syntax` error instead of a blank held back for good.
+- `ViewPane::diagnostics` lists a formula that does not parse once, not once from the
+  validator and once from the runtime.
 - A link in a sentence is drawn lighter under the pointer and lighter still pressed also where
   the theme's link colour is the text colour.
 - The pointer is the text cursor over the boxes of a `CodeInput`, as over other text fields;

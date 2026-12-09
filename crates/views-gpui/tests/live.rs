@@ -296,6 +296,22 @@ fn an_unknown_tag_is_a_visible_placeholder() {
     assert!(codes.contains(&"unknown-component".to_string()));
 }
 
+/// A formula that does not parse is found by the validator and by the runtime; the pane lists
+/// it once, with the validator's hint, whether it stops early or is wrong.
+fn a_syntax_error_is_listed_once() {
+    for formula in ["local.n +", "local.n 1"] {
+        let mut cx = context();
+        let src =
+            format!("<View version=\"0.1\" local={{{{ n: 1 }}}}><Text>{{{formula}}}</Text></View>");
+        let (_, pane) = open(&mut cx, ViewPane::new(&src));
+        let _ = shown(&mut cx, &pane, "Text");
+        let d = cx.update(|cx| pane.read(cx).diagnostics());
+        let syntax: Vec<_> = d.iter().filter(|d| d.code == "expr-syntax").collect();
+        assert_eq!(syntax.len(), 1, "{formula}: {d:?}");
+        assert!(syntax[0].hint.is_some(), "{formula}: {d:?}");
+    }
+}
+
 struct Recorder(Rc<std::cell::RefCell<Vec<views_gpui::SlotRequest>>>);
 
 impl views_gpui::SlotContent for Recorder {
@@ -389,6 +405,10 @@ const TESTS: &[(&str, fn())] = &[
     (
         "an_unknown_tag_is_a_visible_placeholder",
         an_unknown_tag_is_a_visible_placeholder,
+    ),
+    (
+        "a_syntax_error_is_listed_once",
+        a_syntax_error_is_listed_once,
     ),
     (
         "the_host_draws_granted_slots_and_keeps_them_across_edits",

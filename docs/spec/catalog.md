@@ -190,7 +190,8 @@ or such an item. Anything else is `bad-bind`: `data` and `request`, a whole scop
 the index of a loop and the item of a computed list (`filter(...)`, a literal list), whose
 writes the runtime refuses. A loop whose `as` or `index` is `local`, `shared`, `data`,
 `request` or `event` is `shadowed-name` (a warning): inside the loop the name is the loop
-variable, for reads and writes alike.
+variable, for reads and writes alike. So is a lambda parameter named like one: inside the
+lambda the name is the parameter.
 
 `validate` is for a map that may still be streaming. A catalog diagnostic on a node of the
 open path waits until that node is complete: the open path is the root if it is not complete,

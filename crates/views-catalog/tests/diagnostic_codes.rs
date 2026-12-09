@@ -151,7 +151,7 @@ fn first_arguments(src: &str) -> Vec<Result<String, String>> {
 /// the parser's own code, which its `self.diag(` calls give as literals.
 const THROUGH_VARIABLES: &[(&str, &str, &[&str])] = &[
     (
-        "views-catalog/src/validate.rs",
+        "views-catalog/src/validate/names.rs",
         "code",
         &["unknown-name", "unknown-function"],
     ),

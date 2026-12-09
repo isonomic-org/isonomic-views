@@ -13,13 +13,14 @@ mod keys;
 mod layout;
 mod limits;
 mod menu;
+mod names;
 mod scope;
 mod timer;
 
 pub use clamp::{HEADING_LEVELS, MAX_LINES, heading_level, lines as clamp_lines};
 
+use names::names_in;
 use scope::scope_vars;
-use views_expr::{Expr, FUNCTIONS};
 use views_ir::{Diagnostic, Doc, Kind, Node, Severity};
 
 use crate::{
@@ -451,96 +452,6 @@ fn check_expr(
                 .hint("expressions use JavaScript-like syntax inside { }"),
             );
             false
-        }
-    }
-}
-
-fn names_in(
-    n: &Node,
-    prop: &str,
-    e: &Expr,
-    vars: &[String],
-    event: bool,
-    out: &mut Vec<Diagnostic>,
-) {
-    let mut bound: Vec<String> = vec![];
-    walk(e, &mut bound, &mut |kind, name, bound| {
-        let known = match kind {
-            Use::Var => {
-                ["local", "shared", "data", "request"].contains(&name)
-                    || vars.iter().any(|v| v == name)
-                    || bound.iter().any(|b| b == name)
-                    || (event && name == "event")
-            }
-            Use::Call => FUNCTIONS.iter().any(|(f, _, _)| *f == name),
-        };
-        if !known {
-            let (code, what, hint) = match kind {
-                Use::Var => (
-                    "unknown-name",
-                    "name",
-                    closest(
-                        name,
-                        ["local", "shared", "data", "request"]
-                            .into_iter()
-                            .chain(vars.iter().map(String::as_str)),
-                    ),
-                ),
-                Use::Call => (
-                    "unknown-function",
-                    "function",
-                    closest(name, FUNCTIONS.iter().map(|f| f.0)),
-                ),
-            };
-            let mut d = Diagnostic::new(
-                code,
-                Severity::Error,
-                format!("{prop}: unknown {what} '{name}'"),
-            )
-            .on(n);
-            if let Some(h) = hint {
-                d = d.hint(format!("did you mean '{h}'?"));
-            }
-            out.push(d);
-        }
-    });
-}
-
-enum Use {
-    Var,
-    Call,
-}
-
-fn walk(e: &Expr, bound: &mut Vec<String>, f: &mut dyn FnMut(Use, &str, &[String])) {
-    match e {
-        Expr::Lit(_) => {}
-        Expr::Var(v) => f(Use::Var, v, bound),
-        Expr::Member(b, _) => walk(b, bound, f),
-        Expr::Index(b, i) => {
-            walk(b, bound, f);
-            walk(i, bound, f);
-        }
-        Expr::Call(name, args) => {
-            f(Use::Call, name, bound);
-            args.iter().for_each(|a| walk(a, bound, f));
-        }
-        Expr::Unary(_, x) => walk(x, bound, f),
-        Expr::Binary(_, a, b) => {
-            walk(a, bound, f);
-            walk(b, bound, f);
-        }
-        Expr::Cond(c, a, b) => {
-            walk(c, bound, f);
-            walk(a, bound, f);
-            walk(b, bound, f);
-        }
-        Expr::List(items) => items.iter().for_each(|i| walk(i, bound, f)),
-        Expr::Record(fields) => fields.iter().for_each(|(_, v)| walk(v, bound, f)),
-        Expr::Lambda(params, body) => {
-            let k = bound.len();
-            bound.extend(params.iter().cloned());
-            walk(body, bound, f);
-            bound.truncate(k);
         }
     }
 }
