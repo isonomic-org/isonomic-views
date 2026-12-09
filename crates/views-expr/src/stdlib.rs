@@ -139,10 +139,7 @@ fn higher(ev: &mut Evaluator<'_>, a: &Args<'_>) -> EvalResult {
             };
             ev.tick(items.len() as u64)?;
             let mut pairs: Vec<_> = mapped.into_iter().zip(items).collect();
-            pairs.sort_by(|x, y| {
-                let o = compare(&x.0, &y.0).unwrap_or(std::cmp::Ordering::Equal);
-                if desc { o.reverse() } else { o }
-            });
+            pairs.sort_by(|x, y| crate::eval::sort_order(&x.0, &y.0, desc));
             Value::list(pairs.into_iter().map(|(_, v)| v).collect())
         }
         _ => aggregate(a.name, &mapped)?,
@@ -410,11 +407,12 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "date" => {
             if v.len() == 3 {
-                let (y, m, d) = (
-                    num(n, &v[0])? as i64,
-                    num(n, &v[1])? as u32,
-                    num(n, &v[2])? as u32,
-                );
+                let (y, m, d) = (num(n, &v[0])?.trunc(), num(n, &v[1])?, num(n, &v[2])?);
+                // A year outside 1 to 9999 is no date `date(text)` could read back: null.
+                if !(1.0..=9999.0).contains(&y) {
+                    return Ok(Value::Null);
+                }
+                let (y, m, d) = (y as i64, m as u32, d as u32);
                 if !(1..=12).contains(&m) || d == 0 || d > date::days_in_month(y, m) {
                     return Ok(Value::Null);
                 }
@@ -445,15 +443,15 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "addDays" => {
             one(2, 2)?;
-            Value::Date(date_of(n, &v[0])? + num(n, &v[1])? as i64)
+            date::add_days(date_of(n, &v[0])?, num(n, &v[1])?).map_or(Value::Null, Value::Date)
         }
         "addMonths" => {
             one(2, 2)?;
-            Value::Date(date::add_months(date_of(n, &v[0])?, num(n, &v[1])? as i64))
+            date::add_months(date_of(n, &v[0])?, num(n, &v[1])?).map_or(Value::Null, Value::Date)
         }
         "daysBetween" => {
             one(2, 2)?;
-            Value::Num((date_of(n, &v[1])? - date_of(n, &v[0])?) as f64)
+            Value::Num(date::days_between(date_of(n, &v[0])?, date_of(n, &v[1])?))
         }
         "number" => {
             one(1, 2)?;
@@ -476,7 +474,9 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         "today" | "now" => {
             one(0, 0)?;
             match (n, time::read(ev.outer(time::CLOCK))) {
-                ("today", Some((t, off))) => Value::Date(time::day(t, off)),
+                ("today", Some((t, off))) => {
+                    date::in_range(time::day(t, off)).map_or(Value::Null, Value::Date)
+                }
                 (_, Some((t, _))) => Value::Num(t),
                 _ => Value::Null,
             }

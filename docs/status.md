@@ -2,6 +2,21 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · No panics in sorting and date arithmetic
+
+Fixes #60, #69, #76 and #79.
+
+- `sortBy` uses an order that is total on any keys: numbers, text, dates, true/false, then
+  other values, each kind in its own order, with null and NaN keys last either way. Before,
+  keys that could not be compared counted as equal, which is no consistent order, and the
+  sort panicked on lists of about 21 items or more, in release builds too.
+- Dates a formula makes stay between 0001-01-01 and 9999-12-31: `date(y, m, d)`, `addDays`,
+  `addMonths`, `date + n`, `date - n` and `today()` give null outside that range and for NaN
+  or infinite counts. `daysBetween`, `date - date` and `weekday` work in floating point or
+  reduce first, so no date a host passes in can overflow them either. Before, huge numbers
+  panicked in a debug build and wrapped to a wrong date in a release build.
+- Tests: `crates/views-expr/tests/no_panics.rs` and the unit tests of `date.rs`.
+
 ## 2026-12-08 · Argument counts, the sum of nothing, menu items in the schema, long names
 
 Fixes #93, #95, #96 and #97.

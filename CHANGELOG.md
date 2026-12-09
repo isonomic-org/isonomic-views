@@ -20,6 +20,10 @@ workspace shares one version.
 
 ### Changed
 
+- `sortBy` orders keys of mixed kinds (numbers, text, dates, true/false, other) with null
+  and NaN keys last, where it could panic before.
+- Dates a formula makes stay in years 0001 to 9999: `date(y, m, d)`, `addDays`, `addMonths`,
+  `date ± n` and `today()` give null outside them, where huge numbers could panic or wrap.
 - `Artifact::append` keeps no more source than the source limit; `apply_edits` after such a
   cut keeps it, `replace_source` ends it.
 - `FixtureHost` has a public `cancelled` field.
