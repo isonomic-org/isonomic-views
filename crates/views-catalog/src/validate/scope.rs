@@ -41,7 +41,7 @@ pub(super) fn scope_vars(doc: &Doc, n: &Node) -> Vec<String> {
 
 /// The names a formula reads as state or as the event; a loop variable named like one hides
 /// it inside the loop.
-const RESERVED: [&str; 5] = ["local", "shared", "data", "request", "event"];
+pub(super) const RESERVED: [&str; 5] = ["local", "shared", "data", "request", "event"];
 
 /// `shadowed-name` on a loop whose item or index is named like a scope or `event`: inside
 /// the loop the name means the loop variable, for reads and writes alike.

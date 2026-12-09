@@ -10,9 +10,11 @@ JavaScript-like, deliberately small:
   A number is digits with an optional fraction (`12.5`): no exponent, no leading point, and
   a literal too large for a double is a parse error ("number too large"), never infinity.
 - Names: `local`, `shared`, `data`, `request`, loop variables, `event` (in actions), lambda
-  parameters. Inside a lambda its parameter hides a scope name of the same name, and inside a
-loop its item and index do (the validator warns, `shadowed-name`). A missing
-  field is null; a name that no scope has is an error.
+  parameters. The innermost name wins: a lambda parameter, then a loop item or index, then
+  the scopes and `event`. A lambda parameter, loop item or index named like a scope or
+  `event` hides it there, and the validator warns (`shadowed-name`). A missing field is
+  null; a name that no scope has is an error, and its "did you mean" hint looks at the
+  parameters and loop names in scope, the scopes and, in an action, `event`.
 - Access: `a.b`, `a[0]`, `a["key"]`. A list takes a whole number from 0, or text that reads
   as one in decimal digits, leading zeros and a `+` allowed (`rows['0']`, the path `set` and
   `bind` write); a record takes text.
@@ -29,7 +31,10 @@ stack overflow. A parse error says whether the input simply
 ended early (`incomplete`), so a streaming caller holds the expression back instead of
 reporting it. Every cut of a valid formula is either valid or incomplete, also one that ends
 on the first half of `==`, `!=`, `=>`, `&&` or `||` (`a =`), or inside the parameters of a
-lambda (`map(xs, (v, i)`). A finished formula with a fault (`a b`, `a = b`) is not.
+lambda (`map(xs, (v, i)`). A finished formula with a fault (`a b`, `a = b`) is not. The
+runtime holds an incomplete formula back (null, nothing reported) only while the node that
+holds it is still being written; once the node is complete no more input can finish it, so
+it is an `expr-syntax` error like any other (`{local.n +}` in a finished view).
 
 ## Semantics
 
