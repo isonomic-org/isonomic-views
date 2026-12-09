@@ -19,9 +19,9 @@ use std::{
 };
 
 use ui::{
-    AnyElement, Bounds, Context, Div, Entity, FocusHandle, Hitbox, HitboxBehavior,
-    InteractiveElement, IntoElement, KeyDownEvent, LongPressEvent, MouseButton, MouseDownEvent,
-    ParentElement, Pixels, StatefulInteractiveElement, Styled, Subscription, Window, canvas,
+    AnyElement, Bounds, Context, Div, Entity, FocusHandle, InteractiveElement, IntoElement,
+    KeyDownEvent, MouseButton, ParentElement, Pixels, StatefulInteractiveElement, Styled,
+    Subscription, Window, canvas,
     component::{calendar::CalendarState, time_field::TimeFieldState},
     div, px,
 };
@@ -103,23 +103,6 @@ pub(crate) struct DayHeld {
     pub mode: crate::dates::Mode,
     pub bounds: crate::dates::Bounds,
     pub _subs: Vec<Subscription>,
-}
-
-/// A text field whose right-click menu can be turned off.
-pub(crate) trait MenuSwitch {
-    fn menu(&mut self, on: bool);
-}
-
-impl MenuSwitch for ui::component::input::InputState {
-    fn menu(&mut self, on: bool) {
-        self.set_context_menu_enabled(on);
-    }
-}
-
-impl MenuSwitch for ui::component::input::TextareaState {
-    fn menu(&mut self, on: bool) {
-        self.set_context_menu_enabled(on);
-    }
 }
 
 /// Where a popup goes, in the pane's own coordinates.
@@ -240,7 +223,7 @@ impl ViewPane {
 
     /// A text field's right-click menu is placed by the window (or the system), so a contained
     /// pane turns it off; the field's keys (cut, copy, paste, select all) still work.
-    pub(crate) fn menu_inside<S: MenuSwitch + 'static>(
+    pub(crate) fn menu_inside<S: crate::contain_input::MenuSwitch + 'static>(
         &self,
         state: &Entity<S>,
         cx: &mut Context<Self>,
@@ -475,7 +458,7 @@ impl ViewPane {
                 .size_full(),
             )
             .children(layer)
-            .child(touch_hold_back())
+            .child(crate::contain_input::touch_hold_back())
             .into_any_element()
     }
 
@@ -509,38 +492,4 @@ impl ViewPane {
     pub fn contained_popups(&self) -> usize {
         self.contain.stack.len() + usize::from(self.contain.tip_shown)
     }
-}
-
-/// Over everything the pane draws: a touch selection is held back inside the pane, since its
-/// handles and edit menu would be placed by the window, outside it. A long press, and a touch
-/// double tap, on the pane goes no further than this layer; the press is not claimed, so a slow
-/// tap still taps and a rest-then-drag still scrolls. A press on the host's own UI over the
-/// pane does not reach the pane's hitbox and is left alone.
-fn touch_hold_back() -> AnyElement {
-    canvas(
-        |b, window, _| window.insert_hitbox(b, HitboxBehavior::Normal),
-        |_, hitbox: Hitbox, window, _| {
-            let over = hitbox.clone();
-            window.on_mouse_event(move |e: &LongPressEvent, phase, window, cx| {
-                if phase.capture() && e.phase == ui::TouchPhase::Started && over.is_hovered(window)
-                {
-                    cx.stop_propagation();
-                }
-            });
-            window.on_mouse_event(move |e: &MouseDownEvent, phase, window, cx| {
-                if phase.capture()
-                    && e.click_count >= 2
-                    && ui::base::GlobalState::is_touch_press(cx)
-                    && hitbox.is_hovered(window)
-                {
-                    cx.stop_propagation();
-                }
-            });
-        },
-    )
-    .absolute()
-    .top_0()
-    .left_0()
-    .size_full()
-    .into_any_element()
 }

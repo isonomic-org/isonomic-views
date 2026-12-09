@@ -36,13 +36,13 @@ is the one a wide window gets back.
 A pane is contained unless its host returned `false` from `Host::contain_overlays` when the pane was
 made (the answer is read once); `ViewPane::set_contained(true)` contains such a pane too, and
 `false` takes back only that. A contained pane draws every popup the view opens itself
-(`contain.rs`, `contain_parts.rs`, `contain_modal.rs`), in a layer over its content, and clips the
-pane and the layer to the pane's bounds. A popup opens beside its opener, as placed in the last
-frame drawn: below it, or above when there is more room there (a tooltip prefers above), at the
-opener's start edge (`align="end"`: its end edge), moved in to keep one step from the pane's edges,
-never wider or taller than the room inside the pane, and scrolling when its content is taller. When
-the opener of an open popup or the pane moves, that frame asks for another, which places the popup
-again; with no popup open nothing more is asked for.
+(`contain.rs`, `contain_parts.rs`, `contain_modal.rs`, `contain_input.rs`), in a layer over its
+content, and clips the pane and the layer to the pane's bounds. A popup opens beside its opener, as
+placed in the last frame drawn: below it, or above when there is more room there (a tooltip prefers
+above), at the opener's start edge (`align="end"`: its end edge), moved in to keep one step from the
+pane's edges, never wider or taller than the room inside the pane, and scrolling when its content is
+taller. When the opener of an open popup or the pane moves, that frame asks for another, which
+places the popup again; with no popup open nothing more is asked for.
 
 Open popups form a stack, outermost first. A press inside one closes those opened from it; a press
 on the pane outside every popup, or outside the pane, closes them all; Escape closes the innermost.

@@ -7,6 +7,7 @@
 
 #![allow(dead_code)]
 
+pub mod touch;
 pub mod views;
 
 use std::sync::Arc;
