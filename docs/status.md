@@ -6,8 +6,10 @@ What is built, newest first. Every deviation from the issues is stated here.
 
 - Fixed: a frame cut by its budget dropped the state of the loop rows it skipped (in a list
   of 30 text fields, 7 kept theirs), so text typed in a row past the cut was lost. A cut
-  frame now drops no loop row's state; the next whole frame drops the state of rows that
-  are gone, as before. Picture and value warnings of skipped rows stay too.
+  frame now keeps the state of the rows it skipped, and drops only that of rows a list it
+  reached no longer holds, so a view cut on every frame does not hold the state of rows that
+  left; a whole frame drops the state of every row not drawn, as before. Picture and value
+  warnings of skipped rows follow the same rule.
 - Added: a cut frame gives the writer a `limit` warning on the first node not drawn,
   "drawing took longer than 50 ms, so this node and the rest of the view are hidden" (or
   "the view built more than 10,000 elements, …"), with a hint to draw less at once. It goes
@@ -25,9 +27,10 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Tests: `crates/views-gpui/tests/budget_cut.rs` (on a clock the test moves: the drawn texts
   are a prefix, the notice and the warning on the first text not drawn; the next frame whole;
   a fast frame not cut; a cut by the count; 30 rows keep their field state and typed text
-  through a cut); `xtask/src/names_tests.rs` (paths, aliases, `extern crate`, grouped `use`
+  through a cut; on a view cut every frame, rows that leave the list take their state); `xtask/src/names_tests.rs` (paths, aliases, `extern crate`, grouped `use`
   and manifests found; comments, strings and longer names left alone; names read from a
-  manifest and lock file; the repository passes).
+  manifest and lock file; general crates such as `serde` never forbidden; the repository
+  passes).
 ## 2026-12-09 · Text cursor over every text field; hover and pressed looks tested
 
 - Fixed: a `CodeInput` showed the arrow over its boxes, the one text field without the text

@@ -158,6 +158,30 @@ fn a_cut_frame_keeps_the_state_of_skipped_rows() {
     assert_eq!(first.as_deref(), Some("typed"));
 }
 
+/// Given a keyed `For` of 30 rows each holding a text field, on a clock that cuts every
+/// frame inside the list, when a row past the cut and one before it leave the list, then
+/// their field state goes while the rows still in the list keep theirs: a view cut on every
+/// frame does not hold the state of rows that are gone.
+fn a_view_cut_on_every_frame_drops_the_state_of_rows_that_left() {
+    let names: Vec<String> = (0..30).map(|i| format!("\"r{i}\"")).collect();
+    let local = format!("rows: [{}]", names.join(", "));
+    let body = "<For each={local.rows} as=\"row\" key={row}><TextField bind={row} /></For>";
+    let (mut s, step) = open(&local, body, 0);
+    let held = |s: &mut Shown| s.read(|p, _| p.state_count());
+    assert_eq!(held(&mut s), 30);
+    step.set(1_000);
+    s.update(|_, _| ());
+    assert!(truncated(&mut s));
+    assert_eq!(held(&mut s), 30);
+    let left: Vec<&str> = (0..30)
+        .filter(|i| *i != 1 && *i != 25)
+        .map(|i| names[i].trim_matches('"'))
+        .collect();
+    s.set("local.rows", list(&left));
+    assert!(truncated(&mut s), "still cut");
+    assert_eq!(held(&mut s), 28, "the rows that left took their state");
+}
+
 fn main() {
     runner::run(
         "budget_cut",
@@ -178,6 +202,10 @@ fn main() {
             (
                 "a_cut_frame_keeps_the_state_of_skipped_rows",
                 a_cut_frame_keeps_the_state_of_skipped_rows,
+            ),
+            (
+                "a_view_cut_on_every_frame_drops_the_state_of_rows_that_left",
+                a_view_cut_on_every_frame_drops_the_state_of_rows_that_left,
             ),
         ],
     );

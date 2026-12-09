@@ -57,6 +57,7 @@ impl ViewPane {
                 (Kind::Element, "For") => {
                     let kids = n.children.clone();
                     let (frames, cut) = self.rt.for_items(id, frame);
+                    self.rows.note(id, frame, &frames);
                     for f in frames {
                         self.children_into(&kids, &f, window, cx, out);
                     }

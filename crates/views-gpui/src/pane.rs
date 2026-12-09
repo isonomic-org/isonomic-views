@@ -21,7 +21,7 @@ use views_ir::{Artifact, Diagnostic, Edit, EditError, Limits, NodeId, Patch};
 use views_runtime::{DenyAll, Frame, Host, Inst, MemoryStore, Runtime, SharedHandle};
 
 use crate::{
-    budget::{Cut, FrameClock, RealClock},
+    budget::{Cut, FrameClock, RealClock, Rows},
     widgets::SelectEntity,
 };
 
@@ -91,6 +91,8 @@ pub struct ViewPane {
     pub(crate) truncated: bool,
     /// Where the last frame was cut, if it was.
     pub(crate) cut_at: Option<Cut>,
+    /// The lists this frame reached and the rows they hold, drawn or not.
+    pub(crate) rows: Rows,
     /// Notifications and questions the last actions asked for, not yet shown.
     pub(crate) outbox: Vec<views_runtime::Effect>,
     /// Keeps notifications inside the window as it is resized.
@@ -186,6 +188,7 @@ impl ViewPane {
             built: 0,
             truncated: false,
             cut_at: None,
+            rows: Rows::default(),
             outbox: Vec::new(),
             fit: None,
             pressed: HashSet::new(),
@@ -423,6 +426,7 @@ impl Render for ViewPane {
         self.show_overlays(window, cx);
         self.rt.sync();
         self.seen.clear();
+        self.rows = Rows::default();
         self.shown.clear();
         self.field_notes.clear();
         self.forms.clear();

@@ -86,6 +86,24 @@ fn the_names_are_read_from_the_ui_manifest_and_the_lock_file() {
     assert!(forbidden_in("[dependencies]\n", lock).is_empty());
 }
 
+#[test]
+fn a_general_crate_the_library_uses_is_not_forbidden() {
+    let manifest = "[dependencies]\nwidget-kit = \"1\"\n";
+    let lock = "[[package]]\nname = \"widget-kit\"\ndependencies = [\n \"paint-core\",\n \"serde\",\n \
+                \"smallvec\",\n \"log\",\n \"windows 0.58.0\",\n]\n";
+    let found = forbidden_in(manifest, lock);
+    assert_eq!(found, ["paint-core", "widget-kit"].map(String::from).into());
+    assert!(scan_source("use serde::Serialize;", &found).is_empty());
+}
+
+#[test]
+fn a_key_with_package_in_its_name_is_no_rename() {
+    let n = names();
+    let text = "[dependencies]\npackage-tools = \"1\"\nx = { version = \"1\", features = [\"package\"] }\n\
+                y = { version = \"2\", package=\"paint-core\" }\n";
+    assert_eq!(scan_manifest(text, &n), ["4: paint-core"]);
+}
+
 /// Given the repository as it is, when every package but `ui` is read, then none names the
 /// library or the framework, and the check knows more than one name.
 #[test]

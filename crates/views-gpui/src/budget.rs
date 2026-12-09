@@ -7,13 +7,15 @@
 //! cut fell. A cut frame keeps the component state of what it skipped, so text typed in a
 //! row past the cut is still there when a later frame draws the row.
 
+use std::collections::HashSet;
 use std::time::Instant;
-
 use ui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, TestSupportExt,
     div,
 };
-use views_ir::{Diagnostic, NodeId, Severity};
+
+use views_ir::{Diagnostic, Doc, NodeId, Severity};
+use views_runtime::{Frame, Inst};
 
 use crate::{ViewPane, pane::StateKey, style};
 
@@ -36,6 +38,43 @@ impl FrameClock for RealClock {
 
     fn elapsed_us(&self) -> u64 {
         self.0.map_or(0, |t| t.elapsed().as_micros() as u64)
+    }
+}
+
+/// The lists a frame reached, each a list node and the instance it was drawn in, and the
+/// instances of the rows they hold, whether the budget let a row be drawn or not.
+#[derive(Default)]
+pub(crate) struct Rows {
+    lists: HashSet<StateKey>,
+    rows: HashSet<Inst>,
+}
+
+impl Rows {
+    /// The list `id`, drawn in `frame`, holds the rows `frames`.
+    pub(crate) fn note(&mut self, id: NodeId, frame: &Frame, frames: &[Frame]) {
+        self.lists.insert((id, frame.inst.clone()));
+        self.rows.extend(frames.iter().map(|f| f.inst.clone()));
+    }
+
+    /// Whether the instance `k` lies in a row that a list this frame reached no longer
+    /// holds: at some depth a list around the node was reached in the instance above and
+    /// the row at that depth is not among its rows. A row of a list the frame never reached
+    /// (a cut fell before it) is not known to be gone.
+    fn gone(&self, doc: &Doc, k: &StateKey) -> bool {
+        let around: Vec<NodeId> =
+            std::iter::successors(doc.node(k.0).and_then(|n| n.parent), |p| {
+                doc.node(*p).and_then(|n| n.parent)
+            })
+            .collect();
+        let inst = &k.1.0;
+        (1..=inst.len()).any(|depth| {
+            let (above, row) = (
+                Inst(inst[..depth - 1].to_vec()),
+                Inst(inst[..depth].to_vec()),
+            );
+            let reached = (around.iter()).any(|a| self.lists.contains(&(*a, above.clone())));
+            reached && !self.rows.contains(&row)
+        })
     }
 }
 
@@ -69,26 +108,29 @@ impl ViewPane {
     }
 
     /// After a frame: drop the state of nodes no longer in the view and of loop rows that
-    /// were not drawn. A cut frame did not draw every row, so it drops no loop row's state:
-    /// a whole frame after it does.
+    /// were not drawn. A cut frame did not draw every row, so it drops only the state of rows
+    /// a list it reached no longer holds; the rows past the cut keep theirs, and a whole
+    /// frame after it drops the rest. Warnings of the rows a cut frame skipped stay the same
+    /// way.
     pub(crate) fn keep_held(&mut self) {
         let doc = self.rt.doc();
         let cut = self.truncated;
-        let (seen, dialogs, popovers) = (&self.seen, &self.dialogs, &self.popovers);
+        let (seen, dialogs, popovers, rows) =
+            (&self.seen, &self.dialogs, &self.popovers, &self.rows);
         let live = |k: &StateKey| {
             doc.nodes.contains_key(&k.0)
                 && (k.1.0.is_empty()
-                    || cut
                     || seen.contains(k)
                     || dialogs.iter().any(|d| d.seen.contains(k))
-                    || popovers.values().any(|p| p.contains(k)))
+                    || popovers.values().any(|p| p.contains(k))
+                    || (cut && !rows.gone(doc, k)))
         };
         self.held.retain(|k, _| live(k));
         self.markdown.retain(|k, _| live(k));
-        // Warnings of rows a cut frame skipped stay until a whole frame checks them again.
-        if !cut {
-            self.rt
-                .keep_text_images(|id, inst| live(&(id, inst.clone())));
+        let keep = |id: NodeId, inst: &Inst| live(&(id, inst.clone()));
+        match cut {
+            true => self.rt.keep_text_images_after_cut(keep),
+            false => self.rt.keep_text_images(keep),
         }
     }
 

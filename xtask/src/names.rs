@@ -9,17 +9,63 @@
 //! The check reads every workspace package but `crates/ui`, the workspace's own tools
 //! included:
 //! - in each `.rs` file (sources, tests, benches, examples, binaries), with comments and
-//!   string literals blanked out, an identifier that is one of the names as a crate path
-//!   (`-` becomes `_`): `use name::…`, `name::f()`, `extern crate name`;
+//!   string literals blanked out, any identifier that is one of the names written as a crate
+//!   path (`-` becomes `_`), wherever it stands: `use name::…`, `name::f()`, `extern crate
+//!   name`, `use {ui, name}`; no such identifier has a use of its own outside `ui`;
 //! - in each `Cargo.toml`, a dependency key or a `package = "…"` that is one of the names,
 //!   in any table (`[dependencies]`, `[dev-dependencies]`, `[workspace.dependencies]`, a
 //!   target's dependencies, `[patch]`).
+//!
+//! General-purpose crates the library happens to depend on directly (serialization, logging,
+//! small collections and the like) are never forbidden: the workspace may use them in its own
+//! right. They are listed in [`GENERAL`].
 
 use std::{
     collections::BTreeSet,
     fs,
     path::{Path, PathBuf},
 };
+
+/// Crates of general use that are never forbidden, even when the library depends on one
+/// directly. Names as `Cargo.lock` writes them, without a version.
+pub const GENERAL: &[&str] = &[
+    "aho-corasick",
+    "anyhow",
+    "async-channel",
+    "async-task",
+    "bitflags",
+    "chrono",
+    "futures",
+    "getrandom",
+    "image",
+    "instant",
+    "itertools",
+    "libc",
+    "log",
+    "markdown",
+    "num-traits",
+    "objc2",
+    "once_cell",
+    "parking_lot",
+    "paste",
+    "rand",
+    "raw-window-handle",
+    "regex",
+    "schemars",
+    "serde",
+    "serde_json",
+    "serde_repr",
+    "smallvec",
+    "smol",
+    "thiserror",
+    "tracing",
+    "unicode-segmentation",
+    "unicode-width",
+    "url",
+    "uuid",
+    "web-time",
+    "windows",
+];
 
 /// The dependency keys of a manifest's `[dependencies]` table.
 fn dependency_keys(manifest: &str) -> Vec<String> {
@@ -57,6 +103,7 @@ fn locked_deps(lock: &str, package: &str) -> Vec<String> {
         return vec![];
     };
     let list = list.split(']').next().unwrap_or_default();
+    // A package locked in two versions is written `name version`.
     list.split(',')
         .filter_map(|d| d.trim().trim_matches('"').split(' ').next())
         .filter(|d| !d.is_empty())
@@ -76,7 +123,8 @@ pub fn forbidden(root: &Path) -> BTreeSet<String> {
 pub fn forbidden_in(manifest: &str, lock: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for lib in dependency_keys(manifest) {
-        out.extend(locked_deps(lock, &lib));
+        let deps = locked_deps(lock, &lib);
+        out.extend(deps.into_iter().filter(|d| !GENERAL.contains(&d.as_str())));
         out.insert(lib);
     }
     out
@@ -114,12 +162,19 @@ pub fn scan_manifest(text: &str, names: &BTreeSet<String>) -> Vec<String> {
             continue;
         }
         let mut found: Vec<String> = key_of(line).into_iter().collect();
-        // `alias = { package = "name", … }`: the package a key stands for.
-        if let Some((_, rest)) = line.split_once("package") {
-            let rest = rest.trim_start().trim_start_matches('=').trim_start();
-            if let Some(name) = rest.strip_prefix('"').and_then(|r| r.split('"').next()) {
-                found.push(name.to_string());
-            }
+        // `alias = { package = "name", … }`: the package a key stands for, read from the
+        // value only, as a field of its own (after `{` or `,`).
+        let value = line.split_once('=').map_or("", |(_, v)| v);
+        for field in value.split(['{', ',']).map(str::trim) {
+            let Some(rest) = field.strip_prefix("package") else {
+                continue;
+            };
+            let rest = rest.trim_start();
+            let name = (rest.strip_prefix('='))
+                .map(str::trim_start)
+                .and_then(|r| r.strip_prefix('"'))
+                .and_then(|r| r.split('"').next());
+            found.extend(name.map(str::to_string));
         }
         for name in found.into_iter().filter(|n| names.contains(n)) {
             out.push(format!("{}: {name}", i + 1));
@@ -130,6 +185,10 @@ pub fn scan_manifest(text: &str, names: &BTreeSet<String>) -> Vec<String> {
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     for e in fs::read_dir(dir).into_iter().flatten().flatten() {
+        // A link could lead out of the repository or round in a circle.
+        if e.file_type().is_ok_and(|t| t.is_symlink()) {
+            continue;
+        }
         let p = e.path();
         let name = e.file_name();
         if p.is_dir() && name != "target" && !name.to_string_lossy().starts_with('.') {

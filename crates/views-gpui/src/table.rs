@@ -168,6 +168,7 @@ impl ViewPane {
         // `rows` is evaluated once, by the runtime, which keeps at most `max_list` of them
         // and says so when it drops the rest.
         let frames = self.rt.row_frames(id, frame);
+        self.rows.note(id, frame, &frames);
         let max = self.rt.limits().max_list;
         let rows: Vec<Value> = frames
             .iter()

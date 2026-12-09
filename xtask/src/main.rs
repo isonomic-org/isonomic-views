@@ -175,6 +175,10 @@ fn library_names() -> bool {
     for found in &bad {
         eprintln!("{found} (rule 5: reach the library through the ui crate)");
     }
+    if !bad.is_empty() {
+        let names: Vec<String> = names::forbidden(&root()).into_iter().collect();
+        eprintln!("names: only ui may name {}", names.join(", "));
+    }
     if bad.is_empty() {
         println!(
             "names: {} files, only ui names the library ({} packages)",
