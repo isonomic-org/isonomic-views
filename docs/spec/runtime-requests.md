@@ -1,0 +1,34 @@
+# Requests to the host (views-runtime)
+
+Part of the runtime spec ([runtime.md](runtime.md)), under its Actions.
+
+`query` and `call` go to `Host::query_begin` and `Host::call_begin` with a `Request { ticket,
+name, args }`. `Reply::Now(value)` stores the value and the list goes on. `Reply::Later` gives
+`Effect::Waiting { request, ticket }` and holds the rest of the list, with its loop variables
+and `event`, until `Runtime::settle(ticket, answer)`: a value is stored and the rest runs; a
+failure records a diagnostic and drops the rest. A failure at once also stops the list, and an
+answer at once that cannot be stored (over a limit on the size of state) is such a failure:
+nothing is stored, `request.NAME.error` says why, and the effect is `Effect::Host { ok: false }`
+with the message, as for a later answer that cannot be stored. A
+newer request of the same kind and name replaces one still waiting (its answer is then
+ignored), and at most `MAX_WAITING` (16) wait at once. `Runtime::waiting()` lists them.
+A request also stops waiting, its rest dropped and a late answer ignored, when a list runs
+`cancel(name)` (every query and call of that name; nothing waiting is no error, and the request
+reads as neither pending nor failed), when the node whose list started it leaves the document,
+or when `Runtime::set_request_timeout(Some(seconds))` is set and that much host time has passed
+since it started (checked by `tick`; `request.NAME.error` says it timed out; a request that
+began while the host gave no time counts from the first tick that has one). Each is told to
+the host through `Host::cancel(ticket)`, and `cancel` and a timeout give
+`Effect::Cancelled { requests }`. A request started from a row of a `For` belongs to the node
+in the template, not to the row: taking the row out of the list leaves the request waiting,
+and its answer runs the rest in that row's frame.
+
+The read-only `request` scope holds, for the latest request of each name, `pending` (true or
+false) and `error` (the message, or null): `request.orders.pending`. A name never requested
+reads as null. A `query` and a `call` of one name share its entry, which follows the newest
+request of that name by its ticket: the end of an older one (an answer, a failure, a timeout,
+its node leaving) changes nothing while a newer one has started, so `request.save.pending`
+stays true while a newer `call("save")` waits after an older `query("save", ...)` was
+answered. When a request starts or ends, only the bindings that read that name
+(`request.orders...`, `request["orders"]`) or the whole scope (`keys(request)`) are computed
+again, and only when its `pending` or `error` changed.

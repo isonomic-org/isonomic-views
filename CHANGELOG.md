@@ -17,6 +17,8 @@ workspace shares one version.
 
 ### Changed
 
+- A request that starts or ends computes again only the bindings that read its name in the
+  `request` scope, and only when what they read changed.
 - `cargo xtask report` is part of the required checks. It exits non-zero when a view has an
   error, draws nothing or streams in to a different view; under CI it reuses the
   screenshots' debug build.
@@ -25,6 +27,13 @@ workspace shares one version.
 - The component library pin moves forward. Every form control carries its `label` as the
   accessible name of its own node, with the control's role: a `RadioGroup`, `Rating`,
   `DatePicker` and `CodeInput` are named directly instead of through a group around them.
+
+### Fixed
+
+- An answer at once that cannot be stored fails its request (`Effect::Host { ok: false }`,
+  `request.NAME.error`) as a later answer does.
+- The `request` scope follows the newest request of each name: an older `query` of a name
+  that ends no longer clears `pending` while a newer `call` of that name waits.
 
 ## 1.0.0-rc.4 (2026-12-09)
 
