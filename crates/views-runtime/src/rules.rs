@@ -5,7 +5,8 @@
 //! `minLength` and `maxLength` on text, `min` and `max` on a number, and the shape of an
 //! address in a `TextField` of type `email`, `min` and `max` on a `TimePicker`, a
 //! `DatePicker` and a `MonthPicker`, every digit of a `CodeInput`, and an offered color in a
-//! `ColorPicker`. An empty field that is not required breaks no rule.
+//! `ColorPicker`, and the shape a `pattern` names on text. An empty field that is not
+//! required breaks no rule. A field's `messages` record can put a rule in its own words.
 
 use views_expr::{
     Value, fmt_num, format_date, from_civil, is_email, iso_date, parse_clock, parse_date,
@@ -13,7 +14,7 @@ use views_expr::{
 };
 use views_ir::NodeId;
 
-use crate::{Frame, Runtime, picked_color};
+use crate::{Frame, PATTERNS, Runtime, pattern_holds, pattern_text, picked_color};
 
 /// What an empty required field says after a stopped submit.
 pub const REQUIRED_TEXT: &str = "This field is required.";
@@ -43,6 +44,8 @@ pub enum Problem {
     ExtraDigits(usize),
     /// A `CodeInput` that holds something other than digits.
     NotDigits,
+    /// Text that does not have the shape its `pattern` names.
+    Pattern(&'static str),
 }
 
 /// How many digits a `CodeInput` takes when it names no `length`.
@@ -172,6 +175,22 @@ impl Problem {
             Problem::ExtraDigits(1) => "Enter only one digit.".to_string(),
             Problem::ExtraDigits(n) => format!("Enter only {n} digits."),
             Problem::NotDigits => "Use digits only.".to_string(),
+            Problem::Pattern(name) => pattern_text(name).to_string(),
+        }
+    }
+
+    /// The prop that sets the rule, as `messages` names it: `required`, `minLength`,
+    /// `maxLength`, `min`, `max`, `type`, `length` or `pattern`.
+    pub fn rule(&self) -> &'static str {
+        match self {
+            Problem::Required => "required",
+            Problem::TooShort(_) => "minLength",
+            Problem::TooLong(_) => "maxLength",
+            Problem::Below(_) | Problem::Before(_) => "min",
+            Problem::Above(_) | Problem::After(_) => "max",
+            Problem::NotEmail => "type",
+            Problem::Incomplete(_) | Problem::ExtraDigits(_) | Problem::NotDigits => "length",
+            Problem::Pattern(_) => "pattern",
         }
     }
 }
@@ -224,6 +243,22 @@ impl Runtime {
         self.field_problem(id, frame) == Some(Problem::Required)
     }
 
+    /// The line the field `id` shows for the first rule it breaks now: the author's own words
+    /// for that rule in its `messages` record (`messages={{required: "Tell us your name."}}`),
+    /// or else the standard line. Words that are blank give the standard line.
+    pub fn field_line(&self, id: NodeId, frame: &Frame) -> Option<String> {
+        let problem = self.field_problem(id, frame)?;
+        let own = self.eval(id, "messages", frame).field(problem.rule());
+        Some(match own {
+            Value::Null => problem.text(),
+            v => {
+                let t = v.to_text();
+                let t = t.trim();
+                if t.is_empty() { problem.text() } else { t.to_string() }
+            }
+        })
+    }
+
     /// The first rule the field `id` breaks now, if any. The field's own `error` formula is
     /// not looked at here.
     pub fn field_problem(&self, id: NodeId, frame: &Frame) -> Option<Problem> {
@@ -247,6 +282,11 @@ impl Runtime {
                 }
                 if let Some(max) = self.length(id, "maxLength", frame).filter(|m| len > *m) {
                     return Some(Problem::TooLong(max));
+                }
+                let pattern = self.eval(id, "pattern", frame);
+                let named = PATTERNS.iter().find(|n| pattern.as_str() == Some(**n));
+                if let Some(name) = named.filter(|n| !pattern_holds(n, s.trim())) {
+                    return Some(Problem::Pattern(name));
                 }
                 let email =
                     tag == "TextField" && self.eval(id, "type", frame).as_str() == Some("email");
