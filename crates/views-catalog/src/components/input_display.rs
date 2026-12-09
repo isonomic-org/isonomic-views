@@ -4,8 +4,8 @@
 //! Input, display and control components.
 
 use super::layout_text::{
-    DESCRIPTION, DISABLED, ERROR, MESSAGES, HEIGHT, LABEL, ON_BLUR, ON_CHANGE, ON_FOCUS, ON_HOVER, ON_SUBMIT,
-    PLACEHOLDER, REQUIRED, SIZE3, TONE, p,
+    DESCRIPTION, DISABLED, ERROR, HEIGHT, LABEL, MESSAGES, ON_BLUR, ON_CHANGE, ON_FOCUS, ON_HOVER,
+    ON_SUBMIT, PLACEHOLDER, REQUIRED, SIZE3, TONE, p,
 };
 use crate::{Category as C, Children, Component, Prop, Type::*};
 

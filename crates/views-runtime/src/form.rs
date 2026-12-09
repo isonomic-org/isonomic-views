@@ -147,12 +147,24 @@ impl Runtime {
     pub fn form_problems(&self, form: NodeId, frame: &Frame) -> Vec<NodeId> {
         self.form_fields(form, frame)
             .into_iter()
-            .filter(|(id, f)| {
-                !self.flag(*id, "disabled", f)
-                    && (self.field_problem(*id, f).is_some() || !blank(&self.eval(*id, "error", f)))
-            })
+            .filter(|(id, f)| self.stops(*id, f))
             .map(|(id, _)| id)
             .collect()
+    }
+
+    /// The first field in document order that stops a submit of the form now, with its
+    /// frame: the one a stopped submit puts the focus in.
+    pub fn form_first_problem(&self, form: NodeId, frame: &Frame) -> Option<(NodeId, Frame)> {
+        self.form_fields(form, frame)
+            .into_iter()
+            .find(|(id, f)| self.stops(*id, f))
+    }
+
+    /// Whether the field `id` stops a submit: it is not disabled, and it breaks a rule or
+    /// carries an error.
+    fn stops(&self, id: NodeId, f: &Frame) -> bool {
+        !self.flag(id, "disabled", f)
+            && (self.field_problem(id, f).is_some() || !blank(&self.eval(id, "error", f)))
     }
 
     /// The state path the field `id` is bound to, if its `bind` is a path.
@@ -172,8 +184,7 @@ impl Runtime {
                 continue;
             }
             if let Some(name) = self.bound_path(id, &f).and_then(|p| p.last().cloned()) {
-                out.entry(name)
-                    .or_insert_with(|| self.eval(id, "bind", &f));
+                out.entry(name).or_insert_with(|| self.eval(id, "bind", &f));
             }
         }
         Value::map(out)

@@ -5,7 +5,7 @@
 //! code.
 
 use super::layout_text::{
-    DESCRIPTION, DISABLED, ERROR, MESSAGES, LABEL, ON_CHANGE, PLACEHOLDER, REQUIRED, p,
+    DESCRIPTION, DISABLED, ERROR, LABEL, MESSAGES, ON_CHANGE, PLACEHOLDER, REQUIRED, p,
 };
 use crate::{Category as C, Children, Component, Type::*};
 

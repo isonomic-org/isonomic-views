@@ -267,9 +267,12 @@ impl ViewPane {
         let label = self.rt.text(id, frame);
         self.note(id, frame, &label);
         let f = frame.clone();
+        // A submit button waits, busy, for the request its form's submit started.
+        let pending = self.submit_pending(id, frame);
         let mut b = Button::new(self.eid(id, frame))
             .label(label)
-            .disabled(self.flag(id, "disabled", frame));
+            .loading(pending)
+            .disabled(pending || self.flag(id, "disabled", frame));
         b = match self.s(id, "variant", frame).as_deref() {
             Some("primary") => b.primary(),
             Some("danger") => b.danger(),
@@ -474,6 +477,7 @@ impl ViewPane {
 
     fn text_changed(&mut self, id: NodeId, f: &Frame, v: Value, cx: &mut Context<Self>) {
         if self.rt.eval(id, "bind", f) != v {
+            self.visited(id, f, true);
             let _ = self.rt.write_bind(id, f, v.clone());
             self.fire(id, "onChange", f, v, cx);
         }

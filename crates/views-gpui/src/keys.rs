@@ -112,6 +112,7 @@ impl ViewPane {
         if self.flag(id, "disabled", f) {
             return;
         }
+        self.visited(id, f, on);
         self.fire(id, if on { ON_FOCUS } else { ON_BLUR }, f, v, cx);
     }
 }

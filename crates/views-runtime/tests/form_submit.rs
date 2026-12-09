@@ -9,8 +9,7 @@ use std::rc::Rc;
 
 use views_ir::{Doc, Limits, NodeId};
 use views_runtime::{
-    DenyAll, Effect, FixtureHost, Frame, Host, MemoryStore, PATTERNS, Runtime, Value,
-    pattern_holds,
+    DenyAll, Effect, FixtureHost, Frame, Host, MemoryStore, PATTERNS, Runtime, Value, pattern_holds,
 };
 
 fn rt_with(src: &str, host: Rc<dyn Host>) -> Runtime {
@@ -106,7 +105,10 @@ fn a_pattern_over_long_text_is_one_quick_pass() {
         assert!(!pattern_holds(name, &text));
     }
     let ms = start.elapsed().as_secs_f64() * 1000.0;
-    assert!(ms < 500.0, "five patterns over 200 000 letters took {ms:.1} ms");
+    assert!(
+        ms < 500.0,
+        "five patterns over 200 000 letters took {ms:.1} ms"
+    );
 }
 
 #[test]
@@ -148,10 +150,20 @@ fn on_submit_gets_the_fields_values_as_one_event() {
     ));
     rt.submit(node(&rt, "Form", 0), &Frame::root());
     let got = local(&rt, "got");
-    assert_eq!(got.field("e"), Value::str("a@b.co"), "the first keeps a name");
+    assert_eq!(
+        got.field("e"),
+        Value::str("a@b.co"),
+        "the first keeps a name"
+    );
     assert_eq!(got.field("n"), Value::Num(3.0));
-    assert_eq!(got.field("off"), Value::Null, "a disabled field is left out");
-    let Value::Map(m) = &got else { panic!("{got:?}") };
+    assert_eq!(
+        got.field("off"),
+        Value::Null,
+        "a disabled field is left out"
+    );
+    let Value::Map(m) = &got else {
+        panic!("{got:?}")
+    };
     assert_eq!(m.len(), 2);
 }
 
@@ -172,7 +184,10 @@ fn a_form_waits_for_the_request_its_submit_started() {
         panic!("{effects:?}");
     };
     assert!(rt.form_pending(form, &f));
-    assert!(rt.submit(form, &f).is_empty(), "no second submit while pending");
+    assert!(
+        rt.submit(form, &f).is_empty(),
+        "no second submit while pending"
+    );
     assert_eq!(local(&rt, "sent"), Value::Num(1.0));
     assert_eq!(local(&rt, "got").field("s"), Value::str("x"));
     assert_eq!(host.asked.borrow().len(), 1);

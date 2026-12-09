@@ -254,7 +254,11 @@ impl Runtime {
             v => {
                 let t = v.to_text();
                 let t = t.trim();
-                if t.is_empty() { problem.text() } else { t.to_string() }
+                if t.is_empty() {
+                    problem.text()
+                } else {
+                    t.to_string()
+                }
             }
         })
     }

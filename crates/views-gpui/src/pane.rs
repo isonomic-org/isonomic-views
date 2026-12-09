@@ -148,6 +148,7 @@ pub struct ViewPane {
     pub(crate) form_of: crate::form::FormOf,
     /// What each form drawn in this frame says under its fields.
     pub(crate) form_notes: HashMap<NodeId, &'static str>,
+    pub(crate) visits: crate::form::Visits,
     /// Asks for a frame when the next timer of the view is due.
     pub(crate) wake: Option<ui::Task<()>>,
     frames: u64,
@@ -225,6 +226,7 @@ impl ViewPane {
             forms: Vec::new(),
             form_of: Default::default(),
             form_notes: Default::default(),
+            visits: Default::default(),
             frames: 0,
             build_us: 0,
         }
@@ -391,6 +393,7 @@ impl Render for ViewPane {
         self.wake_for_timers(cx);
         // Keep state for nodes that still exist; drop loop instances not rendered this frame.
         self.sync_dialogs(window, cx);
+        self.focus_asked(window, cx);
         let doc = self.rt.doc();
         let (seen, dialogs, popovers) = (&self.seen, &self.dialogs, &self.popovers);
         let live = |k: &StateKey| {
