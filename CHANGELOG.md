@@ -11,6 +11,9 @@ workspace shares one version.
   `FixtureHost::contained()`. A contained pane draws its popovers, menus, tooltips, lists,
   calendars, month grids, dialogs, questions and notifications inside its own bounds, clipped
   there, and they take the keys.
+- `Runtime::checked_text` and `views_catalog::icon_hint`: an icon name an expression gives
+  that is not in the icon set is a `bad-value` warning with near names, one per loop
+  instance, that follows the value.
 - A `List` record's `icon` is drawn in the bullet's place (after the number when `ordered`).
 - Spec text (`docs/spec/renderer-tables.md`) and tests for a table's default columns, the
   `percent` and `date` column formats and how a `List` draws its items; corpus view
@@ -54,6 +57,8 @@ workspace shares one version.
   or double tap selects no text (taps and scrolling still work), a chart shows no hover box, and a
   `Combobox` lists its options without the search box. The demo app's notifications now show in the
   pane and go by themselves after five seconds.
+- `Icon label` is the icon's accessible name and is not drawn; an icon without one is
+  decorative. `Slot label` names the slot as a group, and a denied slot's notice names it.
 - A `List` record with a description and no title shows the description alone.
 - A link in `Markdown` opens through `Host::open` only, never through the system, and a
   refusal warns as a refused `open` does. A refused `Link to` now warns too.

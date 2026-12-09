@@ -41,6 +41,7 @@ mod field;
 mod figures;
 pub mod fixtures;
 mod form;
+mod icon;
 mod image;
 mod inline;
 mod keys;

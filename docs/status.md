@@ -33,6 +33,23 @@ What is built, newest first. Every deviation from the issues is stated here.
   after the pane moves without drawing frames by force, and checks the chart. Two cases show
   that without containment the popover and the text field's menu do reach past the pane.
 
+## 2026-12-09 · Icon and slot labels are read out
+
+- Changed: an `Icon label` is the icon's accessible name: a labelled icon is an image named by
+  the label, never drawn and taking no extra space; an icon without one, or with an empty
+  label, is decorative and stays out of the accessibility tree. Before, the label was accepted
+  and dropped. The catalog now documents it as the name read out, not a visible label.
+- Added: an icon name an expression gives that is not in the icon set draws `square` and is a
+  `bad-value` warning on the node with the validator's hint (`trash-2` offers `trash-can`); it
+  follows the value, a null name has none, and inside a `For` each instance has its own
+  (`Runtime::checked_text`). Before, the square was drawn with no word about it.
+- Changed: a `Slot label` names the slot: granted or denied, the slot is a group named by the
+  label, and a denied slot's notice says what it was for ("Private draft is not available
+  here."), keeping "This content is not available here." without a label. Before, nothing
+  read the label.
+- Spec: `docs/spec/renderer-names.md`.
+- Tests: views-catalog `media_labels.rs`, views-runtime `checked.rs`, views-gpui
+  `media_labels.rs` (a window test).
 ## 2026-12-09 · Lists draw their icons; table default columns and formats specified
 
 - Changed: a `List` record's `icon`, when it is a name from the icon list, is drawn in the

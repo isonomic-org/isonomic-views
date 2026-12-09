@@ -188,6 +188,16 @@ pub fn is_icon(name: &str) -> bool {
     icons().binary_search(&name).is_ok()
 }
 
+/// The hint for a name that is not an icon: the names [`suggest_icons`] offers, or a pointer
+/// to the icon list when it offers none.
+pub fn icon_hint(name: &str) -> String {
+    match suggest_icons(name).as_slice() {
+        [] => "see the icon list".into(),
+        [one] => format!("did you mean '{one}'?"),
+        many => format!("did you mean one of: {}?", many.join(", ")),
+    }
+}
+
 /// Up to four names to offer for a name that is not an icon: the closest spelling first, then
 /// names that share one of its words (`trash-2` finds `trash-can`).
 pub fn suggest_icons(name: &str) -> Vec<&'static str> {

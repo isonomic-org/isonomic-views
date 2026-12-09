@@ -328,7 +328,11 @@ pub const ICON: Component = Component {
         p("size", SIZE3, "Size."),
         p("color", Color, "Palette color."),
         TONE,
-        LABEL,
+        p(
+            "label",
+            Text,
+            "Name read out by assistive technology; not drawn. An icon without one is decorative.",
+        ),
     ],
     example: "<Icon name=\"star\" tone=\"warning\" />",
 };
@@ -434,7 +438,12 @@ pub const SLOT: Component = Component {
             HEIGHT,
             "Space to keep while the host has nothing to show (default sm).",
         ),
-        p("label", Text, "Accessible name of the content."),
+        p(
+            "label",
+            Text,
+            "Accessible name of the content, not drawn. When the host does not show it, the \
+             notice names it.",
+        ),
     ],
     example: "<Slot name=\"notes\" label=\"Meeting notes\" />",
 };
