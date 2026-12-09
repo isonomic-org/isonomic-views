@@ -11,8 +11,8 @@ steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md, the entrie
 docs/status-forms-1.md, those of 6 and 7 December in docs/status-forms-2.md and the
 remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 December in
 docs/status-v1-1.md, the next ones in docs/status-v1-2.md and the last ones in
-docs/status-v1-3.md, the first ones of 9 December in docs/status-v1-4.md and the next
-ones in docs/status-v1-5.md). When docs/status.md nears 20 KB, move its oldest entries into a
+docs/status-v1-3.md, the first ones of 9 December in docs/status-v1-4.md, the next
+ones in docs/status-v1-5.md and the ones after in docs/status-v1-6.md). When docs/status.md nears 20 KB, move its oldest entries into a
 file of their own and leave a pointer, as those files do.
 
 | Step | Issue | State |
@@ -86,6 +86,7 @@ file of their own and leave a pointer, as those files do.
 | Popups inside the pane by default (`Host::contain_overlays`): popovers, menus, tooltips, lists, calendars, dialogs, questions and notifications, with keys and focus | | merged (#159) |
 | 1.0.0-rc.4: version, changelog section, the integration guide pins the tag | | this pull request |
 | Every form control named on its own node (component library pin moved forward) | | this pull request |
+| Edits merge state at every depth; row binds follow their key; one row write re-evaluates one row; `bad-bind` for loop positions and computed-list items; `shadowed-name` | | this pull request (open) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

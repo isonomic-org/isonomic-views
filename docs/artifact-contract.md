@@ -35,7 +35,8 @@ The assistant writes views through two tool calls. Both carry markup, never a no
   so their component state (scroll, focus, input text, local state) survives. Only the
   resulting minimal patches reach the renderer.
 - `local` and `shared` values are kept. New fields in `<View local={{...}}>` or
-  `shared={{...}}` are added with their starting value; existing values are not reset.
+  `shared={{...}}` are added with their starting value, also inside records the state already
+  holds; existing values are not reset, null included.
 - Large rewrites are allowed but discouraged: a model should prefer several small edits.
   Replacing the whole source is `Artifact::replace_source` and still keeps matching IDs.
 

@@ -10,7 +10,8 @@ JavaScript-like, deliberately small:
   A number is digits with an optional fraction (`12.5`): no exponent, no leading point, and
   a literal too large for a double is a parse error ("number too large"), never infinity.
 - Names: `local`, `shared`, `data`, `request`, loop variables, `event` (in actions), lambda
-  parameters. Inside a lambda its parameter hides a scope name of the same name. A missing
+  parameters. Inside a lambda its parameter hides a scope name of the same name, and inside a
+loop its item and index do (the validator warns, `shadowed-name`). A missing
   field is null; a name that no scope has is an error.
 - Access: `a.b`, `a[0]`, `a["key"]`. A list takes a whole number from 0, or text that reads
   as one in decimal digits, leading zeros and a `+` allowed (`rows['0']`, the path `set` and

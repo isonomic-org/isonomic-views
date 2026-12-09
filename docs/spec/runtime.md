@@ -9,7 +9,12 @@
 | `data` | every viewer | no (host-owned) | read-only |
 
 Starting values come from `<View local={{...}} shared={{...}}>`. When the document changes,
-new fields are added and existing values are kept. `SharedStore` has an in-memory
+new fields are added and existing values are kept, at any depth: a field added inside a
+record the state already holds (`form.email` beside a typed `form.name`) gets its starting
+value, while a value the state holds is kept, null included, and so is a value of another
+kind than the new start. A changed starting value does not replace what is held; only a field
+whose starting value was null and that still holds null takes a new start (a start that read
+`data` before it arrived). A field dropped from the start stays. `SharedStore` has an in-memory
 implementation (`MemoryStore`); a collaborative store implements the same trait later. Every
 viewer holds the same store; `Runtime::sync` picks up other viewers' changes by version.
 
@@ -28,7 +33,15 @@ value over a state limit (see Actions).
 Each evaluated binding is cached per (node, prop, instance) with the state paths it read. A
 write to a path invalidates only entries whose paths overlap it (one is a prefix of the other).
 Inside `For`, the item variable maps to its stored path (`shared.items.3`) when the list is a
-stored list, so `bind={item.done}` writes to the right place and dependencies are precise. A row
+stored list, so `bind={item.done}` writes to the right place and dependencies are precise. In a
+list with a `key`, a write through the item finds its row by key when it is made, so it lands
+on the row the reader saw even after rows above it were added, removed or moved (by another
+viewer, or while the reader types); a row that is gone refuses the write and nothing is
+stored. Rows whose keys repeat are found by their count. The rows of a stored list depend on
+the list's order and length only: a write inside one row re-evaluates that row's readers, a
+write to the list or above it every row. The rows of a computed list (`filter(...)`) depend on
+all the list reads. A write of the value already held (every step of its path present)
+stores nothing, re-evaluates nothing and does not raise the store's version. A
 of a `For` with a `key` is its own instance, kept while rows move; rows whose keys repeat are
 told apart by their count, so each keeps its own values and component state, and the loop
 carries one `duplicate-key` warning. Inside another loop the warning stays while any row of the
@@ -132,42 +145,7 @@ with the actions that wait for a request, so it holds across `Runtime::settle`.
 
 ## Pointer and keyboard events
 
-`Runtime::hover(id, frame, inside)` runs `onHover` with `inside` as `event`. The pointer
-passing over is no press, so the list stands as `onLoad` does: `call` and `open` need a
-`confirm` first. `onFocus` and `onBlur` are dispatched as other events, with the field's value.
-The renderer runs none of the three on a `disabled` control.
-
-`Runtime::key(id, frame, name, in_field)` runs the root's `onKey` with the key's name as
-`event` when `Runtime::wants_key` says so. A name lists the held modifiers in the order
-`ctrl`, `alt`, `shift`, `meta`, then the key, joined by `+` ("ctrl+shift+k", "escape", "?").
-A press is named by the key and the modifiers held, never by what Alt (Option, or AltGr,
-which some platforms send as Ctrl and Alt) makes the key type: Option and `/` types `÷` and is
-"alt+/", AltGr and `8` is "ctrl+alt+8". Only Shift changes the name. Letters are lower case
-and a capital is `shift` with its letter ("A" is "shift+a"); any other character with Shift
-held is named by the character Shift alone makes it type, without `shift`, whatever else is
-held (Shift and `/` is "?", Ctrl, Shift and `/` is "ctrl+?", Option, Shift and `/` is
-"alt+?"; "ctrl+/" is Ctrl and `/` alone). The typed character is used for that only when Alt
-is not held; when it is, or the platform gives the key unshifted and says nothing of what it
-types (no character, or with Ctrl or Meta the key itself), the character is the one Shift
-types on that key on the US layout. A key the platform already gives as a character Shift
-types there (`?` with Shift held) is that character, so Ctrl, Shift and `?` is "ctrl+?". Any
-other key with no such character keeps its own, and with Ctrl or Meta also `shift`, so Ctrl,
-Shift and that key is never Ctrl and the key alone.
-`parse_key` reads a key as a view writes it, also "Esc", "cmd+Enter" or "ArrowUp", and
-`key_name` names a key from what the platform reports, the key and the character it types;
-both give None for no key, and `parse_key` for a name no press gets: `shift` with a character
-that is no letter ("shift+/"), and `alt` with a character only Option types on the US Mac
-layout ("alt+÷"; `option_key` gives the key to write, "alt+/"). With a `keys` list (or one
-text) only the keys it names run `onKey`, at most `MAX_KEYS` (32) of them, and only text in
-the list names a key. A list from a formula (`keys={local.keys}`) is not checked before it
-runs: an entry that is no text or names no key runs on no key, entries after the first 32 are
-not read and run on no key, and a value that is neither a list nor text runs on none;
-without one every key runs it but one that may type a character (`is_typing`: one character
-or space, with no modifier, `shift`, `alt`, or `ctrl` and `alt` together, the last two for
-Option and AltGr; `meta`, or `ctrl` without `alt`, makes a chord). A key that may type never
-runs it while a field has the focus (`in_field`): a control that takes typed text, listed or
-not, so Option and AltGr type in a field. A focused button, checkbox or select takes no
-typing, so its keys still run `onKey`. The validator reads one text in braces (`keys={"?"}`) as a list of one.
+See [runtime-events.md](runtime-events.md).
 
 ## Forms
 
