@@ -234,3 +234,7 @@ harness = false
 [[test]]
 name = "markdown"
 harness = false
+
+[[test]]
+name = "headings"
+harness = false

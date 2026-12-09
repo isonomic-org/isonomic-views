@@ -311,7 +311,11 @@ pub const HEADING: Component = Component {
     parent: None,
     doc: "A title.",
     props: &[
-        p("level", Number, "1 (largest) to 4. Default 2."),
+        p(
+            "level",
+            Number,
+            "1 (largest) to 4. Default 2. A computed level outside them draws at the nearest.",
+        ),
         p("lines", Number, "Cut after this many lines (1 to 10)."),
     ],
     example: "<Heading level={1}>Budget</Heading>",

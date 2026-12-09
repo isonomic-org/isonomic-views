@@ -15,7 +15,7 @@ mod limits;
 mod menu;
 mod scope;
 
-pub use clamp::{MAX_LINES, lines as clamp_lines};
+pub use clamp::{HEADING_LEVELS, MAX_LINES, heading_level, lines as clamp_lines};
 
 use scope::scope_vars;
 use views_expr::{Expr, FUNCTIONS};
@@ -169,7 +169,8 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         if c.prop("keys").is_some() {
             keys::check(n, &mut out);
         }
-        // Only a text clamp has the 1 to 10 range; a skeleton's lines are drawn, not cut.
+        // Only a text clamp has the 1 to 10 range; a skeleton's lines are drawn, not cut. A
+        // heading's level is checked there too.
         if matches!(c.tag, "Text" | "Heading") {
             clamp::check(n, &mut out);
         }
