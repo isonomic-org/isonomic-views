@@ -6,7 +6,9 @@
 (`element`, `text`, `expr`), a tag, literal `props`, expression `bindings`, text, children,
 parent, source span and `complete` (the source for the node has fully arrived: an element was
 explicitly closed, text was ended by a tag or an expression). The map serializes to JSON with
-serde.
+serde and reads back equal. Reading refuses a map whose links do not hold together: a key
+that differs from its node's `id`, a root, parent or child that names no node, or a child whose
+`parent` is another node.
 
 ## Stable IDs
 
