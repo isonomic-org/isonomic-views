@@ -338,7 +338,9 @@ impl ViewPane {
                     .on_click(cx.listener(move |this, click: &ClickEvent, _, cx| {
                         // A release that followed a link in a cell is the link's.
                         let at = click.mouse_position();
-                        if at.is_some() && this.followed_at.take() == at {
+                        let link = this.followed_at.as_ref().map(|(i, p)| (i, Some(*p)));
+                        if at.is_some() && link == Some((&rf.inst, at)) {
+                            this.followed_at = None;
                             return;
                         }
                         this.fire(id, "onRowClick", &rf, ev.clone(), cx);

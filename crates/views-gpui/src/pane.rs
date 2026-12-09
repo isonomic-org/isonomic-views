@@ -69,8 +69,10 @@ pub struct ViewPane {
     /// The link inside a paragraph that the pointer is over, and the one it is pressing.
     pub(crate) link_hover: Option<crate::inline::LinkAt>,
     pub(crate) link_down: Option<crate::inline::LinkAt>,
-    /// Where the last followed link was released, so the row around it takes no click there.
-    pub(crate) followed_at: Option<ui::Point<ui::Pixels>>,
+    /// The loop instance of the paragraph whose link the last release followed, and where it
+    /// was released, so the table row of that instance takes no click from that release.
+    /// Cleared by the next press anywhere in the pane.
+    pub(crate) followed_at: Option<(views_runtime::Inst, ui::Point<ui::Pixels>)>,
     /// Whether the subtree being drawn opted out of text selection.
     pub(crate) no_select: bool,
     /// Whether the subtree being drawn is inside `truncate`: its text keeps to one line.
@@ -411,6 +413,8 @@ impl Render for ViewPane {
             .overflow_y_scroll()
             .track_focus(&focus)
             .on_key_down(cx.listener(Self::key_down))
+            // Before any element sees the press: a followed link counts for one release only.
+            .capture_any_mouse_down(cx.listener(|this, _, _, _| this.followed_at = None))
             .on_mouse_down(
                 ui::MouseButton::Left,
                 cx.listener(|this, _, window, cx| this.pressed_in(window, cx)),

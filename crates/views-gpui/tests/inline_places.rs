@@ -134,6 +134,38 @@ fn a_table_column_draws_inline_tags_per_row() {
     assert_eq!(after, before, "the press on the link is no row click");
 }
 
+/// Given a link above a clickable table that hides itself when followed, so the table moves
+/// up under the pointer, when the reader then clicks again at the same point, then that is a
+/// row click: a followed link outside a row takes no later click from any row.
+fn a_row_click_where_a_link_was_followed_still_runs() {
+    // A link long enough to wrap over the place where the second row is drawn once it is gone.
+    let words = "hide this ".repeat(60);
+    let src = |hide: bool| {
+        view(
+            &format!(
+                r#"rows: [{{name: "Ada"}}, {{name: "Lin"}}], hide: {hide}, clicks: 0"#
+            ),
+            &format!(
+                "<If when={{!local.hide}}><Text><Link onClick={{set(local.hide, true)}}>{words}</Link></Text></If>\n<Table rows={{local.rows}} onRowClick={{set(local.clicks, local.clicks + 1)}} />"
+            ),
+        )
+    };
+    let y = Shown::new(&src(true)).find_y("Lin").expect("the second row") + 6.;
+    let mut s = Shown::new(&src(false));
+    // Inside the link's wrapped text there, and inside the row's first cell later.
+    let x = 40.;
+    let line = s.line_at(y);
+    assert!(line.contains("hide"), "the link is at {y}: {line:?}");
+    s.click(x, y);
+    s.frames();
+    assert_eq!(s.local("hide"), Value::Bool(true), "the link was followed");
+    assert_eq!(s.local("clicks"), Value::Num(0.0));
+    assert!(s.line_at(y).starts_with("Lin"), "the row is under the pointer now");
+    s.click(x, y);
+    s.frames();
+    assert_eq!(s.local("clicks"), Value::Num(1.0), "the row click runs");
+}
+
 /// Given two paragraphs with a link each, when the first one's link is clicked, then it is
 /// followed: the release the other paragraph sees outside itself does not let it go.
 fn a_link_is_followed_with_another_linked_paragraph_below() {
@@ -238,6 +270,10 @@ fn main() {
             (
                 "a_table_column_draws_inline_tags_per_row",
                 a_table_column_draws_inline_tags_per_row,
+            ),
+            (
+                "a_row_click_where_a_link_was_followed_still_runs",
+                a_row_click_where_a_link_was_followed_still_runs,
             ),
             (
                 "a_link_is_followed_with_another_linked_paragraph_below",
