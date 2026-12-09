@@ -293,7 +293,7 @@ impl Runtime {
             // No action stores a text longer than the text limit.
             let (v, cut) = self.fit_text(v);
             self.set(&p, v.clone())?;
-            self.text_cut.set(cut);
+            self.text_cut.set(self.text_cut.get() || cut);
             Ok(Effect::Set {
                 path: p.join("."),
                 value: v,

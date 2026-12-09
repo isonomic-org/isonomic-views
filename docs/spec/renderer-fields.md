@@ -73,7 +73,8 @@ before it is stored and before `onChange` gets it as `event`; the field then sho
 and the cut is a `limit-text` warning on the field. At the limit a typed letter changes
 nothing. An action that stores a longer text cuts it the same way (see
 [runtime.md](runtime.md)), and a field bound to longer state that came from outside the view
-shows and holds only its first 16 KB without writing the state.
+shows and holds only its first 16 KB without writing the state, until the reader's first
+edit writes the cut text back. A value a request stores, or a reset puts back, is not cut.
 
 ## Segmented control
 

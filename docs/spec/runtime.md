@@ -103,8 +103,8 @@ limit stores only a write that brings it back under. A loop variable shadows a s
 the same name, so inside `<For as="local">` the path `local` is the item, for writes as for
 reads. A list that does not parse runs nothing and records an `expr-syntax` diagnostic.
 
-No write stores a text longer than the text limit, `max_text` (16 KB): `set`, `toggle`,
-`append` and `remove` from an action, and `Runtime::write_bind` from a field, cut every text
+No write by a field or an action stores a text longer than the text limit, `max_text`
+(16 KB): `set`, `toggle`, `append` and `remove` from an action, and `Runtime::write_bind` from a field, cut every text
 in the value they store (a text, or one inside a list or a record) to its first `max_text`
 bytes, on a character boundary, and store the rest of the value as it is. A cut is a
 `limit-text` warning on the node: for an action list until its next run, for a write through
