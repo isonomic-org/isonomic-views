@@ -2,6 +2,37 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-08 · Request ends, source cut while streaming
+
+- A request stops waiting without its answer when a list runs `cancel(name)`, when the node
+  that started it leaves the view, or when it waited past `set_request_timeout` (host time,
+  checked each frame; `request.NAME.error` says it timed out). The host hears each ticket
+  through `Host::cancel`, as it does for a request that a newer one of the same name
+  replaced; `cancel` and a timeout also give `Effect::Cancelled`, a node that left gives no
+  effect.
+- The height cap on formula trees (128, from #131) also refuses 16 KB chains of `+`, `.b`,
+  `[0]`, `&&` and `??`; a test parses, evaluates and drops them on a 256 KB stack.
+- `Artifact::append` keeps at most the source limit; the map still says `limit-source` as a
+  build of the whole stream would, and later chunks return no patches. `apply_edits` after a
+  cut edits the kept text and keeps the cut; `replace_source` ends it.
+- Rows of a `For` whose keys repeat keep their own values and state (they already did) and
+  the loop now warns `duplicate-key` once. Inside another loop the warning stays while any
+  outer row repeats a key and clears once none does or those rows leave the list.
+- `cargo xtask deps` also checks that no test reads the real clock, sleeps or opens a
+  socket: files under `tests/` whole, and the `#[cfg(test)]` items of source files.
+- `SECURITY.md` says what a view cannot do, what a host must do, and which tests hold each.
+- A request that began while the host gave no time counts its timeout from the first frame
+  that has one. A request started from a row of a `For` belongs to the template's node: taking
+  the row out of the list leaves it waiting (spec and test say so).
+- A run of an action list clears the `action` warning its last run left (a failure, a
+  refused call or a timeout); a failure in the new run puts it back.
+- Patches carry node changes only; the append that cuts the source already shows
+  `limit-source` in `doc().diagnostics` (tested with a host that mirrors patches).
+
+Deviations:
+- The timing checks for these limits are not tests here (rule 8): only the outcome is tested.
+- Inline tags inside `Callout` and `Badge` are not built: the alert component takes plain text.
+
 ## 2026-12-08 · Stress and integration tests
 
 Tests only; no product code changes. None of these tests reads real time: cost is checked

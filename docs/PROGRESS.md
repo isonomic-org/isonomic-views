@@ -54,7 +54,8 @@ move its oldest entries into a file of their own and leave a pointer, as those f
 | Long formula chains, crossed slider bounds, streamed accordion and placeholder, accessible names | #123 to #127 | merged (#131) |
 | End-to-end checks of the demo app (`tests/e2e.rs`, `qa/e2e/`, `views-qa.yml`) | #114 to #121 | merged (#122) |
 | Fixes from the demo app's end-to-end run: Tab, scrolling, element budget, Stat text, long lists, double press, toasts | #114 to #121 | merged (#132) |
-| Stress and integration tests; issues #128 and #129 | | this pull request |
+| Stress and integration tests | | merged (#130) |
+| Request cancel and timeout, source cut while streaming, `duplicate-key`, hermetic test check | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

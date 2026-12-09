@@ -3,6 +3,8 @@
 
 //! Repository tasks: `cargo xtask <screenshots|report|guide|deps>`.
 
+mod hermetic;
+
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -178,8 +180,34 @@ fn guide() -> bool {
 }
 
 /// The headless crates' dependency closure must stay inside the allow-list, and their source
-/// must not touch the network, files or processes.
+/// must not touch the network, files or processes. No test reads the real clock (rule 8).
 fn deps() -> bool {
+    let mut ok = hermetic_tests();
+    ok &= headless_deps();
+    ok
+}
+
+/// Every test file is free of the network, the real clock and real waiting.
+fn hermetic_tests() -> bool {
+    let mut ok = true;
+    let files = hermetic::test_files(&root());
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        for found in hermetic::scan_file(file, &text) {
+            eprintln!(
+                "{}:{found} (rule 8: move time with the fixture clock)",
+                file.display()
+            );
+            ok = false;
+        }
+    }
+    if ok {
+        println!("tests: {} files, none reads the real clock", files.len());
+    }
+    ok
+}
+
+fn headless_deps() -> bool {
     let out = match cargo()
         .args(["metadata", "--locked", "--format-version", "1"])
         .output()

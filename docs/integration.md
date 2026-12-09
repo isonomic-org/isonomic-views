@@ -121,6 +121,13 @@ pane.update(cx, |p, cx| p.settle(ticket, Ok(value), cx)); // or Err(HostError::F
 `pane.read(cx).waiting()` lists the requests not settled yet. Settle after returning from
 `*_begin`, never from inside it.
 
+A request stops waiting without its answer when the view runs `cancel("orders")`, when the
+node that started it leaves the view, or when it has waited longer than
+`pane.update(cx, |p, _| p.set_request_timeout(Some(30.0)))` allows (host time, checked each
+frame; it then fails with "timed out"). The host hears each ticket through `Host::cancel`, and
+a late `settle` for one does nothing. A cancel or a timeout also gives the effect
+`Effect::Cancelled`, which names them; a request whose node left gives no effect.
+
 ## 5. State
 
 A view has three scopes it reads (`local`, per viewer; `shared`, saved and the same for every

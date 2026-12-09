@@ -31,6 +31,12 @@ pub enum Effect {
     Waiting { request: String, ticket: u64 },
     /// Ask the reader; the rest of the list waits for [`Runtime::answer`].
     Confirm(Ask),
+    /// Requests that stopped waiting before their answer came because `cancel(name)` ran or
+    /// they timed out. Each `query name` or `call name` with its ticket; their answers, if they
+    /// come, are ignored. A request whose node left the view gives no effect: it ends inside
+    /// [`Runtime::set_doc`], which returns nothing, and the host hears it through
+    /// `Host::cancel` alone.
+    Cancelled { requests: Vec<(u64, String)> },
     /// An action could not run: a bad path, a bad value, an unknown name.
     Error(String),
 }
@@ -63,6 +69,11 @@ pub const ACTIONS: &[(&str, &str, &str)] = &[
         "call",
         "call(name, args?, into?)",
         "Ask the host to run a named function, optionally storing the result. The actions after it wait for the answer; a failure drops them.",
+    ),
+    (
+        "cancel",
+        "cancel(name)",
+        "Stop waiting for the query or call of that name; its answer is ignored and the actions after it do not run.",
     ),
     (
         "open",
@@ -116,6 +127,17 @@ impl Runtime {
         event: &Value,
         calls: &[Expr],
     ) -> Vec<Effect> {
+        // A new run, or the rest after an answer, replaces what the last run said went wrong;
+        // a failure in this run puts its warning back.
+        let key = (id, prop.to_string());
+        if self
+            .errors
+            .borrow()
+            .get(&key)
+            .is_some_and(|d| d.code == "action")
+        {
+            self.errors.borrow_mut().remove(&key);
+        }
         let mut out = Vec::new();
         let mut notices = 0;
         for (i, c) in calls.iter().enumerate() {
@@ -303,6 +325,7 @@ impl Runtime {
                     into,
                 )
             }
+            "cancel" => Ok(self.cancel_named(&val(0)?.to_text())),
             "open" => {
                 let target = val(0)?.to_text();
                 match self.host.open(&target) {

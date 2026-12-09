@@ -93,6 +93,9 @@ pub struct Runtime {
     seen_version: Cell<u64>,
     evals: Cell<u64>,
     pub(crate) errors: RefCell<BTreeMap<(NodeId, String), Diagnostic>>,
+    /// For each loop, the instances (one per row of the loops around it) whose rows repeat a
+    /// key, with the first key repeated.
+    pub(crate) dup_keys: RefCell<BTreeMap<NodeId, BTreeMap<Inst, String>>>,
     /// The action list held by an open `confirm`.
     pub(crate) paused: RefCell<Option<crate::ask::Paused>>,
     /// Requests to the host: those waiting for an answer and what the view can read of each.
@@ -129,6 +132,7 @@ impl Runtime {
             seen_version: Cell::new(0),
             evals: Cell::new(0),
             errors: RefCell::new(BTreeMap::new()),
+            dup_keys: RefCell::default(),
             paused: RefCell::new(None),
             requests: RefCell::default(),
             loaded: Cell::new(false),
@@ -149,6 +153,10 @@ impl Runtime {
         self.errors
             .borrow_mut()
             .retain(|(id, _), _| self.doc.nodes.contains_key(id));
+        self.end_orphaned();
+        self.dup_keys
+            .borrow_mut()
+            .retain(|id, _| self.doc.nodes.contains_key(id));
         let removed: Vec<NodeId> = self
             .parsed
             .borrow()

@@ -9,7 +9,6 @@ use std::{
     panic::{self, AssertUnwindSafe},
     path::PathBuf,
     sync::Mutex,
-    time::Instant,
 };
 
 use super::STEPS;
@@ -199,14 +198,12 @@ pub fn run(cases: &[Case]) {
             rows.push(format!("{}\tignored\t{known}\t", case.name));
             continue;
         }
-        let t = Instant::now();
         let result = panic::catch_unwind(AssertUnwindSafe(case.run));
-        let ms = t.elapsed().as_millis();
         match result {
             Ok(()) => {
                 passed += 1;
-                println!("case {} ... ok ({ms} ms)", case.name);
-                rows.push(format!("{}\tok\t{known}\t{ms} ms", case.name));
+                println!("case {} ... ok", case.name);
+                rows.push(format!("{}\tok\t{known}\t", case.name));
             }
             Err(_) => {
                 let msg = LAST_PANIC.lock().unwrap_or_else(|e| e.into_inner()).clone();

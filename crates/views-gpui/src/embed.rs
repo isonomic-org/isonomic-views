@@ -62,4 +62,11 @@ impl ViewPane {
     pub fn waiting(&self) -> Vec<(u64, String)> {
         self.rt.waiting()
     }
+
+    /// Seconds of host time after which a waiting request fails with "timed out"; `None`
+    /// (the default) waits for as long as the host takes. See
+    /// [`Runtime::set_request_timeout`](views_runtime::Runtime::set_request_timeout).
+    pub fn set_request_timeout(&mut self, seconds: Option<f64>) {
+        self.rt.set_request_timeout(seconds);
+    }
 }

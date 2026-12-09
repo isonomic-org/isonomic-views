@@ -25,12 +25,16 @@ over the limit.
 
 ## Reactive cache
 
-Each evaluated binding is cached per (node, prop, instance) with the state paths it read.
-A write to a path invalidates only entries whose paths overlap it (one is a prefix of the
-other). Inside `For`, the item variable maps to its stored path (`shared.items.3`) when the
-list is a stored list, so `bind={item.done}` writes to the right place and dependencies are
-precise. `Runtime::evals` counts cache misses; a test asserts that moving a slider re-evaluates
-exactly the one binding that reads it.
+Each evaluated binding is cached per (node, prop, instance) with the state paths it read. A
+write to a path invalidates only entries whose paths overlap it (one is a prefix of the other).
+Inside `For`, the item variable maps to its stored path (`shared.items.3`) when the list is a
+stored list, so `bind={item.done}` writes to the right place and dependencies are precise. A row
+of a `For` with a `key` is its own instance, kept while rows move; rows whose keys repeat are
+told apart by their count, so each keeps its own values and component state, and the loop
+carries one `duplicate-key` warning. Inside another loop the warning stays while any row of the
+outer loop repeats a key, and clears once none does or those rows leave. `Runtime::evals` counts
+cache misses; a test asserts that moving a slider re-evaluates exactly the one binding that
+reads it.
 
 ## Text and runs
 
@@ -44,8 +48,8 @@ bounded by the text limit. `Runtime::text` is the runs joined.
 ## Actions
 
 `set(path, value)`, `toggle(path)`, `append(path, item)`, `remove(path, index | x => cond)`,
-`reset(path?)`, `query(name, args?, into)`, `call(name, args?, into?)`, `open(target)`,
-`notify(text, tone?)`, `confirm(text | {title, text, ok, cancel, tone})`.
+`reset(path?)`, `query(name, args?, into)`, `call(name, args?, into?)`, `cancel(name)`,
+`open(target)`, `notify(text, tone?)`, `confirm(text | {title, text, ok, cancel, tone})`.
 Several actions are separated by `;`. `event` holds the new value in `onChange`.
 Paths must name `local.*` or `shared.*` state (or a loop item standing for one).
 
@@ -67,6 +71,16 @@ and `event`, until `Runtime::settle(ticket, answer)`: a value is stored and the 
 failure records a diagnostic and drops the rest. A failure at once also stops the list. A
 newer request of the same kind and name replaces one still waiting (its answer is then
 ignored), and at most `MAX_WAITING` (16) wait at once. `Runtime::waiting()` lists them.
+A request also stops waiting, its rest dropped and a late answer ignored, when a list runs
+`cancel(name)` (every query and call of that name; nothing waiting is no error, and the request
+reads as neither pending nor failed), when the node whose list started it leaves the document,
+or when `Runtime::set_request_timeout(Some(seconds))` is set and that much host time has passed
+since it started (checked by `tick`; `request.NAME.error` says it timed out; a request that
+began while the host gave no time counts from the first tick that has one). Each is told to
+the host through `Host::cancel(ticket)`, and `cancel` and a timeout give
+`Effect::Cancelled { requests }`. A request started from a row of a `For` belongs to the node
+in the template, not to the row: taking the row out of the list leaves the request waiting,
+and its answer runs the rest in that row's frame.
 
 The read-only `request` scope holds, for the latest request of each name, `pending` (true or
 false) and `error` (the message, or null): `request.orders.pending`. A name never requested
@@ -201,10 +215,10 @@ true. A refusal writes `false` back to the bound path and leaves a diagnostic on
 ## The host
 
 `trait Host { data, query, call, query_begin, call_begin, open, image, slot, notify, confirm,
-dialog, time }`. Every method denies by default (the two `_begin` methods pass on to `query` and
-`call`); `DenyAll`
-is the default host. Views have no network, files, data or images of their own. `FixtureHost`
-is an in-memory host for tests, screenshots and the playground.
+dialog, time, cancel }`. Every method denies by default (the two `_begin` methods pass on to
+`query` and `call`, and `cancel` does nothing); `DenyAll` is the default host. Views have no
+network, files, data or images of their own. `FixtureHost` is an in-memory host for tests,
+screenshots and the playground.
 
 ## Images
 

@@ -70,6 +70,8 @@ pub struct Artifact {
     /// Streaming state for `source`, when one could be built.
     grow: Option<Grow>,
     full_reparses: u64,
+    /// Bytes streamed in past the source limit and not kept.
+    dropped: usize,
 }
 
 impl Artifact {
@@ -94,6 +96,7 @@ impl Artifact {
             limits,
             grow,
             full_reparses: 0,
+            dropped: 0,
         }
     }
 
@@ -116,15 +119,74 @@ impl Artifact {
         self.full_reparses
     }
 
+    /// Bytes streamed in past the source limit and dropped. Zero until the limit is reached.
+    pub fn dropped(&self) -> usize {
+        self.dropped
+    }
+
     /// Streaming: append a chunk and return the patches.
+    ///
+    /// The source keeps at most the source limit: the part of a chunk past it is dropped, cut
+    /// on a character boundary, and the map says `limit-source` as a build of the whole
+    /// stream would. Later chunks change nothing and return no patches. Patches carry node
+    /// changes only, never diagnostics: a host that follows patches reads
+    /// `doc().diagnostics` after each append, and the append that cuts the source already
+    /// has `limit-source` there.
     pub fn append(&mut self, chunk: &str) -> Vec<Patch> {
-        self.source.push_str(chunk);
-        self.refresh(true)
+        if self.dropped > 0 {
+            self.dropped += chunk.len();
+            self.stretch_cut_diagnostic();
+            return Vec::new();
+        }
+        let room = self.limits.max_source.saturating_sub(self.source.len());
+        if chunk.len() <= room {
+            self.source.push_str(chunk);
+            return self.refresh(true);
+        }
+        let mut keep = room;
+        while !chunk.is_char_boundary(keep) {
+            keep -= 1;
+        }
+        self.source.push_str(&chunk[..keep]);
+        let patches = self.refresh(true);
+        self.dropped = chunk.len() - keep;
+        if self
+            .doc
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "limit-source")
+        {
+            self.stretch_cut_diagnostic();
+        } else {
+            let full = self.source.clone() + &chunk[keep..];
+            let (_, diag) = crate::build::source_cut(&full, &self.limits);
+            self.doc.diagnostics.splice(0..0, diag);
+        }
+        patches
+    }
+
+    /// Keep the end of the `limit-source` span at the end of the stream.
+    fn stretch_cut_diagnostic(&mut self) {
+        let end = self.source.len() + self.dropped;
+        if let Some(d) = self
+            .doc
+            .diagnostics
+            .iter_mut()
+            .find(|d| d.code == "limit-source")
+            && let Some(span) = &mut d.span
+        {
+            span.end = end;
+        }
     }
 
     /// Replace the whole source (the host re-sent it) and return the patches.
     pub fn replace_source(&mut self, source: String) -> Vec<Patch> {
-        let grown = source.starts_with(self.source.as_str());
+        let mut grown = source.starts_with(self.source.as_str());
+        if self.dropped > 0 {
+            // The map carries a diagnostic the streaming state does not know of: build anew.
+            self.dropped = 0;
+            grown = false;
+        }
         self.source = source;
         self.refresh(grown)
     }
@@ -148,6 +210,9 @@ impl Artifact {
 
     /// Update: apply edits in order, each matching exactly once in the text as it stands
     /// after the previous edits. All or nothing: on error the artifact is unchanged.
+    /// After a stream was cut at the source limit, the edits apply to the text that was kept
+    /// and the cut stays: `dropped` and `limit-source` remain and later chunks are still
+    /// dropped. Only [`Artifact::replace_source`] ends a cut.
     pub fn apply_edits(&mut self, edits: &[Edit]) -> Result<Vec<Patch>, EditError> {
         let mut text = self.source.clone();
         for (index, e) in edits.iter().enumerate() {
@@ -163,6 +228,26 @@ impl Artifact {
         if text.len() > self.limits.max_source {
             return Err(EditError::TooLarge { bytes: text.len() });
         }
-        Ok(self.replace_source(text))
+        if self.dropped == 0 {
+            return Ok(self.replace_source(text));
+        }
+        // Edits change the text that was kept; the end that was cut off is still missing, so
+        // the cut stays, now after the edited text.
+        let cut = self
+            .doc
+            .diagnostics
+            .iter()
+            .find(|d| d.code == "limit-source")
+            .cloned();
+        self.source = text;
+        let patches = self.refresh(false);
+        if let Some(mut d) = cut {
+            d.span = Some(crate::Span {
+                start: self.source.len(),
+                end: self.source.len() + self.dropped,
+            });
+            self.doc.diagnostics.insert(0, d);
+        }
+        Ok(patches)
     }
 }
