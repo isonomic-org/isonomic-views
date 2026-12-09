@@ -97,19 +97,34 @@ impl Runtime {
         let Some(n) = self.doc.nodes.get(&id) else {
             return;
         };
-        let mut previous_end = None;
+        let mut previous: Option<(usize, Kind)> = None;
         for c in &n.children {
             let Some(cn) = self.doc.nodes.get(c) else {
                 continue;
             };
             // Whitespace alone between two children leaves no text node, only a gap in the
-            // source between them. It still separates words, as it does in HTML.
-            if previous_end.is_some_and(|end| cn.span.start > end) {
+            // source between them. It still separates words, as it does in HTML. A gap between
+            // two text nodes is never whitespace (that would be one text), but something that
+            // leaves no node, such as a comment: it adds nothing. Nor does a gap next to a
+            // space the text already has.
+            if let Some((end, kind)) = previous
+                && cn.span.start > end
+                && !(kind == Kind::Text && cn.kind == Kind::Text)
+                && !out.last().is_some_and(|r| r.text.ends_with(' '))
+                && !(cn.kind == Kind::Text && cn.text.starts_with(' '))
+            {
                 push(out, " ", style);
             }
-            previous_end = Some(cn.span.end);
+            previous = Some((cn.span.end, cn.kind));
             match cn.kind {
-                Kind::Text => push(out, &cn.text, style),
+                Kind::Text => {
+                    // Two boundary spaces that meet (around a comment, say) read as one.
+                    let t = match cn.text.strip_prefix(' ') {
+                        Some(rest) if out.last().is_some_and(|r| r.text.ends_with(' ')) => rest,
+                        _ => cn.text.as_str(),
+                    };
+                    push(out, t, style);
+                }
                 Kind::Expr => push(out, &self.eval(*c, "value", frame).to_text(), style),
                 Kind::Element
                     if depth < MAX_INLINE_DEPTH && INLINE_TAGS.contains(&cn.tag.as_str()) =>

@@ -12,7 +12,10 @@ child     = element | text | "{" expression "}" | "<!--" comment "-->"
 - Text: whitespace runs, line breaks included, collapse to one space; whitespace-only runs
   are dropped; a single boundary space is kept (so `Total: {x}` keeps its gap, also when the
   text goes on to the next line). Whitespace alone between two children leaves no text node;
-  the runtime reads the gap between their spans as one space when it builds text.
+  the runtime reads the gap between their spans as one space when it builds text. A comment
+  leaves no node and adds no space: the gap between two text nodes adds nothing, and two
+  boundary spaces that meet across a comment read as one (`ab<!-- c -->cd` reads `abcd`,
+  `a <!-- c --> b` reads `a b`).
   Whitespace here is space, tab, line feed, carriage return and form feed, as in HTML.
   Entities: `&lt; &gt; &amp; &quot; &apos; &lbrace; &rbrace; &nbsp;`. Any other space, such as
   a no-break space (`&nbsp;` or the character U+00A0, U+2007 or U+202F) or an ideographic
