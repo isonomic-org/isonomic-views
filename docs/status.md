@@ -11,8 +11,9 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Tests: `truncate` on a long `Text`, or on a `Col` around it, draws one line ending in an
   ellipsis, the same line as `lines={1}`; without either the text wraps.
 - Fixed: `truncate` with `lines={3}` drew one line but cut it at the width of three, so the
-  ellipsis was out of view and a selection held words not drawn. `truncate` now cuts after the
-  one line.
+  ellipsis was out of view and a selection held words not drawn. `truncate`, on the text or on
+  any container around it, now cuts after the one line. Opened with `expandable`, such text is
+  still one line.
 
 ## 2026-12-09 · Edits merge state at every depth; row binds follow their key
 

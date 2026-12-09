@@ -28,8 +28,8 @@ workspace shares one version.
 
 ### Fixed
 
-- Text with the `truncate` class and `lines` is cut after its one line, so the ellipsis is in
-  view and a selection holds only the drawn words.
+- Text with `lines` under the `truncate` class (its own or a container's) is cut after its one
+  line, so the ellipsis is in view and a selection holds only the drawn words.
 - An edit adds new starting fields inside records the state already holds, in `local` and
   `shared`, and keeps every value held, null included.
 - A write through a loop item in a keyed list finds its row by key, so it lands on the row the

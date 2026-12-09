@@ -231,7 +231,13 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let outer_seen = std::mem::take(&mut self.seen);
-        let outer = (self.truncated, self.no_select, self.in_dialog);
+        let outer = (
+            self.truncated,
+            self.no_select,
+            self.in_dialog,
+            self.one_line,
+        );
+        self.one_line = false;
         // Like a dialog, a popover is a surface of its own: no form around it reaches in.
         let outer_forms = std::mem::take(&mut self.forms);
         self.in_dialog = true;
@@ -239,7 +245,12 @@ impl ViewPane {
         self.start_budget();
         let kids: Vec<AnyElement> = self.kids(id, frame, window, cx);
         self.forms = outer_forms;
-        (self.truncated, self.no_select, self.in_dialog) = outer;
+        (
+            self.truncated,
+            self.no_select,
+            self.in_dialog,
+            self.one_line,
+        ) = outer;
         let seen = std::mem::replace(&mut self.seen, outer_seen);
         let key = self.key(id, frame);
         self.popovers_met.insert(key.clone());

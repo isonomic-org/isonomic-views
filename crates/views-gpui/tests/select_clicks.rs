@@ -196,15 +196,29 @@ const TWO: &str = r#"<View version="0.1">
 
 const FIRST: &str = "Seats cost forty nine dollars.";
 const SECOND: &str = "Delta epsilon zeta";
+const WORDS: [&str; 5] = ["Seats", "cost", "forty", "nine", "dollars"];
+
+/// Whether `part` of `whole`, from its start, ends where a word ends.
+fn ends_a_word(whole: &str, part: &str) -> bool {
+    whole[part.len()..]
+        .chars()
+        .next()
+        .is_none_or(|c| !c.is_alphanumeric())
+}
+
+/// Whether `part` of `whole`, at its end, starts where a word starts.
+fn starts_a_word(whole: &str, part: &str) -> bool {
+    whole[..whole.len() - part.len()]
+        .chars()
+        .last()
+        .is_none_or(|c| !c.is_alphanumeric())
+}
 
 fn a_double_click_selects_one_word() {
     let mut s = Shown::with(TWO);
     let p = s.on_line(0, 60.);
     let word = s.double_click(p);
-    assert!(
-        ["Seats", "cost", "forty", "nine", "dollars"].contains(&word.as_str()),
-        "selected {word:?}"
-    );
+    assert!(WORDS.contains(&word.as_str()), "selected {word:?}");
 }
 
 /// Wherever a double click lands on the line, it selects one whole word or nothing, never
@@ -214,8 +228,10 @@ fn double_clicks_along_a_line_select_whole_words() {
     let y = s.on_line(0, 30.).y;
     for i in 0..20 {
         let word = s.double_click(point(px(4. + i as f32 * 14.), y));
-        assert!(!word.contains(char::is_whitespace), "selected {word:?}");
-        assert!(FIRST.contains(&word), "selected {word:?}");
+        assert!(
+            word.is_empty() || WORDS.contains(&word.as_str()) || word == ".",
+            "selected {word:?}"
+        );
     }
 }
 
@@ -227,37 +243,62 @@ fn a_triple_click_selects_the_block() {
     assert_eq!(s.triple_click(p), SECOND);
 }
 
-/// A click in the first paragraph and a shift-click in the middle of the second select
-/// from one to the other, across both.
-fn a_shift_click_extends_the_selection() {
+/// A click and a shift-click: the selection, across two paragraphs, from the click.
+fn click_then_shift_click(x: f32) -> (String, String) {
     let mut s = Shown::with(TWO);
     let start = s.on_line(0, 20.);
     assert_eq!(s.click(start, 1, Modifiers::default()), "");
-    let end = s.on_line(1, 60.);
+    let end = s.on_line(1, x);
+    let both = s.shift_click(end);
+    let (head, tail) = both.split_once('\n').expect("two lines");
+    (head.to_string(), tail.to_string())
+}
+
+/// The first point along the second paragraph where a plain shift-click ends inside a word.
+fn inside_a_word() -> (f32, String, String) {
+    (30..160)
+        .step_by(6)
+        .map(|x| x as f32)
+        .find_map(|x| {
+            let (head, tail) = click_then_shift_click(x);
+            (!tail.is_empty() && !ends_a_word(SECOND, &tail)).then_some((x, head, tail))
+        })
+        .expect("a point inside a word")
+}
+
+/// A click in the first paragraph and a shift-click inside a word of the second select from
+/// the one point to the other, across both: from inside the first word, to inside the last.
+fn a_shift_click_extends_the_selection() {
+    let (_, head, tail) = inside_a_word();
+    assert!(FIRST.ends_with(&head) && head.len() > 20, "{head:?}");
+    assert!(
+        !starts_a_word(FIRST, &head),
+        "from the click, inside a word: {head:?}"
+    );
+    assert!(SECOND.starts_with(&tail), "{tail:?}");
+}
+
+/// After a double click, a shift-click at the same point inside a word extends to the end of
+/// that word, and the selection starts at the start of the double-clicked word.
+fn a_shift_click_after_a_double_click_extends_by_words() {
+    let (x, _, plain) = inside_a_word();
+    let mut s = Shown::with(TWO);
+    let p = s.on_line(0, 20.);
+    let word = s.double_click(p);
+    assert!(WORDS.contains(&word.as_str()), "selected {word:?}");
+    let end = s.on_line(1, x);
     let both = s.shift_click(end);
     let (head, tail) = both.split_once('\n').expect("two lines");
     assert!(
-        FIRST.ends_with(head) && head.len() > 20,
+        head.starts_with(&word) && FIRST.ends_with(head),
         "selected {both:?}"
     );
-    assert!(
-        !tail.is_empty() && SECOND.starts_with(tail) && tail.len() < SECOND.len(),
-        "selected {both:?}"
-    );
-}
-
-/// After a double click, a shift-click grows the selection by whole words.
-fn a_shift_click_after_a_double_click_extends_by_words() {
-    let mut s = Shown::with(TWO);
-    let p = s.on_line(0, 60.);
-    s.double_click(p);
-    let end = s.on_line(1, 50.);
-    let both = s.shift_click(end);
-    let (_, tail) = both.split_once('\n').expect("two lines");
+    assert!(starts_a_word(FIRST, head), "selected {both:?}");
     assert!(
         ["Delta", "Delta epsilon", "Delta epsilon zeta"].contains(&tail),
         "selected {both:?}"
     );
+    assert!(tail.len() > plain.len(), "{tail:?} against {plain:?}");
 }
 
 const LONG: &str = "The quick brown fox jumps over the lazy dog, and then it does it again, and \
@@ -292,22 +333,24 @@ fn truncate_draws_one_line_with_an_ellipsis() {
     assert!(b[3].len() > 2, "without either the text wraps: {b:?}");
 }
 
-/// With `lines` as well, `truncate` still draws one line: the text is cut where that line
-/// ends, so the ellipsis is in view and the selection holds only what is drawn.
+/// With `lines` as well, `truncate` on the text or on a container around it still draws one
+/// line: the text is cut where that line ends, so the ellipsis is in view and the selection holds only what is drawn.
 fn truncate_with_lines_cuts_at_the_one_line() {
     let mut s = Shown::with(&format!(
         r#"<View version="0.1">
   <Text class="truncate" lines={{3}}>{LONG}</Text>
   <Text>END</Text>
+  <Col class="truncate"><Text lines={{3}}>{LONG}</Text></Col>
+  <Text>END</Text>
 </View>"#
     ));
-    let drawn = s.blocks(1).remove(0);
-    assert!(one_cut_line(&drawn), "{drawn:?}");
+    let drawn = s.blocks(2);
+    assert!(drawn.iter().all(|b| one_cut_line(b)), "{drawn:?}");
     let all = s.drag(
         point(px(2.), px(2.)),
         point(px(WIDTH - 4.), px(HEIGHT - 4.)),
     );
-    assert_eq!(all, format!("{}\nEND", drawn[0]));
+    assert_eq!(all, format!("{}\nEND\n{}\nEND", drawn[0][0], drawn[1][0]));
 }
 
 const TESTS: &[(&str, fn())] = &[

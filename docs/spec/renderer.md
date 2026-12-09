@@ -159,8 +159,9 @@ number from 1 to 10 is no clamp. With `expandable`, the text element reports aft
 whether it was cut; when it was, a link under the text ("Show more", or `more`) shows all of
 it, and then reads "Show less" (or `less`). The open state is renderer state per instance,
 like an open accordion section. Selecting and copying give the text as it is drawn.
-The `truncate` class keeps text to one line, cut with an ellipsis; with `lines` as well the
-text is cut after that one line.
+The `truncate` class keeps the text of its subtree to one line, cut with an ellipsis; with
+`lines` as well the text is cut after that one line, and opened with `expandable` it is still
+one line.
 
 ## Text with inline tags
 
