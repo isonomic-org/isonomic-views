@@ -86,6 +86,8 @@ fn dates_at_the_ends_of_the_range_still_work() {
     assert_eq!(text("year(addDays(date('9999-12-30'), 1))"), "9999");
     assert_eq!(text("addMonths(date('0001-03-31'), -1)"), "0001-02-28");
     assert_eq!(text("date(9999, 12, 31)"), "9999-12-31");
+    assert_eq!(text("date(9999.5, 12, 31)"), "9999-12-31");
+    assert_eq!(text("date(2026.5, 1.5, 1.9)"), "2026-01-01");
 }
 
 /// Given a host clock far out of range, when `today()` is read, then it is null.

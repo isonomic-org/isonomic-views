@@ -407,7 +407,7 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "date" => {
             if v.len() == 3 {
-                let (y, m, d) = (num(n, &v[0])?, num(n, &v[1])?, num(n, &v[2])?);
+                let (y, m, d) = (num(n, &v[0])?.trunc(), num(n, &v[1])?, num(n, &v[2])?);
                 // A year outside 1 to 9999 is no date `date(text)` could read back: null.
                 if !(1.0..=9999.0).contains(&y) {
                     return Ok(Value::Null);
