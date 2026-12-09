@@ -1,10 +1,29 @@
-# Status: catalog validation edges, class numbers, number formats and markup edges
+# Status: the first fixes of 9 December 2026 and 1.0.0-rc.2
 
-The first entries of 9 December 2026: tests of catalog validation at its edges, action paths
-with the text limit, strict dates, skeleton lines and class numbers, number formats with
-rounding and aggregates, markup and edit edge cases, and no panics in sorting and date
-arithmetic, newest first, moved out of [status.md](status.md) to keep both files under the
-size limit. Every deviation from the issues is stated here.
+The first entries of 9 December 2026: no panics in sorting and date arithmetic, markup and
+edit edge cases, number formats, action paths and the text limit, tests of catalog
+validation, keyed siblings as fixed points and 1.0.0-rc.2, newest first, moved out of
+[status.md](status.md) to keep both files under the size limit. Every deviation from the
+issues is stated here.
+
+## 2026-12-09 · 1.0.0-rc.2
+
+- Every crate is at 1.0.0-rc.2; `CHANGELOG.md` has its section, and `docs/integration.md` a
+  first part on pinning a release: this repository at its tag next to the component library
+  at the commit in `UI_REF`, with `views-gpui` as a path dependency.
+
+## 2026-12-09 · Keyed siblings as fixed points
+
+Fixes #140.
+
+- Matching old and new children in order now treats keyed children, matched first, as fixed
+  points for the old open element: among matchings that score the same, one that does not
+  pair it across a keyed child, or with a finished child that finished old children of the
+  same content can take, wins. `<View><Col key="a"></Col><Col>` edited to
+  `<View><Col></Col><Col key="a"></Col><Col>` keeps the open `Col`'s ID, and the added `Col`
+  gets a new one; before, the added one took it. Lists without a keyed child, finished
+  children and a source that only grows are matched as before; an unkeyed child between
+  keyed ones that swap, and a finished child that moves past a keyed one, keep their IDs.
 
 ## 2026-12-09 · Tests of catalog validation at its edges
 

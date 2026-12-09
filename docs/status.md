@@ -19,6 +19,12 @@ What is built, newest first. Every deviation from the issues is stated here.
   library's theme or names its icon set (rule 5), naming the file and line. Tests:
   `xtask/src/theme.rs`.
 
+## 2026-12-09 · 1.0.0-rc.3
+
+- Every crate is at 1.0.0-rc.3; `CHANGELOG.md` has its section, and `docs/integration.md`
+  part 0 pins `views-gpui` and `ui` at the tag `v1.0.0-rc.3`, with the component library
+  taken from git at the commit in `UI_REF`.
+
 ## 2026-12-09 · Markup values, comments in text and patches that replay
 
 - Changed: an unquoted attribute value ends at whitespace, `>` or the closing `/>`, so a path
@@ -138,30 +144,11 @@ What is built, newest first. Every deviation from the issues is stated here.
   `replace` and `isEmail` in the functions table say what they do at their edges.
 - Not built: an offset outside the real range (-12:00 to +14:00) is taken as given.
 
-## 2026-12-09 · 1.0.0-rc.2
+## The first fixes of 9 December 2026 and 1.0.0-rc.2
 
-- Every crate is at 1.0.0-rc.2; `CHANGELOG.md` has its section, and `docs/integration.md` a
-  first part on pinning a release: this repository at its tag next to the component library
-  at the commit in `UI_REF`, with `views-gpui` as a path dependency.
-
-## 2026-12-09 · Keyed siblings as fixed points
-
-Fixes #140.
-
-- Matching old and new children in order now treats keyed children, matched first, as fixed
-  points for the old open element: among matchings that score the same, one that does not
-  pair it across a keyed child, or with a finished child that finished old children of the
-  same content can take, wins. `<View><Col key="a"></Col><Col>` edited to
-  `<View><Col></Col><Col key="a"></Col><Col>` keeps the open `Col`'s ID, and the added `Col`
-  gets a new one; before, the added one took it. Lists without a keyed child, finished
-  children and a source that only grows are matched as before; an unkeyed child between
-  keyed ones that swap, and a finished child that moves past a keyed one, keep their IDs.
-
-## Catalog validation, class numbers, number formats, markup edges (9 December 2026)
-
-Tests of catalog validation at its edges, action paths, the text limit, strict dates, skeleton
-lines and class numbers, number formats and rounding, markup and edit edge cases, and no
-panics in sorting and date arithmetic are in [status-v1-4.md](status-v1-4.md).
+No panics in sorting and date arithmetic, markup and edit edge cases, number formats and
+rounding, action paths and the text limit, tests of catalog validation, keyed siblings as
+fixed points and 1.0.0-rc.2 are in [status-v1-4.md](status-v1-4.md).
 
 ## The demo app's end-to-end run, stress tests, request ends (8 December 2026)
 
