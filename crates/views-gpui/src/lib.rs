@@ -26,6 +26,7 @@
 //!
 //! `docs/integration.md` walks through it, and `examples/host-demo` is an app that does it.
 
+mod budget;
 mod chart;
 mod clamp;
 mod contain;
@@ -64,9 +65,10 @@ mod widgets;
 #[cfg(feature = "headless")]
 pub mod headless;
 
+pub use budget::FrameClock;
 pub use embed::ViewEvent;
 pub use inline::LinkLook;
-pub use pane::{FrameClock, ViewPane};
+pub use pane::ViewPane;
 pub use slot::SlotContent;
 pub use style::{Appearance, appearance, set_appearance};
 pub use table::{TablePart, TableView};

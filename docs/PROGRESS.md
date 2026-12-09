@@ -13,7 +13,7 @@ remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 Dece
 docs/status-v1-1.md, the next ones in docs/status-v1-2.md and the last ones in
 docs/status-v1-3.md, the first ones of 9 December in docs/status-v1-4.md, the next ones
 in docs/status-v1-5.md, the middle ones in docs/status-v1-6.md, the next ones in
-docs/status-v1-7.md and docs/status-v1-8.md). When docs/status.md nears 20 KB, move its oldest entries into a file of their own and leave a pointer, as those
+docs/status-v1-7.md, docs/status-v1-8.md and docs/status-v1-9.md). When docs/status.md nears 20 KB, move its oldest entries into a file of their own and leave a pointer, as those
 files do.
 
 | Step | Issue | State |
@@ -96,7 +96,8 @@ files do.
 | Text cursor over every text field (`CodeInput` fixed); hover and pressed looks of the controls and of a sentence link tested | | merged (#171) |
 | Unfinished formulas reported once their node is complete; lambda parameters named like a scope warned; hints offer parameters and `event` | | merged (#172) |
 | A comment between expressions or inline tags adds no space; identical siblings that moved keep their IDs as moves | | this pull request (open) |
-| Crossed computed bounds told while drawn; `SegmentedControl disabled`; charts whole in their first frame | | this pull request (open) |
+| Crossed computed bounds told while drawn; `SegmentedControl disabled`; charts whole in their first frame | | merged (#174) |
+| A cut frame keeps the state of skipped rows and warns where it was cut; `xtask deps` checks that only `ui` names the library | | merged (#175) |
 | Forms: pattern rule, own words for a rule, values as the submit event, pending submit, shared reset, lines on leave, focus on the first wrong field | | this pull request (open) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 

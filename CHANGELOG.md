@@ -17,6 +17,9 @@ workspace shares one version.
 - `resetShared` on `Form`: a reset also puts fields bound to shared state back.
 - A field changed and left shows its broken rule before any submit; a stopped submit puts
   the focus in the first wrong field (`Runtime::form_first_problem`).
+- A frame cut by its budget gives a `limit` warning on the first node it did not draw.
+- `cargo xtask deps` fails when a package other than `ui` names the component library or the
+  framework in code or in a manifest.
 - A `NumberInput` or `Slider` whose computed `min` is above its `max` gives a `bad-value`
   warning naming both while it is drawn.
 - `shadowed-name` also warns on a lambda parameter named like a scope or `event`; the hint
@@ -55,6 +58,8 @@ workspace shares one version.
 
 ### Fixed
 
+- A frame cut by its budget keeps the state of the loop rows it skipped, so typed text in a
+  row past the cut is not lost.
 - `SegmentedControl disabled` takes no press and no key, and draws its segments disabled.
 - A comment directly between two expressions or two inline tags no longer reads as a space.
 - Siblings that only moved (a swap across a fixed sibling, a reversal, any reorder) keep their
