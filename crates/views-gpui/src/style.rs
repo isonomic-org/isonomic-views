@@ -418,6 +418,11 @@ pub fn clamp<E: Styled>(e: E, lines: usize) -> E {
     e.line_clamp(lines).text_ellipsis()
 }
 
+/// Whether a class attribute keeps text to one line (`truncate`).
+pub fn truncates(class: Option<&str>) -> bool {
+    class.is_some_and(|c| parse_class(c).0.contains(&Utility::Truncate))
+}
+
 /// What a class attribute says about selecting text: `Some(false)` for `select-none`,
 /// `Some(true)` for `select-text`, `None` when it says nothing. The last word wins.
 pub fn selectable(class: Option<&str>) -> Option<bool> {

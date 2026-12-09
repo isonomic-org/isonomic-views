@@ -124,7 +124,8 @@ impl ViewPane {
         // The content is built outside the pane's own frame: it gets its own record of the
         // state it used, and leaves the frame's flags as they were.
         let outer_seen = std::mem::take(&mut self.seen);
-        let outer = (self.truncated, self.no_select);
+        let outer = (self.truncated, self.no_select, self.one_line);
+        self.one_line = false;
         // A dialog is a surface of its own: its fields and buttons belong to no form around it.
         let outer_forms = std::mem::take(&mut self.forms);
         self.in_dialog = true;
@@ -133,7 +134,7 @@ impl ViewPane {
         let kids: Vec<AnyElement> = self.kids(id, &frame, window, cx);
         self.in_dialog = false;
         self.forms = outer_forms;
-        (self.truncated, self.no_select) = outer;
+        (self.truncated, self.no_select, self.one_line) = outer;
         self.dialogs[ix].seen = std::mem::replace(&mut self.seen, outer_seen);
 
         let dismissible = !self.rt.has(id, "dismissible") || self.flag(id, "dismissible", &frame);

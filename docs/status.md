@@ -28,6 +28,40 @@ What is built, newest first. Every deviation from the issues is stated here.
   no pressed look on a checkbox, segment, radio or tab (a menu or popover button opens on the
   press). Those looks belong in the library; the test does not assert them.
 
+## 2026-12-09 · Word and block selection by clicks; `truncate` with `lines`
+
+- Tests: `crates/views-gpui/tests/select_clicks.rs`. A double click selects one word (never
+  white space, wherever on the line it lands), a triple click the paragraph and nothing of the
+  next, a shift-click after a click selects across two paragraphs to the point, and after a
+  double click it extends by whole words. The window's selection does all of this already.
+- Tests: `truncate` on a long `Text`, or on a `Col` around it, draws one line ending in an
+  ellipsis, the same line as `lines={1}`; without either the text wraps.
+- Fixed: `truncate` with `lines={3}` drew one line but cut it at the width of three, so the
+  ellipsis was out of view and a selection held words not drawn. `truncate`, on the text or on
+  any container around it, now cuts after the one line. Opened with `expandable`, such text is
+  still one line.
+
+
+## 2026-12-09 · Heading levels checked and clamped; Markdown honours `select-none`
+
+- Fixed: a `Heading` with a computed `level` below 1 drew at the smallest size; it now draws
+  as level 1. Above 4 is level 4, a fraction drops to the level below, and a value that is no
+  number (a word, `0 / 0`) is the default level 2. `views_catalog::heading_level` is the one
+  rule, used by the renderer.
+- Changed: a constant `level` that is not 1, 2, 3 or 4 (`{0}`, `{5}`, `{2.5}`, `"big"`) is
+  `bad-value` with the hint "use 1, 2, 3 or 4; 1 is the largest". The generated schema gives
+  the literal form of `level` as an integer from 1 to 4.
+- Fixed: a `Markdown` body in a `select-none` subtree, or with `select-none` itself, was still
+  selected and copied; it is now left out like other text, and `select-text` takes it back.
+- Tests: `crates/views-catalog/tests/heading_levels.rs` (accepted and rejected levels, the
+  clamp, the schema); `crates/views-gpui/tests/headings.rs` (each level drawn at its own
+  height, largest first, no level as level 2, out-of-range levels at the nearest);
+  `crates/views-gpui/tests/select.rs` (one drag through a Markdown list and code block in
+  reading order; Markdown that opted out is not selected).
+- Docs: the renderer's notifications, questions, dialogs, menus and popovers moved from
+  `docs/spec/renderer.md` into `docs/spec/renderer-overlays.md`, which keeps the first under
+  the file size limit.
+
 ## 2026-12-09 · Requests: an answer at once that cannot be stored fails; the scope follows the newest request
 
 - Fixed: an answer at once (`Reply::Now`) that cannot be stored, over a limit on the size of
