@@ -155,20 +155,27 @@ impl ViewPane {
                     this.fire(id, "onChange", &f, Value::Bool(*v), cx);
                 });
                 let disabled = self.flag(id, "disabled", frame);
+                let name = self.name(id, frame);
                 if n.tag == "Checkbox" {
-                    Checkbox::new(self.eid(id, frame))
+                    let mut e = Checkbox::new(self.eid(id, frame))
                         .checked(checked)
                         .label(label)
                         .disabled(disabled)
-                        .on_click(on)
-                        .into_any_element()
+                        .on_click(on);
+                    if let Some(name) = name {
+                        e = e.accessibility_label(name);
+                    }
+                    e.into_any_element()
                 } else {
-                    Switch::new(self.eid(id, frame))
+                    let mut e = Switch::new(self.eid(id, frame))
                         .checked(checked)
                         .label(label)
                         .disabled(disabled)
-                        .on_click(on)
-                        .into_any_element()
+                        .on_click(on);
+                    if let Some(name) = name {
+                        e = e.accessibility_label(name);
+                    }
+                    e.into_any_element()
                 }
             }
             "Slider" => self.slider_el(id, frame, window, cx),
@@ -202,26 +209,14 @@ impl ViewPane {
                     .into_any_element();
                 self.named_group(id, frame, bar)
             }
-            "DatePicker" => {
-                let el = self.date_el(id, frame, window, cx);
-                self.named_group(id, frame, el)
-            }
+            "DatePicker" => self.date_el(id, frame, window, cx),
             "TimePicker" => self.time_el(id, frame, window, cx),
             "MonthPicker" => self.month_el(id, frame, cx),
             "TagInput" => self.tags_el(id, frame, window, cx),
             "ColorPicker" => self.color_el(id, frame, cx),
-            "CodeInput" => {
-                let el = self.code_el(id, frame, window, cx);
-                self.named_group(id, frame, el)
-            }
-            "RadioGroup" => {
-                let el = self.radio_el(id, frame, cx);
-                self.named_group(id, frame, el)
-            }
-            "Rating" => {
-                let el = self.rating_el(id, frame, cx);
-                self.named_group(id, frame, el)
-            }
+            "CodeInput" => self.code_el(id, frame, window, cx),
+            "RadioGroup" => self.radio_el(id, frame, cx),
+            "Rating" => self.rating_el(id, frame, cx),
             _ => return self.display(n, frame, window, cx),
         };
         let field = matches!(
@@ -369,7 +364,7 @@ impl ViewPane {
             self.menu_inside(&state, cx);
             let mut e = Textarea::new(&state).disabled(disabled).invalid(invalid);
             if let Some(name) = self.name(id, frame) {
-                e = e.aria_label(name);
+                e = e.accessibility_label(name);
             }
             return e.into_any_element();
         }
@@ -428,7 +423,7 @@ impl ViewPane {
         self.menu_inside(&state, cx);
         let mut e = Input::new(&state).disabled(disabled).invalid(invalid);
         if let Some(name) = self.name(id, frame) {
-            e = e.aria_label(name);
+            e = e.accessibility_label(name);
         }
         match kind.as_deref() {
             Some("password") => e.mask_toggle().content_type(InputContentType::Password),

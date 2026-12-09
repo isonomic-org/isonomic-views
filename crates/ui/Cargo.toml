@@ -16,7 +16,7 @@ test-support = ["isonomic-ui/test-support"]
 # manifest, `[patch."https://github.com/isonomic-org/isonomic-ui"]`, so one copy is linked.
 # This is the only place the component library is named. Move UI_REF and this rev forward
 # deliberately, together with Cargo.lock.
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui", rev = "5c64ff530829323a242232631f30d023210005aa" }
+isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui", rev = "8d32204eeddc8f8acb5283f7d27575b4368fbe6e" }
 
 [lints]
 workspace = true

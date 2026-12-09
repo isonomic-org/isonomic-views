@@ -2,6 +2,18 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Every form control named on its own node
+
+- The component library moves to the commit that lets every form control take an accessible
+  name. A `TextField`, `TextArea`, `NumberInput`, `Select`, `Combobox`, `Checkbox`, `Switch`,
+  `RadioGroup`, `Slider`, `Rating`, `DatePicker`, `TimePicker`, `TagInput` and `CodeInput` now
+  carry their `label` on the control's own node, with its role; a `RadioGroup`, `Rating`,
+  `DatePicker` and `CodeInput` no longer sit in a named group. A `SegmentedControl` and a
+  `ColorPicker` keep the named group around their buttons. In a contained pane the opener
+  button of a `Select`, `Combobox` or `DatePicker` carries the name.
+- Tests: `crates/views-gpui/tests/names.rs`, one case per control kind, in both popup modes
+  where a control has a popup.
+
 ## 2026-12-09 · 1.0.0-rc.4
 
 - Every crate is at 1.0.0-rc.4; `CHANGELOG.md` has its section (the sections for 1.0.0-rc.2

@@ -5,6 +5,12 @@ workspace shares one version.
 
 ## Unreleased
 
+### Changed
+
+- The component library pin moves forward. Every form control carries its `label` as the
+  accessible name of its own node, with the control's role: a `RadioGroup`, `Rating`,
+  `DatePicker` and `CodeInput` are named directly instead of through a group around them.
+
 ## 1.0.0-rc.4 (2026-12-09)
 
 The fourth release candidate. For hosts, the headline is containment: a view now stays

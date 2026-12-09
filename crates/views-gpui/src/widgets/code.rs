@@ -109,11 +109,15 @@ impl ViewPane {
         h_flex()
             .id(self.eid_as("code", id, frame))
             .test_support()
-            .child(
-                OtpInput::new(&state)
+            .child({
+                let mut e = OtpInput::new(&state)
                     .groups(groups)
-                    .disabled(self.flag(id, "disabled", frame)),
-            )
+                    .disabled(self.flag(id, "disabled", frame));
+                if let Some(name) = self.name(id, frame) {
+                    e = e.accessibility_label(name);
+                }
+                e
+            })
             .into_any_element()
     }
 }

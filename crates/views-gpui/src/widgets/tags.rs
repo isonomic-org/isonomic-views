@@ -128,7 +128,7 @@ impl ViewPane {
             .disabled(disabled || full)
             .invalid(self.field_error(id, frame).is_some());
         if let Some(name) = self.name(id, frame) {
-            field = field.aria_label(name);
+            field = field.accessibility_label(name);
         }
         if tags.is_empty() {
             return field.into_any_element();
