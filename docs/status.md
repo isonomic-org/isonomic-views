@@ -20,6 +20,9 @@ What is built, newest first. Every deviation from the issues is stated here.
   disabled item ignores a press and is passed over by the arrow keys, and that each callout
   tone draws its own icon and colours, a title line and wrapped text. Spec:
   `docs/spec/renderer-feedback.md`.
+- Added: the corpus view `release-status` uses a popover's and a menu's `size`, a menu's
+  `disabled` by a formula, a disabled item, both spinner sizes, an accent callout and a
+  tooltip whose text turns empty; it draws clean in light and dark.
 - Not built: a disabled `MenuItem` is not marked disabled for assistive technology; the
   component library's menu item has no way to set it yet.
 

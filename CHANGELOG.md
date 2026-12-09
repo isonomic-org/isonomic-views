@@ -22,6 +22,8 @@ workspace shares one version.
 - Each `Callout` tone shows its own icon when no `icon` is given: a check for success, a
   triangle for warning, a cross for danger, sparkles for accent and the information mark for
   info and neutral. Spec: `docs/spec/renderer-feedback.md`.
+- Corpus view `release-status`, with popover, menu and spinner sizes, a disabled menu and
+  item, an accent callout and a tooltip.
 - Tests of a tooltip's text, the size of a popover's button and of a spinner, a disabled menu
   and a disabled menu item, and each callout tone's icon and colours.
 

@@ -9,6 +9,7 @@
 
 mod field_support;
 mod runner;
+mod theme_support;
 
 use std::time::Duration;
 
@@ -266,6 +267,17 @@ fn a_callout_has_a_title_line_and_wraps() {
     assert!(tall > plain * 4., "long {tall:?} plain {plain:?}");
 }
 
+/// The corpus view that uses these props draws in light and in dark with no diagnostic and
+/// no frame cut short.
+fn the_release_status_view_draws_clean_in_both_themes() {
+    let src = include_str!("../../../corpus/release-status.view");
+    for dark in [false, true] {
+        let mut s = theme_support::Shown::new(src, dark);
+        assert!(s.codes().is_empty(), "dark {dark}: {:?}", s.codes());
+        assert!(!s.truncated(), "dark {dark}: frame cut short");
+    }
+}
+
 fn main() {
     runner::run(
         "overlay_props",
@@ -298,6 +310,10 @@ fn main() {
             (
                 "a_callout_has_a_title_line_and_wraps",
                 a_callout_has_a_title_line_and_wraps,
+            ),
+            (
+                "the_release_status_view_draws_clean_in_both_themes",
+                the_release_status_view_draws_clean_in_both_themes,
             ),
         ],
     );
