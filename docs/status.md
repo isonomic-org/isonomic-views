@@ -19,6 +19,21 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Spec: `docs/spec/renderer-names.md`.
 - Tests: views-catalog `media_labels.rs`, views-runtime `checked.rs`, views-gpui
   `media_labels.rs` (a window test).
+## 2026-12-09 · Lists draw their icons; table default columns and formats specified
+
+- Changed: a `List` record's `icon`, when it is a name from the icon list, is drawn in the
+  bullet's place; in an `ordered` list the number stays and the icon follows it. Another name
+  leaves the bullet. Before, the icon was documented and never drawn.
+- Changed: a `List` record with a description and no title shows the description alone,
+  without an empty title line before it.
+- Added: spec text for a table's default columns (the first row's fields, in name order), the
+  `percent` and `date` column formats at their edges, and how a `List` draws its items:
+  `docs/spec/renderer-tables.md`.
+- Added: corpus view `campaign-results`, a table with default columns, `percent` and `date`
+  columns, and a list with icons.
+- Tests: `list_items.rs` and `table_formats.rs` in views-gpui.
+- Not built: a literal `icon` name in `List` items is not checked by the validator; the list
+  draws the bullet for a name outside the icon list.
 
 ## 2026-12-09 · Markdown links and pictures go through the host
 

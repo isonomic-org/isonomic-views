@@ -216,5 +216,13 @@ name = "containers"
 harness = false
 
 [[test]]
+name = "list_items"
+harness = false
+
+[[test]]
+name = "table_formats"
+harness = false
+
+[[test]]
 name = "markdown"
 harness = false
