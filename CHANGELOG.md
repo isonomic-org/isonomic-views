@@ -7,6 +7,13 @@ workspace shares one version.
 
 ### Added
 
+- `views_ir::CODES`, `is_code` and `code_meaning`: every diagnostic code with its meaning, a
+  stable list; the authoring guide and the specification list it.
+- `views_ir::cap` and `MAX_PER_CODE`: one mistake repeated is reported once with a count, and
+  no code has more than 10 diagnostics in a list.
+- `Diagnostic::position`, `Diagnostic::end_position`, `views_ir::position` and `Position`:
+  1-based line and column in characters.
+- `views_catalog::validate_complete`: every diagnostic of a map whose source has ended.
 - `cancel(name)` action, `Effect::Cancelled`, `Host::cancel(ticket)` (does nothing by
   default), `Runtime::set_request_timeout` and `ViewPane::set_request_timeout`: a request
   stops waiting when cancelled, when it times out, or when the node that started it leaves.
@@ -22,6 +29,11 @@ workspace shares one version.
 
 ### Changed
 
+- `views_catalog::validate` holds back a catalog diagnostic on a node still streaming until
+  the node is complete; `validate`, `check` and `Runtime::diagnostics` return capped lists.
+- `markup::line_col` counts `\r\n` and a lone `\r` as one line break.
+- The authoring guide lists the diagnostic codes and says that maps, media players and
+  embedded pages are a `Slot`.
 - An open element after a keyed sibling keeps its ID when a sibling is added before the keyed
   one; keyed children are fixed points when the rest are matched in order.
 - The JSON Schema keeps a component's own prop where it shares a name with a universal one:

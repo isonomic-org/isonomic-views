@@ -65,6 +65,7 @@ docs/status-v1-3.md). When docs/status.md nears
 | Whole-scope and missing-item writes refused, loop names shadow scopes for writes, action syntax diagnostics, text limit kept by functions that build text, strict `YYYY-MM-DD`, skeleton lines, plain class numbers | #68, #72, #74, #77, #81, #82, #87, #91 | merged (#138) |
 | Tests of catalog validation at its edges; `Table`'s and `Column`'s own `key` in the schema | #98 | merged (#98) |
 | Keyed siblings as fixed points when children are matched in order | #140 | this pull request |
+| Diagnostics wait for a streaming node, a cap per code, line and column, a published list of codes, well-formed spans; maps, players and embeds as `Slot` in the guide | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

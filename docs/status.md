@@ -2,6 +2,24 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Diagnostics: streaming, a cap per code, positions, a published list of codes
+
+- `validate` holds back a catalog diagnostic on a node that is not complete until it is, so a
+  half-written attribute, text or child does not flash an error; no prefix of a corpus view
+  raises one. `check` and the new `validate_complete` hold nothing back.
+- `views_ir::cap` folds one mistake repeated past 10 of its code into the first, ending
+  `(and N more like it)`, and keeps at most 10 of a code, the last `and N more like these`.
+  The validator and `Runtime::diagnostics` return capped lists. Two tests that counted 11 or
+  more identical diagnostics now count one with its count.
+- `Diagnostic::position(src)` and `end_position`, and `views_ir::position`: 1-based line and
+  column in characters. `markup::line_col` now treats `\r\n` as one break and a lone `\r` as
+  one, and no longer counts the `\r` as a column.
+- `views_ir::CODES` lists the 42 codes with their meanings; the node map page and the
+  authoring guide list them, and tests check every emitted code against it. The guide's
+  `Slot` entry says maps, media players and embedded pages are a `Slot`.
+- Spans are tested over streamed prefixes of the corpus, with multi-byte text and CR LF, past
+  the source limit and after an edit removed the node.
+
 ## 2026-12-09 · Keyed siblings as fixed points
 
 Fixes #140.

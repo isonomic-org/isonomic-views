@@ -16,36 +16,16 @@ mod scope;
 pub use clamp::{MAX_LINES, lines as clamp_lines};
 
 use scope::scope_vars;
-use serde::Serialize;
 use views_expr::{Expr, FUNCTIONS};
-use views_ir::{Diagnostic, Doc, Kind, Limits, Node, Severity};
+use views_ir::{Diagnostic, Doc, Kind, Node, Severity};
 
 use crate::{
     Children, Component, Prop, Type, UNIVERSAL, VERSION, classes, closest, component, icons, tokens,
 };
 
-/// Result of checking a source document.
-#[derive(Clone, Debug, Serialize)]
-pub struct Report {
-    /// No errors (warnings allowed).
-    pub ok: bool,
-    pub catalog: &'static str,
-    pub diagnostics: Vec<Diagnostic>,
-}
-
-/// Parse and validate a complete source.
-pub fn check(src: &str) -> Report {
-    let doc = Doc::parse(src, &Limits::default());
-    let diagnostics = validate(&doc);
-    Report {
-        ok: !diagnostics.iter().any(|d| d.severity == Severity::Error),
-        catalog: VERSION,
-        diagnostics,
-    }
-}
-
-/// All diagnostics for a document: parser and limit problems first, then catalog checks.
-pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
+/// All diagnostics for a document, uncapped: parser and limit problems first, then catalog
+/// checks.
+pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
     let mut out = doc.diagnostics.clone();
     let Some(root) = doc.root_node() else {
         out.push(
