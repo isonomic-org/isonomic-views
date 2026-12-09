@@ -102,9 +102,7 @@ impl Runtime {
         let written = self
             .parsed(id, prop)
             .and_then(|p| p.expr.as_ref().ok().and_then(Expr::as_path));
-        let source = written
-            .as_ref()
-            .and_then(|p| self.stored_path(p, frame));
+        let source = written.as_ref().and_then(|p| self.stored_path(p, frame));
         // The items of a stored list are read through their own paths, so a frame depends
         // only on the list's order and length; the items of a computed list are copies, so
         // a frame depends on everything the list was computed from.

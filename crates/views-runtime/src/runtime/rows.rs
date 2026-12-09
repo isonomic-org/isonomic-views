@@ -29,7 +29,11 @@ const GONE: &str = "the row this control stands for is no longer in the list; no
 impl Runtime {
     /// Turn a path written in the view into a state path: loop variables are replaced by the
     /// stored row they stand for, found again by its key when the loop has one.
-    pub(crate) fn resolve(&self, path: &[String], frame: &Frame) -> Result<Vec<String>, Unresolved> {
+    pub(crate) fn resolve(
+        &self,
+        path: &[String],
+        frame: &Frame,
+    ) -> Result<Vec<String>, Unresolved> {
         self.resolve_in(path, &frame.vars)
     }
 

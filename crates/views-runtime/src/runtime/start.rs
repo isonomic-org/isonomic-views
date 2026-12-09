@@ -24,7 +24,13 @@ impl Runtime {
                 *local = next;
             }
             let mut fills = vec![];
-            null_fills(&local, &self.local_init.borrow(), &li, &mut vec![], &mut fills);
+            null_fills(
+                &local,
+                &self.local_init.borrow(),
+                &li,
+                &mut vec![],
+                &mut fills,
+            );
             for (path, v) in fills {
                 *local = local.with_path(&path, v);
             }
@@ -37,7 +43,13 @@ impl Runtime {
             self.store.borrow_mut().init(&si);
             let mut fills = vec![];
             let now = self.store.borrow().get();
-            null_fills(&now, &self.shared_init.borrow(), &si, &mut vec![], &mut fills);
+            null_fills(
+                &now,
+                &self.shared_init.borrow(),
+                &si,
+                &mut vec![],
+                &mut fills,
+            );
             for (path, v) in fills {
                 self.store.borrow_mut().set(&path, v);
             }

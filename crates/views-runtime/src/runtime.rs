@@ -418,7 +418,10 @@ impl Runtime {
     pub(crate) fn invalidate(&self, path: &str) {
         self.cache.borrow_mut().retain(|_, c| {
             !c.deps.iter().any(|d| overlaps(d, path))
-                && !c.shallow.iter().any(|d| overlaps(d, path) && d.len() >= path.len())
+                && !c
+                    .shallow
+                    .iter()
+                    .any(|d| overlaps(d, path) && d.len() >= path.len())
         });
     }
 
