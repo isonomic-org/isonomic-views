@@ -30,3 +30,19 @@ window, and when the window narrows while one is up, it takes that width
 component library keeps one notification width for the whole app, so with several windows it
 is the narrowest one's, until that window widens or closes. A width the theme is given later
 is the one a wide window gets back.
+
+## Popups inside the pane
+
+A pane is contained when the app calls `ViewPane::set_contained(true)` or the host returns
+`true` from `Host::contain_overlays`; the host's answer is read every frame and the app cannot
+turn it off. A contained pane draws every popup the view opens itself (`contain.rs`,
+`contain_parts.rs`), in a layer over its content, and clips the pane and the layer to the pane's
+bounds. A popup opens beside its opener, as placed in the last frame: below it, or above when
+there is more room there (a tooltip prefers above), at the opener's start edge (`align="end"`:
+its end edge), moved in to keep one step from the pane's edges, never wider or taller than the
+room inside the pane, and scrolling when its content is taller. A press anywhere outside an
+open popover, menu, select list or month grid closes it. A `Dialog` and the question of
+`confirm` cover the pane, not the window, with their card in the middle. Notifications stack
+in the pane's top corner, at most three, each with a close button. A chart shows no hover box
+and a tag's remove button no tooltip. A `DatePicker`, a `TimePicker`, a `Combobox` and a
+multiple `Select` keep the library's popup, which is placed in the window.

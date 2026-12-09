@@ -27,7 +27,17 @@ use crate::{
     widgets::{options, same_choice},
 };
 
-type Close = Rc<dyn Fn(&mut ViewPane, &mut Context<ViewPane>)>;
+use crate::contain::Close;
+
+/// What one row of a list popup shows.
+#[derive(Default)]
+struct Row {
+    label: String,
+    checked: bool,
+    icon: Option<String>,
+    danger: bool,
+    disabled: bool,
+}
 
 impl ViewPane {
     fn end_aligned(&self, id: NodeId, frame: &Frame) -> bool {
@@ -99,14 +109,17 @@ impl ViewPane {
     fn list_row(
         &self,
         eid: ui::ElementId,
-        label: String,
-        checked: bool,
-        icon: Option<String>,
-        danger: bool,
-        disabled: bool,
+        r: Row,
         act: impl Fn(&mut ViewPane, &mut Context<ViewPane>) + 'static,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let Row {
+            label,
+            checked,
+            icon,
+            danger,
+            disabled,
+        } = r;
         let t = style::tokens(cx);
         let mark = div().w(style::step(4)).children(
             checked
@@ -188,11 +201,13 @@ impl ViewPane {
                     disabled,
                 } => rows.push(self.list_row(
                     self.eid_as(&format!("mi{n}-"), id, frame),
-                    label,
-                    checked,
-                    icon,
-                    danger,
-                    disabled,
+                    Row {
+                        label,
+                        checked,
+                        icon,
+                        danger,
+                        disabled,
+                    },
                     move |this, cx| this.fire(item, "onClick", &f, Value::Null, cx),
                     cx,
                 )),
@@ -256,11 +271,11 @@ impl ViewPane {
                 let f = frame.clone();
                 self.list_row(
                     self.eid_as(&format!("so{n}-"), id, frame),
-                    label,
-                    sel == Some(n),
-                    None,
-                    false,
-                    false,
+                    Row {
+                        label,
+                        checked: sel == Some(n),
+                        ..Row::default()
+                    },
                     move |this, cx| {
                         // Choosing the option already chosen changes nothing.
                         if !same_choice(&v, &this.rt.eval(id, "bind", &f)) {

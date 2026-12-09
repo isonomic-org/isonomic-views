@@ -7,6 +7,9 @@ workspace shares one version.
 
 ### Added
 
+- `Host::contain_overlays` and `ViewPane::set_contained`: a contained pane draws its
+  popovers, menus, tooltips, select lists, month grids, dialogs, questions and notifications
+  inside its own bounds and clips them there. A host's requirement cannot be turned off.
 - Corpus views `sprint-board` and `storage-plan`. The corpus now uses every palette name,
   height word and kind of class the authoring guide lists, and a test holds that.
 - `views_catalog::PATTERNS`, the utility patterns of the authoring guide, is public.

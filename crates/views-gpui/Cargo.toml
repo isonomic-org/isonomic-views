@@ -196,3 +196,7 @@ harness = false
 [[test]]
 name = "field_notes"
 harness = false
+
+[[test]]
+name = "contained"
+harness = false

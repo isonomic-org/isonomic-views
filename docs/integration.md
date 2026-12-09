@@ -123,6 +123,7 @@ impl Host for AppHost {
 | `slot(name)` | `<Slot>`: content the app draws (`ViewPane::set_slot_content`) |
 | `notify(text)`, `confirm(text)`, `dialog(title)` | overlays outside the view's box |
 | `time()` | `today()`, `now()` and `Timer`; none means they stay null and still |
+| `contain_overlays()` | `true`: every popup stays inside the pane (below) |
 
 Return `HostError::Denied` for what the app does not grant and `HostError::Failed` for what
 went wrong; the view reads the message as `request.<name>.error`, and the pane lists it in
@@ -153,6 +154,18 @@ node that started it leaves the view, or when it has waited longer than
 frame; it then fails with "timed out"). The host hears each ticket through `Host::cancel`, and
 a late `settle` for one does nothing. A cancel or a timeout also gives the effect
 `Effect::Cancelled`, which names them; a request whose node left gives no effect.
+
+**Popups inside the pane.** By default what a view opens over other content (a popover, a
+menu, a tooltip, the list of a `Select`, the grid of a `MonthPicker`, a dialog, the question of
+`confirm`, a notification) is drawn over the whole window, like the app's own popups. A host
+that embeds a view in a part of its window, such as a preview, keeps all of it inside the
+pane's bounds by returning `true` from `Host::contain_overlays`; the pane then places every
+popup inside its box and clips it there, and `ViewPane::set_contained(false)` does not turn
+that off. The view itself has no say. An app can also contain one pane on its own with
+`pane.update(cx, |p, cx| p.set_contained(true, cx))`; `p.contained()` says whether it is.
+In a contained pane a chart shows no hover box and a tag's remove button no tooltip; a
+`DatePicker`, a `TimePicker`, a `Combobox` and a multiple `Select` still open the library's
+popup over the window.
 
 ## 5. State
 

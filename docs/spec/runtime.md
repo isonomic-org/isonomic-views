@@ -263,9 +263,9 @@ another viewer made before it.
 ## The host
 
 `trait Host { data, query, call, query_begin, call_begin, open, image, slot, notify, confirm,
-dialog, time, cancel }`. Every method denies by default (the two `_begin` methods pass on to
-`query` and `call`, and `cancel` does nothing); `DenyAll` is the default host. Views have no
-network, files, data or images of their own. `FixtureHost` is an in-memory host for tests,
+dialog, time, cancel, contain_overlays }`. Every method denies by default (the two `_begin` methods
+pass on to `query` and `call`, and `cancel` does nothing); `DenyAll` is the default host. Views have
+no network, files, data or images of their own. `FixtureHost` is an in-memory host for tests,
 screenshots and the playground.
 
 ## Images

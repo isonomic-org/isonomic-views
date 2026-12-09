@@ -25,6 +25,9 @@ use views_runtime::{Ask, Tone};
 
 use crate::{ViewPane, pane::StateKey, style};
 
+/// What closes a popup.
+pub(crate) type Close = Rc<dyn Fn(&mut ViewPane, &mut Context<ViewPane>)>;
+
 /// The most notifications a contained pane shows at once; a new one pushes out the oldest.
 const MAX_NOTES: usize = 3;
 
@@ -189,7 +192,7 @@ impl ViewPane {
         key: &StateKey,
         place: impl FnOnce(&Place) -> Div,
         body: AnyElement,
-        close: Rc<dyn Fn(&mut ViewPane, &mut Context<ViewPane>)>,
+        close: Close,
         cx: &mut Context<Self>,
     ) {
         let Some(p) = self.place(key) else {
