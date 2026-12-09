@@ -6,8 +6,8 @@ Part of the [renderer](renderer.md) spec.
 
 A `Tooltip` draws its children in a row and shows its `text` beside them once the pointer has
 rested on them for the library's delay. A `text` that is empty or only whitespace shows no
-tooltip at all: the children draw as they would without the `Tooltip`, and no empty box
-appears. A missing `text` is a `missing-prop`.
+tooltip at all: the children draw as they do with a text, in the same row, and no empty
+box appears. A missing `text` is a `missing-prop`.
 
 ## Button sizes
 

@@ -134,10 +134,9 @@ fn anything_else_inside_a_branch_or_loop_in_a_menu_is_an_invalid_child() {
     // A branch in a container inside a popover is not in a menu: any child goes there.
     clean(r#"<Popover label="P"><If when={local.n > 0}><Button>x</Button></If></Popover>"#);
     // The rule reaches through branches and loops only, not through other containers.
-    let mut found = codes(
+    let found = codes(
         r#"<Menu label="A"><Row><If when={local.n > 0}><Button>x</Button></If></Row></Menu>"#,
     );
-    found.dedup();
     assert_eq!(found, ["invalid-child"], "only the Row is reported");
 }
 
