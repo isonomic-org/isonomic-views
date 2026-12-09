@@ -2,6 +2,48 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Inline tags in more places
+
+- Added: `Callout` takes text, `{expressions}` and the six inline tags as one paragraph, drawn
+  as `Text` draws it (links through the host, the link tokens over the tone's colour). Its
+  title and text join the window's selection in their place, the title on its own line;
+  `select-none` on the callout leaves both out. Role `note`; the callout reports its plain
+  text.
+- Added: a `List` with children draws them as each item's text, in place of the record's
+  `title`, with `item` and `index` in scope (`Runtime::list_frames`); a link in an item runs its
+  actions with that item. A table `Column` of text and inline tags is one paragraph per cell,
+  on the row's frame; a value holding markup is shown as written.
+- Added: `Title` (only in a `Card`) and `Label` (only in a `Stat`) take the place of the plain
+  `title` and `label` props, with inline tags (`Label` without `Link`). One each; with one the
+  prop is `ignored-prop` (new code); a `Stat` needs one of the two.
+- Added: `Badge` and `Button` take the style tags (`Children::Styled`, `STYLE_TAGS`,
+  `$defs/styled`); a `Link` inside, also inside a style tag, is `invalid-child`. Their labels
+  are styled text that is not selectable; a styled button is named by its plain text.
+- Fixed: with two paragraphs holding links on a view, a press on the first one's link was let
+  go by the second paragraph's release-outside handler, so the link was never followed; each
+  paragraph now lets go only of its own link. A followed link stops the press, so a link in a
+  table cell does not also click its row.
+- Deviations: the library's alert takes its message only as a string or a markdown text view,
+  so the engine draws the callout itself in the alert's layout and tone colours
+  (`style::callout_colors`; the icon sits 2 px lower than the alert's 5 px, from the spacing
+  scale). The library's tag does not shrink, so a long badge keeps its width and is not cut
+  with an ellipsis (as before). List items take their template from the List's own children,
+  as a `Column` does, instead of a separate item tag. A `Title` is drawn in the card's header
+  with no heading role of its own, as the `title` prop was. The schema is now 262,044 bytes
+  of its 262,144-byte budget (the `key` description was shortened to stay under it); the
+  next component needs room made first.
+- Tests: `crates/views-catalog/tests/inline_places.rs` (each place validates; a `Link` in a
+  badge, button or label is `invalid-child` once; other elements stay `invalid-child`; a
+  column mixing components and inline tags; `Title` and `Label` rules; `item` scope; every
+  prefix of the new corpus view is checked without a panic; catalog, schema and guide agree),
+  `crates/views-runtime/tests/list_items.rs` (frames per item, runs from the template not the
+  value, the List's ID while streaming), `crates/views-gpui/tests/inline_places.rs` (selection
+  order and text of each place, `select-none`, links followed in a callout, a list item and a
+  table cell without a row click, two linked paragraphs, badge and button labels, the new
+  corpus view `rich-labels` streamed 7 characters at a time). Tests that compare window
+  pictures do not run on this machine (the renderer stops with an illegal instruction); they
+  run in CI. The existing callout picture tests in `overlay_props.rs` are among them.
+
 ## 2026-12-09 · The runtime takes a change as patches
 
 - Changed: after a streamed chunk, a replaced source or an edit, the view pane no longer

@@ -10,11 +10,39 @@ workspace shares one version.
 - `Runtime::apply(next, patches)` takes a change as the patches an `Artifact` returned with
   its new map: only the nodes they name are copied and looked at, with the same result as
   `Runtime::set_doc(next)`.
+- Inline tags (`Strong`, `Em`, `Underline`, `Strike`, `Mono`, `Link`) inside `Callout`, inside
+  `List` (its children are each item's text, with `item` and `index` in scope) and inside a
+  table `Column` of text and inline tags (one paragraph per cell). New child tags `Title` (a
+  `Card`'s heading) and `Label` (a `Stat`'s label) take inline tags in place of the plain
+  prop. `Badge` and `Button` take the style tags, never a `Link`.
+- `Children::Styled`, `STYLE_TAGS` and the schema's `$defs/styled`; the diagnostic code
+  `ignored-prop` (a prop a child takes the place of); `Runtime::list_frames`.
 
 ### Changed
 
 - The view pane hands the runtime each change as patches instead of a copy of the whole node
   map, so a streamed chunk costs in proportion to what it changed, not to the size of the view.
+- `Callout` text and title are selectable, in their place between other text, and the callout
+  has the role `note`; it is drawn by the engine in the alert's layout and tone colours.
+- `Stat`'s `label` is no longer required in the schema: a `Label` child may take its place; the
+  validator still reports a stat with neither.
+- The `key` prop's description is shorter, to keep the schema under its size budget.
+
+### Fixed
+
+- A link pressed in one paragraph is followed when another paragraph with links is on the
+  view; before, the other paragraph's release let it go. A link in a clickable table row no
+  longer clicks the row as well.
+
+### Breaking
+
+- `views_catalog::Children` has a new variant `Styled`: a `match` over it needs an arm.
+  Before: `Children::{None, Text, Inline, Any, Only}`; after: `Children::{None, Text, Inline,
+  Styled, Any, Only}`. `Badge` and `Button` children are `Styled` (were `Text`), `Callout` is
+  `Inline` (was `Text`), `List` is `Inline` (was `None`), `Stat` is `Only(["Chart", "Label"])`
+  (was `Only(["Chart"])`).
+- `style::callout_accent(t)` is replaced by `style::callout_colors(t, tone)`, which gives the
+  text, fill and border of every tone.
 
 ## 1.0.0-rc.5 (2026-12-09)
 

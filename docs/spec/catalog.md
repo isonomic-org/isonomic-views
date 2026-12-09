@@ -120,6 +120,21 @@ stands alone. A `Link` inside another `Link`, at any depth, is `invalid-child`. 
 inline tags is the runtime's (`INLINE_TAGS`), so the two cannot drift; the schema has it as
 `$defs/inline`.
 
+Inline tags beyond `Text`: `Callout` and `List` take `Inline` children too. A `List` with
+children draws them as each item's text in place of the record's `title`, with `item` and
+`index` in scope there (and not in the List's own props); a record's description, badge and
+icon still show, and a `key` on the List names the List, not its items. A table `Column`
+whose children are all text, `{expressions}` and inline tags is one paragraph per cell; a
+`Column` that mixes them with components reports the inline tags `misplaced`. `Card` takes a
+`Title` child (`Inline`) and `Stat` a `Label` child, each only directly inside its component
+and one each (a second is `invalid-child`); with one, the plain `title` or `label` prop is
+`ignored-prop`, and a `Stat` needs one of the two (`missing-prop`, so `label` is no longer
+required in the schema). The children policy `Styled` (`Badge`, `Button`, `Label`) takes the
+style tags (`STYLE_TAGS`: all but `Link`, `$defs/styled` in the schema); a `Link` inside one,
+directly or inside a style tag, is `invalid-child`. The schema cannot say that a style tag
+inside a `Badge` takes no `Link`, so only the validator reports it. A prop is always plain
+text: markup in a value is shown as written.
+
 `Image` shows a picture the host provides by name (`asset`, a literal or an expression) with a
 required `alt`, a `fit` (cover, contain, fill), a box from `ratio` (a fixed list) or `height`
 (a height token), `rounded` and a `caption`. An asset name that is a URL, a data URL or a path

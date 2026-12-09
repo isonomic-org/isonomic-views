@@ -65,12 +65,15 @@ fn a_link_in_a_callout_runs_its_actions() {
         "n: 0",
         "<Callout>Read <Link onClick={set(local.n, local.n + 1)}>the terms</Link> now.</Callout>",
     ));
-    let y = s.find_y("Read the terms").expect("the callout text is selectable");
+    let y = s
+        .find_y("Read the terms")
+        .expect("the callout text is selectable");
     assert!(click_along(&mut s, y, |s| s.local("n") != Value::Num(0.0)));
     assert_eq!(s.local("n"), Value::Num(1.0));
 }
 
-const PEOPLE: &str = r#"people: [{title: "Ada", role: "Engineer"}, {title: "Lin", role: "Designer"}], picked: """#;
+const PEOPLE: &str =
+    r#"people: [{title: "Ada", role: "Engineer"}, {title: "Lin", role: "Designer"}], picked: """#;
 
 /// Given a list whose children style each item, when drawn, then each item's line is the
 /// children with that item in scope, its description still under it.
@@ -80,7 +83,10 @@ fn list_children_draw_each_item_with_its_item() {
         "<List items={[{title: \"Ada\", description: \"Engineer\"}, {title: \"Lin\"}]}><Strong>{item.title}</Strong> is number {index + 1}</List>",
     ));
     assert_eq!(s.codes(), Vec::<String>::new());
-    assert_eq!(s.lines(), ["Ada is number 1", "Engineer", "Lin is number 2"]);
+    assert_eq!(
+        s.lines(),
+        ["Ada is number 1", "Engineer", "Lin is number 2"]
+    );
 }
 
 /// Given a link in each list item, when the second item's link is clicked, then its action
@@ -121,7 +127,10 @@ fn a_table_column_draws_inline_tags_per_row() {
         followed
     }));
     assert_eq!(s.local("picked"), Value::str("Ada"));
-    assert!(before != Value::Num(0.0), "a press beside the link is a row click");
+    assert!(
+        before != Value::Num(0.0),
+        "a press beside the link is a row click"
+    );
     assert_eq!(after, before, "the press on the link is no row click");
 }
 

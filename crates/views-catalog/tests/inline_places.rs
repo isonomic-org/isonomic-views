@@ -8,11 +8,13 @@
 use views_catalog::{Children, authoring_guide, check, component, json_schema};
 
 fn found(src: &str) -> Vec<(String, String)> {
-    check(&format!("<View version=\"0.1\" local={{{{ rows: [], n: 0 }}}}>{src}</View>"))
-        .diagnostics
-        .into_iter()
-        .map(|d| (d.code, d.message))
-        .collect()
+    check(&format!(
+        "<View version=\"0.1\" local={{{{ rows: [], n: 0 }}}}>{src}</View>"
+    ))
+    .diagnostics
+    .into_iter()
+    .map(|d| (d.code, d.message))
+    .collect()
 }
 
 fn codes(src: &str) -> Vec<String> {
@@ -42,14 +44,26 @@ fn every_place_takes_its_inline_tags() {
 fn a_label_takes_no_link() {
     for (tag, src) in [
         ("Badge", r#"<Badge><Link to="a">x</Link></Badge>"#),
-        ("Badge", r#"<Badge><Strong>a <Link to="a">x</Link></Strong></Badge>"#),
-        ("Button", r#"<Button><Em><Link to="a">x</Link></Em></Button>"#),
-        ("Label", r#"<Stat value={1}><Label><Link to="a">x</Link></Label></Stat>"#),
+        (
+            "Badge",
+            r#"<Badge><Strong>a <Link to="a">x</Link></Strong></Badge>"#,
+        ),
+        (
+            "Button",
+            r#"<Button><Em><Link to="a">x</Link></Em></Button>"#,
+        ),
+        (
+            "Label",
+            r#"<Stat value={1}><Label><Link to="a">x</Link></Label></Stat>"#,
+        ),
     ] {
         let d = found(src);
         assert_eq!(d.len(), 1, "{src}: {d:?}");
         assert_eq!(d[0].0, "invalid-child", "{src}");
-        assert!(d[0].1.contains(&format!("<{tag}> takes no <Link>")), "{d:?}");
+        assert!(
+            d[0].1.contains(&format!("<{tag}> takes no <Link>")),
+            "{d:?}"
+        );
     }
 }
 
@@ -97,7 +111,10 @@ fn title_and_label_parts_are_checked() {
         ["ignored-prop"]
     );
     assert_eq!(codes("<Stat value={1} />"), ["missing-prop"]);
-    assert_eq!(codes("<Stat label=\"a\" value={1} />"), Vec::<String>::new());
+    assert_eq!(
+        codes("<Stat label=\"a\" value={1} />"),
+        Vec::<String>::new()
+    );
 }
 
 /// Given `item` read in a list's children, when checked, it is in scope; read in the list's
@@ -164,7 +181,11 @@ fn catalog_schema_and_guide_agree() {
             _ => "text and inline tags",
         };
         assert!(line.contains(said), "{line}");
-        assert_eq!(line.contains("except Link"), kids == Children::Styled, "{line}");
+        assert_eq!(
+            line.contains("except Link"),
+            kids == Children::Styled,
+            "{line}"
+        );
     }
     let stat = &defs["Stat"]["properties"]["props"]["required"];
     assert_eq!(stat, &serde_json::json!(["value"]));
