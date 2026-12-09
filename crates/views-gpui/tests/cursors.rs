@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Headless UI tests for what the pointer shows: the hand over everything a reader can press,
-//! the arrow over what is disabled, and the hover and pressed look of a link in a sentence.
+//! the arrow over what is disabled, the text cursor over text fields and selectable text, and
+//! the hover and pressed look of a link in a sentence, from the link tokens.
 //!
 //! Like `live.rs`, this file has its own `main`: the UI platform must be created on the main
 //! thread.
@@ -12,7 +13,11 @@ use std::sync::Arc;
 use ui::{
     AnyWindowHandle, AppContext, Bounds, CursorStyle, ElementId, Entity, HeadlessAppContext,
     Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput,
-    Point, WindowBounds, WindowOptions, assets::AllAssets, point, px, size, test::TestWindowExt,
+    Point, Role, WindowBounds, WindowOptions,
+    assets::AllAssets,
+    base::TextSelection,
+    point, px, size,
+    test::{TestQueryExt, TestWindowExt},
 };
 use views_expr::Value;
 use views_gpui::{LinkLook, ViewPane};
@@ -46,6 +51,10 @@ struct Shown {
 
 impl Shown {
     fn new() -> Self {
+        Self::with(SRC)
+    }
+
+    fn with(src: &'static str) -> Self {
         let mut cx = HeadlessAppContext::with_platform(
             ui::platform::current_platform(true).text_system(),
             Arc::new(AllAssets),
@@ -66,7 +75,7 @@ impl Shown {
                         ..Default::default()
                     },
                     cx,
-                    |_, cx| cx.new(|_| ViewPane::new(SRC)),
+                    |_, cx| cx.new(|_| ViewPane::new(src)),
                 )
             })
             .expect("window");
@@ -168,6 +177,7 @@ impl Shown {
 }
 
 const HAND: Option<CursorStyle> = Some(CursorStyle::PointingHand);
+const IBEAM: Option<CursorStyle> = Some(CursorStyle::IBeam);
 const ARROW: Option<CursorStyle> = Some(CursorStyle::Arrow);
 
 fn every_control_a_reader_presses_shows_the_hand() {
@@ -267,9 +277,129 @@ fn a_link_in_a_sentence_lights_under_the_pointer_and_darkens_when_pressed() {
     assert_eq!(s.n(), Value::Num(3.0));
 }
 
+const FIELDS: &str = r#"<View version="0.1" local={{ t: "", p: "", a: "", k: 1, tags: [], code: "" }}>
+  <TextField bind={local.t} label="Name" />
+  <TextField bind={local.p} label="Secret" type="password" />
+  <TextArea bind={local.a} label="Note" />
+  <NumberInput bind={local.k} label="Seats" />
+  <TagInput bind={local.tags} label="Tags" />
+  <CodeInput bind={local.code} label="Code" length={4} />
+  <TextField bind={local.t} label="Off" disabled />
+  <CodeInput bind={local.code} label="Locked code" length={4} disabled />
+</View>"#;
+
+/// Every field that takes typed text shows the text cursor; a disabled one keeps the arrow.
+fn text_fields_show_the_text_cursor() {
+    let mut s = Shown::with(FIELDS);
+    let fields: Vec<_> =
+        s.cx.update_window(s.h, |_, window, _| {
+            window
+                .elements()
+                .into_iter()
+                .filter(|e| {
+                    matches!(
+                        e.role(),
+                        Some(Role::TextInput | Role::PasswordInput | Role::MultilineTextInput)
+                    )
+                })
+                .map(|e| (e.label().map(str::to_string), e.cursor()))
+                .collect()
+        })
+        .expect("window");
+    // The number field's own input carries no name; the box of a code asks for no cursor
+    // itself, the row around it does (below).
+    let mut names: Vec<_> = fields
+        .iter()
+        .map(|f| f.0.as_deref().unwrap_or(""))
+        .collect();
+    names.sort();
+    let want = [
+        "",
+        "Code",
+        "Locked code",
+        "Name",
+        "Note",
+        "Off",
+        "Secret",
+        "Tags",
+    ];
+    assert_eq!(names, want, "{fields:?}");
+    for (label, cursor) in &fields {
+        match label.as_deref() {
+            Some("Code" | "Locked code") => {}
+            Some("Off") => assert_ne!(*cursor, IBEAM, "a disabled field"),
+            _ => assert_eq!(*cursor, IBEAM, "{label:?}"),
+        }
+    }
+    // A code's boxes are drawn in a row that asks for the text cursor while it takes digits.
+    let mut row = |nth| {
+        let ElementId::Name(v) = s.eid("CodeInput", nth) else {
+            panic!("a named id")
+        };
+        ElementId::Name(format!("code{}", &v[1..]).into())
+    };
+    let (code, locked) = (row(0), row(1));
+    assert_eq!(s.cursor(code, None), IBEAM, "the code's boxes");
+    assert_eq!(s.cursor(locked, None), None, "a disabled code");
+}
+
+/// The bands of the window, top to bottom, where a press starts a text selection. Over
+/// them the text asks for the text cursor, where it paints (`select.rs`).
+fn selectable_bands(src: &'static str) -> usize {
+    let mut s = Shown::with(src);
+    let (mut bands, mut was) = (0, false);
+    for y in (0..200).step_by(2) {
+        let p = point(px(20.), px(y as f32));
+        s.move_to(p, None);
+        let on =
+            s.cx.update_window(s.h, |_, window, cx| {
+                TextSelection::is_selectable_at(p, window, cx)
+            })
+            .expect("window");
+        bands += usize::from(on && !was);
+        was = on;
+    }
+    bands
+}
+
+/// Selectable text takes a press, under the text cursor; text that opted out does not.
+fn selectable_text_takes_a_press_and_opted_out_text_does_not() {
+    let all = selectable_bands(
+        r#"<View version="0.1"><Text>One line</Text><Text>Two line</Text><Text>Three</Text></View>"#,
+    );
+    assert_eq!(all, 3);
+    let one = selectable_bands(
+        r#"<View version="0.1"><Text class="select-none">One line</Text><Text>Two line</Text><Col class="select-none"><Text>Three</Text></Col></View>"#,
+    );
+    assert_eq!(one, 1);
+}
+
+/// A link in a sentence is drawn from the link tokens: the rest colour, lighter under the
+/// pointer and lighter still pressed, all of one hue, as the library's own link steps; the
+/// underline is fainter at rest and the link colour on hover and press.
+fn a_sentence_link_draws_from_the_link_tokens() {
+    let mut s = Shown::new();
+    let t = s.cx.update(|cx| views_gpui::style::tokens(cx));
+    let same_hue = |a: ui::Hsla, b: ui::Hsla| (a.h, a.s, a.l) == (b.h, b.s, b.l);
+    for c in [t.link_hover, t.link_pressed, t.link_rule] {
+        assert!(same_hue(c, t.link), "{c:?} against {:?}", t.link);
+    }
+    assert!(
+        t.link.a > t.link_hover.a && t.link_hover.a > t.link_pressed.a,
+        "rest {:?}, hover {:?}, pressed {:?}",
+        t.link,
+        t.link_hover,
+        t.link_pressed
+    );
+    assert!(t.link_rule.a < t.link.a, "the underline at rest is fainter");
+}
+
 fn main() {
+    text_fields_show_the_text_cursor();
+    selectable_text_takes_a_press_and_opted_out_text_does_not();
+    a_sentence_link_draws_from_the_link_tokens();
     every_control_a_reader_presses_shows_the_hand();
     a_disabled_control_shows_the_arrow();
     a_link_in_a_sentence_lights_under_the_pointer_and_darkens_when_pressed();
-    println!("cursors: 3 passed");
+    println!("cursors: 6 passed");
 }
