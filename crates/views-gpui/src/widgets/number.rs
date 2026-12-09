@@ -64,15 +64,25 @@ impl ViewPane {
                     if this.flag(id, "disabled", &f) {
                         return;
                     }
-                    let s = this.num(id, "step", &f).unwrap_or(1.0);
-                    let cur = this.rt.eval(id, "bind", &f).as_num().unwrap_or(0.0);
+                    // A step that is not a positive finite number is 1, as on a slider.
+                    let s = (this.num(id, "step", &f))
+                        .filter(|s| s.is_finite() && *s > 0.0)
+                        .unwrap_or(1.0);
+                    let cur = (this.rt.eval(id, "bind", &f).as_num())
+                        .filter(|n| n.is_finite())
+                        .unwrap_or(0.0);
                     let next = if *a == StepAction::Increment {
                         cur + s
                     } else {
                         cur - s
                     };
-                    let places = decimals(s).max(decimals(cur));
-                    this.set_number(id, &f, to_places(next, places), cx);
+                    // Rounded to the decimals of the step and the value, when both are
+                    // written in ten or fewer; a finer step is added as it is.
+                    let next = match (places(s), places(cur)) {
+                        (Some(a), Some(b)) => to_places(next, a.max(b)),
+                        _ => next,
+                    };
+                    this.set_number(id, &f, next, cx);
                 },
             );
             self.held.insert(
@@ -159,10 +169,12 @@ impl ViewPane {
     }
 }
 
-/// How many decimals `n` is written with (at most ten).
-pub(crate) fn decimals(n: f64) -> usize {
+/// How many decimals `n` is written with, if it is written exactly in ten or fewer: 0.1 has
+/// one, 1/3 and 1e-11 have none that hold.
+pub(crate) fn places(n: f64) -> Option<usize> {
     let t = views_expr::fmt_num(n);
-    t.find('.').map_or(0, |p| t.len() - p - 1).min(10)
+    let p = t.find('.').map_or(0, |p| t.len() - p - 1);
+    (t.parse::<f64>().ok() == Some(n)).then_some(p)
 }
 
 /// `n` rounded to `places` decimals, so that steps of 0.1 add up to 0.3 and not to

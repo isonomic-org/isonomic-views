@@ -10,18 +10,30 @@ a `NumberInput` stores (after `min` and `max`), true or false for a `Switch`, th
 `Slider`, the option value of a `Select` or `SegmentedControl`, and the date of a
 `DatePicker`. It runs once per changed value: typing that leaves the text as it was,
 confirming the option already chosen in a `Select`, pressing the segment already chosen and
-picking the day already shown run nothing. A write by an action or by another control is not
-the reader's change and runs nothing.
+picking the day already shown run nothing. An option is the one chosen when it equals the
+bound value or is written alike (the option 2 and the text "2"), the same test that decides
+which option is shown as chosen. A write by an action, or by another control bound to the
+same path, runs nothing.
 
 ## Steps and limits
 
-A `NumberInput` steps by its `step` (1 by default) on a press of its up or down button and on
-the Up and Down keys while it has the focus; the pane does the step, not the input, so the
-result is held to `min` and `max` and goes through `onChange` like a typed number. The sum is
-rounded to the decimals of the step and of the value, so three steps of 0.1 from 0 store 0.3.
-A `Slider`'s `step` that is not a positive number is 1; its value is stored with the decimals
-of its step and bounds (0.3, not the 32-bit 0.30000001), and a bound value outside the range
-is shown at the nearer end without being written.
+A `NumberInput` steps by its `step` on a press of its up or down button and on the Up and
+Down keys while it has the focus; a `step` that is not a positive finite number is 1, as on a
+slider. The pane does the step, not the input, so the result is held to `min` and `max` and
+goes through `onChange` like a typed number. A value that is no number steps from 0. The sum
+is rounded to the decimals of the step and of the value when both are written exactly in ten
+decimals or fewer, so three steps of 0.1 from 0 store 0.3 and 0.25 steps to 0.35; a finer
+step (`1e-11`) or a value such as 1/3 is added as it is, with no rounding.
+
+A `Slider`'s `step` that is not a positive number is 1. Its values are `min` plus whole steps,
+or `max`: the component library's slider holds 32-bit numbers, and the pane puts each value it
+sends back on that grid in 64 bits, rounded to the decimals of the step and `min` when both
+are written exactly in ten decimals or fewer (0.3, not 0.30000001192092896; `min={1 / 3}`
+with a step of 1 gives 1/3 + 1). A bound value off the grid moves to the nearest grid value on
+the first key, and a bound value outside the range is shown at the nearer end without being
+written. A 32-bit number keeps about seven significant digits, so on a wide range (more than
+about ten million steps) the thumb cannot reach every step; such a value is set by a
+`NumberInput` instead.
 
 ## Disabled, help and error
 
@@ -29,11 +41,13 @@ A disabled `NumberInput`, `Slider`, `Select`, `DatePicker` or `Rating` takes no 
 key: a step button, an arrow key or a typed digit changes nothing, a select or a calendar
 does not open, and `onChange` does not run. The value is still shown and follows the state.
 
-`description` is drawn under the control while there is no error. An `error` that is not
-null, empty or blank is drawn in its place, so a field shows one line under it, not two;
-this holds for every control that takes them (`NumberInput`, `Switch`, `SegmentedControl`,
-`RadioGroup`, `TimePicker`, `TagInput`, `ColorPicker` and the text fields). A
-`DatePicker`'s `placeholder` is drawn only while it holds no day and is never stored.
+The pane draws the same frame around `TextField`, `TextArea`, `NumberInput`, `Select`,
+`Combobox`, `DatePicker`, `TimePicker`, `MonthPicker`, `TagInput`, `Slider`, `RadioGroup`,
+`Checkbox`, `Switch`, `SegmentedControl`, `Rating`, `ColorPicker` and `CodeInput`:
+`description` under the control while there is no error, and an `error` that is not null,
+empty or blank in its place, so a field shows one line under it, not two. (The catalog gives
+a `Slider` no `error`.) A `DatePicker`'s `placeholder` is drawn only while it holds no day and
+is never stored.
 
 ## Text editing
 

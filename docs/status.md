@@ -5,12 +5,14 @@ What is built, newest first. Every deviation from the issues is stated here.
 ## 2026-12-09 · Form controls: steps, decimal sliders, changes only on a change
 
 - Changed: a `NumberInput` steps by its `step` on a press of its up or down button and on the
-  Up and Down keys; before, both stepped by 1 whatever `step` said. The step is held to `min`
-  and `max` and rounded to the decimals of the step and the value, so steps of 0.1 store 0.3.
-- Changed: a `Slider` stores its value with the decimals of its step and bounds, so a step of
-  0.1 stores 0.3 and not 0.30000001192092896.
+  Up and Down keys; before, both stepped by 1 whatever `step` said. A `step` that is not a
+  positive finite number is 1. The step is held to `min` and `max` and rounded to the
+  decimals of the step and the value (ten at most), so steps of 0.1 store 0.3.
+- Changed: a `Slider` stores `min` plus whole steps, or `max`, worked out in 64 bits, so a
+  step of 0.1 stores 0.3 and not 0.30000001192092896.
 - Changed: confirming the option already chosen in a `Select`, and pressing the segment
-  already chosen in a `SegmentedControl`, no longer writes the value or runs `onChange`.
+  already chosen in a `SegmentedControl` (also when it is written alike, the option 2 and the
+  text "2"), no longer writes the value or runs `onChange`.
 - Tests for `onChange` of the text fields, number field, switch, slider, select, segmented
   control and date picker (run after the write, once per change, the value as `event`);
   `disabled` of the number field, slider, select, date picker and rating; `min`, `max` and

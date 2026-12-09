@@ -81,6 +81,52 @@ fn decimal_steps_of_a_number_field_do_not_drift() {
     assert_eq!(s.text("NumberInput", 0), "0.3");
 }
 
+fn a_step_that_is_no_positive_number_is_one() {
+    for step in ["0", "0 - 2", "1 / 0", "0 / 0", "\"x\""] {
+        let mut s = Shown::of(view(
+            "n: 5",
+            &format!("<NumberInput bind={{local.n}} step={{{step}}} />"),
+        ));
+        s.focus("NumberInput", 0);
+        s.key("up");
+        assert_eq!(s.local("n"), Value::Num(6.0), "step={{{step}}}");
+        s.key("down");
+        s.key("down");
+        assert_eq!(s.local("n"), Value::Num(4.0), "step={{{step}}}");
+    }
+}
+
+fn a_step_finer_than_ten_decimals_still_steps() {
+    let mut s = Shown::of(view(
+        "n: 0",
+        "<NumberInput bind={local.n} step={0.00000000001} />",
+    ));
+    s.focus("NumberInput", 0);
+    s.key("up");
+    assert_eq!(s.local("n"), Value::Num(0.00000000001));
+    s.key("up");
+    assert_eq!(s.local("n"), Value::Num(0.00000000001 + 0.00000000001));
+}
+
+fn decimal_steps_through_the_buttons_and_off_the_grid() {
+    let mut s = Shown::of(view("n: 0", "<NumberInput bind={local.n} step={0.1} />"));
+    let up = step_button(&mut s, "increment", 0);
+    for _ in 0..3 {
+        click_at(&mut s, up);
+    }
+    assert_eq!(s.local("n"), Value::Num(0.3));
+    assert_eq!(s.text("NumberInput", 0), "0.3");
+    // A value off the step grid moves by the step from where it is.
+    let mut s = Shown::of(view("n: 0.25", "<NumberInput bind={local.n} step={0.1} />"));
+    let up = step_button(&mut s, "increment", 0);
+    click_at(&mut s, up);
+    assert_eq!(s.local("n"), Value::Num(0.35));
+    let down = step_button(&mut s, "decrement", 0);
+    click_at(&mut s, down);
+    click_at(&mut s, down);
+    assert_eq!(s.local("n"), Value::Num(0.15));
+}
+
 fn a_disabled_number_field_takes_no_keys_and_no_press() {
     let mut s = Shown::of(view(
         "n: 5, runs: 0",
@@ -146,6 +192,27 @@ fn a_slider_with_decimal_steps_stores_decimal_values() {
     assert_eq!(s.shown("Slider", 0), "0.3");
 }
 
+fn a_slider_off_its_grid_or_with_an_inexact_bound_stores_grid_values() {
+    // A value off the grid goes to the nearest step counted from `min`.
+    let mut s = Shown::of(view(
+        "n: 0.23",
+        "<Slider bind={local.n} min={0} max={1} step={0.1} />",
+    ));
+    s.tab();
+    s.key("right");
+    assert_eq!(s.local("n"), Value::Num(0.3));
+    // A `min` with no exact decimals: values are `min` plus whole steps, in 64 bits.
+    let mut s = Shown::of(view(
+        "n: null",
+        "<Slider bind={local.n} min={1 / 3} max={10} step={1} />",
+    ));
+    s.tab();
+    s.key("right");
+    assert_eq!(s.local("n"), Value::Num(1.0 / 3.0 + 1.0));
+    s.key("end");
+    assert_eq!(s.local("n"), Value::Num(10.0));
+}
+
 fn a_disabled_slider_takes_no_keys() {
     let mut s = Shown::of(view(
         "n: 50, runs: 0",
@@ -164,14 +231,15 @@ fn combo(s: &mut Shown, nth: usize) -> ElementSnapshot {
 
 fn a_disabled_select_does_not_open() {
     let mut s = Shown::of(view(
-        "v: \"a\"",
-        "<Select bind={local.v} options={[\"a\", \"b\"]} disabled />",
+        "v: \"a\", runs: 0",
+        "<Select bind={local.v} options={[\"a\", \"b\"]} disabled onChange={set(local.runs, local.runs + 1)} />",
     ));
     let eid = combo(&mut s, 0).path().last().cloned().expect("id");
     s.window(move |w, cx| w.click(eid, cx));
     s.key("down");
     s.key("enter");
     assert_eq!(s.local("v"), Value::str("a"));
+    assert_eq!(s.local("runs"), Value::Num(0.0));
     let c = combo(&mut s, 0);
     assert_eq!(c.disabled(), Some(true));
     assert_ne!(c.expanded(), Some(true));
@@ -286,6 +354,18 @@ fn main() {
                 decimal_steps_of_a_number_field_do_not_drift,
             ),
             (
+                "a_step_that_is_no_positive_number_is_one",
+                a_step_that_is_no_positive_number_is_one,
+            ),
+            (
+                "a_step_finer_than_ten_decimals_still_steps",
+                a_step_finer_than_ten_decimals_still_steps,
+            ),
+            (
+                "decimal_steps_through_the_buttons_and_off_the_grid",
+                decimal_steps_through_the_buttons_and_off_the_grid,
+            ),
+            (
                 "a_disabled_number_field_takes_no_keys_and_no_press",
                 a_disabled_number_field_takes_no_keys_and_no_press,
             ),
@@ -300,6 +380,10 @@ fn main() {
             (
                 "a_slider_with_decimal_steps_stores_decimal_values",
                 a_slider_with_decimal_steps_stores_decimal_values,
+            ),
+            (
+                "a_slider_off_its_grid_or_with_an_inexact_bound_stores_grid_values",
+                a_slider_off_its_grid_or_with_an_inexact_bound_stores_grid_values,
             ),
             (
                 "a_disabled_slider_takes_no_keys",

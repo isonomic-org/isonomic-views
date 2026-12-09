@@ -90,7 +90,7 @@ fn the_error_takes_the_place_of_the_help_text() {
     }
 }
 
-/// Help text for a number field and a radio group, and a long help that wraps.
+/// Help text for a number field and a radio group; a long help is kept whole, not cut.
 fn help_text_shows_under_a_number_field_and_a_radio_group() {
     let long = "A long line of help that goes on past the width of the window so that it has to wrap onto a second line under the field.";
     let mut s = Shown::of(view(

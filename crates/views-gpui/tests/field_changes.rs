@@ -40,6 +40,39 @@ fn text_field_and_area_run_on_change_once_per_changed_text() {
     }
 }
 
+/// A write by another control bound to the same path is not this control's change.
+fn a_write_by_another_control_runs_nothing() {
+    let mut s = Shown::of(view(
+        "v: \"\", seen: [], held: []",
+        &format!("<TextField bind={{local.v}} /><TextArea bind={{local.v}} {SEEN} />"),
+    ));
+    s.write("TextField", 0, "ab");
+    assert_eq!(s.local("v"), Value::str("ab"));
+    assert_eq!(s.text("TextArea", 0), "ab");
+    assert_eq!(s.local("seen"), Value::list(vec![]));
+}
+
+/// The option 2 is the bound text "2": it shows as chosen, so choosing it again is no change.
+fn a_choice_written_as_text_is_the_same_choice() {
+    let mut s = Shown::of(view(
+        "v: \"2\", w: \"2\", runs: 0",
+        "<Select bind={local.v} options={[1, 2, 3]} onChange={set(local.runs, local.runs + 1)} /><SegmentedControl bind={local.w} options={[1, 2, 3]} onChange={set(local.runs, local.runs + 1)} />",
+    ));
+    assert_eq!(combo(&mut s, 0).value(), Some("2"));
+    press_combo(&mut s, 0);
+    s.key("enter");
+    s.press_part("SegmentedControl", 0, 1usize);
+    assert_eq!(s.local("runs"), Value::Num(0.0));
+    assert_eq!(
+        (s.local("v"), s.local("w")),
+        (Value::str("2"), Value::str("2"))
+    );
+    // Another segment is a change, and stores the option's value.
+    s.press_part("SegmentedControl", 0, 2usize);
+    assert_eq!(s.local("w"), Value::Num(3.0));
+    assert_eq!(s.local("runs"), Value::Num(1.0));
+}
+
 fn a_number_field_runs_on_change_with_the_number() {
     let mut s = Shown::of(view(
         "v: 0, seen: [], held: []",
@@ -243,6 +276,14 @@ fn main() {
             (
                 "text_field_and_area_run_on_change_once_per_changed_text",
                 text_field_and_area_run_on_change_once_per_changed_text,
+            ),
+            (
+                "a_write_by_another_control_runs_nothing",
+                a_write_by_another_control_runs_nothing,
+            ),
+            (
+                "a_choice_written_as_text_is_the_same_choice",
+                a_choice_written_as_text_is_the_same_choice,
             ),
             (
                 "a_number_field_runs_on_change_with_the_number",
