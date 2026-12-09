@@ -2,12 +2,13 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
-## 2026-12-09 · End-to-end runs on Windows and macOS
+## 2026-12-09 · End-to-end runs on Linux and Windows
 
-- `views-qa.yml` runs the demo app's end-to-end cases on GitHub's Linux and Windows machines,
-  nightly and by hand, and on its macOS machine by hand with the "macos" input ticked. It no
-  longer reads a list of machines or a key: the component library comes from git at the
-  commit in `UI_REF`, as in every other build.
+- `.github/workflows/ci-ui-qa.yml` (in place of `views-qa.yml`) runs the demo app's
+  end-to-end cases on GitHub's Linux and Windows machines, nightly and by hand, through the
+  shared UI QA workflow, and uploads each system's results. It reads no list of machines
+  and no key: the component library comes from git at the commit in `UI_REF`, as in every
+  other build.
 
 ## 2026-12-09 · Every palette name, height word and class kind in the corpus
 
