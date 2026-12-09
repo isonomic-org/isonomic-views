@@ -1,8 +1,9 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Repository tasks: `cargo xtask <screenshots|report|guide|deps|scratch-host>`.
+//! Repository tasks: `cargo xtask <screenshots|report|guide [--check]|deps|scratch-host>`.
 
+mod generated;
 mod hermetic;
 mod host;
 mod theme;
@@ -75,11 +76,14 @@ fn main() -> ExitCode {
     let ok = match task.as_str() {
         "screenshots" => screenshots(),
         "report" => report(),
-        "guide" => guide(),
+        "guide" if std::env::args().any(|a| a == "--check") => generated::check(&root()),
+        "guide" => generated::write(&root()),
         "deps" => deps(),
         "scratch-host" => host::scratch_host(&root(), std::env::args().any(|a| a == "--build")),
         _ => {
-            eprintln!("usage: cargo xtask <screenshots|report|guide|deps|scratch-host [--build]>");
+            eprintln!(
+                "usage: cargo xtask <screenshots|report|guide [--check]|deps|scratch-host [--build]>"
+            );
             false
         }
     };
@@ -130,14 +134,17 @@ fn screenshots() -> bool {
     c.status().is_ok_and(|s| s.success())
 }
 
-/// Timings for a 500-node view and streamed patches.
+/// Timings for a 500-node view and streamed patches. A release build, except under CI
+/// (`CI` set), where the build the screenshots made is reused so the check stays quick: there
+/// the report checks that every view draws and streams in whole, and its timings only inform.
 fn report() -> bool {
+    let ci = std::env::var("CI").is_ok_and(|v| !v.is_empty() && v != "false");
     let mut c = cargo();
+    c.args(["run", "--locked", "--quiet"]);
+    if !ci {
+        c.arg("--release");
+    }
     c.args([
-        "run",
-        "--locked",
-        "--quiet",
-        "--release",
         "-p",
         "views-gpui",
         "--features",
@@ -146,40 +153,6 @@ fn report() -> bool {
         "views-report",
     ]);
     c.status().is_ok_and(|s| s.success())
-}
-
-/// Write the authoring guide and the JSON Schema to target/generated. Both are generated from
-/// the catalog at any time (`views_catalog::authoring_guide`, `views_catalog::json_schema`), so
-/// they are not committed.
-fn guide() -> bool {
-    let examples: Vec<(String, String)> = views_catalog::GUIDE_EXAMPLES
-        .iter()
-        .map(|n| {
-            (
-                n.to_string(),
-                fs::read_to_string(root().join("corpus").join(format!("{n}.view")))
-                    .unwrap_or_default(),
-            )
-        })
-        .collect();
-    let refs: Vec<(&str, &str)> = examples
-        .iter()
-        .map(|(a, b)| (a.as_str(), b.as_str()))
-        .collect();
-    let guide = views_catalog::authoring_guide(&refs);
-    let schema =
-        serde_json::to_string_pretty(&views_catalog::json_schema()).unwrap_or_default() + "\n";
-    let dir = root().join("target/generated");
-    let mut ok = fs::create_dir_all(&dir).is_ok();
-    for (name, text) in [
-        ("authoring-guide.txt", guide),
-        ("catalog.schema.json", schema),
-        ("icons.txt", views_catalog::icons().join("\n") + "\n"),
-    ] {
-        ok &= fs::write(dir.join(name), &text).is_ok();
-        println!("wrote target/generated/{name} ({} bytes)", text.len());
-    }
-    ok
 }
 
 /// The headless crates' dependency closure must stay inside the allow-list, and their source
