@@ -42,8 +42,10 @@ workspace shares one version.
 - Popups now stay inside the view's pane for every host that does not return `false` from
   `Host::contain_overlays`, including existing hosts: menus, popovers, tooltips, select lists,
   calendars, dialogs, questions and notifications no longer reach over the window. In a
-  contained pane a `TimePicker` is a typed field, text fields have no right-click menu, a chart
-  shows no hover box, and a `Combobox` lists its options without the search box.
+  contained pane a `TimePicker` is a typed field, text fields have no right-click menu, a long
+  press selects no text, a chart shows no hover box, and a `Combobox` lists its options
+  without the search box. The demo app's notifications now show in the pane and go by
+  themselves after five seconds.
 - A button, a link, a `Menu` or `Popover` opener or a toggle (`Checkbox`, `Switch`,
   `SegmentedControl`, `Rating`, `ColorPicker`, `CodeInput`) in a `View`, `Col`, `Card`, `Tab`,
   `Section`, `Form`, `Sticky`, `ScrollArea`, `Dialog` or a `Popover`'s body keeps its natural

@@ -233,6 +233,11 @@ fn set_notification_width(width: Pixels, now: Pixels, cx: &mut App) {
     }
 }
 
+/// How long a notification stays up before it goes by itself, as the window's own do.
+pub fn notification_time() -> std::time::Duration {
+    std::time::Duration::from_secs(5)
+}
+
 /// The width of a notification in a window `room` wide whose notifications keep `margins`
 /// from its two sides together, and are at most `wide`.
 pub fn notification_width(room: Pixels, margins: Pixels, wide: Pixels) -> Pixels {

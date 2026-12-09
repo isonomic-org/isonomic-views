@@ -78,7 +78,10 @@ impl ViewPane {
                         .ghost()
                         .small()
                         .icon(style::remove_icon())
-                        .on_click(cx.listener(move |this, _, _, cx| close(this, cx))),
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            close(this, cx);
+                            this.focus_back(0, window, cx);
+                        })),
                 );
             }
             let mut card = self
@@ -95,7 +98,15 @@ impl ViewPane {
             if let Some(text) = self.s(id, "description", &frame).filter(|t| !t.is_empty()) {
                 card = card.child(div().text_sm().text_color(t.muted_foreground).child(text));
             }
-            let card = card.child(v_flex().w_full().gap_3().children(kids));
+            // A dialog taller than the pane scrolls its body; the title stays.
+            let card = card.child(
+                div()
+                    .id(self.eid_as("db", id, &frame))
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .child(v_flex().w_full().gap_3().children(kids)),
+            );
             let mut scrim = div()
                 .id(self.eid_as("ds", id, &frame))
                 .absolute()
@@ -112,7 +123,10 @@ impl ViewPane {
             if dismissible {
                 scrim = scrim.on_mouse_down(
                     MouseButton::Left,
-                    cx.listener(move |this, _, _, cx| close(this, cx)),
+                    cx.listener(move |this, _, window, cx| {
+                        close(this, cx);
+                        this.focus_back(0, window, cx);
+                    }),
                 );
             }
             let card = div()
@@ -127,7 +141,7 @@ impl ViewPane {
                         cx.stop_propagation();
                         if dismissible {
                             escape(this, cx);
-                            this.focus_pane(window, cx);
+                            this.focus_back(0, window, cx);
                         }
                     }
                 }))
@@ -230,7 +244,7 @@ impl ViewPane {
         self.asked = false;
         let effects = self.rt.answer(agree);
         self.took(effects, cx);
-        self.focus_pane(window, cx);
+        self.focus_back(0, window, cx);
         cx.notify();
     }
 
@@ -252,7 +266,14 @@ impl ViewPane {
                     Tone::Warning => t.warning,
                     Tone::Danger => t.danger,
                 };
+                // Announced as it appears; presses on it stay on it.
                 self.surface(cx)
+                    .id(ui::ElementId::Name(
+                        format!("contained-note-box-{n}").into(),
+                    ))
+                    .role(Role::Alert)
+                    .aria_label(text.clone())
+                    .occlude()
                     .w_full()
                     .p_3()
                     .flex()

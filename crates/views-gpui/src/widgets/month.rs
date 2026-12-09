@@ -162,9 +162,9 @@ impl ViewPane {
         let el = self.anchored(key.clone(), opener.into_any_element());
         if open {
             let f = frame.clone();
-            let (slot, depth) = self.open_popup(std::rc::Rc::new(move |this, cx| {
-                this.month_open(id, &f, false, cx)
-            }));
+            let close: crate::contain::Close =
+                std::rc::Rc::new(move |this, cx| this.month_open(id, &f, false, cx));
+            let (slot, depth) = self.open_popup(&key, close, cx);
             let grid = self.month_grid(id, frame, cx);
             let body = self.surface(cx).p_3().child(grid).into_any_element();
             self.popup_at(

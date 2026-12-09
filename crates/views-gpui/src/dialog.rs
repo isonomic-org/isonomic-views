@@ -68,6 +68,7 @@ impl ViewPane {
             }
             // A contained pane draws its dialogs itself, from the list.
             if self.contained() {
+                self.focus_back(0, window, cx);
                 cx.notify();
                 return;
             }

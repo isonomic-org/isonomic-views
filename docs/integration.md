@@ -123,7 +123,7 @@ impl Host for AppHost {
 | `slot(name)` | `<Slot>`: content the app draws (`ViewPane::set_slot_content`) |
 | `notify(text)`, `confirm(text)`, `dialog(title)` | overlays outside the view's box |
 | `time()` | `today()`, `now()` and `Timer`; none means they stay null and still |
-| `contain_overlays()` | `true`: every popup stays inside the pane (below) |
+| `contain_overlays()` | whether the view's popups must stay inside the pane; `true` by default (below) |
 
 Return `HostError::Denied` for what the app does not grant and `HostError::Failed` for what
 went wrong; the view reads the message as `request.<name>.error`, and the pane lists it in
@@ -161,12 +161,15 @@ what opened it and clips it to its box. That covers a `Popover`, a `Menu`, a `To
 lists of `Select`, `Combobox` and a multiple `Select` (without the search box; a single choice
 that is not `required` has a "No choice" row), the calendar of a `DatePicker` (with a typed
 time field under it for `time`), the grid of a `MonthPicker`, a `Dialog`, the question of
-`confirm` and notifications (in the pane's top corner, three at most). A `TimePicker` is a
-typed field with no list, a text field has no right-click menu (its keys still cut, copy and
-paste), a chart shows no hover box (the wheel still scrolls over it) and a tag's remove button
-no tooltip. Popups take the keys: Up, Down, Home and End move along a list, Enter or Space
-chooses, Escape closes the innermost popup; a dialog or a question takes the focus and keeps
-it, and the view's `onKey` waits while one is open.
+`confirm` and notifications (in the pane's top corner, three at most, each going by itself
+after five seconds like the window's own; the demo app's notifications now show there). A
+`TimePicker` is a typed field with no list, a text field has no right-click menu (its keys
+still cut, copy and paste), a long press selects no text (the touch handles and edit menu
+would be placed by the window), a chart shows no hover box (the wheel still scrolls over it)
+and a tag's remove button no tooltip. Popups take the keys: Up, Down, Home and End move along
+a list, Enter or Space chooses, Escape closes the innermost popup and gives the focus back to
+the popup or dialog it was opened from; a dialog or a question takes the focus and keeps it,
+scrolls when it is taller than the pane, and the view's `onKey` waits while one is open.
 
 A host whose view may reach over the whole window, as the app's own popups do, returns
 `false` from `Host::contain_overlays`. The pane asks once, when it is made, and the view has no
@@ -175,8 +178,9 @@ say. An app can still contain such a pane with
 the app's own `true`, never the host's requirement, and `p.contained()` says which applies.
 `FixtureHost` lets popups reach over the window unless it is made with `.contained()`.
 
-One thing cannot be kept inside the pane: the system's input method window (the candidate list
-of an input method while composing text) belongs to the system and is placed by it.
+Only one thing cannot be kept inside the pane: the system's input method window (the
+candidate list of an input method while composing text) belongs to the system and is placed by
+it.
 
 ## 5. State
 

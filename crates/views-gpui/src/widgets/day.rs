@@ -116,7 +116,7 @@ impl ViewPane {
         if disabled || !open {
             return el;
         }
-        let (slot, depth) = self.open_popup(Self::list_close());
+        let (slot, depth) = self.open_popup(&key, Self::list_close(), cx);
         let mut body = v_flex()
             .gap_2()
             .child(Calendar::new(&calendar).number_of_months(if range { 2 } else { 1 }));

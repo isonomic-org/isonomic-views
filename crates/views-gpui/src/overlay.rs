@@ -61,7 +61,7 @@ impl ViewPane {
                 match effect {
                     Effect::Notify { text, tone } => {
                         self.overlays.0 += 1;
-                        self.contained_note(text, tone);
+                        self.contained_note(text, tone, cx);
                     }
                     Effect::Confirm(ask) => {
                         self.overlays.1 += 1;

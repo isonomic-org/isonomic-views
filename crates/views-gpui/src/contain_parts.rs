@@ -80,7 +80,7 @@ impl ViewPane {
             self.popovers_met.insert(key.clone());
             let f = frame.clone();
             let close: Close = Rc::new(move |this, cx| this.popover_set(id, &f, false, cx));
-            let (slot, depth) = self.open_popup(close);
+            let (slot, depth) = self.open_popup(&key, close, cx);
             let body = self.popover_body(id, frame, window, cx);
             let width = match self.s(id, "width", frame).as_deref() {
                 Some("sm") => style::size(56),
@@ -126,20 +126,27 @@ impl ViewPane {
     }
 
     /// Choose row `n` of the open list.
-    fn choose(&mut self, n: usize, cx: &mut Context<Self>) {
+    fn choose(&mut self, n: usize, window: &mut Window, cx: &mut Context<Self>) {
         let Some(Some((act, stay))) = self.contain.rows.get(n).cloned() else {
             return;
         };
         self.contain.active = n;
         if !stay {
             self.contain.list = None;
+            let depth = self.contain.list_depth;
+            self.focus_back(depth, window, cx);
         }
         act(self, cx);
         cx.notify();
     }
 
     /// A key on the open list. True when it was the list's.
-    pub(crate) fn list_key(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn list_key(
+        &mut self,
+        key: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
         let rows = &self.contain.rows;
         let can: Vec<usize> = (0..rows.len()).filter(|i| rows[*i].is_some()).collect();
         if can.is_empty() {
@@ -153,7 +160,7 @@ impl ViewPane {
             "end" => can.len() - 1,
             "enter" | "space" => {
                 if let Some(a) = at {
-                    self.choose(can[a], cx);
+                    self.choose(can[a], window, cx);
                 }
                 return true;
             }
@@ -173,7 +180,8 @@ impl ViewPane {
         end: bool,
         cx: &mut Context<Self>,
     ) {
-        let (slot, depth) = self.open_popup(Self::list_close());
+        let (slot, depth) = self.open_popup(key, Self::list_close(), cx);
+        self.contain.list_depth = depth;
         self.contain.rows = rows
             .iter()
             .map(|r| {
@@ -243,7 +251,7 @@ impl ViewPane {
                 }
                 row.cursor_pointer()
                     .hover(move |s| s.bg(t.accent))
-                    .on_click(cx.listener(move |this, _, _, cx| this.choose(n, cx)))
+                    .on_click(cx.listener(move |this, _, window, cx| this.choose(n, window, cx)))
                     .into_any_element()
             })
             .collect();
@@ -424,6 +432,7 @@ impl ViewPane {
         let slot = self.layer_slot();
         self.layer_put(slot, tip);
         self.contain.tip_shown = true;
+        self.note_open(&key);
         el
     }
 }

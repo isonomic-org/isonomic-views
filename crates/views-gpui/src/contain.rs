@@ -14,14 +14,14 @@
 
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     rc::Rc,
 };
 
 use ui::{
     AnyElement, Bounds, Context, Div, Entity, FocusHandle, InteractiveElement, IntoElement,
-    KeyDownEvent, MouseButton, ParentElement, Pixels, StatefulInteractiveElement, Styled,
-    Subscription, Window, canvas,
+    KeyDownEvent, LongPressEvent, MouseButton, ParentElement, Pixels, StatefulInteractiveElement,
+    Styled, Subscription, Window, canvas,
     component::{calendar::CalendarState, time_field::TimeFieldState},
     div, px,
 };
@@ -50,13 +50,18 @@ pub(crate) struct Contain {
     /// content is built, so one opened inside another is drawn above it.
     layer: Vec<Option<AnyElement>>,
     /// The open popups of the last frame drawn, outermost first: what closes each.
-    pub stack: Vec<Close>,
+    pub stack: Vec<(Close, FocusHandle)>,
+    /// The openers whose popup is open, so a move of one of them (or of the pane) asks for
+    /// the frame that places it again; nothing else asks for frames.
+    open: Rc<RefCell<HashSet<StateKey>>>,
     /// The focus of each popup and modal, by its opener.
     focus: HashMap<StateKey, FocusHandle>,
     /// The menu or list that is open.
     pub list: Option<StateKey>,
     /// The row of the open list the keys are on, and what each row does (None: no choice).
     pub active: usize,
+    /// Where the open list is in the stack of open popups.
+    pub list_depth: usize,
     pub rows: Vec<Option<(Close, bool)>>,
     /// The `Tooltip` under the pointer, and whether the last frame drew it.
     pub tip: Option<StateKey>,
@@ -184,6 +189,7 @@ impl ViewPane {
     pub(crate) fn contain_begin(&mut self) {
         self.contain.layer.clear();
         self.contain.stack.clear();
+        self.contain.open.borrow_mut().clear();
         self.contain.tip_shown = false;
         let doc = self.rt.doc();
         let gone = |k: &StateKey| doc.nodes.contains_key(&k.0);
@@ -209,6 +215,7 @@ impl ViewPane {
             return el;
         }
         let anchors = self.contain.anchors.clone();
+        let open = self.contain.open.clone();
         div()
             .relative()
             .child(el)
@@ -217,7 +224,7 @@ impl ViewPane {
                     move |b, window, _| {
                         let old = anchors.borrow_mut().insert(key.clone(), b);
                         // A popup beside it was placed from the old bounds: place it again.
-                        if old != Some(b) {
+                        if old != Some(b) && open.borrow().contains(&key) {
                             window.request_animation_frame();
                         }
                     },
@@ -300,14 +307,39 @@ impl ViewPane {
     }
 
     /// Note a popup open this frame, outermost first; its place in the stack.
-    pub(crate) fn push_open(&mut self, close: Close) -> usize {
-        self.contain.stack.push(close);
+    pub(crate) fn push_open(
+        &mut self,
+        key: &StateKey,
+        close: Close,
+        cx: &mut Context<Self>,
+    ) -> usize {
+        let focus = self.popup_focus(key, cx);
+        self.contain.stack.push((close, focus));
+        self.contain.open.borrow_mut().insert(key.clone());
         self.contain.stack.len() - 1
+    }
+
+    /// Note that the popup beside `key` (a tooltip) is drawn this frame.
+    pub(crate) fn note_open(&self, key: &StateKey) {
+        self.contain.open.borrow_mut().insert(key.clone());
+    }
+
+    /// After the popups from `depth` on closed: the focus goes to the popup they were opened
+    /// from, else to the dialog on top, else to the pane.
+    pub(crate) fn focus_back(&mut self, depth: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some((_, f)) = depth.checked_sub(1).and_then(|d| self.contain.stack.get(d)) {
+            f.clone().focus(window, cx);
+        } else if let Some(d) = self.dialogs.last() {
+            let key = (d.id, d.frame.inst.clone());
+            self.popup_focus(&key, cx).focus(window, cx);
+        } else {
+            self.focus_pane(window, cx);
+        }
     }
 
     /// Close the open popups from `from` on (all of them with 0), innermost first.
     pub(crate) fn close_from(&mut self, from: usize, cx: &mut Context<Self>) {
-        let stack = self.contain.stack.clone();
+        let stack: Vec<Close> = self.contain.stack.iter().map(|(c, _)| c.clone()).collect();
         for close in stack.iter().skip(from).rev() {
             close(self, cx);
         }
@@ -316,8 +348,13 @@ impl ViewPane {
 
     /// Open a popup closed by `close`: its slot in the layer and its depth in the stack, taken
     /// before its content is built so a popup opened inside it lies above it.
-    pub(crate) fn open_popup(&mut self, close: Close) -> (usize, usize) {
-        (self.layer_slot(), self.push_open(close))
+    pub(crate) fn open_popup(
+        &mut self,
+        key: &StateKey,
+        close: Close,
+        cx: &mut Context<Self>,
+    ) -> (usize, usize) {
+        (self.layer_slot(), self.push_open(key, close, cx))
     }
 
     /// A popup open beside the opener `key`, at `depth` in the stack of open popups. A press
@@ -352,8 +389,8 @@ impl ViewPane {
                 if ev.keystroke.key == "escape" {
                     cx.stop_propagation();
                     this.close_from(depth, cx);
-                    this.focus_pane(window, cx);
-                } else if list && this.list_key(&ev.keystroke.key, cx) {
+                    this.focus_back(depth, window, cx);
+                } else if list && this.list_key(&ev.keystroke.key, window, cx) {
                     cx.stop_propagation();
                 }
             }))
@@ -367,7 +404,10 @@ impl ViewPane {
                 .occlude()
                 .on_mouse_down(
                     MouseButton::Left,
-                    cx.listener(|this, _, _, cx| this.close_from(0, cx)),
+                    cx.listener(|this, _, window, cx| {
+                        this.close_from(0, cx);
+                        this.focus_back(0, window, cx);
+                    }),
                 )
         });
         self.layer_put(
@@ -409,6 +449,7 @@ impl ViewPane {
         layer.extend(self.contained_ask(cx));
         layer.extend(self.contained_notes(cx));
         let pane = self.contain.pane.clone();
+        let open = self.contain.open.clone();
         div()
             .relative()
             .size_full()
@@ -422,11 +463,19 @@ impl ViewPane {
             .child(
                 canvas(
                     move |b, window, _| {
-                        if pane.replace(Some(b)) != Some(b) {
+                        if pane.replace(Some(b)) != Some(b) && !open.borrow().is_empty() {
                             window.request_animation_frame();
                         }
                     },
-                    |_, _, _, _| {},
+                    // A long press inside the pane selects no text: the handles and the edit
+                    // menu of a touch selection are placed by the window, outside the pane.
+                    |b, _, window, _| {
+                        window.on_mouse_event(move |e: &LongPressEvent, phase, window, _| {
+                            if phase.capture() && b.contains(&e.start_position) {
+                                window.prevent_default();
+                            }
+                        });
+                    },
                 )
                 .absolute()
                 .top_0()
@@ -438,11 +487,23 @@ impl ViewPane {
     }
 
     /// A notification the host allowed, shown in the pane's corner.
-    pub(crate) fn contained_note(&mut self, text: String, tone: Tone) {
+    /// It goes by itself after the time the window's own notifications stay up.
+    pub(crate) fn contained_note(&mut self, text: String, tone: Tone, cx: &mut Context<Self>) {
         self.contain.note_seq += 1;
-        self.contain.notes.push((self.contain.note_seq, text, tone));
+        let n = self.contain.note_seq;
+        self.contain.notes.push((n, text, tone));
         let over = self.contain.notes.len().saturating_sub(MAX_NOTES);
         self.contain.notes.drain(..over);
+        cx.spawn(async move |this, cx| {
+            cx.background_executor()
+                .timer(style::notification_time())
+                .await;
+            let _ = this.update(cx, |pane, cx| {
+                pane.contain.notes.retain(|(m, ..)| *m != n);
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// Notifications shown in the pane and not yet closed. For tests.
