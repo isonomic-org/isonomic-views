@@ -185,10 +185,21 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
     let one = |lo, hi| a.arity(lo, hi);
     crate::arity::check(n, v.len())?;
     // Missing input gives a missing result rather than an error, so partial views render.
+    // The aggregates skip a null wherever it stands.
     let null_in = v.first().is_some_and(Value::is_null)
         && !matches!(
             n,
-            "coalesce" | "text" | "len" | "date" | "count" | "sum" | "plural" | "join"
+            "coalesce"
+                | "text"
+                | "len"
+                | "date"
+                | "plural"
+                | "join"
+                | "count"
+                | "sum"
+                | "min"
+                | "max"
+                | "avg"
         );
     if null_in {
         return Ok(Value::Null);
@@ -212,8 +223,10 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "round" => {
             one(1, 2)?;
-            let p = 10f64.powi(opt_usize(v.get(1), 0) as i32);
-            Value::Num((num(n, &v[0])? * p).round() / p)
+            Value::Num(crate::numbers::round_to(
+                num(n, &v[0])?,
+                opt_usize(v.get(1), 0),
+            ))
         }
         "pow" => {
             one(2, 2)?;
@@ -377,7 +390,7 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
                     m.extend(y.iter().map(|(k, v)| (k.clone(), v.clone())));
                     Value::map(m)
                 }
-                (_, other) => return Err(type_err(n, other)),
+                (Value::Map(_), other) | (other, _) => return Err(type_err(n, other)),
             }
         }
         "date" => {
@@ -482,11 +495,7 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
             match &v[0] {
                 Value::Num(x) => Value::Num(*x),
                 Value::Bool(b) => Value::Num(if *b { 1.0 } else { 0.0 }),
-                Value::Str(s) => s
-                    .trim()
-                    .replace(',', "")
-                    .parse::<f64>()
-                    .map_or(Value::Null, Value::Num),
+                Value::Str(s) => crate::numbers::of_text(s).map_or(Value::Null, Value::Num),
                 _ => Value::Null,
             }
         }

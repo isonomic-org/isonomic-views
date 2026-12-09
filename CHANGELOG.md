@@ -11,6 +11,8 @@ workspace shares one version.
   default), `Runtime::set_request_timeout` and `ViewPane::set_request_timeout`: a request
   stops waiting when cancelled, when it times out, or when the node that started it leaves.
 - `Artifact::dropped`: bytes streamed past the source limit and not kept.
+- `wrong-bracket` error for an expression closed by the wrong bracket; the rest of the
+  document is parsed. `markup::Stream::open_end`.
 - A `duplicate-key` warning on a `For` whose rows repeat a key, also inside another loop.
 - `cargo xtask deps` fails when a test reads the real clock, sleeps or opens a socket.
 - `Limits::max_render_elements` (default 10,000): the elements one frame may build. A cut
@@ -33,6 +35,15 @@ workspace shares one version.
   and `24-01-05` are null.
 - `Skeleton lines` is no longer checked against the 1 to 10 text clamp range.
 - Class utilities with a signed or zero-padded number (`gap-+3`, `p-03`) are `bad-class`.
+- `number`, `currency`, `percent` and `round` round by one rule, so they agree: the
+  shortest decimal text of the number, a half away from zero (`round(1.45, 1)` is 1.5,
+  `number(2.5)` is `3`); `round` of a very large number stays finite.
+- `compact` moves to the next unit when rounding reaches it (`1M`, not `1000K`) and shows
+  infinity as `∞`; `currency` keeps the sign of negative infinity.
+- `num` of `NaN`, `inf`, `infinity` or a number too large to hold is null.
+- `min`, `max` and `avg` of several values skip a null first value; `merge` names the type
+  of the argument that is not a record.
+- A `Number` prop written as `NaN`, `inf` or `1e400` is `bad-value`.
 - `sortBy` orders keys of mixed kinds (numbers, text, dates, true/false, other) with null
   and NaN keys last, where it could panic before.
 - Dates a formula makes stay in years 0001 to 9999: `date(y, m, d)`, `addDays`, `addMonths`,
@@ -52,6 +63,14 @@ workspace shares one version.
 - `examples/host-demo`: Tab works from a window with nothing focused, the stat cards wrap
   in a narrow window, an approved order's button is disabled until the list reloads, and
   the status line says "1 problem".
+- `apply_edits` counts overlapping matches of a find, so `aa` in `aaa` is ambiguous.
+- An element not closed yet keeps its ID when a same-tag sibling is added or removed before
+  it.
+- `apply` ignores `Move` and `Insert` patches that name an unknown node or parent.
+- A no-break space in text (`&nbsp;` or the character) is kept and does not collapse.
+- A self-closing tag past the nesting limit is ignored with `too-deep`.
+- An opening tag cut by the end of the input spans its name and complete attributes.
+- Reading a tag is linear in its number of attributes.
 
 ## 1.0.0-rc.1 (2026-12-08)
 

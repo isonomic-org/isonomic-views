@@ -58,6 +58,20 @@ from the end (`slice(l, -1)` is the last item), positions past either end are cl
 fraction is cut toward zero, NaN counts as 0, and an `end` at or before `start` gives an empty
 part.
 
+`round`, `number`, `currency` and `percent` round by one rule, so they agree: the shortest
+decimal text of the number (what Rust's `{}` prints) is rounded a half away from zero.
+`round(2.5)` is 3, `round(1.45, 1)` is 1.5, `round(1.005, 2)` is 1.01, `number(2.5)` is `3`,
+`currency(0.125)` is `$0.13`. `percent` moves the point two places in that text, so
+`percent(0.285)` is `29%`. A number too large to have a fraction is already rounded and comes back unchanged.
+`compact` takes the unit of the rounded value (`999999` is `1M`, not `1000K`). Every format
+writes an infinite number as `∞` with its sign: `compact` gives `-∞`, `currency` `-$∞`.
+`num(text)` reads digits with an optional sign, point, exponent and thousands commas; other
+text, including `NaN`, `inf` and a number too large to hold, is null.
+
+`min`, `max`, `avg` and `sum` of several values skip a null wherever it stands, as they do
+inside a list: `min(null, 3)` is 3. `merge` names the type of the argument that is not a
+record: `merge(5, {a: 1})` fails with "merge does not accept number".
+
 `today()`, `now()` and `formatTime()` read the scope name `$clock` (`views_expr::CLOCK`,
 built with `clock_value(seconds, offset_minutes)`), which no view can write. A formula is
 still a pure function of its scope: without that name the first two are null. `now()` is

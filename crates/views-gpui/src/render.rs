@@ -137,7 +137,8 @@ impl ViewPane {
     pub(crate) fn num(&self, id: NodeId, prop: &str, frame: &Frame) -> Option<f64> {
         match self.rt.eval(id, prop, frame) {
             Value::Num(n) => Some(n),
-            Value::Str(s) => s.trim().parse().ok(),
+            // Text is a literal: the words the float parser also reads are no number.
+            Value::Str(s) => s.trim().parse().ok().filter(|n: &f64| n.is_finite()),
             _ => None,
         }
     }

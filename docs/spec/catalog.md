@@ -172,3 +172,7 @@ An event prop is a list of actions (`validate/actions.rs`): each must be a known
 the right number of arguments and, where it writes, a `local.*` or `shared.*` path
 (`bad-action`). A constant tone of `notify` or `confirm` outside `info success warning danger`
 is `bad-value`; a `confirm` that nothing follows is a warning.
+
+A `Number` prop written as a literal is a finite number: `max="NaN"`, `"inf"`, `"infinity"`
+and `"1e400"` are `bad-value` ("'NaN' is not a number"), and the renderer reads such text as
+no value.
