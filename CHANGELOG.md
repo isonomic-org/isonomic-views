@@ -10,6 +10,8 @@ workspace shares one version.
 - A frame cut by its budget gives a `limit` warning on the first node it did not draw.
 - `cargo xtask deps` fails when a package other than `ui` names the component library or the
   framework in code or in a manifest.
+- A `NumberInput` or `Slider` whose computed `min` is above its `max` gives a `bad-value`
+  warning naming both while it is drawn.
 - `shadowed-name` also warns on a lambda parameter named like a scope or `event`; the hint
   of an `unknown-name` offers the lambda parameters and loop names in scope and, in an
   action, `event`.
@@ -48,6 +50,7 @@ workspace shares one version.
 
 - A frame cut by its budget keeps the state of the loop rows it skipped, so typed text in a
   row past the cut is not lost.
+- `SegmentedControl disabled` takes no press and no key, and draws its segments disabled.
 - A comment directly between two expressions or two inline tags no longer reads as a space.
 - Siblings that only moved (a swap across a fixed sibling, a reversal, any reorder) keep their
   IDs and arrive as moves, instead of having their content rewritten or being removed and

@@ -16,7 +16,7 @@
     </Row>
     <Divider />
     <Row class="items-center justify-between">
-      <SegmentedControl bind={local.mode} options={["5 min", "25 min", "50 min"]} onChange={set(local.length, event == "5 min" ? 300 : event == "25 min" ? 1500 : 3000); set(local.left, local.length); set(local.on, false)} />
+      <SegmentedControl bind={local.mode} options={["5 min", "25 min", "50 min"]} disabled={local.on} onChange={set(local.length, event == "5 min" ? 300 : event == "25 min" ? 1500 : 3000); set(local.left, local.length); set(local.on, false)} />
       <Badge tone="info">{plural(local.done, "session", "sessions")} today</Badge>
     </Row>
   </Card>

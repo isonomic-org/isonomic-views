@@ -32,6 +32,27 @@ What is built, newest first. Every deviation from the issues is stated here.
   manifest and lock file; general crates such as `serde` never forbidden; the repository
   passes).
 
+## 2026-12-09 · Crossed bounds told while drawn; a disabled `SegmentedControl`; charts whole at once
+
+- Added: a `NumberInput` or `Slider` whose `min` and `max` are computed and cross, like
+  `min={local.lo} max={local.hi}` with `lo` above `hi`, now gives a `bad-value` warning on the
+  node, "max: min 10 is above max 1", while the control is drawn: one per loop row, gone once
+  the bounds are in order again or the control is hidden. Constant bounds stay the validator's
+  warning, told once. The control still swaps the bounds meanwhile, and takes input between
+  them; nothing fails.
+- Fixed: `SegmentedControl disabled` was drawn and taken as enabled. Every segment is now
+  drawn disabled, and presses and keys change nothing and run no `onChange`; the cursor over
+  it is the arrow. The focus timer example keeps its length fixed while it runs.
+- Charts drawn by the library keep their appear animation off; tests now hold it: a chart
+  asks for no next frame after its first, and its first frame is the same picture with motion
+  reduced or not.
+- Tests: `crates/views-gpui/tests/crossed_bounds.rs` (writing and stepping between crossed
+  bounds, the warning once for constants, the warning for computed bounds coming and going);
+  `crates/views-gpui/tests/field_limits.rs` (a disabled `SegmentedControl` beside an enabled
+  one); `crates/views-gpui/tests/cursors.rs` (the arrow over its segments);
+  `crates/views-gpui/tests/chart.rs` (no frame asked for; the first frame the same picture
+  with motion reduced or not, a case that captures the window and runs in CI).
+
 ## 2026-12-09 · Comments between expressions add no space; moved cards keep their IDs
 
 - Fixed: a comment directly between two expressions or two inline tags read as a space

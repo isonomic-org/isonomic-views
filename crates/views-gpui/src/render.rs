@@ -127,9 +127,24 @@ impl ViewPane {
     /// number is no bound (`lo` or `hi` stands in), and crossed bounds are swapped, so the
     /// range is always one a value can be clamped to.
     pub(crate) fn range(&self, id: NodeId, frame: &Frame, lo: f64, hi: f64) -> (f64, f64) {
-        let bound = |prop| self.num(id, prop, frame).filter(|n| n.is_finite());
-        let (a, b) = (bound("min").unwrap_or(lo), bound("max").unwrap_or(hi));
+        let (min, max) = self.bounds(id, frame);
+        let (a, b) = (min.unwrap_or(lo), max.unwrap_or(hi));
         if a > b { (b, a) } else { (a, b) }
+    }
+
+    /// The same while the control is drawn: computed bounds that cross are told to the
+    /// writer as a warning; constant ones the validator reports. Event handlers use
+    /// [`ViewPane::range`], so only a drawn control keeps its warning.
+    pub(crate) fn drawn_range(&self, id: NodeId, frame: &Frame, lo: f64, hi: f64) -> (f64, f64) {
+        let (min, max) = self.bounds(id, frame);
+        self.rt.checked_bounds(id, frame, min, max);
+        self.range(id, frame, lo, hi)
+    }
+
+    /// `min` and `max` as written, each a finite number or None.
+    fn bounds(&self, id: NodeId, frame: &Frame) -> (Option<f64>, Option<f64>) {
+        let bound = |prop| self.num(id, prop, frame).filter(|n| n.is_finite());
+        (bound("min"), bound("max"))
     }
 
     pub(crate) fn flag(&self, id: NodeId, prop: &str, frame: &Frame) -> bool {

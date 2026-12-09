@@ -184,6 +184,10 @@ name = "budget_cut"
 harness = false
 
 [[test]]
+name = "crossed_bounds"
+harness = false
+
+[[test]]
 name = "streamed"
 harness = false
 
