@@ -29,6 +29,12 @@ workspace shares one version.
 - A picture in `Markdown` is an asset name the host provides, as for `Image`; a URL or path is
   refused without asking, and a refused picture is drawn as its alt text. Nothing in a body is
   loaded from an address.
+- `views_runtime::is_location` ignores case and also refuses `file:`, `blob:`, `mailto:`,
+  `javascript:` and similar addresses, `~/` paths and drive letters (`C:/x`).
+- `Runtime::text_images` takes the instance; each instance of a body in a `For` has its own
+  picture warning (`Runtime::keep_text_images` drops those no longer drawn). A refused
+  picture's alt text is escaped as Markdown even for an inline `<img>`, and can no longer join
+  its neighbours into a link or picture.
 - A `NumberInput` steps by its `step` on its buttons and the Up and Down keys, held to `min`
   and `max`, in decimals (three steps of 0.1 store 0.3); before, it stepped by 1. A `step`
   that is not a positive finite number is 1.

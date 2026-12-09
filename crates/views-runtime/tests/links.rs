@@ -7,7 +7,7 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use views_ir::{Doc, Limits, NodeId};
-use views_runtime::{Effect, FixtureHost, Host, HostError, MemoryStore, Runtime};
+use views_runtime::{Effect, FixtureHost, Host, HostError, Inst, MemoryStore, Runtime};
 
 const SRC: &str = r#"<View>
   <Link to="doc:1">Terms</Link>
@@ -90,11 +90,12 @@ fn a_granted_link_clears_the_warning() {
 
 #[test]
 fn pictures_in_a_body_are_asked_by_name_like_an_image() {
+    let root = Inst::default();
     let host = Rc::new(Refuses::default());
     let rt = rt(host.clone());
     let md = node(&rt, "Markdown");
     let names = ["https://example.com/a.png", "private-map", "", "/etc/b.png"].map(String::from);
-    let got = rt.text_images(md, &names);
+    let got = rt.text_images(md, &root, &names);
     assert!(got.iter().all(Option::is_none));
     assert_eq!(
         host.images.borrow().as_slice(),
@@ -114,23 +115,48 @@ fn pictures_in_a_body_are_asked_by_name_like_an_image() {
         d[0].message
     );
     // Asked once per name.
-    rt.text_images(md, &names);
+    rt.text_images(md, &root, &names);
     assert_eq!(host.images.borrow().len(), 1);
 }
 
 #[test]
 fn granted_pictures_come_back_and_leave_no_warning() {
+    let root = Inst::default();
     let host = Rc::new(FixtureHost::default().with_image("logo", vec![1u8, 2, 3]));
     let rt = rt(host);
     let md = node(&rt, "Markdown");
-    let got = rt.text_images(md, &["missing".to_string()]);
+    let got = rt.text_images(md, &root, &["missing".to_string()]);
     assert!(got[0].is_none());
     assert!(codes(&rt).contains(&"host-denied".to_string()));
-    let got = rt.text_images(md, &[" logo ".to_string()]);
+    let got = rt.text_images(md, &root, &[" logo ".to_string()]);
     let img = got[0].as_ref().expect("granted");
     assert_eq!(
         (img.name.as_str(), &img.bytes[..]),
         ("logo", &[1u8, 2, 3][..])
     );
     assert!(!codes(&rt).contains(&"host-denied".to_string()));
+}
+
+#[test]
+fn each_instance_of_a_body_has_its_own_picture_warning() {
+    let host = Rc::new(FixtureHost::default().with_image("logo", vec![1u8, 2, 3]));
+    let rt = rt(host);
+    let md = node(&rt, "Markdown");
+    let (first, second) = (Inst(vec![0]), Inst(vec![1]));
+    rt.text_images(md, &first, &["missing".to_string()]);
+    // A later instance whose pictures are all granted leaves the first one's warning.
+    rt.text_images(md, &second, &["logo".to_string()]);
+    assert_eq!(codes(&rt), ["host-denied"]);
+    // The warning goes with its instance once that is no longer drawn, and not before.
+    rt.keep_text_images(|_, inst| *inst != second);
+    assert_eq!(codes(&rt), ["host-denied"]);
+    rt.keep_text_images(|_, inst| *inst != first);
+    assert!(codes(&rt).is_empty());
+    // Other warnings are left alone.
+    let rt = self::rt(Rc::new(Refuses::default()));
+    rt.text_images(node(&rt, "Markdown"), &first, &["missing".to_string()]);
+    rt.open_link(node(&rt, "Link"), "to", "doc:1");
+    assert_eq!(codes(&rt), ["action", "host-denied"]);
+    rt.keep_text_images(|_, _| false);
+    assert_eq!(codes(&rt), ["action"]);
 }

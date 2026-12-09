@@ -7,23 +7,68 @@ use std::sync::Arc;
 
 use views_ir::{Diagnostic, NodeId, Severity};
 
-use crate::{Frame, HostError, Runtime};
+use crate::{Frame, HostError, Inst, Runtime};
 
 /// The largest image a host may hand to a view, in bytes.
 pub const MAX_IMAGE_BYTES: usize = 8 * 1024 * 1024;
 
-/// True when a name is really a place to fetch from: a URL, a data URL or a file path.
-/// Such a name is refused before the host is asked.
+/// True when a name is really a place to fetch from: a URL (in any case), a `data:`,
+/// `file:`, `blob:` or `mailto:` address, a file path or a drive letter (`C:/x`). Such a name
+/// is refused before the host is asked.
 pub fn is_location(name: &str) -> bool {
-    let n = name.trim();
-    n.contains("://")
+    let n = name.trim().to_ascii_lowercase();
+    let b = n.as_bytes();
+    let drive = b.len() >= 2
+        && b[0].is_ascii_alphabetic()
+        && b[1] == b':'
+        && b.get(2).is_none_or(|c| *c == b'/' || *c == b'\\');
+    const SCHEMES: [&str; 10] = [
+        "data:",
+        "file:",
+        "blob:",
+        "mailto:",
+        "http:",
+        "https:",
+        "ftp:",
+        "javascript:",
+        "about:",
+        "filesystem:",
+    ];
+    drive
+        || n.contains("://")
         || n.contains('\\')
         || n.starts_with('/')
         || n.starts_with("./")
         || n.starts_with("../")
-        || n.starts_with("data:")
+        || n.starts_with("~/")
         || n.starts_with("www.")
+        || SCHEMES.iter().any(|s| n.starts_with(s))
 }
+
+/// The key of the picture warning of one instance of a text body: a body outside a `For`
+/// has one; inside, each instance has its own.
+fn text_key(inst: &Inst) -> String {
+    let at: Vec<String> = inst.0.iter().map(u64::to_string).collect();
+    match at.is_empty() {
+        true => TEXT_IMAGE.to_string(),
+        false => format!("{TEXT_IMAGE}@{}", at.join(".")),
+    }
+}
+
+/// The instance a key made by [`text_key`] is for; None for any other key.
+fn text_inst(key: &str) -> Option<Inst> {
+    let rest = key.strip_prefix(TEXT_IMAGE)?;
+    if rest.is_empty() {
+        return Some(Inst::default());
+    }
+    let at = rest.strip_prefix('@')?;
+    at.split('.')
+        .map(|n| n.parse().ok())
+        .collect::<Option<Vec<u64>>>()
+        .map(Inst)
+}
+
+const TEXT_IMAGE: &str = "text:image";
 
 /// An image the host provided: the name the view asked for and the bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -67,9 +112,10 @@ impl Runtime {
     /// is asked of the host exactly as [`Runtime::image`] asks for an `Image`, and is None
     /// when it was refused. The first refusal is the node's diagnostic, with the same code an
     /// `Image` would get (`url-not-allowed` for a URL or a path, which never reaches the
-    /// host; `host-denied` otherwise); it goes when every image is granted.
-    pub fn text_images(&self, id: NodeId, names: &[String]) -> Vec<Option<HostImage>> {
-        let key = (id, "text:image".to_string());
+    /// host; `host-denied` otherwise); it goes when every image is granted. Each instance
+    /// `inst` of the node (one per item of an enclosing `For`) has its own warning.
+    pub fn text_images(&self, id: NodeId, inst: &Inst, names: &[String]) -> Vec<Option<HostImage>> {
+        let key = (id, text_key(inst));
         let mut refused: Option<(Diagnostic, usize)> = None;
         let out = names
             .iter()
@@ -105,6 +151,14 @@ impl Runtime {
             }
         }
         out
+    }
+
+    /// Forget the picture warnings of the text bodies `keep` says are gone: a node no longer
+    /// in the view, or a loop instance no longer drawn. The renderer calls it once a frame.
+    pub fn keep_text_images(&self, keep: impl Fn(NodeId, &Inst) -> bool) {
+        self.errors
+            .borrow_mut()
+            .retain(|(id, key), _| text_inst(key).is_none_or(|inst| keep(*id, &inst)));
     }
 
     /// The host's bytes for one image name, asked once per name. A URL or a path is refused

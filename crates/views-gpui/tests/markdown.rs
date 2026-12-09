@@ -10,11 +10,19 @@
 
 mod runner;
 
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    sync::{Arc, Mutex},
+};
 
 use ui::{
-    AnyWindowHandle, AppContext, Bounds, Entity, HeadlessAppContext, WindowBounds, WindowOptions,
-    assets::AllAssets, point, px, size, test::TestWindowExt,
+    AnyWindowHandle, AppContext, Bounds, Entity, HeadlessAppContext, Image, ImageFormat,
+    WindowBounds, WindowOptions,
+    assets::AllAssets,
+    http_client::{FakeHttpClient, Response},
+    point, px, size,
+    test::TestWindowExt,
 };
 use views_gpui::{Effect, Host, HostError, Limits, MemoryStore, ViewEvent, ViewPane};
 
@@ -37,11 +45,36 @@ impl Host for Refuses {
     }
 }
 
+/// A host that grants the fixture pictures and writes down what it was asked.
+struct Grants {
+    inner: views_runtime::FixtureHost,
+    images: RefCell<Vec<String>>,
+}
+
+impl Grants {
+    fn new() -> Grants {
+        Grants {
+            inner: views_gpui::fixtures::host(),
+            images: RefCell::default(),
+        }
+    }
+}
+
+impl Host for Grants {
+    fn image(&self, asset: &str) -> Result<Arc<[u8]>, HostError> {
+        self.images.borrow_mut().push(asset.to_string());
+        self.inner.image(asset)
+    }
+}
+
 struct Shown {
     cx: HeadlessAppContext,
     h: AnyWindowHandle,
     pane: Entity<ViewPane>,
     events: Rc<RefCell<Vec<Effect>>>,
+    /// Every address something in the window tried to load a picture from. A view loads
+    /// nothing from an address, so this stays empty.
+    fetched: Arc<Mutex<Vec<String>>>,
 }
 
 impl Shown {
@@ -52,6 +85,15 @@ impl Shown {
             ui::platform::current_headless_renderer,
         );
         cx.update(ui::init);
+        let fetched: Arc<Mutex<Vec<String>>> = Arc::default();
+        let log = fetched.clone();
+        cx.update(|cx| {
+            cx.set_http_client(FakeHttpClient::create(move |req| {
+                log.lock().expect("log").push(req.uri().to_string());
+                let refused = Response::builder().status(403).body(Default::default());
+                async move { Ok(refused.expect("response")) }
+            }))
+        });
         let events: Rc<RefCell<Vec<Effect>>> = Rc::default();
         let seen = events.clone();
         let made: Rc<RefCell<Option<Entity<ViewPane>>>> = Rc::default();
@@ -97,9 +139,23 @@ impl Shown {
             h,
             pane,
             events,
+            fetched,
         };
         s.frames();
         s
+    }
+
+    /// Nothing was loaded from an address.
+    fn fetched_nothing(&self) {
+        let fetched = self.fetched.lock().expect("log");
+        assert!(fetched.is_empty(), "loaded from an address: {fetched:?}");
+    }
+
+    /// Whether the window drew `bytes` as a picture: the drawing keeps a picture by its
+    /// bytes, so one made from the same bytes is found there.
+    fn drew(&mut self, bytes: &[u8]) -> bool {
+        let pic = Arc::new(Image::from_bytes(ImageFormat::Svg, bytes.to_vec()));
+        self.cx.update(|cx| pic.is_asset_cached(cx))
     }
 
     fn frames(&mut self) {
@@ -220,22 +276,81 @@ fn markdown_pictures_are_asked_of_the_host_by_name_and_never_fetched() {
             .any(|(c, m)| c == "url-not-allowed" && m.contains("2 more")),
         "{codes:?}"
     );
+    s.fetched_nothing();
+}
+
+fn harbour() -> Arc<[u8]> {
+    views_gpui::fixtures::host()
+        .image("harbour")
+        .expect("fixture")
+}
+
+fn picture_codes(s: &mut Shown) -> Vec<String> {
+    s.codes()
+        .into_iter()
+        .filter(|(c, _)| c == "host-denied" || c == "url-not-allowed")
+        .map(|(c, _)| c)
+        .collect()
 }
 
 fn a_markdown_picture_the_host_grants_is_drawn_from_its_bytes() {
     const SRC: &str = r#"<View version="0.1">
   <Markdown>Before ![Harbour](harbour) after</Markdown>
 </View>"#;
-    let host = Rc::new(views_gpui::fixtures::host());
-    let mut s = Shown::new(SRC, host);
+    let host = Rc::new(Grants::new());
+    let mut s = Shown::new(SRC, host.clone());
     assert_eq!(s.shown("Markdown"), "Before ![Harbour](harbour) after");
-    let codes = s.codes();
+    assert_eq!(host.images.borrow().as_slice(), ["harbour"]);
     assert!(
-        !codes
-            .iter()
-            .any(|(c, _)| c == "host-denied" || c == "url-not-allowed"),
-        "{codes:?}"
+        s.drew(&harbour()),
+        "the picture is drawn from the bytes the host gave"
     );
+    s.fetched_nothing();
+    assert!(picture_codes(&mut s).is_empty(), "{:?}", s.codes());
+}
+
+/// A picture the body's scan does not follow (here an `<img>` that HTML moves out of an
+/// `<svg>`) is still drawn only from what the host gave: the host was never asked for it, so
+/// it fails to load, and it is never loaded from its address.
+fn a_picture_the_scan_misses_is_never_fetched() {
+    const SRC: &str = r#"<View version="0.1">
+  <Markdown>{"Logo\n\n<div><svg><style><img src='harbour' alt='A'></style></svg> and <svg><style><img src='https://example.com/b.png' alt='B'></style></svg> end</div>\n"}</Markdown>
+</View>"#;
+    let host = Rc::new(Grants::new());
+    let mut s = Shown::new(SRC, host.clone());
+    assert!(
+        host.images.borrow().is_empty(),
+        "the scan did not see these pictures: {:?}",
+        host.images.borrow()
+    );
+    s.fetched_nothing();
+    assert!(
+        !s.drew(&harbour()),
+        "a picture the host was not asked for is not drawn"
+    );
+}
+
+fn a_body_in_a_loop_keeps_each_instance_apart() {
+    const SRC: &str = r#"<View version="0.1">
+  <For each={["missing", "harbour"]} as="p"><Markdown>{"Picture ![P](" + p + ") here"}</Markdown></For>
+</View>"#;
+    let host = Rc::new(Grants::new());
+    let mut s = Shown::new(SRC, host.clone());
+    assert_eq!(
+        picture_codes(&mut s),
+        ["host-denied"],
+        "a later granted instance leaves the refused one's warning: {:?}",
+        s.codes()
+    );
+    assert!(s.drew(&harbour()), "the granted instance draws its picture");
+    s.frames();
+    assert_eq!(picture_codes(&mut s), ["host-denied"]);
+    assert_eq!(
+        host.images.borrow().as_slice(),
+        ["missing", "harbour"],
+        "each name is asked once, however many frames"
+    );
+    s.fetched_nothing();
 }
 
 fn main() {
@@ -257,6 +372,14 @@ fn main() {
             (
                 "a_markdown_picture_the_host_grants_is_drawn_from_its_bytes",
                 a_markdown_picture_the_host_grants_is_drawn_from_its_bytes,
+            ),
+            (
+                "a_picture_the_scan_misses_is_never_fetched",
+                a_picture_the_scan_misses_is_never_fetched,
+            ),
+            (
+                "a_body_in_a_loop_keeps_each_instance_apart",
+                a_body_in_a_loop_keeps_each_instance_apart,
             ),
         ],
     );

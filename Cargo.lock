@@ -7634,6 +7634,7 @@ name = "views-gpui"
 version = "1.0.0-rc.3"
 dependencies = [
  "chrono",
+ "html5ever",
  "image",
  "markdown",
  "serde_json",

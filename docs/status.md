@@ -15,10 +15,20 @@ What is built, newest first. Every deviation from the issues is stated here.
   (`url-not-allowed`); a refusal is `host-denied`; one warning per body. A refused picture is
   drawn as its alt text, with no image element; a granted one from the host's bytes. The text
   view's image source is the pane's, so nothing in a body is ever loaded from an address.
+- The body is read with the text view's own options (math on, and a `$$` block holds no
+  picture); in HTML a comment, another tag's attribute or the text of `<script>`,
+  `<textarea>` and the like holds none, and `src` and `alt` have their character references
+  decoded. A refused picture's words are escaped for Markdown even when it was an inline
+  `<img>` tag, so an alt such as `[Pay here](doc:x)` stays words, and an empty comment sets
+  them apart from text they would join (`![x]![](u)(y)` no longer becomes a picture of `y`).
+- Each instance of a body inside a `For` keeps its own picture warning and its own reading;
+  both go with the instance. A name is a location in any case, and `file:`, `blob:`,
+  `mailto:` and drive letters (`C:/x`) are locations too.
 - Checked: `Image` and `Avatar` draw only host bytes by name; `Embed` events, `Slot`, `Code`
   and plain text open and fetch nothing; the "Show more" toggle of clamped text has no target.
-- Tests: views-runtime `links.rs`; views-gpui `markdown.rs` (window tests, run in CI) and the
-  unit tests in `src/markdown.rs`.
+- Tests: views-runtime `links.rs` and `image.rs`; views-gpui `markdown.rs` (window tests: a
+  granted picture is drawn from the host's bytes, a picture the reading misses is never
+  fetched, a body in a `For`) and the unit tests in `src/markdown/scan_tests.rs`.
 
 ## 2026-12-09 · End-to-end runs on Linux and Windows
 
