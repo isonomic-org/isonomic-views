@@ -134,7 +134,10 @@ impl ViewPane {
                     .children(labels.into_iter().map(|l| Tab::new().label(l)))
                     .on_click(cx.listener(move |this, ix: &usize, _, cx| {
                         let (_, values) = options(&this.rt.eval(id, "options", &f));
-                        if let Some(v) = values.get(*ix).cloned() {
+                        // A press on the segment already chosen changes nothing.
+                        if let Some(v) = values.get(*ix).cloned()
+                            && this.rt.eval(id, "bind", &f) != v
+                        {
                             let _ = this.rt.write_bind(id, &f, v.clone());
                             this.fire(id, "onChange", &f, v, cx);
                         }

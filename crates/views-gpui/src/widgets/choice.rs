@@ -17,6 +17,7 @@ use views_expr::Value;
 use views_ir::NodeId;
 use views_runtime::Frame;
 
+use super::number::{decimals, to_places};
 use crate::{
     ViewPane,
     pane::{Held, Slot},
@@ -53,7 +54,14 @@ impl ViewPane {
             let f = frame.clone();
             let sub = cx.subscribe_in(&state, window, move |this, _, ev: &SliderEvent, _, cx| {
                 let (SliderEvent::Change(v) | SliderEvent::Release(v)) = ev;
-                let v = Value::Num(v.start() as f64);
+                // The library holds 32-bit values: store the decimal the author wrote the
+                // step and the bounds in, so a step of 0.1 stores 0.3 and not 0.30000001.
+                let (lo, hi) = this.range(id, &f, 0.0, 100.0);
+                let step = (this.num(id, "step", &f))
+                    .filter(|s| s.is_finite() && *s > 0.0)
+                    .unwrap_or(1.0);
+                let places = decimals(step).max(decimals(lo)).max(decimals(hi));
+                let v = Value::Num(to_places(v.start() as f64, places).clamp(lo, hi));
                 if this.rt.eval(id, "bind", &f) != v {
                     let _ = this.rt.write_bind(id, &f, v.clone());
                     this.fire(id, "onChange", &f, v, cx);
@@ -75,7 +83,7 @@ impl ViewPane {
             return div().into_any_element();
         };
         let state = state.clone();
-        if (state.read(cx).value().start() as f64 - cur).abs() > f64::EPSILON {
+        if state.read(cx).value().start() != cur as f32 {
             state.update(cx, |s, cx| s.set_value(cur as f32, window, cx));
         }
         let text = views_expr::fmt_num(cur);
@@ -143,8 +151,11 @@ impl ViewPane {
                         .and_then(|c| labels.iter().position(|l| l.as_str() == c.as_ref()))
                         .and_then(|i| values.get(i).cloned())
                         .unwrap_or_default();
-                    let _ = this.rt.write_bind(id, &f, v.clone());
-                    this.fire(id, "onChange", &f, v, cx);
+                    // Confirming the option already chosen changes nothing.
+                    if this.rt.eval(id, "bind", &f) != v {
+                        let _ = this.rt.write_bind(id, &f, v.clone());
+                        this.fire(id, "onChange", &f, v, cx);
+                    }
                 },
             );
             self.held.insert(

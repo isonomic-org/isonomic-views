@@ -64,6 +64,34 @@ fn text_must_fit_its_lengths_counted_in_characters() {
 }
 
 #[test]
+fn a_text_area_takes_its_fewest_characters_with_line_breaks_counted() {
+    let src = r#"<View local={{ bio: "", note: "" }}>
+<Form>
+  <TextArea bind={local.bio} minLength={3} />
+  <TextArea bind={local.note} minLength={2} required />
+</Form></View>"#;
+    let rt = rt(src);
+    let (bio, note, f) = (
+        node(&rt, "TextArea", 0),
+        node(&rt, "TextArea", 1),
+        Frame::root(),
+    );
+    // Empty and not required: no rule is broken.
+    assert_eq!(rt.field_problem(bio, &f), None);
+    put(&rt, "bio", Value::str("ab"));
+    assert_eq!(rt.field_problem(bio, &f), Some(Problem::TooShort(3)));
+    assert_eq!(Problem::TooShort(3).text(), "Use at least 3 characters.");
+    // A line break is a character; characters are counted, not bytes.
+    put(&rt, "bio", Value::str("é\nü"));
+    assert_eq!(rt.field_problem(bio, &f), None);
+    // Only line breaks is blank, so a required area says it is required.
+    put(&rt, "note", Value::str("\n\n"));
+    assert_eq!(rt.field_problem(note, &f), Some(Problem::Required));
+    put(&rt, "note", Value::str("a"));
+    assert_eq!(rt.field_problem(note, &f), Some(Problem::TooShort(2)));
+}
+
+#[test]
 fn an_email_field_wants_an_address_and_a_number_its_range() {
     let rt = rt(SRC);
     let mail = node(&rt, "TextField", 1);

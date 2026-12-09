@@ -33,7 +33,13 @@ impl ViewPane {
         let want = cur.map(views_expr::fmt_num).unwrap_or_default();
         if !self.held.contains_key(&key) {
             let w = want.clone();
-            let state = cx.new(|cx| InputState::new(window, cx).default_value(w));
+            let state = cx.new(|cx| {
+                let mut s = InputState::new(window, cx).default_value(w);
+                // The library steps the text by 1 itself unless it is told not to; leave the
+                // step to the pane, which reads `step`, `min` and `max`.
+                s.set_step(None, window, cx);
+                s
+            });
             let f = frame.clone();
             let change =
                 cx.subscribe_in(&state, window, move |this, st, ev: &InputEvent, _, cx| {
@@ -55,6 +61,9 @@ impl ViewPane {
                 window,
                 move |this, _, ev: &NumberInputEvent, _, cx| {
                     let NumberInputEvent::Step(a) = ev;
+                    if this.flag(id, "disabled", &f) {
+                        return;
+                    }
                     let s = this.num(id, "step", &f).unwrap_or(1.0);
                     let cur = this.rt.eval(id, "bind", &f).as_num().unwrap_or(0.0);
                     let next = if *a == StepAction::Increment {
@@ -62,7 +71,8 @@ impl ViewPane {
                     } else {
                         cur - s
                     };
-                    this.set_number(id, &f, next, cx);
+                    let places = decimals(s).max(decimals(cur));
+                    this.set_number(id, &f, to_places(next, places), cx);
                 },
             );
             self.held.insert(
@@ -147,4 +157,19 @@ impl ViewPane {
             self.fire(id, "onChange", f, v, cx);
         }
     }
+}
+
+/// How many decimals `n` is written with (at most ten).
+pub(crate) fn decimals(n: f64) -> usize {
+    let t = views_expr::fmt_num(n);
+    t.find('.').map_or(0, |p| t.len() - p - 1).min(10)
+}
+
+/// `n` rounded to `places` decimals, so that steps of 0.1 add up to 0.3 and not to
+/// 0.30000000000000004.
+pub(crate) fn to_places(n: f64, places: usize) -> f64 {
+    if !n.is_finite() {
+        return n;
+    }
+    format!("{n:.places$}").parse().unwrap_or(n)
 }
