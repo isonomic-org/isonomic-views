@@ -6,10 +6,16 @@
 
 mod actions;
 mod clamp;
+mod form;
 mod inline;
+mod keys;
+mod layout;
+mod limits;
+mod scope;
 
 pub use clamp::{MAX_LINES, lines as clamp_lines};
 
+use scope::scope_vars;
 use serde::Serialize;
 use views_expr::{Expr, FUNCTIONS};
 use views_ir::{Diagnostic, Doc, Kind, Limits, Node, Severity};
@@ -120,14 +126,16 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
         if let Some(want) = c.parent
             && parent_tag != Some(want)
         {
-            out.push(
-                Diagnostic::new(
-                    "misplaced",
-                    Severity::Error,
-                    format!("<{}> must be directly inside <{want}>", c.tag),
-                )
-                .on(n),
-            );
+            let mut d = Diagnostic::new(
+                "misplaced",
+                Severity::Error,
+                format!("<{}> must be directly inside <{want}>", c.tag),
+            )
+            .on(n);
+            if c.tag == "Column" {
+                d = d.hint("for a vertical stack of content, use <Col>");
+            }
+            out.push(d);
         }
         if c.tag == "Else" && !after_branch(doc, n) {
             out.push(
@@ -173,7 +181,13 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
             );
         }
         inline::check(doc, n, &mut out);
-        if c.prop("lines").is_some() {
+        form::check(doc, n, &mut out);
+        limits::check(n, &mut out);
+        if c.prop("keys").is_some() {
+            keys::check(n, &mut out);
+        }
+        // Only a text clamp has the 1 to 10 range; a skeleton's lines are drawn, not cut.
+        if matches!(c.tag, "Text" | "Heading") {
             clamp::check(n, &mut out);
         }
         check_children(doc, n, c, &mut out);
@@ -198,17 +212,18 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
             }
         }
         let mut key_vars = vars.clone();
-        if n.is("For") {
-            key_vars.push(n.prop("as").unwrap_or("item").to_string());
-            key_vars.push(n.prop("index").unwrap_or("index").to_string());
-        }
+        key_vars.extend(scope::own_vars(n));
         for (name, src) in n.bindings.iter() {
             match c.prop(name) {
                 Some(p) => check_binding(
                     n,
                     p,
                     src,
-                    if name == "key" { &key_vars } else { &vars },
+                    if scope::sees_own(n, name) {
+                        &key_vars
+                    } else {
+                        &vars
+                    },
                     &mut out,
                 ),
                 None => unknown_prop(n, c, name, &mut out),
@@ -235,7 +250,10 @@ fn check_inline(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
     };
     if let Some(c) = component(&parent.tag)
         && matches!(c.children, Children::Any)
-        && !matches!(c.tag, "If" | "Else" | "For" | "Tab" | "Section" | "Tooltip")
+        && !matches!(
+            c.tag,
+            "If" | "Else" | "For" | "Tab" | "Section" | "Tooltip" | "Column"
+        )
     {
         out.push(
             Diagnostic::new(
@@ -275,6 +293,10 @@ fn check_children(doc: &Doc, n: &Node, c: &Component, out: &mut Vec<Diagnostic>)
             }
             _ => None,
         };
+        let bad = bad.or_else(|| {
+            (k.tag == "Sticky" && Some(k.id) != layout::first_element(doc, n))
+                .then(|| "<Sticky> must be the first child of its <ScrollArea>".to_string())
+        });
         if let Some(msg) = bad {
             out.push(Diagnostic::new("invalid-child", Severity::Error, msg).on(k));
         }
@@ -304,7 +326,7 @@ fn check_literal(n: &Node, p: &Prop, v: &str, out: &mut Vec<Diagnostic>) {
         );
     };
     match p.ty {
-        Type::Number if v.trim().parse::<f64>().is_err() => bad(
+        Type::Number if limits::number(v).is_none() => bad(
             out,
             format!("'{v}' is not a number"),
             format!("write {}={{{v}}} or a number", p.name),
@@ -342,6 +364,14 @@ fn check_literal(n: &Node, p: &Prop, v: &str, out: &mut Vec<Diagnostic>) {
             out,
             format!("'{v}' is not a date"),
             "write YYYY-MM-DD".into(),
+        ),
+        Type::Text if n.tag == "Grid" && p.name == "tracks" && !layout::good_tracks(v) => bad(
+            out,
+            format!("'{v}' is not a list of shares"),
+            format!(
+                "write one word per column, 1 to 6 of them, from: {}",
+                crate::components::TRACKS.join(", ")
+            ),
         ),
         Type::Class => {
             let (_, words) = classes::parse_class(v);
@@ -537,19 +567,6 @@ fn walk(e: &Expr, bound: &mut Vec<String>, f: &mut dyn FnMut(Use, &str, &[String
             bound.truncate(k);
         }
     }
-}
-
-/// Loop variables visible at a node: `as` and `index` names of enclosing `For`s.
-fn scope_vars(doc: &Doc, n: &Node) -> Vec<String> {
-    doc.ancestors(n.id)
-        .filter(|a| a.is("For"))
-        .flat_map(|f| {
-            [
-                f.prop("as").unwrap_or("item").to_string(),
-                f.prop("index").unwrap_or("index").to_string(),
-            ]
-        })
-        .collect()
 }
 
 /// Whether some ancestor of `n` has this tag.

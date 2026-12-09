@@ -19,7 +19,7 @@ pub(crate) const DESCRIPTION: Prop = p("description", Text, "Help text under the
 pub(crate) const REQUIRED: Prop = p(
     "required",
     Bool,
-    "Marks the field as one that must be filled. The view checks it and says so with `error`.",
+    "Marks the field as one that must be filled. A Form stops its submit while it is empty.",
 );
 pub(crate) const ERROR: Prop = p(
     "error",
@@ -36,6 +36,21 @@ pub(crate) const ON_SUBMIT: Prop = p(
     "onSubmit",
     Action,
     "Runs when Enter is pressed; the value is `event`.",
+);
+pub(crate) const ON_HOVER: Prop = p(
+    "onHover",
+    Action,
+    "Runs when the pointer comes over it (`event` is true) and when it leaves (false). Nobody pressed anything, so call and open need a confirm before them.",
+);
+pub(crate) const ON_FOCUS: Prop = p(
+    "onFocus",
+    Action,
+    "Runs when the field takes the focus; its value is `event`.",
+);
+pub(crate) const ON_BLUR: Prop = p(
+    "onBlur",
+    Action,
+    "Runs when the field loses the focus; its value is `event`.",
 );
 pub(crate) const TONE: Prop = p("tone", Tone, "Semantic color.");
 pub(crate) const PLACEHOLDER: Prop = p("placeholder", Text, "Shown when empty.");
@@ -74,6 +89,16 @@ pub const VIEW: Component = Component {
             Action,
             "Runs once when the view is first shown. It may set, query, notify and confirm; call and open need a confirm before them.",
         ),
+        p(
+            "onKey",
+            Action,
+            "Runs when the reader presses a key while the view has the focus; the key's name is `event`, like \"ctrl+k\", \"escape\" or \"a\". Without keys, every key but one that may type a character (with no modifier, shift, alt, or ctrl and alt) runs it.",
+        ),
+        p(
+            "keys",
+            List,
+            "The keys onKey listens to, like [\"ctrl+k\", \"escape\", \"?\"]: modifiers ctrl, alt, shift and meta, then a key. A key that may type a character, also with alt or ctrl and alt, does not run onKey while a field that takes typed text has the focus; a focused button does not stop it.",
+        ),
     ],
     example: "<View version=\"0.1\" local={{ rows: null }} onLoad={query(\"orders\", local.rows)}>...</View>",
 };
@@ -89,6 +114,7 @@ pub const ROW: Component = Component {
         p("align", ALIGN, "Cross-axis alignment (default center)."),
         p("justify", JUSTIFY, "Main-axis distribution."),
         p("wrap", Bool, "Wrap onto new lines."),
+        ON_HOVER,
     ],
     example: "<Row class=\"gap-2\"><Badge>a</Badge><Badge>b</Badge></Row>",
 };
@@ -103,6 +129,7 @@ pub const COL: Component = Component {
     props: &[
         p("align", ALIGN, "Cross-axis alignment (default stretch)."),
         p("justify", JUSTIFY, "Main-axis distribution."),
+        ON_HOVER,
     ],
     example: "<Col class=\"gap-3 p-4\">...</Col>",
 };
@@ -113,9 +140,55 @@ pub const GRID: Component = Component {
     role: "group",
     children: Children::Any,
     parent: None,
-    doc: "Equal-width columns; children fill rows in order.",
-    props: &[p("cols", Number, "Number of columns, 1 to 6 (default 2).")],
+    doc: "Columns of equal width (or the widths in `tracks`); children fill rows in order. A cell takes more columns with `col-span-N` and more rows with `row-span-N`.",
+    props: &[
+        p(
+            "cols",
+            Number,
+            "Number of columns, 1 to 6 (default 2). A record such as {{ base: 1, md: 2, lg: 4 }} picks the number by the pane's width (sm, md and lg as in the class prefixes).",
+        ),
+        p(
+            "min",
+            Enum(SIZE_STEPS),
+            "Least width of a column, as a size step (× 4 px): the grid shows as many of its columns as fit, at least one.",
+        ),
+        p(
+            "tracks",
+            Text,
+            "Column widths as shares, one word per column from 1fr to 6fr, such as \"1fr 2fr\". Sets the number of columns.",
+        ),
+    ],
     example: "<Grid cols={3} class=\"gap-3\">...</Grid>",
+};
+
+/// The size steps as words, for props that take one.
+pub(crate) const SIZE_STEPS: &[&str] = &[
+    "8", "12", "16", "20", "24", "32", "40", "48", "56", "64", "72", "80", "96", "128",
+];
+
+/// The shares a `Grid` track may take.
+pub const TRACKS: &[&str] = &["1fr", "2fr", "3fr", "4fr", "5fr", "6fr"];
+
+pub const STACK: Component = Component {
+    tag: "Stack",
+    category: C::Layout,
+    role: "group",
+    children: Children::Any,
+    parent: None,
+    doc: "Children drawn over each other. The first sets the height, and the width when it has a `w-N` class (else the stack is as wide as its container); each later one sits over it where its `place-*` class says (default top-start), and the last drawn is on top and takes a press.",
+    props: &[],
+    example: "<Stack><Image asset=\"cover\" alt=\"Cover\" ratio=\"16/9\" /><Col class=\"place-top-end p-2\"><Badge tone=\"accent\">New</Badge></Col></Stack>",
+};
+
+pub const STICKY: Component = Component {
+    tag: "Sticky",
+    category: C::Layout,
+    role: "group",
+    children: Children::Any,
+    parent: Some("ScrollArea"),
+    doc: "The first child of a ScrollArea that stays in place while the rest scrolls, such as a header. One per ScrollArea.",
+    props: &[],
+    example: "<ScrollArea><Sticky><Text weight=\"semibold\">Name</Text></Sticky>...</ScrollArea>",
 };
 
 pub const CARD: Component = Component {
@@ -128,6 +201,7 @@ pub const CARD: Component = Component {
     props: &[
         p("title", Text, "Heading shown at the top."),
         p("description", Text, "Muted line under the title."),
+        ON_HOVER,
     ],
     example: "<Card title=\"Plan\">...</Card>",
 };
@@ -217,8 +291,15 @@ pub const SCROLL_AREA: Component = Component {
     role: "region",
     children: Children::Any,
     parent: None,
-    doc: "Scrolls its content vertically within a fixed height.",
-    props: &[p("height", HEIGHT, "Height token (default md).")],
+    doc: "Scrolls its content within a fixed height. With a `max-h-N` class and no `height` it grows with its content up to that height, then scrolls. A first child `Sticky` stays in place.",
+    props: &[
+        p("height", HEIGHT, "Height token (default md)."),
+        p(
+            "direction",
+            Enum(&["vertical", "horizontal", "both"]),
+            "Which way the content scrolls (default vertical). Sideways, the content keeps its own width, and with no `height` the area is as tall as its content.",
+        ),
+    ],
     example: "<ScrollArea height=\"sm\">...</ScrollArea>",
 };
 

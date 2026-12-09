@@ -18,13 +18,14 @@ mod validate;
 
 use serde::Serialize;
 
-pub use classes::{Utility, parse_class};
-pub use components::COMPONENTS;
+pub use classes::{PLACES, Utility, at_width, parse_class, resolve_class};
+pub use components::{COMPONENTS, TRACKS};
 pub use guide::authoring_guide;
 pub use icons::{COMMON_ICONS, icons, is_icon, suggest_icons};
 pub use schema::json_schema;
-pub use tokens::{PALETTE, SIZES, SPACING, TONES, size_px};
+pub use tokens::{BREAKPOINTS, PALETTE, SIZES, SPACING, TONES, size_px};
 pub use validate::{MAX_LINES, Report, check, clamp_lines, validate};
+pub use views_runtime::PICKER_COLORS;
 
 /// Corpus views (file stems) quoted as examples at the end of the authoring guide.
 pub const GUIDE_EXAMPLES: &[&str] = &[
@@ -215,8 +216,13 @@ pub fn component(tag: &str) -> Option<&'static Component> {
 
 /// The closest known tag, for "did you mean" hints.
 pub fn closest<'a>(word: &str, candidates: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+    let word = word.to_lowercase();
+    let len = word.chars().count();
     candidates
-        .map(|c| (distance(&word.to_lowercase(), &c.to_lowercase()), c))
+        // The distance is at least the difference in length, so a candidate far shorter or
+        // longer than the word is skipped without computing it.
+        .filter(|c| len.abs_diff(c.chars().count()) <= 2.max(c.len() / 3))
+        .map(|c| (distance(&word, &c.to_lowercase()), c))
         .filter(|(d, c)| *d <= 2.max(c.len() / 3))
         .min_by_key(|(d, _)| *d)
         .map(|(_, c)| c)

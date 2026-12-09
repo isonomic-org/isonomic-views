@@ -1,13 +1,12 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Choice inputs: sliders, selects, date pickers and option lists.
+//! Choice inputs: sliders, selects and option lists.
 
 use ui::{
     AnyElement, AppContext, Context, IntoElement, ParentElement, SharedString, Styled, Window,
     component::{
         IndexPath,
-        date_picker::{DatePicker, DatePickerEvent, DatePickerState},
         searchable_list::SearchableVec,
         select::{Select, SelectEvent, SelectState},
         slider::{Slider, SliderEvent, SliderState},
@@ -32,15 +31,15 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let key = self.key(id, frame);
-        let (lo, hi) = (
-            self.num(id, "min", frame).unwrap_or(0.0),
-            self.num(id, "max", frame).unwrap_or(100.0),
-        );
-        let step = self.num(id, "step", frame).unwrap_or(1.0);
+        let (lo, hi) = self.range(id, frame, 0.0, 100.0);
+        let step = (self.num(id, "step", frame))
+            .filter(|s| s.is_finite() && *s > 0.0)
+            .unwrap_or(1.0);
         let cur = self
             .rt
             .eval(id, "bind", frame)
             .as_num()
+            .filter(|n| !n.is_nan())
             .unwrap_or(lo)
             .clamp(lo, hi);
         if !self.held.contains_key(&key) {
@@ -81,17 +80,21 @@ impl ViewPane {
         }
         let text = views_expr::fmt_num(cur);
         self.note(id, frame, &text);
+        let mut slider = Slider::new(&state);
+        if let Some(name) = self.name(id, frame) {
+            slider = slider.accessibility_label(name);
+        }
         ui::component::h_flex()
             .w_full()
             .gap_3()
             .child(
                 div()
                     .flex_1()
-                    .child(Slider::new(&state).disabled(self.flag(id, "disabled", frame))),
+                    .child(slider.disabled(self.flag(id, "disabled", frame))),
             )
             .child(
                 div()
-                    .min_w(ui::px(40.))
+                    .min_w(crate::style::slider_value_width())
                     .text_sm()
                     .text_right()
                     .text_color(crate::style::tokens(cx).muted_foreground)
@@ -173,67 +176,9 @@ impl ViewPane {
             &sel.and_then(|i| labels.get(i).cloned()).unwrap_or_default(),
         );
         let mut e = Select::new(&state).disabled(self.flag(id, "disabled", frame));
-        if let Some(p) = self.s(id, "placeholder", frame) {
-            e = e.placeholder(p);
+        if let Some(name) = self.name(id, frame) {
+            e = e.accessibility_label(name);
         }
-        e.into_any_element()
-    }
-
-    pub(super) fn date_el(
-        &mut self,
-        id: NodeId,
-        frame: &Frame,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let key = self.key(id, frame);
-        let cur = match self.rt.eval(id, "bind", frame) {
-            Value::Date(d) => Some(d),
-            Value::Str(s) => views_expr::parse_date(&s),
-            _ => None,
-        };
-        if !self.held.contains_key(&key) {
-            let state = cx.new(|cx| DatePickerState::new(window, cx));
-            let f = frame.clone();
-            let sub = cx.subscribe_in(
-                &state,
-                window,
-                move |this, _, ev: &DatePickerEvent, _, cx| {
-                    let DatePickerEvent::Change(dt) = ev;
-                    let v = crate::dates::from_picker(dt).map_or(Value::Null, Value::Date);
-                    if this.rt.eval(id, "bind", &f) != v {
-                        let _ = this.rt.write_bind(id, &f, v.clone());
-                        this.fire(id, "onChange", &f, v, cx);
-                    }
-                },
-            );
-            self.held.insert(
-                key.clone(),
-                Held {
-                    slot: Slot::Date(state),
-                    _subs: vec![sub],
-                },
-            );
-        }
-        let Some(Held {
-            slot: Slot::Date(state),
-            ..
-        }) = self.held.get(&key)
-        else {
-            return div().into_any_element();
-        };
-        let state = state.clone();
-        if let Some(d) = cur
-            && crate::dates::of_state(state.read(cx)) != Some(d)
-        {
-            state.update(cx, |s, cx| crate::dates::set_state(s, d, window, cx));
-        }
-        self.note(
-            id,
-            frame,
-            &cur.map(views_expr::iso_date).unwrap_or_default(),
-        );
-        let mut e = DatePicker::new(&state);
         if let Some(p) = self.s(id, "placeholder", frame) {
             e = e.placeholder(p);
         }

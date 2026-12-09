@@ -9,6 +9,7 @@ use views_expr::Value;
 
 use crate::{Reply, Request};
 
+/// Why the host did not answer a request. Shown to the view as `request.<name>.error`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HostError {
     /// The host did not grant this.
@@ -25,6 +26,8 @@ impl fmt::Display for HostError {
         }
     }
 }
+
+impl std::error::Error for HostError {}
 
 /// Everything a view may ask of the world. A view has no network, files or data of its
 /// own; the host decides what to grant. Every method denies unless the host overrides it.
@@ -95,6 +98,11 @@ pub trait Host {
     fn time(&self) -> Option<crate::Time> {
         None
     }
+
+    /// The runtime stopped waiting for the request with this ticket (cancelled, timed out,
+    /// its node left the view, or a newer request of the same name replaced it): its work
+    /// may stop, and its answer will be ignored.
+    fn cancel(&self, _ticket: u64) {}
 }
 
 /// The default host: denies everything.
@@ -107,7 +115,8 @@ impl Host for DenyAll {}
 /// Queries and calls named in `results` return that value; `open` records the target; slots
 /// named in `slots` are granted, and so are the images in `images`. Notifications and
 /// questions are allowed and recorded in `said`; dialogs are allowed. Requests named in
-/// `later` are taken for later and listed in `asked`, for the test to settle.
+/// `later` are taken for later and listed in `asked`, for the test to settle; the tickets
+/// the runtime stopped waiting for are in `cancelled`.
 #[derive(Debug, Default)]
 pub struct FixtureHost {
     pub data: BTreeMap<String, Value>,
@@ -118,6 +127,7 @@ pub struct FixtureHost {
     pub said: std::cell::RefCell<Vec<String>>,
     pub later: std::collections::BTreeSet<String>,
     pub asked: std::cell::RefCell<Vec<(u64, String)>>,
+    pub cancelled: std::cell::RefCell<Vec<u64>>,
     /// The time this host gives; a test moves it with [`FixtureHost::advance`].
     pub time: std::cell::Cell<Option<crate::Time>>,
 }
@@ -243,5 +253,9 @@ impl Host for FixtureHost {
 
     fn time(&self) -> Option<crate::Time> {
         self.time.get()
+    }
+
+    fn cancel(&self, ticket: u64) {
+        self.cancelled.borrow_mut().push(ticket);
     }
 }

@@ -43,10 +43,13 @@ fn check(name: &str, src: &str, lim: Limits, rng: &mut Rng, max: usize) {
 fn check_with(name: &str, src: &str, lim: Limits, rng: &mut Rng, max: usize, strict: bool) {
     let mut art = Artifact::create("", lim);
     let mut reference = Doc::parse("", &lim);
+    let mut streamed = 0;
     for chunk in chunks(src, rng, max) {
         let patches = art.append(chunk);
-        let (next, expected) = reference.reparse(art.source(), &lim);
-        let at = art.source().len();
+        streamed += chunk.len();
+        // The artifact keeps only the source limit; the reference sees all that streamed.
+        let (next, expected) = reference.reparse(&src[..streamed], &lim);
+        let at = streamed;
         assert_eq!(art.doc(), &next, "{name}: map differs at byte {at}");
         assert_eq!(patches, expected, "{name}: patches differ at byte {at}");
         assert!(

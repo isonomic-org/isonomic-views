@@ -7,10 +7,10 @@ A static registry: tag → category, description, typed props (required, literal
 Every element also accepts `class` and `key`. A view declares `<View version="0.1">`.
 
 Components: layout (View, Row, Col, Grid, Card, Tabs + Tab, Accordion + Section, Divider,
-Spacer, ScrollArea, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
-Strike, Mono, Link); input (Button,
+Spacer, ScrollArea + Sticky, Stack, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
+Strike, Mono, Link); input (Form, Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
-RadioGroup, Rating, DatePicker); display (Stat, Table, List, Progress, Chart (bar, line, area, pie), Icon, Avatar,
+RadioGroup, Rating, Combobox, DatePicker, TimePicker, MonthPicker, TagInput); display (Stat (a dash for null, a number delta with an arrow, a sparkline inside), Table, Column, List, Progress (moves while null), ProgressRing, Chart (bar, line, area, pie, donut, scatter, sparkline; one series or several, stacked, legend; value and x formats; series colors), Icon, Avatar,
 Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, Else, For, Timer). `Tab` and `Section` are child tags of
 Tabs and Accordion (a deviation recorded in status.md). `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal
@@ -29,22 +29,67 @@ inside another `Dialog`, at any depth, is `misplaced`.
 
 `View` takes `onLoad`, run once when the view is first shown; a `call` or an `open` in it
 with no `confirm` before it is a `bad-action`, because the runtime refuses both there.
-`TextField`, `TextArea`, `NumberInput`, `Select` and `DatePicker` take `description` (help
-under the field), `required` (a mark after the label; it checks nothing) and `error` (text
+`TextField`, `TextArea`, `NumberInput`, `Select`, `Combobox`, `DatePicker`, `TimePicker`,
+`MonthPicker` and `TagInput` take `description` (help
+under the field), `required` (a mark after the label, checked by a `Form`) and `error` (text
 shown in place of the help while it is not empty or null). `Slider` takes `description` only.
 A view decides when a field is wrong with a formula in `error`. `SegmentedControl`,
 `RadioGroup` and `Rating` take `label`, `description`, `required` and `error` too; `Checkbox`
-and `Switch` take `description` and `error` (their label stands beside the box).
+and `Switch` take `description`, `required` (it must be on) and `error` (their label stands
+beside the box, and the mark after it). `TextField` and `TextArea` take `minLength` and
+`maxLength`, in characters. A `Form` checks these rules; outside one they check nothing.
 
 `RadioGroup` stores one value from `options` (texts, or records `{label, value,
 description}`; the description is a line of help under that radio) and lays them out by
 `direction` (vertical by default, or horizontal). `Rating` stores a whole number from 0 to
 `max` (1 to 10, default 5). `TextField` takes `type`: `text` (default), `password` (hidden,
-with a button that shows it), `email` (an address, for autofill and assistive technology; it
-checks nothing, `isEmail()` does) or `search` (a leading icon, Escape clears).
+with a button that shows it), `email` (an address, for autofill and assistive technology; a
+`Form` checks its shape, and so does `isEmail()`) or `search` (a leading icon, Escape clears).
+
+`Select` takes `multiple`: the bound value is then the list of the chosen values, in the
+order they were chosen, and `event` in `onChange` is that list. `Combobox` is a select whose
+dropdown has a search box that narrows `options` (texts, or records `{label, value}`) as the
+reader types; it stores one value, or a list with `multiple`, and `empty` is the text its
+list shows when no option matches. An empty list counts as nothing for `required`.
+
+`DatePicker` stores a date. With `range` it stores the record `{start, end}` of a first and
+a last day, or null while none is picked. `min` and `max` are the earliest and the latest
+day it takes. With `time` it stores a day and a time of day as text (`"2027-03-14T09:30"`),
+`hours` is `24` (default) or `12`, and `min` and `max` may carry a time; `time` beside
+`range` is a warning, because a range picks days only. `TimePicker` stores a time of day
+as text on the 24-hour clock (`"09:30"`); `step` (1 to 30) lists every so many minutes,
+`hours` is `24` (default) or `12`, and `min` and `max` are times on either clock
+(`"09:00"`, `"9am"`, `"5:30 PM"`). `MonthPicker` stores a month as text (`"2027-03"`);
+its `min` and `max` are months, or dates in one. `TagInput` stores a list of texts the
+reader types, without blanks or repeats, `max` of them at most.
+
+A limit written as a constant is checked (`bad-value`): `min` and `max` on a `TimePicker`
+must read as a time of day and on a `MonthPicker` as a month or a date, and `max` on a
+`TagInput` is a whole number, 0 or more. A computed limit is read when the field is
+checked: one that reads as nothing is no limit, and for the most tags a part is dropped
+(2.5 is 2) and a negative number is no limit.
+
+`Form` groups fields in a column and takes `onSubmit` and `onReset`. `Button` takes `type`
+(button, submit, reset). A submit or reset button outside a `Form` is `misplaced` (a
+warning), and so is a `Form` inside a `Form` (an error). A `Dialog`, `Popover` or `Menu`
+ends the form around it: a submit button in one is outside, and a `Form` in one is its own.
+What a submit checks is in
+[runtime.md](runtime.md).
 
 `TextField`, `TextArea` and `NumberInput` take `onSubmit` (Enter; Ctrl+Enter or Cmd+Enter
-in a `TextArea`), with the value as `event`.
+in a `TextArea`), with the value as `event`, and `onFocus` and `onBlur`, also with the value.
+
+`View` takes `onKey` and `keys`, a list of keys such as `["ctrl+k", "escape", "?"]`. A written
+key that names no key (also `shift` with a character that is no letter, such as "shift+/",
+where the character it types, "?", is written, and `alt` with a character only Option types,
+such as "alt+÷", where the key, "alt+/", is written), an entry that is no text, or more than
+32 keys, is a `bad-value`; `keys` without `onKey` is a `missing-prop` warning. One text in
+braces, `keys={"?"}`, is checked as a list of one. Only a list or a text written out is
+checked; one from a formula is not, and only its first 32 entries are read.
+With Ctrl, a shifted character is still written as it types: "ctrl+?". `Card`, `Row`, `Col`
+and `Button` take `onHover`; like `onLoad`, a `call` or an `open` in it with no `confirm`
+before it is a `bad-action`. A `ColorPicker` whose `colors` are written as an empty list is a
+`bad-value`.
 
 `Timer` (control) draws nothing and runs `onTick` every `every` seconds while it is shown;
 `running` pauses it and `repeat` false runs it a single time. A `call` or an `open` in `onTick` with
@@ -72,7 +117,9 @@ required `alt`, a `fit` (cover, contain, fill), a box from `ratio` (a fixed list
 is `url-not-allowed` (`views_runtime::is_location`). `Avatar` takes the same `asset`.
 
 `Text` and `Heading` take `lines`, a whole number from 1 to 10 (`views_catalog::clamp_lines`):
-the text is cut after that many lines. A constant outside the range is `bad-value`. `Text`
+the text is cut after that many lines. A constant outside the range is `bad-value`. A
+`Skeleton` draws 1 to 12 lines, the nearest of those for a number outside, and is not checked
+against the text range. `Text`
 also takes `expandable`, with `more` and `less` for the words of the link that opens and closes
 cut text.
 
@@ -82,7 +129,16 @@ Tones (`neutral info success warning danger accent`), a named palette, spacing s
 (0 1 2 3 4 5 6 8 10 12 × 4 px), size steps for width and height, height words
 (`xs sm md lg xl`), and the icon list. The class subset covers layout, spacing and whether
 text can be selected (`select-none`, `select-text`) or is cut after some lines
-(`line-clamp-N`, 1 to 6); anything else, including bracketed arbitrary values, is a `bad-class` error.
+(`line-clamp-N`, 1 to 6), plus `min-h-N` and `max-h-N` (size steps), `aspect-W/H` (the
+ratios `Image ratio` takes), `row-span-N` and `place-*` (where a child of a `Stack` sits:
+`top-start` to `bottom-end`, or `center`). Any class may carry a breakpoint prefix, `sm:`,
+`md:` or `lg:` (`BREAKPOINTS`: 480, 720 and 1024 px); it holds when the pane is at least
+that wide and wins over the bare class. `Grid cols` also takes a record by breakpoint
+(`{ base: 1, md: 2 }`, read with `at_width`), `Grid min` a size step and `Grid tracks`
+one to six shares from `1fr` to `6fr` (a `bad-value` otherwise). A `Sticky` must be the
+first child of a `ScrollArea` (`invalid-child`). Anything else, including bracketed
+arbitrary values, other prefixes and numbers written with a sign or a leading zero
+(`gap-+3`, `p-03`), is a `bad-class` error.
 
 Icons: `icons()` is the component library's icon set (2,380 names, kept one per line in
 `src/icons/*.txt`), without brand and product marks and without icons whose drawing does not
@@ -98,7 +154,9 @@ names from `suggest_icons` (the closest spelling, then names sharing a word, so 
 - `authoring_guide(examples)`: plain text for a model: rules, every component and prop,
   functions, actions, class utilities, tokens, limits, and examples from the corpus.
 
-Both are written to `docs/` by `cargo xtask guide`; a test fails if they are stale.
+`cargo xtask guide` writes both, and the icon list, to `target/generated`. They are not
+committed (each is over the 20 KB file limit); tests check that they are complete and the
+same on every run.
 
 ## Validator
 
@@ -114,3 +172,7 @@ An event prop is a list of actions (`validate/actions.rs`): each must be a known
 the right number of arguments and, where it writes, a `local.*` or `shared.*` path
 (`bad-action`). A constant tone of `notify` or `confirm` outside `info success warning danger`
 is `bad-value`; a `confirm` that nothing follows is a warning.
+
+A `Number` prop written as a literal is a finite number: `max="NaN"`, `"inf"`, `"infinity"`
+and `"1e400"` are `bad-value` ("'NaN' is not a number"), and the renderer reads such text as
+no value.

@@ -3,7 +3,8 @@
 
 //! The utility-class subset: layout and spacing only, token values only.
 
-use crate::tokens::{SIZES, SPACING};
+use crate::components::RATIOS;
+use crate::tokens::{BREAKPOINTS, SIZES, SPACING};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Utility {
@@ -23,6 +24,14 @@ pub enum Utility {
     MaxW(u16),
     HFull,
     H(u16),
+    /// `min-h-<n>` in base units
+    MinH(u16),
+    /// `max-h-<n>` in base units: the box grows to this height, then clips.
+    MaxH(u16),
+    /// `aspect-<w>/<h>`, from the ratios `Image ratio` accepts.
+    Aspect(&'static str),
+    /// `place-<place>`: where a child of a `Stack` sits over the first child.
+    Place(&'static str),
     /// `flex-1`
     Flex1,
     Grow,
@@ -38,6 +47,7 @@ pub enum Utility {
     JustifyBetween,
     GridCols(u8),
     ColSpan(u8),
+    RowSpan(u8),
     /// `text-xs` .. `text-2xl`
     TextSize(&'static str),
     /// `font-medium`, `font-semibold`, `font-bold`
@@ -67,6 +77,19 @@ const WEIGHTS: &[&str] = &["normal", "medium", "semibold", "bold"];
 const BGS: &[&str] = &["muted", "surface", "accent"];
 const RADII: &[&str] = &["none", "sm", "md", "lg", "xl", "full"];
 
+/// Where a child of a `Stack` may sit: a vertical and a horizontal word.
+pub const PLACES: &[&str] = &[
+    "top-start",
+    "top-center",
+    "top-end",
+    "center-start",
+    "center",
+    "center-end",
+    "bottom-start",
+    "bottom-center",
+    "bottom-end",
+];
+
 /// Every utility pattern, for the authoring guide.
 pub const PATTERNS: &[(&str, &str)] = &[
     (
@@ -78,10 +101,29 @@ pub const PATTERNS: &[(&str, &str)] = &[
         "w-full w-N max-w-N h-full h-N",
         "size; N in 8 12 16 20 24 32 40 48 56 64 72 80 96 128 (× 4 px)",
     ),
+    (
+        "min-h-N max-h-N",
+        "least and greatest height, same steps; a box past its max-h is clipped (a ScrollArea scrolls)",
+    ),
+    (
+        "aspect-1/1|4/3|3/2|16/9|21/9|3/4|2/3|9/16",
+        "keep width to height at this ratio",
+    ),
+    (
+        "place-top-start|top-center|top-end|center-start|center|center-end|bottom-start|bottom-center|bottom-end",
+        "where a child of a Stack sits over the first child (default top-start)",
+    ),
     ("flex-1 grow shrink-0 min-w-0 wrap", "flex behaviour"),
     ("items-start|center|end|stretch", "cross-axis alignment"),
     ("justify-start|center|end|between", "main-axis alignment"),
-    ("grid-cols-N col-span-N", "grid columns, N from 1 to 6"),
+    (
+        "grid-cols-N col-span-N row-span-N",
+        "grid columns, and the columns or rows a cell takes, N from 1 to 6",
+    ),
+    (
+        "sm:… md:… lg:…",
+        "any class above, applied only when the pane is at least 480, 720 or 1024 px wide",
+    ),
     ("text-xs|sm|base|lg|xl|2xl", "text size"),
     ("font-normal|medium|semibold|bold", "text weight"),
     (
@@ -107,7 +149,11 @@ pub fn parse_class(s: &str) -> (Vec<Utility>, Vec<String>) {
     let mut ok = Vec::new();
     let mut bad = Vec::new();
     for w in s.split_whitespace() {
-        match one(w) {
+        let bare = match breakpoint(w) {
+            Some((_, rest)) => rest,
+            None => w,
+        };
+        match one(bare) {
             Some(u) => ok.push(u),
             None => bad.push(w.to_string()),
         }
@@ -115,20 +161,76 @@ pub fn parse_class(s: &str) -> (Vec<Utility>, Vec<String>) {
     (ok, bad)
 }
 
+/// A word's breakpoint prefix (`sm:`, `md:`, `lg:`) and the class after it.
+fn breakpoint(w: &str) -> Option<(&str, &str)> {
+    let (k, rest) = w.split_once(':')?;
+    BREAKPOINTS
+        .iter()
+        .any(|(name, _)| *name == k)
+        .then_some((k, rest))
+}
+
+/// The class words that hold in a pane `width` px wide, without their prefixes: the words
+/// with no prefix first, then those of each breakpoint the width reaches, smallest first, so
+/// a wider rule wins over a narrower one. Words with an unknown prefix are kept as they are.
+pub fn resolve_class(s: &str, width: f32) -> String {
+    let words: Vec<&str> = s.split_whitespace().collect();
+    let mut out: Vec<&str> = words
+        .iter()
+        .copied()
+        .filter(|w| breakpoint(w).is_none())
+        .collect();
+    for (name, at) in BREAKPOINTS {
+        if width < *at {
+            break;
+        }
+        out.extend(words.iter().filter_map(|w| match breakpoint(w) {
+            Some((k, rest)) if k == *name => Some(rest),
+            _ => None,
+        }));
+    }
+    out.join(" ")
+}
+
+/// A prop value that may vary with the pane's width: a record such as
+/// `{ base: 1, md: 2, lg: 4 }` gives the entry of the widest breakpoint the width reaches,
+/// else `base`; any other value is itself.
+pub fn at_width(v: &views_expr::Value, width: f32) -> views_expr::Value {
+    let views_expr::Value::Map(m) = v else {
+        return v.clone();
+    };
+    BREAKPOINTS
+        .iter()
+        .rev()
+        .filter(|(_, at)| width >= *at)
+        .find_map(|(name, _)| m.get(*name))
+        .or_else(|| m.get("base"))
+        .cloned()
+        .unwrap_or_default()
+}
+
 fn pick(list: &'static [&'static str], v: &str) -> Option<&'static str> {
     list.iter().copied().find(|x| *x == v)
 }
 
+/// A number written as the guide lists it: digits only, no sign, no leading zero.
+fn plain<T: std::str::FromStr>(v: &str) -> Option<T> {
+    let digits = !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit());
+    (digits && (v == "0" || !v.starts_with('0')))
+        .then(|| v.parse().ok())
+        .flatten()
+}
+
 fn step(v: &str) -> Option<u8> {
-    v.parse::<u8>().ok().filter(|n| SPACING.contains(n))
+    plain::<u8>(v).filter(|n| SPACING.contains(n))
 }
 
 fn size(v: &str) -> Option<u16> {
-    v.parse::<u16>().ok().filter(|n| SIZES.contains(n))
+    plain::<u16>(v).filter(|n| SIZES.contains(n))
 }
 
 fn cols(v: &str) -> Option<u8> {
-    v.parse::<u8>().ok().filter(|n| (1..=6).contains(n))
+    plain::<u8>(v).filter(|n| (1..=6).contains(n))
 }
 
 fn one(w: &str) -> Option<Utility> {
@@ -158,10 +260,11 @@ fn one(w: &str) -> Option<Utility> {
         "min-w-0" => MinW0,
         "select-none" => SelectNone,
         "select-text" => SelectText,
+        _ if w.starts_with("place-") => Place(pick(PLACES, &w["place-".len()..])?),
         _ => {
             let (k, v) = w.rsplit_once('-')?;
             match k {
-                "line-clamp" => LineClamp(v.parse::<u8>().ok().filter(|n| (1..=6).contains(n))?),
+                "line-clamp" => LineClamp(cols(v)?),
                 "gap" => Gap(step(v)?),
                 "gap-x" => GapX(step(v)?),
                 "gap-y" => GapY(step(v)?),
@@ -173,6 +276,10 @@ fn one(w: &str) -> Option<Utility> {
                 "w" => W(size(v)?),
                 "max-w" => MaxW(size(v)?),
                 "h" => H(size(v)?),
+                "min-h" => MinH(size(v)?),
+                "max-h" => MaxH(size(v)?),
+                "aspect" => Aspect(pick(RATIOS, v)?),
+                "row-span" => RowSpan(cols(v)?),
                 "grid-cols" => GridCols(cols(v)?),
                 "col-span" => ColSpan(cols(v)?),
                 "text" => TextSize(pick(TEXT_SIZES, v)?),
@@ -196,5 +303,60 @@ mod tests {
         );
         assert_eq!(ok.len(), 8);
         assert_eq!(bad, ["p-[13px]", "bg-red-500", "w-17", "gap-7"]);
+    }
+
+    #[test]
+    fn layout_words() {
+        let (ok, bad) = parse_class("min-h-24 max-h-12 aspect-16/9 place-center row-span-2");
+        assert!(bad.is_empty(), "{bad:?}");
+        assert_eq!(
+            ok,
+            [
+                Utility::MinH(24),
+                Utility::MaxH(12),
+                Utility::Aspect("16/9"),
+                Utility::Place("center"),
+                Utility::RowSpan(2),
+            ]
+        );
+        let (_, bad) = parse_class("aspect-5/7 place-middle row-span-7 min-h-17");
+        assert_eq!(bad.len(), 4);
+    }
+
+    #[test]
+    fn a_record_picks_by_width() {
+        use views_expr::Value;
+        let rec = |pairs: &[(&str, f64)]| {
+            Value::Map(std::sync::Arc::new(
+                pairs
+                    .iter()
+                    .map(|(k, v)| (k.to_string(), Value::Num(*v)))
+                    .collect(),
+            ))
+        };
+        let v = rec(&[("base", 1.), ("md", 2.), ("lg", 4.)]);
+        let at = |w| at_width(&v, w).as_num();
+        assert_eq!(
+            [at(0.), at(719.), at(720.), at(1023.), at(1024.)],
+            [Some(1.), Some(1.), Some(2.), Some(2.), Some(4.)]
+        );
+        let sparse = rec(&[("sm", 3.)]);
+        assert_eq!(at_width(&sparse, 400.), Value::Null);
+        assert_eq!(at_width(&sparse, 2000.).as_num(), Some(3.));
+        assert_eq!(at_width(&Value::Num(5.), 0.).as_num(), Some(5.));
+    }
+
+    #[test]
+    fn breakpoints_resolve_by_width() {
+        let c = "lg:gap-8 gap-2 md:gap-6 sm:p-2 xl:gap-1";
+        assert_eq!(resolve_class(c, 400.0), "gap-2 xl:gap-1");
+        assert_eq!(resolve_class(c, 480.0), "gap-2 xl:gap-1 p-2");
+        assert_eq!(resolve_class(c, 719.0), "gap-2 xl:gap-1 p-2");
+        assert_eq!(resolve_class(c, 720.0), "gap-2 xl:gap-1 p-2 gap-6");
+        assert_eq!(resolve_class(c, 2000.0), "gap-2 xl:gap-1 p-2 gap-6 gap-8");
+        let (_, bad) = parse_class(c);
+        assert_eq!(bad, ["xl:gap-1"]);
+        let (_, bad) = parse_class("md:hover:gap-2 md:p-[3px] md:");
+        assert_eq!(bad.len(), 3);
     }
 }

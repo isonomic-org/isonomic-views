@@ -1,280 +1,151 @@
 # Status
 
-What is built, newest first. Every deviation from the kickoff brief is stated here.
+What is built, newest first. Every deviation from the issues is stated here.
 
-## 2026-12-04 · Review fixes: masks, star counts, padding sizes, radio IDs
+## 2026-12-09 · Action paths, the text limit, strict dates, skeleton lines, class numbers
 
-- A password field in a row that is hidden and shown again stays masked: the pane now forgets
-  a field's mask when it drops the field's input, so the new input is masked afresh.
-- `Rating` ignores a `max` or a value that is not a finite number (`max="NaN"` panicked in
-  `clamp`); it falls back to five stars and zero.
-- `padStart` and `padEnd` count the bytes of the pad they would build, from the characters
-  taken from `fill`, with saturating arithmetic: `padStart("x", 10000000000000000000, "ab")`
-  is a size error instead of an overflow, and a long fill no longer counts as `need` copies of
-  itself, so `padStart("a", 40000, "xyz")` fits the text limit.
-- Each radio's help line has the element ID `help` under its radio, which the group numbers
-  by index, so every part of a radio group has its own ID.
+Fixes #68, #72, #74, #77, #81, #82, #87 and #91.
 
-## 2026-12-04 · Cursor audit, `Else` and four text functions
+- Actions: a whole scope (`set(local, 5)`, `toggle(local)`, `append(shared, 1)`) is not a
+  path, and a write through a list position that does not exist (`local.items[9]`, a removed
+  loop item) or a name on a list (`local.items.name`) stores nothing. Each gives
+  `Effect::Error` and an `action` diagnostic instead of replacing the scope or reporting
+  `Effect::Set`. `set_state` and two-way binding refuse the same paths. `reset()` with no
+  path still restores all local state.
+- A loop variable named `local`, `shared` or `data` stands for its item for writes as it does
+  for reads (and for what its bindings depend on); over computed items it is not writable.
+- An action list that does not parse records an `expr-syntax` diagnostic on the node; it
+  goes when the list next runs or a new document fixes or removes it, and a new document
+  with another syntax error there names that one.
+- A list or record turned into text by a function (`text`, `upper`, `padStart`, `split`,
+  `indexOf`, `join`, `+`, ...) is built only up to the text limit, and text a function
+  builds past `max_text` and past the longest text it was given is a size error (`upper`
+  that grows, long `formatDate` patterns, `plural`, `currency`, `replace` that grows, known
+  before it is built). A long host text passed on at its length (`coalesce`, `first`, `max`,
+  `trim`, `replace(t, 'a', 'b')`, `t + ''`, `join([t])`, `repeat(t, 1)`) is not refused.
+- `date(text)` reads exactly `YYYY-MM-DD`: no sign, no short parts, no further digit after
+  the day. A time after the day is still ignored.
+- The 1 to 10 `lines` range applies to `Text` and `Heading` only; `<Skeleton lines="12">`
+  validates (the renderer draws 1 to 12).
+- Class numbers are plain tokens: `gap-+3`, `p-03`, `w-008` are `bad-class`.
+- Tests: `crates/views-runtime/tests/write_paths.rs`,
+  `crates/views-expr/tests/text_limit_dates.rs`, `crates/views-catalog/tests/lines_numbers.rs`
+  and the unit test in `crates/views-expr/src/bounded.rs`.
 
-The second batch from `FEATURES.md`: items 93 (cursors, hover and pressed states), 81 (`else`)
-and part of 88 (text functions). The checklist now reads 60 done, 11 partial, 29 missing.
+## 2026-12-09 · Number formats, rounding, `num`, aggregates with nulls, number props
 
-- Cursors: the new headless test `tests/cursors.rs` reads each element's cursor from the
-  library's snapshots. Every control a reader presses shows the pointing hand: button, link,
-  checkbox, switch, each segment, radio and tab, the accordion header, the menu and popover
-  buttons, and the link that opens clamped text. Disabled button, checkbox, switch and radios
-  show the arrow.
-- A link inside a sentence: the paragraph's element is now registered for lookup and asks for
-  the hand while one of its links is under the pointer. `ViewPane::link_look(link)` gives
-  `LinkLook::Rest`, `Hover` or `Pressed`, the same three steps the drawing uses. The test
-  walks the pointer onto the link, presses, releases (the link runs), and drags off a pressed
-  link (it goes back to rest and the release runs nothing).
-- `Else`: shows its children when the `If` right before it is hidden; with `when` it is an
-  else-if and a further `Else` may follow. Works in the page and among a menu's items. The
-  validator reports an `Else` that follows nothing as `else-without-if`. The runtime gives the
-  chain (`Runtime::branch`, `Chain`), so the renderer and the menu share it.
-- Formulas: `indexOf(text_or_list, x)` (-1 when absent), `padStart` and `padEnd(text, length,
-  fill?)`, `repeat(text, n)`. All count in characters, and a result longer than the text limit
-  is a size error, raised before the text is built.
-- Corpus: new view `invoice-status` (an `If`/`Else when`/`Else` chain, invoice numbers padded
-  with `padStart`, leader dots with `padEnd`). No other screenshot changed.
+Fixes #62, #64, #66, #83, #85, #86, #88, #89 and #90.
 
-Deviations:
-- No `Switch`/`Case`: an `Else when` chain does the same job with one fewer tag.
-- A rating's stars and a date picker's field are not registered for lookup by the library, so
-  the cursor test cannot check them; the library's source makes both `pressable`.
-- The I-beam over selectable text is set while the text paints and is not in any snapshot, so
-  it is not checked.
-- Local builds again used an export of the library at `UI_REF` inside `target/`, with a
-  temporary path and a temporary workspace `exclude`; the committed manifests are unchanged.
+- `number`, `currency`, `percent` and `round` round by one rule, so they always agree: the
+  shortest decimal text of the number, the one Rust's `{}` prints, is rounded a half away
+  from zero (`number(2.5)` is `3`, `currency(0.125)` is `$0.13`, `round(1.45, 1)` is 1.5,
+  `round(1.005, 2)` is 1.01). `round` of a number too large to
+  scale gives the number back instead of infinity.
+- `compact` takes the unit of the rounded value (`compact(999999)` is `1M`), and shows
+  infinity as `∞` and `-∞`; `currency` keeps the sign of negative infinity (`-$∞`).
+  Deviation: `T` is the largest unit, so a value that rounds to 1000T or more stays in
+  trillions (`compact(999999999999999)` is `1000T`).
+- `num(text)` is null for text not written as digits, including `NaN`, `inf`, `infinity`,
+  and for a number too large to hold (`'1e400'`).
+- `min`, `max` and `avg` of several values skip a null first value as they skip one
+  elsewhere. `merge(5, {a: 1})` names the number, not the record.
+- A `Number` prop written as `NaN`, `inf`, `infinity` or `1e400` is `bad-value`; the
+  `TagInput` `max`, `CodeInput` `length` and `lines` checks report such a word once, and a
+  word in a binding (`max={inf}`) only as an unknown name. The renderer reads such text
+  as no value.
+- Tests: `crates/views-expr/tests/numbers.rs`, the unit tests of `numbers.rs` and
+  `format.rs`, `crates/views-catalog/tests/number_literals.rs`; the ignored `compact` test
+  in `stress.rs` runs again.
 
-## 2026-12-04 · Radio groups, ratings, field types and help on every control
+## 2026-12-09 · Markup and edit edge cases
 
-Parity step 4, the next parts after 4a: `RadioGroup`, field types and rating. `Form` with
-rules (4b) is not in this batch.
+Fixes #61, #63, #65, #67, #70, #71, #73 and #78.
 
-- `RadioGroup`: one value from `options` (texts, or records with `label`, `value` and
-  `description`), `direction` vertical or horizontal, with `label`, `description`,
-  `required`, `error`, `disabled` and `onChange`. Pressing a radio or the arrow keys choose.
-- `Rating`: a row of `max` stars (1 to 10, default 5) storing a whole number; pressing the
-  last lit star lowers it by one.
-- `TextField type`: `password` (masked, with a show/hide button), `email` (an address for
-  autofill and assistive technology), `search` (a search icon, Escape clears).
-- `SegmentedControl` takes `label`, `description`, `required` and `error`; `Checkbox` and
-  `Switch` take `description` and `error`, drawn under the box.
-- Formulas: `isEmail(text)` (a shape check, no lookup) and `endsWith(text, suffix)`.
-- Every new control is the library's own, with the pointing hand, a hover and a pressed look
-  and the focus ring.
-- Corpus: new view `account-signup`. No other screenshot changed: a field with no help or
-  error is drawn as before.
-- `FEATURES.md`: a checklist of 100 features, each marked done, partial or missing.
+- `apply_edits` counts overlapping places: `aa` in `aaa` is `Ambiguous { count: 2 }`. The
+  count is linear in the source and the find.
+- An element that is not closed yet keeps its ID when a sibling of the same tag is added or
+  removed before it: an old open node prefers a new node it could have grown into (same
+  finished children, text that continues its text, and same props once its opening tag
+  was complete) over one that only has its tag, and a new open node is never identical to
+  a finished one. While the source only grows the earliest such node still wins, as before.
+- `apply` ignores a `Move` of an unknown node, a `Move` to an unknown parent or into the
+  moved node itself, and an `Insert` under an unknown parent, so a patch list replayed out of
+  step leaves no dangling child or unreachable node.
+- `&nbsp;` in text stays U+00A0 and does not collapse; so does a literal no-break space
+  (U+00A0, U+2007, U+202F), which used to collapse too.
+- A self-closing tag past the nesting limit, or inside a tag that is ignored for it, is
+  ignored with `too-deep`, as the same tag with a closing tag is.
+- An expression closed by the wrong bracket (`{a)}`, `{max(a, b]}`) is dropped with a
+  `wrong-bracket` error, together with a `}` that follows the wrong bracket, and the rest of
+  the document is parsed. Brackets are now matched by
+  kind, so `{f(a]}` is caught as well. In an attribute, the attribute is dropped.
+- An opening tag cut by the end of the input spans its name and complete attributes in the
+  tree, and so do its open ancestors, as `Stream::cut` shows it; `Stream::open_end` gives
+  that end. `consumed` is unchanged.
+- Attributes are de-duplicated with a hash map, so a tag is read in linear time in its
+  number of attributes; a unit test counts name comparisons.
+- Tests: `crates/views-markup/tests/edges.rs`, `crates/views-ir/tests/edges.rs`, the unit
+  tests in `crates/views-markup/src/scan/attr.rs`, and the stress test for overlapping finds,
+  no longer ignored.
 
-Deviations:
-- No `Form` yet, so `required` still only draws the mark and `type="email"` checks nothing;
-  a view writes `error={!isEmail(local.mail) ? "..." : null}`.
-- `Checkbox` and `Switch` take no `required`: the mark would have to sit inside the library's
-  label. Asked of nobody yet; noted here.
-- `Rating` has no keyboard control: the library's stars take the pointer only. The rating
-  color is the library's.
-- The rating test presses the stars by position, because the library does not register them
-  for lookup by ID. Radios are found by ID.
-- A plain Tab press did not move the focus in the headless window; the test moves it with the
-  window's focus-next instead.
-- Local builds here used an export of the library at `UI_REF` inside `target/`, with a
-  temporary path; the committed manifests are unchanged.
+## 2026-12-09 · No panics in sorting and date arithmetic
 
-## 2026-11-29 · Help text, required mark and error text on fields (#53)
+Fixes #60, #69, #76 and #79.
 
-Parity step 4a.
+- `sortBy` uses an order that is total on any keys: numbers, text, dates, true/false, then
+  other values, each kind in its own order, with null and NaN keys last either way. Before,
+  keys that could not be compared counted as equal, which is no consistent order, and the
+  sort panicked on lists of about 21 items or more, in release builds too.
+- Dates a formula makes stay between 0001-01-01 and 9999-12-31: `date(y, m, d)`, `addDays`,
+  `addMonths`, `date + n`, `date - n` and `today()` give null outside that range and for NaN
+  or infinite counts. `daysBetween`, `date - date` and `weekday` work in floating point or
+  reduce first, so no date a host passes in can overflow them either. Before, huge numbers
+  panicked in a debug build and wrapped to a wrong date in a release build.
+- Tests: `crates/views-expr/tests/no_panics.rs` and the unit tests of `date.rs`.
 
-- `TextField`, `TextArea`, `NumberInput`, `Select` and `DatePicker` take `description`,
-  `required` and `error`. `Slider` takes `description`.
-- A field draws its label with a danger mark when required, and under the control the
-  error in the danger color, or else the description. Text fields show the invalid ring.
-- `error` is a formula: the view decides when to show it, for example only after a first
-  try (`local.tried && local.name == "" ? "Enter a name." : null`).
-- `NumberInput` no longer wipes text that is not yet a number while it is being typed (a
-  lone minus sign, a trailing point). The bound value stays the last number.
-- Corpus: new view `workspace-form`. No other screenshot changed.
+## The demo app's end-to-end run, stress tests, request ends (8 December 2026)
 
-Deviations from the brief in #53:
-- `required` only draws the mark. Nothing is checked for the author until `Form` (4b).
-- `NumberInput`, `Select` and `DatePicker` show the error text but no ring: the library's
-  controls have no invalid state yet. Asked of the library.
-- `Checkbox`, `Switch` and `SegmentedControl` take none of the three props yet.
-- An error is not announced to assistive technology; the renderer has no such channel yet.
+The end-to-end checks of the demo app and their fixes, the stress and integration tests,
+requests that cancel and time out, the source cut while streaming, negative `slice`
+positions, the accordion's border, argument counts and menu items in the schema are in
+[status-v1-3.md](status-v1-3.md).
 
-## 2026-11-29 · today(), now() and timers (#51)
+## Formula chains, key presses and tests of the built surface (8 December 2026)
 
-Parity step 3b.
+Long formula chains, crossed bounds, streamed props and accessible names, key presses with
+hover and focus, and the tests for the built surface are in [status-v1-2.md](status-v1-2.md).
 
-- The host gives the time: `Host::time()` (seconds since 1970 in UTC and the reader's
-  offset). The default host gives none. `FixtureHost` holds a time that tests move.
-- Formulas: `today()`, `now()`, `formatTime(t, pattern?)`, `duration(seconds)`. The runtime
-  reads the clock once per frame (`Runtime::tick`), so formulas stay pure and every binding
-  of a frame sees one time.
-- `Timer` (`every`, `running`, `repeat`, `onTick`): draws nothing, runs while it is shown,
-  fires once when late. At least 0.1 seconds apart; at most 16 at once.
-- The pane waits for the next timer and then asks for a frame. Tests use no real timer.
-- Corpus: new view `focus-timer`; `countdown` counts from today. The sample host's time is
-  fixed, so `countdown`'s screenshots are unchanged byte for byte.
+## Charts, value formats, layout and the host API (8 December 2026)
 
-Deviations from the brief in #51:
-- No `after(ms, action)`: a `Timer` with `repeat` false inside an `If` does the same without an action that
-  takes an action.
-- Without a host clock a `Timer` never runs and `today()` is null. A host that wants
-  timers must implement `Host::time`; the chat project has been told.
-- `onTick` may not `call` or `open` without a `confirm`, as in `onLoad`.
-- `now()` is a number of seconds, not a date-time value; there is no such type yet.
-- The playground's clock is the system's in UTC: it does not know the local offset.
-- A formula with `now()` is only as fresh as the last frame; a view that shows a running
-  clock needs a `Timer` to make frames.
-- A screenshot cannot show a timer running, because the sample time stands still.
+Charts with several series, sparklines, value formats and a progress ring, `Stack` and grid
+layout, and the host API with the demo app and 1.0.0-rc.1 are in
+[status-v1-1.md](status-v1-1.md).
 
-## 2026-11-29 · Actions when a view is first shown, and Enter to submit (#49)
+## Tables, a palette color and days with a time (7 December 2026)
 
-Parity step 3a.
+Tables a reader sorts and pages, `ColorPicker` palette colors, `CodeInput`, `MonthPicker`
+and days with a time of day are in [status-forms-3.md](status-forms-3.md).
 
-- `View` takes `onLoad`. `Runtime::load()` runs it once, when the root's opening tag has
-  fully arrived, and never again for streaming or edits. The pane calls it at the start of
-  each frame.
-- `TextField` and `NumberInput` take `onSubmit` (Enter); `TextArea` takes it on Ctrl+Enter
-  or Cmd+Enter. The value is `event`. A disabled field submits nothing.
-- A list the reader did not start may not `call` or `open`: the runtime refuses both
-  without asking the host, and the validator reports them in `onLoad` (`bad-action`). A
-  `confirm` the reader agrees to lifts this for what follows it. The rule holds across a
-  request answered later.
-- Corpus: new view `open-tickets`, which loads its table by itself.
+## Form controls, second part (6 and 7 December 2026)
 
-Deviations from the brief in #49:
-- The limit on `call` and `open` is the runtime's own and a host cannot lift it yet. It is
-  the careful choice for views written by a model; a host switch can follow if the chat
-  project needs one.
-- `onLoad` waits for the root's first child (or its closing tag), not for the `>` of the
-  opening tag: the tree does not record that moment.
-- An edit that adds or changes `onLoad` after the view has loaded does not run it.
-- Not checked: that a plain Enter adds a line in a `TextArea`. The headless test types by
-  setting the text, and a plain Enter there neither submitted nor changed the stored text.
-- Found, not fixed: a `NumberInput` puts back the stored number whenever its text is not a
-  number, so a lone minus sign cannot be typed first. To be handled with the forms step.
-- `onKey`, focus, blur and hover events are still missing.
+`Form` with one submit, a reset and rules, select several and the combobox, and time of
+day, a range of days and typed tags are in [status-forms-2.md](status-forms-2.md).
 
-## 2026-11-29 · Pending and error state of requests (#47)
+## Form controls, first part (4 December 2026)
 
-Parity step 2d; step 2 is complete.
+Radio groups, ratings, field types, help on every control, the cursor audit, `Else`, four
+text functions and that day's review fixes are in [status-forms-1.md](status-forms-1.md).
 
-- Runtime (`request.rs`): a host may take a `query` or `call` for later
-  (`Host::query_begin`, `Host::call_begin` returning `Reply::Later`) and answer through
-  `Runtime::settle(ticket, answer)`. Hosts that only implement `query` and `call` are
-  unchanged. The read-only `request` scope gives `request.NAME.pending` and
-  `request.NAME.error` for the latest request of each name.
-- The actions after a request wait for its answer. A newer request of the same name
-  replaces one still waiting. At most 16 wait at once.
-- Renderer: `ViewPane::settle` passes the answer on, shows what the waiting actions asked
-  for and draws the view again.
-- Validator and guide know the `request` scope; it cannot be bound or written.
-- Corpus: new view `sales-report`, shot while its request waits; `order-search` uses the
-  scope instead of a flag of its own.
+## Parity steps 2 to 4, first parts (29 November 2026)
 
-Deviations from the brief in #47:
-- **Behaviour change:** a failed `query` or `call` now runs none of the actions after it.
-  Before, the rest of the list ran even when the host refused, so a view could say "sent"
-  when nothing was sent.
-- State is per request name, not per call site: two buttons that run the same query share
-  one `pending` and one `error`.
-- No timeout and no way for the view to cancel; the host decides when to give up.
-- The playground's host answers at once, so pending is only seen in tests and screenshots.
+Pending and error state of requests, `onLoad` and Enter to submit, `today()`, `now()` and
+timers, and help text, the required mark and error text on fields are in
+[status-parity-3.md](status-parity-3.md).
 
-## 2026-11-29 · Component library pin 5c64ff5 (#45)
+## Parity step 2 (29 November 2026)
 
-`UI_REF` moves from `a209149` to `5c64ff5`. Two limits of text selection recorded below are
-gone: a copy has one line break after a `Markdown` block, not an empty line, and a drag
-straight down the blank edge beside the text selects the lines it passes. The selection test
-covers both. No screenshot changed (all 120 compared byte for byte).
-## 2026-11-29 · Popover and Menu (#43)
-
-Parity step 2c.
-
-- Catalog: `Menu` (a button that opens a menu) with `MenuItem` children (`label`, `icon`,
-  `tone`, `checked`, `disabled`, `onClick`) and `Divider` between them; items may stand in
-  `If` and `For`. `Popover` (a button that opens a panel of view content) with an optional
-  `bind`. Both take `label`, `icon`, `variant`, `size`, `disabled` and `align`.
-- Validator: a `MenuItem` outside a `Menu`, anything else inside one, a `Popover` inside a
-  `Popover` and a `Dialog` inside a `Popover` are reported.
-- Renderer (`menu.rs`): the library's dropdown menu and popover on the library's button, so
-  cursors, hover, pressed state, arrow keys, Enter and Escape are the library's. Choosing an
-  item runs its actions with the loop variables of its row. A popover's content is built by
-  the pane while it is open and keeps its component state.
-- New corpus views `file-actions` and `order-filters`, shot with the popup open.
-
-Deviations from the brief in #43:
-- Neither asks the host: like a `Select`'s list, the popup belongs to its button. `Dialog`,
-  `notify` and `confirm`, which cover the window, still do.
-- The button is described by props (`label`, `icon`, ...), not given as a child element.
-- A menu's items are read when its button is drawn; a menu that is open does not change
-  until it is opened again.
-- No submenus, keyboard shortcut hints or context (right-press) menus yet.
-
-## 2026-11-29 · Dialog bound to state (#41)
-
-Parity step 2b.
-
-- Catalog: `Dialog` with a required `bind`, `title`, `description`, `size`, `dismissible` and
-  `onClose`. A `Dialog` inside a `Dialog` is `misplaced`.
-- Runtime: `Host::dialog` denies by default; `Runtime::open_dialog` asks it, and a refusal
-  writes `false` back and leaves a diagnostic.
-- Renderer (`dialog.rs`): the library's dialog on the window, filled by the pane with the
-  node's content. The reader closing it writes `false` and runs `onClose`. State of the
-  content is kept while it is open, also in a loop. A node that is edited away or falls out
-  of the tree closes its dialog.
-- New corpus view `task-dialog`.
-
-Deviations from the brief in #41:
-- The window can only close its newest dialog. Closing a dialog closes the ones the pane
-  opened above it, and if the host opened a dialog of its own above the view's, that one is
-  closed instead. Closing one by identity needs a change in the library.
-- A `Dialog` inside the content of another is not opened at all (the validator rejects it).
-- The description is drawn as the first line of the content, not in the dialog's header.
-
-## 2026-11-29 · Markdown joins the text selection
-
-`UI_REF` moves from `881f9dc` to `a209149`. The library can now number text from outside by
-where it paints, together with its own text views.
-
-- Renderer (`select.rs`): `Selectable` registers from paint in paint order, and no longer
-  carries the renderer's own count; `ViewPane` drops its reading counter.
-- `Markdown` is selectable again and takes its place between the text around it: one drag
-  runs through `Text`, `Markdown` and `Text`, and copy gives them in that order.
-- No screenshot changed with the new library commit (all 114 compared byte for byte).
-
-This removes the deviation recorded under "Selecting and copying text (#34)" below. What is
-left: the library ends a Markdown block with its own line break, so a copy has an empty line
-after it.
-
-## 2026-11-29 · Notify and confirm actions (#38)
-
-Parity step 2a, the first part of overlays and feedback.
-
-- Runtime: `notify(text, tone?)` and `confirm(text | {title, text, ok, cancel, tone})`.
-  `confirm` holds the rest of the action list until `Runtime::answer`; the list keeps its loop
-  variables and `event`. `Host::notify` and `Host::confirm` deny by default; a refused
-  `confirm` runs nothing after it. At most 3 notifications per list, 240 characters each, one
-  open question per view.
-- Validator (`validate/actions.rs`): both actions, a tone constant outside the list
-  (`bad-value`), an unknown field of `confirm`, and a `confirm` that nothing follows
-  (warning). Every action's argument count is now checked (`bad-action`).
-- Renderer (`overlay.rs`): a notification in the window's list; the question as an alert
-  dialog. Enter agrees; Cancel, Escape or any other close declines.
-- Screenshots can be taken after a press with the window at a fixed height
-  (`<name>.drag`). New corpus views `team-members` and `profile-saved`.
-
-Deviations from the brief in #38:
-- The caps are constants in `views-runtime` (`MAX_NOTICES`, `MAX_NOTICE_CHARS`,
-  `MAX_LABEL_CHARS`), not fields of `Limits`, so the stored form of `Limits` is unchanged.
-- The library's alert dialog does not close on a press outside it, so that way of declining
-  does not exist.
-- A notification past the cap is dropped without a diagnostic.
+Notify and confirm, `Dialog`, `Popover` and `Menu`, Markdown in the text selection and the
+library pin of that day are in [status-parity-2.md](status-parity-2.md).
 
 ## Parity step 1 and the takeover (25 to 29 November 2026)
 

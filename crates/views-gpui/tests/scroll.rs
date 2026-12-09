@@ -1,0 +1,179 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Scroll areas that scroll sideways, grow to a `max-h-*` cap and then scroll, and keep a
+//! `Sticky` first child in place. Buttons serve as markers.
+//!
+//! Like `live.rs`, this file has its own `main`: the UI platform must be created on the main
+//! thread.
+
+#[path = "layout_support/mod.rs"]
+mod layout_support;
+
+use layout_support::{Shown, check_codes, f, near, run};
+
+fn rows(n: usize) -> String {
+    (0..n)
+        .map(|i| format!("<Button>row {i}</Button>"))
+        .collect()
+}
+
+const WIDE_SRC: &str = r#"<View version="0.1"><ScrollArea direction="horizontal" height="xs"><Row class="shrink-0">ROWS</Row></ScrollArea></View>"#;
+
+/// Given `ScrollArea direction="horizontal"` and
+/// `direction="both"`, when the view is checked, then there is no diagnostic.
+fn scroll_direction_validates() {
+    for d in ["horizontal", "both"] {
+        let src = format!(
+            r#"<View version="0.1"><ScrollArea direction="{d}"><Text>x</Text></ScrollArea></View>"#
+        );
+        let codes = check_codes(&src);
+        assert!(codes.is_empty(), "{d}: {codes:?}");
+    }
+}
+
+/// Given a horizontal scroll area holding a row of 40 buttons wider
+/// than the 600 px window, when it is drawn and the wheel turns sideways far past the end,
+/// then at first the last button is clipped and the first shows, and afterwards the last
+/// button shows and the first is clipped.
+fn a_wide_row_scrolls_sideways() {
+    let mut s = Shown::open(&WIDE_SRC.replace("ROWS", &rows(40)), 600., 600.);
+    assert!(s.visible("Button", 0), "the first button at first");
+    assert!(
+        !s.visible("Button", 39),
+        "the last button is out of sight at first"
+    );
+    let over = s.eid("Button", 0);
+    s.wheel(over, -10000., 0.);
+    assert!(s.visible("Button", 39), "the last button after the turn");
+    assert!(!s.visible("Button", 0), "the first button scrolled away");
+}
+
+/// Given the classes `max-h-24` and `max-h-96`, when they are
+/// parsed, then neither is a bad word; `max-h-17` (not a size step) is.
+fn max_h_classes_parse_from_the_size_steps() {
+    let (_, bad) = views_catalog::parse_class("max-h-24 max-h-96 max-h-17");
+    assert_eq!(bad, ["max-h-17"]);
+}
+
+/// The drawn height of the first scroll area: from its first row to the button after it.
+fn capped_height(n: usize) -> f32 {
+    let src = format!(
+        r#"<View version="0.1"><ScrollArea class="max-h-24">{}</ScrollArea><Button>after</Button></View>"#,
+        rows(n)
+    );
+    let mut s = Shown::open(&src, 600., 900.);
+    let codes = s.codes();
+    assert!(codes.is_empty(), "{codes:?}");
+    let first = s.bounds("Button", 0);
+    let after = s.bounds("Button", n);
+    // The view's gap is 12 px (`gap-3`).
+    f(after.origin.y - first.origin.y) - 12.
+}
+
+/// Given a `ScrollArea class="max-h-24"`, when it holds one row and
+/// when it holds 30, then with one row it is only as tall as the row (under 96 px), and with
+/// 30 it stops at 96 px.
+fn max_h_grows_to_the_cap_then_scrolls() {
+    let one = capped_height(1);
+    assert!(one < 90., "one row: {one}");
+    let many = capped_height(30);
+    assert!((many - 96.).abs() <= 1., "30 rows: {many}");
+}
+
+const STICKY: &str = r#"<View version="0.1"><ScrollArea height="sm"><Sticky><Button>head</Button></Sticky>ROWS</ScrollArea></View>"#;
+
+/// Given a `ScrollArea` whose first child is a `Sticky`, when the
+/// view is checked, then there is no diagnostic.
+fn a_sticky_first_child_validates() {
+    let codes = check_codes(&STICKY.replace("ROWS", &rows(3)));
+    assert!(codes.is_empty(), "{codes:?}");
+}
+
+/// Given a 160 px scroll area with a `Sticky` header and 30 rows,
+/// when the wheel turns far past the end, then the header is still visible at the same
+/// place and the last row is visible too.
+fn the_sticky_header_stays_while_the_rows_scroll() {
+    let mut s = Shown::open(&STICKY.replace("ROWS", &rows(30)), 600., 900.);
+    let head0 = s.bounds("Button", 0);
+    let over = s.eid("Button", 1);
+    s.wheel(over, 0., -5000.);
+    assert!(s.visible("Button", 0), "the header still shows");
+    assert!(
+        near(s.bounds("Button", 0).origin.y, head0.origin.y),
+        "in place"
+    );
+    assert!(s.visible("Button", 30), "the last row shows");
+}
+
+/// Given two `Sticky` children, and a `Sticky` that is not the first
+/// child, when each view is checked, then each is reported once as `invalid-child`, and no
+/// tag is unknown.
+fn only_one_sticky_and_only_first() {
+    let two = check_codes(&STICKY.replace("ROWS", "<Sticky><Text>again</Text></Sticky>"));
+    let late = check_codes(
+        r#"<View version="0.1"><ScrollArea><Text>a</Text><Sticky><Text>h</Text></Sticky></ScrollArea></View>"#,
+    );
+    for codes in [two, late] {
+        assert_eq!(
+            codes.iter().filter(|c| *c == "invalid-child").count(),
+            1,
+            "{codes:?}"
+        );
+        assert!(
+            !codes.contains(&"unknown-component".to_string()),
+            "{codes:?}"
+        );
+    }
+}
+
+/// Given a view of 40 buttons in a window 400 px tall, when it is
+/// drawn and the wheel turns down far past the end, then at first the last button is out
+/// of sight, and afterwards it shows and the first has scrolled away: the pane scrolls.
+fn a_view_taller_than_its_pane_scrolls() {
+    let src = format!(r#"<View version="0.1">{}</View>"#, rows(40));
+    let mut s = Shown::open(&src, 600., 400.);
+    assert!(s.visible("Button", 0), "the first button at first");
+    assert!(
+        !s.visible("Button", 39),
+        "the last button is below at first"
+    );
+    let over = s.eid("Button", 0);
+    s.wheel(over, 0., -10000.);
+    assert!(s.visible("Button", 39), "the last button after the turn");
+    assert!(!s.visible("Button", 0), "the first button scrolled away");
+}
+
+fn main() {
+    run(
+        "lay-scroll-wanted",
+        &[
+            ("scroll_direction_validates", scroll_direction_validates),
+            ("a_wide_row_scrolls_sideways", a_wide_row_scrolls_sideways),
+            (
+                "max_h_classes_parse_from_the_size_steps",
+                max_h_classes_parse_from_the_size_steps,
+            ),
+            (
+                "max_h_grows_to_the_cap_then_scrolls",
+                max_h_grows_to_the_cap_then_scrolls,
+            ),
+            (
+                "a_sticky_first_child_validates",
+                a_sticky_first_child_validates,
+            ),
+            (
+                "the_sticky_header_stays_while_the_rows_scroll",
+                the_sticky_header_stays_while_the_rows_scroll,
+            ),
+            (
+                "only_one_sticky_and_only_first",
+                only_one_sticky_and_only_first,
+            ),
+            (
+                "a_view_taller_than_its_pane_scrolls",
+                a_view_taller_than_its_pane_scrolls,
+            ),
+        ],
+    );
+}

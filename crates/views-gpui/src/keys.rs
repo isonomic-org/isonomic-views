@@ -1,0 +1,151 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Events from the pointer and the keyboard: `onKey` on the root, `onHover` on containers and
+//! buttons, and `onFocus` and `onBlur` on the text and number fields.
+
+use ui::{
+    AnyElement, App, Context, Div, FocusHandle, Focusable, InteractiveElement, IntoElement,
+    KeyDownEvent, StatefulInteractiveElement, TestSupportExt, Window,
+};
+use views_expr::Value;
+use views_ir::NodeId;
+use views_runtime::{Frame, ON_BLUR, ON_FOCUS, ON_HOVER, ON_KEY, key_name};
+
+use crate::{ViewPane, pane::Slot};
+
+impl ViewPane {
+    /// A key went down while the view, or something in it, has the focus: run the root's
+    /// `onKey` if it wants that key. A key that types is the field's while a control that
+    /// takes typed text has the focus. The key goes on to the control either way.
+    pub(crate) fn key_down(
+        &mut self,
+        ev: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(root) = self.rt.doc().root else {
+            return;
+        };
+        if !self.rt.has(root, ON_KEY) {
+            return;
+        }
+        let (k, m) = (&ev.keystroke, ev.keystroke.modifiers);
+        let Some(name) = key_name(
+            &k.key,
+            k.key_char.as_deref(),
+            m.control,
+            m.alt,
+            m.shift,
+            m.platform,
+        ) else {
+            return;
+        };
+        let in_field = self.typing_has_focus(window, cx);
+        let effects = self.rt.key(root, &Frame::root(), &name, in_field);
+        if !effects.is_empty() {
+            self.took(effects, cx);
+            cx.notify();
+        }
+    }
+
+    /// Whether a control that takes typed text has the focus: a text, number, tags or code
+    /// field, or a combobox. A focused button, checkbox or select takes no typing, so its
+    /// keys are the view's.
+    #[doc(hidden)]
+    pub fn typing_has_focus(&self, window: &Window, cx: &App) -> bool {
+        let within = |h: FocusHandle| h.contains_focused(window, cx);
+        self.held.values().any(|held| match &held.slot {
+            Slot::Input(e) | Slot::Number(e) => within(e.read(cx).focus_handle(cx)),
+            Slot::Area(e) => within(e.read(cx).focus_handle(cx)),
+            Slot::Code(e, ..) => within(e.read(cx).focus_handle(cx)),
+            Slot::Combo(e, _) => within(e.read(cx).focus_handle(cx)),
+            _ => false,
+        })
+    }
+
+    /// Give a container its `onHover`, when it has one.
+    pub(crate) fn hovered(
+        &mut self,
+        el: Div,
+        id: NodeId,
+        frame: &Frame,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        if !self.rt.has(id, ON_HOVER) {
+            return el.into_any_element();
+        }
+        el.id(self.eid_as("hover", id, frame))
+            .test_support()
+            .on_hover(self.on_hover(id, frame, cx))
+            .into_any_element()
+    }
+
+    /// What the pointer coming over `id` or leaving it does. Nothing while it is `disabled`,
+    /// as a disabled field says nothing of its focus.
+    pub(crate) fn on_hover(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        cx: &mut Context<Self>,
+    ) -> impl Fn(&bool, &mut Window, &mut ui::App) + 'static {
+        let f = frame.clone();
+        cx.listener(move |this, inside: &bool, _, cx| {
+            if this.flag(id, "disabled", &f) {
+                return;
+            }
+            let effects = this.rt.hover(id, &f, *inside);
+            this.took(effects, cx);
+            cx.notify();
+        })
+    }
+
+    /// A field took the focus (`on`) or lost it: run its `onFocus` or `onBlur` with its value.
+    pub(crate) fn focused(
+        &mut self,
+        id: NodeId,
+        f: &Frame,
+        on: bool,
+        v: Value,
+        cx: &mut Context<Self>,
+    ) {
+        if self.flag(id, "disabled", f) {
+            return;
+        }
+        self.fire(id, if on { ON_FOCUS } else { ON_BLUR }, f, v, cx);
+    }
+}
+
+impl ViewPane {
+    /// The element the pointer goes over to hover `id`. For tests.
+    pub fn hover_id(&self, id: NodeId, frame: &Frame) -> ui::ElementId {
+        match self.rt.doc().node(id) {
+            Some(n) if n.is("Button") => self.eid(id, frame),
+            _ => self.eid_as("hover", id, frame),
+        }
+    }
+
+    /// Whether something in the view, not the view itself, has the focus. For tests.
+    #[doc(hidden)]
+    pub fn child_has_focus(&self, window: &Window, cx: &App) -> bool {
+        self.focus
+            .as_ref()
+            .is_some_and(|f| !f.is_focused(window) && f.contains_focused(window, cx))
+    }
+
+    /// Give the view as a whole the focus, as a press on its background does.
+    pub fn focus_view(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let focus = self.focus.get_or_insert_with(|| cx.focus_handle()).clone();
+        focus.focus(window, cx);
+    }
+
+    /// A press anywhere in the view gives it the focus, unless something in it took it, so
+    /// its keys reach `onKey`.
+    pub(crate) fn pressed_in(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(f) = self.focus.clone()
+            && !f.contains_focused(window, cx)
+        {
+            f.focus(window, cx);
+        }
+    }
+}

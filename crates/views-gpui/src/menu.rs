@@ -226,10 +226,13 @@ impl ViewPane {
     ) -> AnyElement {
         let outer_seen = std::mem::take(&mut self.seen);
         let outer = (self.truncated, self.no_select, self.in_dialog);
+        // Like a dialog, a popover is a surface of its own: no form around it reaches in.
+        let outer_forms = std::mem::take(&mut self.forms);
         self.in_dialog = true;
         self.no_select = false;
-        self.clock.start();
+        self.start_budget();
         let kids: Vec<AnyElement> = self.kids(id, frame, window, cx);
+        self.forms = outer_forms;
         (self.truncated, self.no_select, self.in_dialog) = outer;
         let seen = std::mem::replace(&mut self.seen, outer_seen);
         let key = self.key(id, frame);
@@ -249,6 +252,7 @@ impl ViewPane {
         self.popovers.retain(|k, _| met.contains(k));
         let doc = self.rt.doc();
         self.popped.retain(|k| doc.nodes.contains_key(&k.0));
+        self.months.retain(|k, _| doc.nodes.contains_key(&k.0));
     }
 
     /// The element ID of the button a `Menu` or `Popover` node draws. For tests.

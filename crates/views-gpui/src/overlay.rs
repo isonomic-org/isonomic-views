@@ -31,12 +31,16 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) {
         let effects = self.rt.settle(ticket, answer);
-        self.took(effects);
+        self.took(effects, cx);
         cx.notify();
     }
 
-    /// Keep the effects that need the window; the next frame shows them.
-    pub(crate) fn took(&mut self, effects: Vec<Effect>) {
+    /// Tell the app what the actions did, and keep the effects that need the window; the
+    /// next frame shows them.
+    pub(crate) fn took(&mut self, effects: Vec<Effect>, cx: &mut Context<Self>) {
+        if !effects.is_empty() {
+            cx.emit(crate::ViewEvent::Acted(effects.clone()));
+        }
         self.outbox.extend(
             effects
                 .into_iter()
@@ -60,6 +64,12 @@ impl ViewPane {
                 }
             });
         }
+        // A toast that is up when the window narrows narrows with it.
+        if self.fit.is_none() {
+            self.fit = Some(cx.observe_window_bounds(window, |_, window, cx| {
+                crate::style::fit_notifications(window, cx)
+            }));
+        }
         if self.outbox.is_empty() {
             return;
         }
@@ -81,6 +91,7 @@ impl ViewPane {
                         } else {
                             Notification::new().message(text)
                         };
+                        crate::style::fit_notifications(window, cx);
                         window.push_notification(note.with_type(kind), cx);
                     });
                 }
@@ -101,7 +112,7 @@ fn answer(pane: &WeakEntity<ViewPane>, agree: bool, cx: &mut App) {
     let _ = pane.update(cx, |pane, cx| {
         pane.asked = false;
         let effects = pane.rt.answer(agree);
-        pane.took(effects);
+        pane.took(effects, cx);
         cx.notify();
     });
 }

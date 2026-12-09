@@ -1,0 +1,40 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The loop names visible at a node: the item and position of each enclosing `For`, and the
+//! row and position of each enclosing `Table`. A table's row is in scope inside its `Column`
+//! cells and in its own per-row props, not in the props of a `Column`, which are read once
+//! for the whole table.
+
+use views_ir::{Doc, Node};
+
+/// The names a node brings into scope for what it repeats, if any.
+pub(super) fn own_vars(n: &Node) -> Vec<String> {
+    let item = match n.tag.as_str() {
+        "For" => "item",
+        "Table" => "row",
+        _ => return vec![],
+    };
+    vec![
+        n.prop("as").unwrap_or(item).to_string(),
+        n.prop("index").unwrap_or("index").to_string(),
+    ]
+}
+
+/// Whether prop `name` of `n` is evaluated once per item, with the node's own names in scope.
+pub(super) fn sees_own(n: &Node, name: &str) -> bool {
+    match n.tag.as_str() {
+        "For" => name == "key",
+        "Table" => matches!(name, "key" | "onRowClick"),
+        _ => false,
+    }
+}
+
+/// Loop names visible at a node: those of every enclosing `For`, and of every enclosing
+/// `Table` the node is not a direct child of.
+pub(super) fn scope_vars(doc: &Doc, n: &Node) -> Vec<String> {
+    doc.ancestors(n.id)
+        .filter(|a| !(a.tag == "Table" && n.parent == Some(a.id)))
+        .flat_map(own_vars)
+        .collect()
+}

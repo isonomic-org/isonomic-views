@@ -18,6 +18,8 @@ Isonomic Chat.
 - Spec: [docs/spec.md](docs/spec.md). Status: [docs/status.md](docs/status.md).
   Resume point: [docs/PROGRESS.md](docs/PROGRESS.md).
 - Chat runtime contract: [docs/artifact-contract.md](docs/artifact-contract.md).
+- Embedding a view in an app: [docs/integration.md](docs/integration.md); a working app is
+  [examples/host-demo](examples/host-demo). Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Commands
 
@@ -33,6 +35,7 @@ git -C ../isonomic-ui checkout "$(cat UI_REF)"
 cargo test                       # headless crates (default members)
 cargo test --workspace           # everything, including the renderer (needs a GPU or Mesa)
 cargo run -p views-playground    # the live editor
+cargo run -p views-host-demo     # an app that embeds a view
 cargo xtask screenshots          # render the corpus offscreen, light and dark
 cargo xtask report               # parse / evaluate / build timings
 cargo xtask guide                # regenerate the authoring guide and JSON Schema

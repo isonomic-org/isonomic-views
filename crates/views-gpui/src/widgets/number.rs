@@ -1,0 +1,150 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The number field: text that is read as a number, with step buttons.
+
+use ui::{
+    AnyElement, AppContext, Context, IntoElement, ParentElement, Styled, Window,
+    component::{
+        Disableable,
+        input::{InputEvent, InputState, NumberInput, NumberInputEvent, StepAction},
+    },
+    div,
+};
+use views_expr::Value;
+use views_ir::NodeId;
+use views_runtime::Frame;
+
+use crate::{
+    ViewPane,
+    pane::{Held, Slot},
+};
+
+impl ViewPane {
+    pub(super) fn number_input(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let key = self.key(id, frame);
+        let cur = self.rt.eval(id, "bind", frame).as_num();
+        let want = cur.map(views_expr::fmt_num).unwrap_or_default();
+        if !self.held.contains_key(&key) {
+            let w = want.clone();
+            let state = cx.new(|cx| InputState::new(window, cx).default_value(w));
+            let f = frame.clone();
+            let change =
+                cx.subscribe_in(&state, window, move |this, st, ev: &InputEvent, _, cx| {
+                    let text = st.read(cx).value().replace(',', "");
+                    let n = text.trim().parse::<f64>().ok();
+                    match (ev, n) {
+                        (InputEvent::Change, Some(n)) => this.set_number(id, &f, n, cx),
+                        (InputEvent::PressEnter { .. }, n) => this.number_entered(id, &f, n, cx),
+                        (InputEvent::Focus | InputEvent::Blur, _) => {
+                            let v = this.rt.eval(id, "bind", &f);
+                            this.focused(id, &f, matches!(ev, InputEvent::Focus), v, cx);
+                        }
+                        _ => {}
+                    }
+                });
+            let f = frame.clone();
+            let step = cx.subscribe_in(
+                &state,
+                window,
+                move |this, _, ev: &NumberInputEvent, _, cx| {
+                    let NumberInputEvent::Step(a) = ev;
+                    let s = this.num(id, "step", &f).unwrap_or(1.0);
+                    let cur = this.rt.eval(id, "bind", &f).as_num().unwrap_or(0.0);
+                    let next = if *a == StepAction::Increment {
+                        cur + s
+                    } else {
+                        cur - s
+                    };
+                    this.set_number(id, &f, next, cx);
+                },
+            );
+            self.held.insert(
+                key.clone(),
+                Held {
+                    slot: Slot::Number(state),
+                    _subs: vec![change, step],
+                },
+            );
+        }
+        let Some(Held {
+            slot: Slot::Number(state),
+            ..
+        }) = self.held.get(&key)
+        else {
+            return div().into_any_element();
+        };
+        let state = state.clone();
+        let shown = state.read(cx).value().replace(',', "");
+        let typed = shown.trim().parse::<f64>().ok();
+        // Text that is not a number yet ("-", ".") stays while the reader is typing it.
+        let typing =
+            typed.is_none() && ui::Focusable::focus_handle(state.read(cx), cx).is_focused(window);
+        if typed != cur && !(cur.is_none() && shown.is_empty()) && !typing {
+            state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
+        }
+        self.note(id, frame, &want);
+        let mut e = NumberInput::new(&state);
+        if let Some(name) = self.name(id, frame) {
+            e = e.accessibility_label(name);
+        }
+        if let Some(p) = self.s(id, "prefix", frame) {
+            e = e.prefix(
+                div()
+                    .text_color(crate::style::tokens(cx).muted_foreground)
+                    .child(p),
+            );
+        }
+        if let Some(sx) = self.s(id, "suffix", frame) {
+            e = e.suffix(
+                div()
+                    .text_color(crate::style::tokens(cx).muted_foreground)
+                    .child(sx),
+            );
+        }
+        e.disabled(self.flag(id, "disabled", frame))
+            .into_any_element()
+    }
+
+    /// Enter in a number field: store the number, then run `onSubmit` with it, or submit the
+    /// form around a field that has none. A field that holds nothing that reads as a number
+    /// is like an empty text field: it stores null and the form decides, so a required
+    /// field says so. Its own `onSubmit` does not run without a number.
+    fn number_entered(&mut self, id: NodeId, f: &Frame, n: Option<f64>, cx: &mut Context<Self>) {
+        if self.flag(id, "disabled", f) {
+            return;
+        }
+        let own = self.rt.has(id, "onSubmit");
+        match n {
+            Some(n) => self.set_number(id, f, n, cx),
+            None if own || !self.form_of.contains_key(&self.key(id, f)) => return,
+            None => {
+                if !self.rt.eval(id, "bind", f).is_null() {
+                    let _ = self.rt.write_bind(id, f, Value::Null);
+                    self.fire(id, "onChange", f, Value::Null, cx);
+                }
+            }
+        }
+        if own {
+            let n = self.rt.eval(id, "bind", f);
+            self.fire(id, "onSubmit", f, n, cx);
+        } else {
+            self.submit_form(id, f, cx);
+        }
+    }
+
+    fn set_number(&mut self, id: NodeId, f: &Frame, n: f64, cx: &mut Context<Self>) {
+        let (lo, hi) = self.range(id, f, f64::MIN, f64::MAX);
+        let v = Value::Num(n.clamp(lo, hi));
+        if self.rt.eval(id, "bind", f) != v {
+            let _ = self.rt.write_bind(id, f, v.clone());
+            self.fire(id, "onChange", f, v, cx);
+        }
+    }
+}

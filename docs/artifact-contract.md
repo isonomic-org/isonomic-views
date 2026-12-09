@@ -28,7 +28,8 @@ The assistant writes views through two tool calls. Both carry markup, never a no
 ```
 
 - Edits apply in order. Each `find` must occur exactly once in the source as it stands after
-  the previous edits; the match is exact, including whitespace.
+  the previous edits; the match is exact, including whitespace, and overlapping places count
+  (`aa` occurs twice in `aaa`).
 - All or nothing: if any edit fails, nothing changes and the error names the edit's index.
 - The new source is re-parsed and aligned to the old node map; untouched nodes keep their IDs,
   so their component state (scroll, focus, input text, local state) survives. Only the
