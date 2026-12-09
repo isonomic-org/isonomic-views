@@ -97,7 +97,9 @@ fn check_document(src: &str, d: &Document) {
     for x in &d.diagnostics {
         span_ok(src, x.span, x.code);
     }
-    check_nodes(src, d, &d.nodes, Span::new(0, d.consumed), true);
+    // A tag cut by the end of the input spans its name and whole attributes, which may reach
+    // past `consumed` (the point a stream resumes from), so nodes are bounded by the source.
+    check_nodes(src, d, &d.nodes, Span::new(0, src.len()), true);
 }
 
 const ATOMS: &[&str] = &[
