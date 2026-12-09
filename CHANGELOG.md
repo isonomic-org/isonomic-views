@@ -7,6 +7,10 @@ workspace shares one version.
 
 ### Added
 
+- `Limits::max_state_values` (50,000), `max_state_text` (1 MB) and `max_record_fields`
+  (500): a write that would pass them is refused with a `limit-state` diagnostic. Limits
+  saved without them read with the defaults. `views_runtime::action_arity`.
+
 - `cancel(name)` action, `Effect::Cancelled`, `Host::cancel(ticket)` (does nothing by
   default), `Runtime::set_request_timeout` and `ViewPane::set_request_timeout`: a request
   stops waiting when cancelled, when it times out, or when the node that started it leaves.
@@ -21,6 +25,13 @@ workspace shares one version.
   value failed says it could not be worked out.
 
 ### Changed
+
+- Every list in a written value is held to the list limit, not only the outermost.
+- Refused, and nothing stored: a path through a number, text, true/false value or date;
+  `toggle` on anything but true, false or null; `append` and `remove` on anything but a
+  list or null; `remove` at a negative position; `open` with a blank target; an action
+  given too many arguments.
+- A `query` or `call` that fails before it reaches the host drops the rest of its list.
 
 - An open element after a keyed sibling keeps its ID when a sibling is added before the keyed
   one; keyed children are fixed points when the rest are matched in order.

@@ -2,6 +2,20 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · State size limits and the edges of actions
+
+- Stored state is bounded whole: every list and record in a write, and each scope's values
+  and text (`Limits::max_state_values`, `max_state_text`, `max_record_fields`, read with
+  their defaults from older saved limits). A write past a limit stores nothing and leaves a
+  `limit-state` diagnostic.
+- A path through a number, a text, a true/false value or a date is refused; through null it
+  makes records. After an edit, writes follow the stored value and `reset` the new start.
+- `toggle` on a value that is not true, false or null, `append` and `remove` on one that is
+  not a list or null, `remove` below position 0, a blank `open` and too many arguments are
+  refused. `action_arity` is shared with the catalog's checks.
+- A `query` or `call` that fails before it reaches the host now drops the rest of its list,
+  as one that fails at the host does; other failed actions let the list go on, as before.
+
 ## 2026-12-09 · Keyed siblings as fixed points
 
 Fixes #140.
