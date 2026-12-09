@@ -2,6 +2,21 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Unfinished formulas reported once their node is complete; lambda names
+
+- Fixed: the runtime held back an incomplete formula (null, nothing reported) for good, even
+  in a node that had finished arriving, so `{local.n +}` in a finished view showed a blank
+  with no runtime diagnostic. It now holds one back only while its node is still being
+  written; on a complete node it is `expr-syntax`, like the validator says.
+- Added: a lambda parameter named `local`, `shared`, `data`, `request` or `event` is
+  `shadowed-name` (a warning), as a loop item or index already was. The "did you mean" hint of
+  an `unknown-name` now also looks at the lambda parameters and loop names in scope, innermost
+  first, and at `event` in an action. The spec states the lookup order.
+- The name checks moved from `validate.rs` to `validate/names.rs`, and the runtime's name
+  lookup to `runtime/env.rs`.
+- Tests: `crates/views-runtime/tests/unfinished_formula.rs`,
+  `crates/views-catalog/tests/lambda_names.rs`.
+
 ## 2026-12-09 · Timers hidden between frames, timers in document order, timer periods checked
 
 - Fixed: a `Timer` hidden between two frames, by its `If` or `Else` turning or by its row

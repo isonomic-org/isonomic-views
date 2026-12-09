@@ -27,7 +27,12 @@ fn a_lambda_parameter_named_like_a_scope_is_reported() {
         assert_eq!(d.len(), 1, "{name}: {d:?}");
         assert_eq!(d[0].code, "shadowed-name", "{name}");
         assert!(d[0].message.contains(&format!("'{name}'")), "{name}: {d:?}");
-        assert!(d[0].hint.clone().unwrap_or_default().contains("another name"));
+        assert!(
+            d[0].hint
+                .clone()
+                .unwrap_or_default()
+                .contains("another name")
+        );
     }
     // One of two parameters, in a nested lambda.
     assert_eq!(
@@ -49,7 +54,10 @@ fn a_misspelt_lambda_parameter_gets_a_hint_with_the_parameter() {
     let d = diags("<Text>{join(map(local.rows, row => rwo + 1), ', ')}</Text>");
     assert_eq!(d.len(), 1, "{d:?}");
     assert_eq!(d[0].code, "unknown-name");
-    assert!(d[0].hint.clone().unwrap_or_default().contains("'row'"), "{d:?}");
+    assert!(
+        d[0].hint.clone().unwrap_or_default().contains("'row'"),
+        "{d:?}"
+    );
 }
 
 /// Given an action that misspells `event`, when checked, then the hint names `event`; outside
@@ -59,7 +67,13 @@ fn a_misspelt_event_in_an_action_gets_a_hint() {
     let d = diags(r#"<TextField label="a" onSubmit={set(local.n, evnt.value)} />"#);
     assert_eq!(d.len(), 1, "{d:?}");
     assert_eq!(d[0].code, "unknown-name");
-    assert!(d[0].hint.clone().unwrap_or_default().contains("'event'"), "{d:?}");
+    assert!(
+        d[0].hint.clone().unwrap_or_default().contains("'event'"),
+        "{d:?}"
+    );
     let d = diags("<Text>{evnt}</Text>");
-    assert!(!d[0].hint.clone().unwrap_or_default().contains("'event'"), "{d:?}");
+    assert!(
+        !d[0].hint.clone().unwrap_or_default().contains("'event'"),
+        "{d:?}"
+    );
 }

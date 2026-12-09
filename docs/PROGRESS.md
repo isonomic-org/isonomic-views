@@ -91,6 +91,7 @@ files do.
 | Playground tests (diagnostics list, examples, replay pace, clock in UTC); `report` in the required checks; digests of the generated guide checked | | merged (#164) |
 | Edits merge state at every depth; row binds follow their key; one row write re-evaluates one row; `bad-bind` for loop positions and computed-list items; `shadowed-name` | | merged (#165) |
 | Timers hidden between frames stop at once; due timers in document order; constant `Timer every` checked | | this pull request (open) |
+| Unfinished formulas reported once their node is complete; lambda parameters named like a scope warned; hints offer parameters and `event` | | this pull request (open) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

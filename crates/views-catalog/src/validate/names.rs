@@ -30,7 +30,9 @@ pub(super) fn names_in(
                         Diagnostic::new(
                             "shadowed-name",
                             Severity::Warning,
-                            format!("{prop}: the parameter '{name}' hides {name} inside its lambda"),
+                            format!(
+                                "{prop}: the parameter '{name}' hides {name} inside its lambda"
+                            ),
                         )
                         .on(n)
                         .hint("choose another name, such as row"),

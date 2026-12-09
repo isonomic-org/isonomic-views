@@ -53,7 +53,11 @@ fn an_unfinished_prop_waits_for_its_element_then_is_reported() {
         streaming.eval(t, "title", &Frame::root()),
         views_expr::Value::Null
     );
-    assert!(codes(&streaming).is_empty(), "{:?}", streaming.diagnostics());
+    assert!(
+        codes(&streaming).is_empty(),
+        "{:?}",
+        streaming.diagnostics()
+    );
 
     let mut rt = streaming;
     let limits = Limits::default();

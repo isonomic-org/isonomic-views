@@ -7,6 +7,9 @@ workspace shares one version.
 
 ### Added
 
+- `shadowed-name` also warns on a lambda parameter named like a scope or `event`; the hint
+  of an `unknown-name` offers the lambda parameters and loop names in scope and, in an
+  action, `event`.
 - `shadowed-name`: a warning on a loop whose `as` or `index` is named like a scope or `event`.
 - The validator warns (`bad-value`) when a constant `Timer every` never runs (no number, 0 or
   below) or is below the least period of 0.1 seconds.
@@ -32,6 +35,8 @@ workspace shares one version.
 
 ### Fixed
 
+- A formula that stops early (`{local.n +}`) in a node that has finished arriving is an
+  `expr-syntax` error instead of a blank held back for good.
 - An edit adds new starting fields inside records the state already holds, in `local` and
   `shared`, and keeps every value held, null included.
 - A write through a loop item in a keyed list finds its row by key, so it lands on the row the
