@@ -172,3 +172,11 @@ harness = false
 [[test]]
 name = "streamed"
 harness = false
+
+[[test]]
+name = "stress"
+harness = false
+
+[[test]]
+name = "qa"
+harness = false
