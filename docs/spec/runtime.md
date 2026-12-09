@@ -20,8 +20,8 @@ the view reads, formulas that read them are recomputed and a stale `host-denied`
 `local` and `shared` are kept.
 
 `Runtime::state(path)` reads any scope by a dotted path (`shared.seats`); `set_state(path,
-value)` writes `local.*` and `shared.*` and refuses anything else, an empty segment, or a list
-over the limit.
+value)` writes `local.*` and `shared.*` and refuses anything else, an empty segment, or a
+value over a state limit (see Actions).
 
 ## Reactive cache
 
@@ -53,8 +53,37 @@ bounded by the text limit. `Runtime::text` is the runs joined.
 Several actions are separated by `;`. `event` holds the new value in `onChange`.
 Paths must name `local.*` or `shared.*` state (or a loop item standing for one). A whole
 scope (`set(local, 5)`) is not a path, and neither is a list position that does not exist
-(`local.items[9]`) or a name on a list (`local.items.name`): such an action stores nothing,
-gives `Effect::Error` and records an `action` diagnostic. A loop variable shadows a scope of
+(`local.items[9]`, also the position just past the end or below 0; `append` adds an item)
+or a name on a list (`local.items.name`), or a field of a number, a text, a true/false value
+or a date (`local.count.x`): such an action stores nothing, gives `Effect::Error` and records
+an `action` diagnostic. A path through null or a missing field makes the records it needs.
+Writes follow the stored value: after an edit changes a starting value's type or drops a
+field, the stored value is kept and written as it is, and `reset` takes the new starting
+value (null for a dropped field).
+
+`toggle` stores the opposite of true or false, and true for null; on any other value it is
+refused. `append` and `remove` treat null as an empty list and refuse any other value that is
+not a list. `remove` with a number takes it as a position, rounded down: past the end removes
+nothing, below 0 is refused; with a condition it removes every item it holds for; with any
+other value, every item equal to it. `open` with a blank target is refused. An action given
+more arguments than it takes (`action_arity`) is refused.
+
+A failed action leaves what the actions before it stored, and the list goes on: an error, a
+refused `open` or `notify`. A `query` or `call` that fails, at the host or before it reaches
+it (a bad argument or `into` path, an answer that cannot be stored), drops the rest, and so
+does a `confirm` that is refused or has nothing to ask.
+
+Stored state has a size limit, measured whole, so a value that holds itself
+(`set(local.a, [local.a, local.a])`) or a `Timer` that appends cannot grow it without bound.
+A write is refused when a list in the written value holds more than `max_list` (500) items,
+a record in it or the record it adds a field to more than `max_record_fields` (500) fields,
+or when its scope afterwards would hold more than `max_state_values` (50,000) values, counting
+lists, records and items, or `max_state_text` (1 MB) of text and field names. A refused write
+stores nothing, gives `Effect::Error` naming the limit, and in an action list records a
+`limit-state` diagnostic; a request whose answer is refused so fails, at once or in
+`settle`, and `request.NAME.error` says why. Starting values are not cut: the fields of a
+record that starts too wide stay writable, and a scope that starts over the value or text
+limit stores only a write that brings it back under. A loop variable shadows a scope of
 the same name, so inside `<For as="local">` the path `local` is the item, for writes as for
 reads. A list that does not parse runs nothing and records an `expr-syntax` diagnostic.
 
@@ -203,7 +232,12 @@ asks `Host::time()` for a `Time { seconds, offset_minutes }` (seconds since 1970
 reader's offset from UTC) or nothing. Formulas read it through the scope name `$clock`:
 `today()` is the reader's date, `now()` the seconds, and both are null without a clock.
 Every formula of a frame sees the time of its tick, and bindings that use `today()`, `now()`
-or `formatTime()` are computed again when it moves.
+or `formatTime()` are computed again when it moves. A host may give a clock only after the
+first frame or take it away: the formulas become null and timers stop without one, and start
+afresh once it is there. A time that moves backwards, also from the last time known before
+the clock went away, is shown as it is, but running timers and request timeouts keep the
+wait they had left. A request's timeout counts from the time of the frame it started in,
+or from the next frame with a time when that one had none.
 
 A `Timer` runs while the renderer names it in each frame (`Runtime::timer(id, frame)`), so one
 in a hidden branch stops and starts afresh when shown again. It first fires `every` seconds

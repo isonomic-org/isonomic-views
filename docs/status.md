@@ -14,6 +14,57 @@ What is built, newest first. Every deviation from the issues is stated here.
   linked; `--build` also compiles it. CI runs it. It needs the network (git and crates.io),
   so it is a task, not a test.
 
+## 2026-12-09 · Diagnostics: streaming, a cap per code, positions, a published list of codes
+
+- `validate` holds back a catalog diagnostic on a node of the open path (the nodes the end of
+  the source is still inside) until it is complete, so a half-written attribute, text or child
+  does not flash an error; no prefix of a corpus view raises one. An element closed by an
+  ancestor's closing tag is reported. `check` and the new `validate_complete` hold nothing
+  back; `validate_artifact` holds back only while the artifact streams (`is_streaming`), and
+  the viewer pane uses it, so a source given whole, replaced or edited shows everything.
+- `views_ir::cap` folds one mistake repeated past 10 of its code into the first, ending
+  `(and N more like it)`, and keeps at most 10 of a code, the last `and N more like these`.
+  The validator and `Runtime::diagnostics` return capped lists. Two tests that counted 11 or
+  more identical diagnostics now count one with its count.
+- `Diagnostic::position(src)` and `end_position`, and `views_ir::position`: 1-based line and
+  column in characters. `markup::line_col` now treats `\r\n` as one break and a lone `\r` as
+  one, and no longer counts the `\r` as a column.
+- `views_ir::CODES` lists the 43 codes with their meanings; the node map page and the
+  authoring guide list them, and tests check every emitted code against it. The guide's
+  `Slot` entry says maps, media players and embedded pages are a `Slot`.
+- Spans are tested over streamed prefixes of the corpus, with multi-byte text and CR LF, past
+  the source limit and after an edit removed the node.
+
+## 2026-12-09 · State size limits and the edges of actions
+
+- Stored state is bounded whole: every list and record in a write, and each scope's values
+  and text (`Limits::max_state_values`, `max_state_text`, `max_record_fields`, read with
+  their defaults from older saved limits). A write past a limit stores nothing and leaves a
+  `limit-state` diagnostic.
+- A path through a number, a text, a true/false value or a date is refused; through null it
+  makes records. After an edit, writes follow the stored value and `reset` the new start.
+- `toggle` on a value that is not true, false or null, `append` and `remove` on one that is
+  not a list or null, `remove` below position 0, a blank `open` and too many arguments are
+  refused. `action_arity` is shared with the catalog's checks.
+- A `query` or `call` that fails before it reaches the host now drops the rest of its list,
+  as one that fails at the host does, and an answer too big to store fails its request with
+  a reason in `request.NAME.error`; other failed actions let the list go on, as before.
+
+## 2026-12-09 · Function and clock edges
+
+- Text functions count Unicode scalar values, never bytes, and do not group them as a reader
+  sees them; `upper` and `lower` use the full case mapping. Empty finds and separators, null
+  arguments, the `isEmail` rule, truthiness, division by zero, equality and ordering of mixed
+  kinds, date edges and the clock at the reader's midnight and at +14:00 and -12:00 are
+  written in `docs/spec/expressions.md` and pinned by `text_edges.rs`, `truthiness.rs` and
+  `date_edges.rs` in views-expr and `clock_edges.rs` in views-runtime.
+- Changed: a clock set back keeps the wait each running timer and request timeout had left,
+  measured from the last time known; before, a timer waited until the time caught up. A
+  request's timeout counts from the time of the frame it started in, not the host's time. A
+  `$clock` offset that is not a finite number reads as UTC. The rows of `len`, `split`,
+  `replace` and `isEmail` in the functions table say what they do at their edges.
+- Not built: an offset outside the real range (-12:00 to +14:00) is taken as given.
+
 ## 2026-12-09 · 1.0.0-rc.2
 
 - Every crate is at 1.0.0-rc.2; `CHANGELOG.md` has its section, and `docs/integration.md` a

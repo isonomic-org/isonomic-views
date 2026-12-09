@@ -202,8 +202,9 @@ fn the_diagnostics_pane_shows_line_column_code_and_message() {
     assert!(lines.iter().all(|l| !l.starts_with("0:0")), "{lines:?}");
 }
 
-/// Given a view with 500 diagnostics, when the pane's lines are
-/// made, then there are at most 41: the count and 40 entries.
+/// Given a view with one mistake made 500 times, when the pane's lines are made, then the
+/// mistake is one line with its count; given 500 lines of diagnostics, at most 41 are made:
+/// the count and 40 entries.
 fn the_diagnostics_pane_lists_at_most_forty() {
     let rows: String = (0..500)
         .map(|_| "<Badge tonee=\"info\">x</Badge>")
@@ -213,6 +214,12 @@ fn the_diagnostics_pane_lists_at_most_forty() {
     let (_, pane) = open(&mut cx, &src);
     let diags = cx.update(|cx| pane.read(cx).diagnostics());
     let lines = views_playground::diagnostic_lines(&src, &diags);
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert!(lines[1].contains("(and 499 more like it)"), "{}", lines[1]);
+    let many: Vec<views_ir::Diagnostic> = (0..500)
+        .map(|i| views_ir::Diagnostic::new("x", Severity::Warning, format!("{i}")))
+        .collect();
+    let lines = views_playground::diagnostic_lines(&src, &many);
     assert_eq!(lines.len(), 41);
     assert!(lines[0].starts_with("500 diagnostics"), "{}", lines[0]);
 }

@@ -179,6 +179,7 @@ impl Runtime {
             if named("notify") && notices >= MAX_NOTICES {
                 continue;
             }
+            self.over_cap.set(false);
             let eff = self.action(c, frame, event);
             if let Effect::Error(msg)
             | Effect::Host {
@@ -187,7 +188,12 @@ impl Runtime {
                 ..
             } = &eff
             {
-                let mut d = Diagnostic::new("action", Severity::Warning, msg.clone());
+                let code = if self.over_cap.take() {
+                    "limit-state"
+                } else {
+                    "action"
+                };
+                let mut d = Diagnostic::new(code, Severity::Warning, msg.clone());
                 if let Some(n) = self.doc.nodes.get(&id) {
                     d = d.on(n);
                 }
@@ -206,13 +212,17 @@ impl Runtime {
                     rest: calls[i + 1..].to_vec(),
                 });
             }
-            // The actions after a request wait for its answer, and a failed request drops them.
+            // The actions after a request wait for its answer, and a request that failed, at
+            // the host or before it got there, drops them. Any other failure leaves a
+            // diagnostic and the list goes on.
             let stop = match &eff {
                 Effect::Waiting { ticket, .. } => {
                     self.hold(*ticket, id, prop, frame, event, &calls[i + 1..]);
                     true
                 }
-                Effect::Host { ok: false, .. } => named("query") || named("call"),
+                Effect::Host { ok: false, .. } | Effect::Error(_) => {
+                    named("query") || named("call")
+                }
                 _ => false,
             };
             out.push(eff);
@@ -274,55 +284,27 @@ impl Runtime {
                 message: Some(crate::load::UNASKED.into()),
             });
         }
+        if let Some(msg) = crate::action_args::too_many(name, args.len()) {
+            return Err(msg);
+        }
         match name {
             "set" => set(path(0)?, val(1)?),
             "toggle" => {
                 let p = path(0)?;
-                let v = !self.get(&p).truthy();
-                set(p, Value::Bool(v))
+                let v = self.toggled(&p)?;
+                set(p, v)
             }
             "append" => {
                 let p = path(0)?;
-                let mut l = self
-                    .get(&p)
-                    .as_list()
-                    .map(<[Value]>::to_vec)
-                    .unwrap_or_default();
+                let mut l = self.list_at(&p)?;
                 l.push(val(1)?);
                 set(p, Value::list(l))
             }
             "remove" => {
                 let p = path(0)?;
-                let l = self
-                    .get(&p)
-                    .as_list()
-                    .map(<[Value]>::to_vec)
-                    .unwrap_or_default();
-                let kept: Vec<Value> = match args.get(1) {
-                    Some(f @ Expr::Lambda(..)) => {
-                        let mut kept = Vec::new();
-                        for it in l {
-                            let wrap = Expr::Call(
-                                "any".into(),
-                                vec![Expr::List(vec![Expr::Lit(it.clone())]), f.clone()],
-                            );
-                            if !self.run(&wrap, frame, Some(event))?.truthy() {
-                                kept.push(it);
-                            }
-                        }
-                        kept
-                    }
-                    Some(_) => match val(1)? {
-                        Value::Num(i) if i >= 0.0 => l
-                            .into_iter()
-                            .enumerate()
-                            .filter(|(k, _)| *k as f64 != i.floor())
-                            .map(|(_, v)| v)
-                            .collect(),
-                        other => l.into_iter().filter(|v| *v != other).collect(),
-                    },
-                    None => return Err("remove needs an index or a condition".into()),
-                };
+                let l = self.list_at(&p)?;
+                let how = args.get(1).ok_or("remove needs an index or a condition")?;
+                let kept = self.kept(l, how, frame, event)?;
                 set(p, Value::list(kept))
             }
             "reset" => {
@@ -362,6 +344,9 @@ impl Runtime {
             "cancel" => Ok(self.cancel_named(&val(0)?.to_text())),
             "open" => {
                 let target = val(0)?.to_text();
+                if target.trim().is_empty() {
+                    return Err("there is nothing to open".into());
+                }
                 match self.host.open(&target) {
                     Ok(()) => Ok(Effect::Host {
                         request: format!("open {target}"),
