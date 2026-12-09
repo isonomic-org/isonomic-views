@@ -4,7 +4,8 @@
 
 `Doc { root, nodes: BTreeMap<NodeId, Node>, next_id, diagnostics }`. Each node has a kind
 (`element`, `text`, `expr`), a tag, literal `props`, expression `bindings`, text, children,
-parent, source span and `complete` (the source for the node has fully arrived: an element was
+parent, source span (from its first byte to its last; a comment directly after the node, with
+no whitespace between, is part of it) and `complete` (the source for the node has fully arrived: an element was
 explicitly closed, text was ended by a tag or an expression). The map serializes to JSON with
 serde and reads back equal. Reading refuses a map whose links do not hold together: a key
 that differs from its node's `id`, a root, parent or child that names no node, or a child whose
@@ -17,8 +18,9 @@ by parent, and old IDs are carried over:
 
 1. Children with an explicit `key` match the old child with the same tag and key.
 2. Identical subtrees (same content fingerprint, old and new node both complete) match next,
-   wherever they moved: as many as possible in order (a longest common subsequence, ties to
-   the earliest pairs), then each remaining new one, in order, takes the first free identical
+   wherever they moved: as many as possible in order (a longest common subsequence; of sets
+   as large, the one that leaves the most of the other siblings in order, then the earliest
+   pairs, so a sibling edited into a copy of another keeps its place), then each remaining new one, in order, takes the first free identical
    old one. Identical twins therefore keep their order, and a subtree that only moved keeps its
    ID and arrives as a move, also across a fixed sibling or in a reversal.
 3. The rest are aligned in order by a weighted longest common subsequence: a node the old open
@@ -44,9 +46,10 @@ text.)
 state and scans again only from the start of the construct the previous end of the source cut
 off (text, a literal body, an opening tag, or anything held back). The builder keeps, for each
 open element, its node and how many of its final children it has lowered; a step lowers only
-the children finished since the last step, updates the open elements (their span grows) and
-the text still being written, and emits patches in `diff` order. Complete subtrees are never
-looked at again.
+the children finished since the last step, updates the open elements (their span grows), the
+span of the last finished child when a comment after it joined it, and the text still being
+written, and emits patches in `diff` order. Complete subtrees are otherwise never looked at
+again.
 
 The result is exactly what a full re-parse aligned against the previous map gives, map and
 patches (property tests over the corpus, random chunk sizes and tight limits). If the parser

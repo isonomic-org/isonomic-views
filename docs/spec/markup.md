@@ -9,6 +9,10 @@ child     = element | text | "{" expression "}" | "<!--" comment "-->"
 ```
 
 - Tag names are case-sensitive. A bare attribute means `true`.
+- Every node has a byte span in the source: an element from its `<` to the end of its closing
+  tag (or of the input), an expression from `{` to `}`, text from its first byte to its last.
+  A span can include a comment directly after the node (no whitespace between), and a text
+  span includes the comments inside it.
 - Text: whitespace runs, line breaks included, collapse to one space; whitespace-only runs
   are dropped; a single boundary space is kept (so `Total: {x}` keeps its gap, also when the
   text goes on to the next line). Whitespace alone between two children leaves no text node;

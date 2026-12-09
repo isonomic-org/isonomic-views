@@ -183,3 +183,33 @@ fn moved_cards_keep_their_ids_beside_an_edited_one() {
     }
     replays(&a, &patches, &b);
 }
+
+/// Given same-tag siblings where one is edited into a copy of another, when re-parsed, then
+/// every node keeps its ID in place: one text change, no move, nothing removed or inserted.
+#[test]
+fn a_sibling_edited_into_a_copy_of_another_keeps_its_place() {
+    let src = |order: &[&str]| {
+        let body: String = order
+            .iter()
+            .map(|t| format!("<Card><Text>{t}</Text></Card>"))
+            .collect();
+        format!("<View><Col>{body}</Col></View>")
+    };
+    for (before, after) in [
+        (&["a", "b", "a"][..], &["a", "a", "a"][..]),
+        (&["b", "a", "a"], &["a", "a", "a"]),
+        (&["a", "b", "a", "a"], &["a", "a", "a", "a"]),
+        (&["a", "a", "b"], &["a", "a", "a"]),
+    ] {
+        let a = Doc::parse(&src(before), &lim());
+        let (b, patches) = a.reparse(&src(after), &lim());
+        assert_eq!(a.preorder(), b.preorder(), "{before:?}: {patches:?}");
+        let visible: Vec<&Patch> = patches.iter().filter(|p| p.is_visible()).collect();
+        assert_eq!(visible.len(), 1, "{before:?}: {visible:?}");
+        assert!(
+            matches!(visible[0], Patch::SetText { .. } | Patch::SetProp { .. }),
+            "{before:?}: {visible:?}"
+        );
+        replays(&a, &patches, &b);
+    }
+}

@@ -129,6 +129,8 @@ const TRICKY: &[&str] = &[
     "<View><For each={xs} as=\"x\"><Item key={x.id} label={x.name} /><Item />x</For>",
     "<View><Col><Text>a</Text><Text>a</Text><Text>a</Text><Divider /><Divider /></Col></View>",
     "<View/><View><Text>second</Text></View>",
+    "<View><Text>{1}<!-- c -->{2}<Strong>a</Strong><!-- d --><Em>b</Em></Text></View>",
+    "<View><Col><Card>x</Card><!-- a --><!-- b --><Card>y</Card></Col><!-- c --></View><!-- d -->",
 ];
 
 #[test]

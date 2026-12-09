@@ -79,6 +79,20 @@ impl<'a> Plan<'a> {
             }
         }
         if common == 0 {
+            // The root closed in an earlier step: a comment right after it joins its span.
+            if self.ir.root == Root::Closed
+                && let Some(root) = self.doc.root
+                && let Some(n) = p.top().iter().find(|n| {
+                    matches!(n, markup::Node::Element(_))
+                        && self
+                            .doc
+                            .nodes
+                            .get(&root)
+                            .is_some_and(|r| r.span.start == n.span().start)
+                })
+            {
+                self.regrow(&[root], n);
+            }
             self.top_level()?;
         } else if p.top().len() != self.ir.top_done {
             return None;
@@ -197,8 +211,34 @@ impl<'a> Plan<'a> {
         }
     }
 
+    /// A node handled in an earlier step whose span grew since: a comment right after it
+    /// joins its span.
+    fn regrow(&mut self, siblings: &[NodeId], n: &markup::Node) {
+        let span: Span = n.span().into();
+        let Some(node) = siblings
+            .iter()
+            .rev()
+            .filter_map(|c| self.doc.nodes.get(c))
+            .find(|c| c.span.start == span.start)
+        else {
+            return;
+        };
+        if node.span != span {
+            self.patches.push(Patch::SetMeta {
+                id: node.id,
+                span,
+                complete: node.complete,
+            });
+        }
+    }
+
     /// Lower the final children of `el` that `e` has not handled yet.
     fn catch_up(&mut self, e: &mut Entry, el: &Element) -> Option<()> {
+        if e.done > 0
+            && let Some(parent) = e.id().and_then(|id| self.doc.nodes.get(&id))
+        {
+            self.regrow(&parent.children, &el.children[e.done - 1]);
+        }
         while e.done < el.children.len() {
             let c = &el.children[e.done];
             if let markup::Node::Element(ce) = c

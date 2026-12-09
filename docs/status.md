@@ -9,18 +9,23 @@ What is built, newest first. Every deviation from the issues is stated here.
   whitespace between) now joins that node's span, as a comment inside text joins the text,
   so the gap the runtime reads as a space is whitespace only. `{1}<!-- c -->{2}` reads `12`;
   `{1}<!-- c --> {2}` still reads `1 2`. Deviation: the span of such a node covers the
-  comment after it.
+  comment after it. A streamed view sends that wider span as a `set_meta` patch when the
+  comment arrives after the node was finished, so streaming ends with the same map as a
+  full parse.
 - Fixed: identical siblings that moved lost their IDs when matching by place claimed them
   first: two cards swapped across a fixed sibling were rewritten in place, a reversal
   removed and inserted cards, and random orders lost cards. Alignment now matches identical
   finished subtrees right after keys, wherever they moved (as many as possible in order,
   then the rest in order, so twins keep their order), and only then aligns the rest by
-  place. Such a card keeps its ID and arrives as a move. Streaming and edit stability are
+  place. Of the in-order sets of identical subtrees, the one that leaves the most of the
+  rest in order wins, so a sibling edited into a copy of another keeps its place. Such a card
+  keeps its ID and arrives as a move. Streaming and edit stability are
   unchanged (their tests pass as they were). The alignment moved to `build/align.rs`.
 - The test of every order of five keyed cards also checks that each key keeps its ID and
   that the moves are as few as the order allows.
 - Tests: `crates/views-ir/tests/moves.rs`, `crates/views-runtime/tests/comment_gap.rs`,
-  `crates/views-ir/tests/replay.rs`; the scanner's span check allows comments after an
+  `crates/views-ir/tests/replay.rs`, two streamed sources with comments in
+  `crates/views-ir/tests/stream.rs`; the scanner's span check allows comments after an
   expression.
 
 ## 2026-12-09 · Requests: an answer at once that cannot be stored fails; the scope follows the newest request

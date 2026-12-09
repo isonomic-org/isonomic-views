@@ -3,7 +3,7 @@
 
 //! Matching the children of a kept node to the old ones, so IDs follow content.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use super::{Tmp, fp_of};
 use crate::{Doc, Node, NodeId};
@@ -54,27 +54,6 @@ pub(super) fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Optio
     // by what it grew from (score 2), not by a finished sibling with the same content.
     let identical =
         |a: usize, b: usize| old[oi[a]].complete && new[nj[b]].complete && ofp[a] == new[nj[b]].fp;
-    // Identical subtrees first, wherever they moved, so a node matched by place never takes
-    // the ID of a sibling that only moved: as many as possible in order, then the rest.
-    let keyed_new: Vec<bool> = out.iter().map(Option::is_some).collect();
-    let mut old_taken = vec![false; oi.len()];
-    let mut new_taken = vec![false; nj.len()];
-    let same = |a: usize, b: usize| compatible(a, b) && identical(a, b);
-    let in_order = lcs(oi.len(), nj.len(), |a, b| i64::from(same(a, b)));
-    for (a, b) in in_order {
-        old_taken[a] = true;
-        new_taken[b] = true;
-        out[nj[b]] = Some(old[oi[a]].id);
-    }
-    for b in 0..nj.len() {
-        if !new_taken[b]
-            && let Some(a) = (0..oi.len()).find(|&a| !old_taken[a] && same(a, b))
-        {
-            old_taken[a] = true;
-            new_taken[b] = true;
-            out[nj[b]] = Some(old[oi[a]].id);
-        }
-    }
     // A node still open can grow into any new node that has all it had. Preferring such a
     // node (score 2) keeps an open node's ID when a sibling of the same tag is added or
     // removed before it; while the source only grows, ties still keep the earliest pairs.
@@ -89,6 +68,51 @@ pub(super) fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Optio
                 .collect()
         })
         .collect();
+    // Identical subtrees first, wherever they moved, so a node matched by place never takes
+    // the ID of a sibling that only moved. First as many as possible in order: of those
+    // sets, the one that leaves the most of the rest in order too (a sibling edited into a
+    // copy of another keeps its place). Then the rest, out of order.
+    let keyed_new: Vec<bool> = out.iter().map(Option::is_some).collect();
+    let mut old_taken = vec![false; oi.len()];
+    let mut new_taken = vec![false; nj.len()];
+    let same = |a: usize, b: usize| compatible(a, b) && identical(a, b);
+    let finished: HashSet<u64> = (0..oi.len())
+        .filter(|&a| old[oi[a]].complete)
+        .map(|a| ofp[a])
+        .collect();
+    if nj
+        .iter()
+        .any(|&j| new[j].complete && finished.contains(&new[j].fp))
+    {
+        let whole = 2 * (oi.len().min(nj.len()) as i64 + 1) + 1;
+        let order = |a: usize, b: usize| -> i64 {
+            if same(a, b) {
+                whole
+            } else if !compatible(a, b) {
+                0
+            } else if grows.get(a).and_then(|g| g.get(b)) == Some(&true) {
+                2
+            } else {
+                1
+            }
+        };
+        for (a, b) in lcs(oi.len(), nj.len(), order) {
+            if same(a, b) {
+                old_taken[a] = true;
+                new_taken[b] = true;
+                out[nj[b]] = Some(old[oi[a]].id);
+            }
+        }
+        for b in 0..nj.len() {
+            if !new_taken[b]
+                && let Some(a) = (0..oi.len()).find(|&a| !old_taken[a] && same(a, b))
+            {
+                old_taken[a] = true;
+                new_taken[b] = true;
+                out[nj[b]] = Some(old[oi[a]].id);
+            }
+        }
+    }
     // Keyed siblings matched above are fixed points: a pair whose two nodes have a different
     // number of keyed matches before them crosses one. Such a pair of the old open element
     // costs one unit, and every score is scaled past the number of pairs, so this only chooses
