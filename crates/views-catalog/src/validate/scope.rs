@@ -1,8 +1,8 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The loop names visible at a node: the item and position of each enclosing `For`, and the
-//! row and position of each enclosing `Table`. A table's row is in scope inside its `Column`
+//! The loop names visible at a node: the item and position of each enclosing `For` and
+//! `List`, and the row and position of each enclosing `Table`. A table's row is in scope inside its `Column`
 //! cells and in its own per-row props, not in the props of a `Column`, which are read once
 //! for the whole table.
 
@@ -11,7 +11,7 @@ use views_ir::{Diagnostic, Doc, Node, Severity};
 /// The names a node brings into scope for what it repeats, if any.
 pub(super) fn own_vars(n: &Node) -> Vec<String> {
     let item = match n.tag.as_str() {
-        "For" => "item",
+        "For" | "List" => "item",
         "Table" => "row",
         _ => return vec![],
     };

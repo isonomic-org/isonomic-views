@@ -54,6 +54,10 @@ pub const CODES: &[(&str, &str)] = &[
         "host-denied",
         "the host refused or failed a request for data, an image, a slot or a call",
     ),
+    (
+        "ignored-prop",
+        "a prop that has no effect because a child takes its place; it is ignored",
+    ),
     ("invalid-child", "a child its parent does not accept"),
     (
         "limit",

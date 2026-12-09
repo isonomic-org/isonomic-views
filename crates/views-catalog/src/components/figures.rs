@@ -11,12 +11,16 @@ pub const STAT: Component = Component {
     tag: "Stat",
     category: C::Display,
     role: "group",
-    children: Children::Only(&["Chart"]),
+    children: Children::Only(&["Chart", "Label"]),
     parent: None,
     doc: "A headline number with a label. A null value shows a dash. A `Chart type=\"sparkline\"` \
           inside draws under the value.",
     props: &[
-        p("label", Text, "What the number is.").required(),
+        p(
+            "label",
+            Text,
+            "What the number is; needed unless a Label child replaces it.",
+        ),
         p(
             "value",
             Any,
@@ -39,6 +43,17 @@ pub const STAT: Component = Component {
         TONE,
     ],
     example: "<Stat label=\"Revenue\" value={currency(data.sales.total)} delta={0.04} deltaFormat=\"percent\" />",
+};
+
+pub const LABEL_PART: Component = Component {
+    tag: "Label",
+    category: C::Display,
+    role: "none",
+    children: Children::Styled,
+    parent: Some("Stat"),
+    doc: "The Stat's label with inline tags, in place of its `label`. One per Stat.",
+    props: &[],
+    example: "<Stat value={data.sales.total}><Label>Revenue <Em>net</Em></Label></Stat>",
 };
 
 pub const PROGRESS: Component = Component {

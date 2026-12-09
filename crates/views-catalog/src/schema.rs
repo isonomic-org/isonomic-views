@@ -45,6 +45,7 @@ pub fn json_schema() -> Value {
                 json!({"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/text"}, {"$ref": "#/$defs/expr"}]}})
             }
             Children::Inline => json!({"type": "array", "items": {"$ref": "#/$defs/inline"}}),
+            Children::Styled => json!({"type": "array", "items": {"$ref": "#/$defs/styled"}}),
             // A menu's items may stand inside `If`, `Else` and `For` in the menu, so their
             // children also allow a `MenuItem`; the validator checks that a menu is around it.
             Children::Any if matches!(c.tag, "If" | "Else" | "For") => {
@@ -85,6 +86,13 @@ pub fn json_schema() -> Value {
     inline.push(json!({"$ref": "#/$defs/text"}));
     inline.push(json!({"$ref": "#/$defs/expr"}));
     defs.insert("inline".into(), json!({"anyOf": inline}));
+    let mut styled: Vec<Value> = crate::STYLE_TAGS
+        .iter()
+        .map(|t| json!({"$ref": format!("#/$defs/{t}")}))
+        .collect();
+    styled.push(json!({"$ref": "#/$defs/text"}));
+    styled.push(json!({"$ref": "#/$defs/expr"}));
+    defs.insert("styled".into(), json!({"anyOf": styled}));
     json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": format!("isonomic:views/catalog/{VERSION}"),

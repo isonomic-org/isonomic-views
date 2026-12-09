@@ -3,17 +3,23 @@
 
 //! Where the inline tags may appear.
 
-use views_ir::{Diagnostic, Doc, Node, Severity};
+use views_ir::{Diagnostic, Doc, Kind, Node, Severity};
 
-use crate::{Children, INLINE_TAGS, component};
+use crate::{Children, INLINE_TAGS, STYLE_TAGS, component};
 
 pub(super) fn is_inline(tag: &str) -> bool {
     INLINE_TAGS.contains(&tag)
 }
 
+pub(super) fn is_style(tag: &str) -> bool {
+    STYLE_TAGS.contains(&tag)
+}
+
 /// An inline tag styles text, so it belongs inside a component that takes inline children.
-/// `Link` also stands alone. A parent that takes no elements at all already reports the
-/// child, so only a container is reported here.
+/// `Link` also stands alone, but not inside another link, nor inside a label that takes
+/// style tags only. A parent that takes no elements at all already reports the child, so
+/// only a container is reported here. A table `Column` whose children are all text and
+/// inline tags is one paragraph per cell, so it takes them too.
 pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
     if !is_inline(&n.tag) {
         return;
@@ -32,15 +38,32 @@ pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
                     .on(n)
                     .hint("end the outer link before this one starts"),
                 );
-                break;
+                return;
             }
             up = a.parent.and_then(|p| doc.nodes.get(&p));
         }
+        // A link right inside a label is reported with the label's other children.
+        let label = up
+            .filter(|a| Some(a.id) != n.parent)
+            .and_then(|a| component(&a.tag))
+            .filter(|c| c.children == Children::Styled);
+        if let Some(c) = label {
+            out.push(
+                Diagnostic::new(
+                    "invalid-child",
+                    Severity::Error,
+                    format!("<{}> takes no <Link>; its text is one label", c.tag),
+                )
+                .on(n)
+                .hint("keep the text and drop the <Link>"),
+            );
+        }
         return;
     }
-    let in_container = parent
-        .and_then(|p| component(&p.tag))
-        .is_none_or(|c| matches!(c.children, Children::Any));
+    let in_container = parent.is_none_or(|p| {
+        component(&p.tag).is_none_or(|c| matches!(c.children, Children::Any))
+            && !(p.is("Column") && all_inline(doc, p))
+    });
     if in_container {
         out.push(
             Diagnostic::new(
@@ -52,4 +75,12 @@ pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
             .hint(format!("<Text><{0}>...</{0}></Text>", n.tag)),
         );
     }
+}
+
+/// Whether every child of `n` is text, an expression or an inline tag.
+pub(crate) fn all_inline(doc: &Doc, n: &Node) -> bool {
+    n.children
+        .iter()
+        .filter_map(|k| doc.nodes.get(k))
+        .all(|k| k.kind != Kind::Element || is_inline(&k.tag))
 }

@@ -69,7 +69,7 @@ pub const COLUMN: Component = Component {
     role: "columnheader",
     children: Children::Any,
     parent: Some("Table"),
-    doc: "One column of a Table. With children, they are drawn in each of its cells with the row in scope; without, the cell is the row's `key` field. Its own props are read once for the table, so the row is not in scope in them.",
+    doc: "One column of a Table. With children, they are drawn in each of its cells with the row in scope; without, the cell is the row's `key` field. Text and inline tags alone are one paragraph per cell. Its own props are read once for the table, so the row is not in scope in them.",
     props: &[
         p("key", Text, "The field shown and sorted by."),
         p("label", Text, "Header text (default: the key)."),

@@ -78,6 +78,8 @@ struct Col {
     sortable: bool,
     /// The `Column` node whose children draw each cell.
     cell: Option<NodeId>,
+    /// Those children are only text and inline tags: one paragraph per cell.
+    sentence: bool,
 }
 
 impl ViewPane {
@@ -96,10 +98,13 @@ impl ViewPane {
                 .into_iter()
                 .map(|k| {
                     let key = self.s(k, "key", frame).unwrap_or_default();
-                    let filled = doc.node(k).is_some_and(|c| {
-                        c.children.iter().any(|g| {
-                            doc.node(*g)
-                                .is_some_and(|g| g.kind != Kind::Text || !g.text.trim().is_empty())
+                    let filled = self.written(k);
+                    let sentence = doc.node(k).is_some_and(|c| {
+                        c.children.iter().all(|g| {
+                            doc.node(*g).is_none_or(|g| {
+                                g.kind != Kind::Element
+                                    || views_runtime::INLINE_TAGS.contains(&g.tag.as_str())
+                            })
                         })
                     });
                     Col {
@@ -113,6 +118,7 @@ impl ViewPane {
                                 all
                             },
                         cell: filled.then_some(k),
+                        sentence,
                         key,
                     }
                 })
@@ -124,6 +130,7 @@ impl ViewPane {
             align: String::new(),
             sortable: all,
             cell: None,
+            sentence: false,
             key,
         };
         match self.rt.eval(id, "columns", frame) {
@@ -144,6 +151,7 @@ impl ViewPane {
                             align: c.field("align").to_text(),
                             sortable: if own.is_null() { all } else { own.truthy() },
                             cell: None,
+                            sentence: false,
                             key,
                         }
                     }
@@ -291,6 +299,9 @@ impl ViewPane {
                     d
                 };
                 let d = match c.cell {
+                    // Text and inline tags: one paragraph, as `Text` draws it, keyed on the
+                    // row's frame so a selection and a pressed link follow the row.
+                    Some(col) if c.sentence => d.truncate().child(self.inline(col, &rf, cx).1),
                     Some(col) => {
                         let kids = self
                             .rt
