@@ -7,6 +7,8 @@
 
 #![allow(dead_code)]
 
+pub mod views;
+
 use std::sync::Arc;
 
 use ui::{
