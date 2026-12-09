@@ -7,11 +7,15 @@ workspace shares one version.
 
 ### Added
 
-- Corpus views `sprint-board` and `storage-plan`; the corpus now uses every palette name,
-  height word and kind of layout, text, surface and radius class, and a test holds that.
-- Window tests that measure what the utility classes and the height words draw.
-- `cargo xtask deps` fails when a renderer file other than `style.rs` reads the component
-  library's theme or names its icon set.
+- Corpus views `sprint-board` and `storage-plan`. The corpus now uses every palette name,
+  height word and kind of class the authoring guide lists, and a test holds that.
+- `views_catalog::PATTERNS`, the utility patterns of the authoring guide, is public.
+- Window tests that measure what the spacing, size, flex, alignment, grid, `truncate` and
+  `border` classes draw, how text size and weight change text, and the height of a
+  `ScrollArea` and a `Chart` for each height word.
+- `cargo xtask deps` fails when a source file under `crates/views-gpui/src` other than
+  `style.rs` reads the component library's theme or names its icon set, or when `style.rs`
+  re-exports either under another name.
 
 ## 1.0.0-rc.3 (2026-12-09)
 
