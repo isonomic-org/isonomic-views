@@ -281,5 +281,6 @@ mod tests {
         assert!(same_choice(&Value::Num(2.0), &Value::str("2")));
         assert!(same_choice(&Value::str("a"), &Value::str("a")));
         assert!(!same_choice(&Value::str("a"), &Value::Null));
+        assert!(same_choice(&Value::str(""), &Value::Null));
     }
 }

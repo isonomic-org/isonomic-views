@@ -104,8 +104,21 @@ fn a_step_finer_than_ten_decimals_still_steps() {
     s.focus("NumberInput", 0);
     s.key("up");
     assert_eq!(s.local("n"), Value::Num(0.00000000001));
+    // The field shows at most ten decimals.
+    assert_eq!(s.text("NumberInput", 0), "0");
     s.key("up");
     assert_eq!(s.local("n"), Value::Num(0.00000000001 + 0.00000000001));
+    assert_eq!(s.text("NumberInput", 0), "0");
+}
+
+fn a_noisy_value_steps_back_to_the_steps_decimals() {
+    let mut s = Shown::of(view("n: 0", "<NumberInput bind={local.n} step={0.1} />"));
+    s.set("local.n", Value::Num(0.1 + 0.2));
+    assert_eq!(s.local("n"), Value::Num(0.1 + 0.2));
+    s.focus("NumberInput", 0);
+    s.key("up");
+    assert_eq!(s.local("n"), Value::Num(0.4));
+    assert_eq!(s.text("NumberInput", 0), "0.4");
 }
 
 fn decimal_steps_through_the_buttons_and_off_the_grid() {
@@ -193,7 +206,8 @@ fn a_slider_with_decimal_steps_stores_decimal_values() {
 }
 
 fn a_slider_off_its_grid_or_with_an_inexact_bound_stores_grid_values() {
-    // A value off the grid goes to the nearest step counted from `min`.
+    // A value off the grid moves by a step, then onto the nearest grid value counted from
+    // `min`: 0.23 and Right is 0.33, which is stored as 0.3.
     let mut s = Shown::of(view(
         "n: 0.23",
         "<Slider bind={local.n} min={0} max={1} step={0.1} />",
@@ -360,6 +374,10 @@ fn main() {
             (
                 "a_step_finer_than_ten_decimals_still_steps",
                 a_step_finer_than_ten_decimals_still_steps,
+            ),
+            (
+                "a_noisy_value_steps_back_to_the_steps_decimals",
+                a_noisy_value_steps_back_to_the_steps_decimals,
             ),
             (
                 "decimal_steps_through_the_buttons_and_off_the_grid",

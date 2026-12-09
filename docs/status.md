@@ -7,7 +7,8 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Changed: a `NumberInput` steps by its `step` on a press of its up or down button and on the
   Up and Down keys; before, both stepped by 1 whatever `step` said. A `step` that is not a
   positive finite number is 1. The step is held to `min` and `max` and rounded to the
-  decimals of the step and the value (ten at most), so steps of 0.1 store 0.3.
+  decimals of the step (or of the value when it has more, ten at most), so steps of 0.1
+  store 0.3 and 0.1 + 0.2 steps to 0.4.
 - Changed: a `Slider` stores `min` plus whole steps, or `max`, worked out in 64 bits, so a
   step of 0.1 stores 0.3 and not 0.30000001192092896.
 - Changed: confirming the option already chosen in a `Select`, and pressing the segment

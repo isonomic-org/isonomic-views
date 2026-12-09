@@ -11,29 +11,32 @@ a `NumberInput` stores (after `min` and `max`), true or false for a `Switch`, th
 `DatePicker`. It runs once per changed value: typing that leaves the text as it was,
 confirming the option already chosen in a `Select`, pressing the segment already chosen and
 picking the day already shown run nothing. An option is the one chosen when it equals the
-bound value or is written alike (the option 2 and the text "2"), the same test that decides
-which option is shown as chosen. A write by an action, or by another control bound to the
-same path, runs nothing.
+bound value or is written alike (the option 2 and the text "2"; null and "" count as the
+same too), the same test that decides which option is shown as chosen. A write by an action,
+or by another control bound to the same path, runs nothing.
 
 ## Steps and limits
 
 A `NumberInput` steps by its `step` on a press of its up or down button and on the Up and
 Down keys while it has the focus; a `step` that is not a positive finite number is 1, as on a
 slider. The pane does the step, not the input, so the result is held to `min` and `max` and
-goes through `onChange` like a typed number. A value that is no number steps from 0. The sum
-is rounded to the decimals of the step and of the value when both are written exactly in ten
-decimals or fewer, so three steps of 0.1 from 0 store 0.3 and 0.25 steps to 0.35; a finer
-step (`1e-11`) or a value such as 1/3 is added as it is, with no rounding.
+goes through `onChange` like a typed number. A value that is no number steps from 0. When the
+step is written exactly in ten decimals or fewer, the sum is rounded to the step's decimals,
+or to the value's when it has more (ten at most): three steps of 0.1 from 0 store 0.3, 0.25
+steps to 0.35, and a value with binary noise in it (0.1 + 0.2) steps to 0.4. A finer step
+(`1e-11`) is added as it is, with no rounding. The field shows at most ten decimals, so such
+a value is stored as it is but shown rounded ("0"), and Enter stores what is shown.
 
-A `Slider`'s `step` that is not a positive number is 1. Its values are `min` plus whole steps,
-or `max`: the component library's slider holds 32-bit numbers, and the pane puts each value it
-sends back on that grid in 64 bits, rounded to the decimals of the step and `min` when both
-are written exactly in ten decimals or fewer (0.3, not 0.30000001192092896; `min={1 / 3}`
-with a step of 1 gives 1/3 + 1). A bound value off the grid moves to the nearest grid value on
-the first key, and a bound value outside the range is shown at the nearer end without being
-written. A 32-bit number keeps about seven significant digits, so on a wide range (more than
-about ten million steps) the thumb cannot reach every step; such a value is set by a
-`NumberInput` instead.
+A `Slider`'s `step` that is not a positive finite number is 1. Its values are `min` plus
+whole steps, or `max`: the component library's slider holds 32-bit numbers, and the pane puts
+each value it sends back on that grid in 64 bits, rounded to the decimals of the step and
+`min` when both are written exactly in ten decimals or fewer (0.3, not 0.30000001192092896;
+`min={1 / 3}` with a step of 1 gives 1/3 + 1). A bound value off the grid moves by a step and
+then onto the nearest grid value (0.23 and Right, with a step of 0.1 from 0, is 0.3); a bound
+value outside the range is shown at the nearer end without being written. A 32-bit number
+keeps about seven significant digits, so when a bound is more than about ten million times
+the step (`max={100000000}` with a step of 1) the thumb cannot land on every step; such a
+value is set by a `NumberInput` instead.
 
 ## Disabled, help and error
 

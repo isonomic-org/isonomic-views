@@ -76,11 +76,12 @@ impl ViewPane {
                     } else {
                         cur - s
                     };
-                    // Rounded to the decimals of the step and the value, when both are
-                    // written in ten or fewer; a finer step is added as it is.
-                    let next = match (places(s), places(cur)) {
-                        (Some(a), Some(b)) => to_places(next, a.max(b)),
-                        _ => next,
+                    // Rounded to the decimals of the step, or of the value when it has more
+                    // (ten at most), so a value with binary noise in it (0.1 + 0.2) comes back
+                    // to the step's decimals; a step finer than ten decimals is added as it is.
+                    let next = match places(s) {
+                        Some(a) => to_places(next, a.max(places(cur).unwrap_or(0))),
+                        None => next,
                     };
                     this.set_number(id, &f, next, cx);
                 },
@@ -106,7 +107,9 @@ impl ViewPane {
         // Text that is not a number yet ("-", ".") stays while the reader is typing it.
         let typing =
             typed.is_none() && ui::Focusable::focus_handle(state.read(cx), cx).is_focused(window);
-        if typed != cur && !(cur.is_none() && shown.is_empty()) && !typing {
+        // The text is replaced only when it differs from the value's text too: a value finer
+        // than the ten decimals shown reads back as another number but is shown as it stands.
+        if typed != cur && shown != want && !(cur.is_none() && shown.is_empty()) && !typing {
             state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
         }
         self.note(id, frame, &want);
