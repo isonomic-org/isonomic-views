@@ -198,7 +198,7 @@ impl ViewPane {
         // The text asks for the hand over a link as it paints; the paragraph asks too while
         // one of its links is under the pointer, so the hand holds over the gaps in a link.
         let over = self.link_hover.as_ref().is_some_and(|h| h.0 == key);
-        let (k_move, k_leave, k_down, k_up) = (key.clone(), key.clone(), key.clone(), key);
+        let (k_move, k_leave, k_down, k_up) = (key.clone(), key.clone(), key.clone(), key.clone());
         let (l_move, l_down, l_up) = (layout.clone(), layout.clone(), layout);
         let (at_move, at_down, at_up) = (at.clone(), at.clone(), at);
         let f = frame.clone();
@@ -239,7 +239,10 @@ impl ViewPane {
                 }
             }),
         )
-        .on_mouse_up_out(MouseButton::Left, cx.listener(Self::release_link))
+        .on_mouse_up_out(
+            MouseButton::Left,
+            cx.listener(move |this, _: &MouseUpEvent, _, cx| this.release_link(&key, cx)),
+        )
         .child(body)
         .into_any_element()
     }
@@ -253,8 +256,11 @@ impl ViewPane {
         }
     }
 
-    fn release_link<E>(&mut self, _: &E, _: &mut ui::Window, cx: &mut Context<Self>) {
-        if self.link_down.take().is_some() {
+    /// A release outside this paragraph lets go of a link pressed in it. A link pressed in
+    /// another paragraph is that paragraph's to follow or let go, so it is kept.
+    fn release_link(&mut self, key: &StateKey, cx: &mut Context<Self>) {
+        if self.link_down.as_ref().is_some_and(|d| d.0 == *key) {
+            self.link_down = None;
             cx.notify();
         }
     }

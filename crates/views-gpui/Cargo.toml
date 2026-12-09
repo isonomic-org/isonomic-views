@@ -258,3 +258,7 @@ harness = false
 [[test]]
 name = "form_visits"
 harness = false
+
+[[test]]
+name = "inline_places"
+harness = false
