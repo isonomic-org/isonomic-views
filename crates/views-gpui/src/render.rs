@@ -26,6 +26,20 @@ use views_runtime::{Chain, Frame};
 use crate::{ViewPane, style};
 
 impl ViewPane {
+    /// Start the budget of a surface: its clock and its count of elements.
+    pub(crate) fn start_budget(&mut self) {
+        self.clock.start();
+        self.built = 0;
+    }
+
+    /// Count one more element; true when the surface has built as many as it may, or ran
+    /// out of time.
+    fn over_budget(&mut self) -> bool {
+        self.built += 1;
+        let limits = self.rt.limits();
+        self.built > limits.max_render_elements || self.clock.elapsed_us() > limits.max_render_us
+    }
+
     /// Elements for a list of sibling nodes. `If`, `Else` and `For` expand in place.
     pub(crate) fn children_of_list(
         &mut self,
@@ -63,8 +77,13 @@ impl ViewPane {
             match (n.kind, n.tag.as_str()) {
                 (Kind::Element, "For") => {
                     let kids = n.children.clone();
-                    for f in self.rt.for_frames(id, frame) {
+                    let (frames, cut) = self.rt.for_items(id, frame);
+                    for f in frames {
                         self.children_into(&kids, &f, window, cx, out);
+                    }
+                    // A list longer than the list limit says that it shows only part.
+                    if let Some(all) = cut {
+                        out.push((id, self.cut_note(id, frame, all, cx)));
                     }
                 }
                 (Kind::Element, "Dialog") => self.dialog_met(id, frame),
@@ -177,7 +196,7 @@ impl ViewPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        if self.clock.elapsed_us() > self.rt.limits().max_render_us {
+        if self.over_budget() {
             self.truncated = true;
             return div().into_any_element();
         }

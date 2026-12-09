@@ -118,7 +118,7 @@ impl ViewPane {
         let outer_forms = std::mem::take(&mut self.forms);
         self.in_dialog = true;
         self.no_select = false;
-        self.clock.start();
+        self.start_budget();
         let kids: Vec<AnyElement> = self.kids(id, &frame, window, cx);
         self.in_dialog = false;
         self.forms = outer_forms;

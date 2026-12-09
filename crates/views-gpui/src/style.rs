@@ -11,7 +11,7 @@
 use std::{collections::HashMap, sync::OnceLock};
 
 use ui::{
-    App, Hsla, Pixels, SharedString, Styled,
+    App, Global, Hsla, Pixels, SharedString, Styled, Subscription, Window,
     assets::IconName,
     component::{ActiveTheme, Theme, ThemeMode},
     px,
@@ -148,6 +148,71 @@ pub fn tokens(cx: &App) -> Tokens {
         font_family: t.font_family.clone(),
         mono_font_family: t.mono_font_family.clone(),
     }
+}
+
+/// The notification width of the theme, and the width this crate last gave notifications
+/// to fit the windows. The component library keeps one notification width for the whole
+/// app, so it is fitted to the narrowest window.
+struct NotificationWidth {
+    theme: Pixels,
+    fitted: Pixels,
+    /// Fits them again when a window closes: the narrowest may be gone.
+    _closed: Subscription,
+}
+
+impl Global for NotificationWidth {}
+
+/// Make notifications no wider than the room between the side margins of the narrowest
+/// open window, `window` among them, so a toast stays inside every window; once no window
+/// is that narrow, they get the theme's width back.
+pub(crate) fn fit_notifications(window: &Window, cx: &mut App) {
+    fit(Some(window.viewport_size().width), cx);
+}
+
+/// Fit notifications to the open windows and to one more `room` wide: the window being
+/// updated, which the app cannot update again until it is done. A width the theme was
+/// given since the last fit is the theme's new width.
+fn fit(room: Option<Pixels>, cx: &mut App) {
+    let now = cx.theme().notification.width;
+    let mut narrowest = room;
+    for handle in cx.windows() {
+        if let Ok(w) = handle.update(cx, |_, w, _| w.viewport_size().width) {
+            narrowest = Some(narrowest.map_or(w, |n| n.min(w)));
+        }
+    }
+    let m = &cx.theme().notification.margins;
+    let sides = m.left + m.right;
+    match cx.try_global::<NotificationWidth>() {
+        Some(w) => {
+            let theme = if w.fitted == now { w.theme } else { now };
+            let width = narrowest.map_or(theme, |n| notification_width(n, sides, theme));
+            let w = cx.global_mut::<NotificationWidth>();
+            (w.theme, w.fitted) = (theme, width);
+            set_notification_width(width, now, cx);
+        }
+        None => {
+            let width = narrowest.map_or(now, |n| notification_width(n, sides, now));
+            let closed = cx.on_window_closed(|cx, _| fit(None, cx));
+            cx.set_global(NotificationWidth {
+                theme: now,
+                fitted: width,
+                _closed: closed,
+            });
+            set_notification_width(width, now, cx);
+        }
+    }
+}
+
+fn set_notification_width(width: Pixels, now: Pixels, cx: &mut App) {
+    if width != now {
+        Theme::global_mut(cx).notification.width = width;
+    }
+}
+
+/// The width of a notification in a window `room` wide whose notifications keep `margins`
+/// from its two sides together, and are at most `wide`.
+pub fn notification_width(room: Pixels, margins: Pixels, wide: Pixels) -> Pixels {
+    (room - margins).max(px(0.)).min(wide)
 }
 
 /// The thickness of an underline or a strike-through: one device-independent pixel.

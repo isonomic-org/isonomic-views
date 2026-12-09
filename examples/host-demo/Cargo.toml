@@ -18,5 +18,14 @@ ui = { workspace = true, features = ["test-support"] }
 name = "smoke"
 harness = false
 
+# The reader's inputs end to end; also on the main thread.
+[[test]]
+name = "e2e"
+harness = false
+
 [lints]
 workspace = true
+
+[[test]]
+name = "integration"
+harness = false
