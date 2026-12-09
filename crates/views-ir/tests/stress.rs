@@ -199,7 +199,6 @@ fn a_long_editing_session_keeps_ids_bounded() {
 }
 
 #[test]
-#[ignore = "overlapping matches are not counted: https://github.com/isonomic-org/isonomic-views/issues/61"]
 fn a_find_that_overlaps_itself_is_ambiguous() {
     // "aa" occurs twice in "aaa" (at 0 and at 1); the contract says a find must occur once.
     let mut a = Artifact::create("<View version=\"0.1\"><Text>aaa</Text></View>", lim());
