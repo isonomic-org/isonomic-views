@@ -14,7 +14,7 @@ headless in CI.
 Releases are tags of this repository; the current one is `v1.0.0-rc.2`. The component library
 is a sibling checkout: the `ui` crate reaches it at `../isonomic-ui`, at the commit named in
 `UI_REF`. So an app pins a release by checking both out side by side and depending on
-`views-gpui` by path:
+`views-gpui` and `ui` by path:
 
 ```sh
 git clone --branch v1.0.0-rc.2 https://github.com/isonomic-org/isonomic-views
@@ -25,6 +25,7 @@ git -C isonomic-ui checkout "$(cat isonomic-views/UI_REF)"
 ```toml
 [dependencies]
 views-gpui = { path = "../isonomic-views/crates/views-gpui" }
+ui = { path = "../isonomic-views/crates/ui" }
 ```
 
 The app uses the same `ui` crate for its own UI, so it builds against the same component

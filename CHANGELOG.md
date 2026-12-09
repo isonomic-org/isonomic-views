@@ -8,10 +8,11 @@ workspace shares one version.
 ## 1.0.0-rc.2 (2026-12-09)
 
 The second release candidate. It keeps the host API of 1.0.0-rc.1 and adds request ends,
-the source cut while streaming and `duplicate-key`; it fixes every known way a view could
-panic (sorting, dates, long formula chains, crossed bounds), and tightens numbers, text
-limits, action paths, markup edges and ID stability. `docs/integration.md` says how to pin
-this release.
+the source cut while streaming and `duplicate-key`; it fixes the panics found so far (long
+formula chains, crossed bounds, sorting, dates), and tightens numbers, text limits, action
+paths, markup edges and ID stability. `docs/integration.md` says how to pin this release.
+This section lists the changes since the 1.0.0-rc.1 section below; the `v1.0.0-rc.1` tag was
+set on a later commit and already holds some of them.
 
 ### Added
 
@@ -30,6 +31,16 @@ this release.
 
 ### Changed
 
+- A long chain of operators (`1+1+…`) is a size error instead of overflowing the stack;
+  `Slider` and `NumberInput` with `min` above `max` or a NaN bound no longer panic.
+- An `Accordion` section marked `open` opens when it streams in; a field's `placeholder` and a
+  `TextArea`'s `rows` follow the source after the first frame; every form control's `label`
+  is its accessible name.
+- `slice` counts negative positions from the end; an `Accordion`'s rounded border is drawn
+  whole.
+- Argument counts are checked when the first argument is null, and `date()` takes one or
+  three; `sum([])` is `0`, not `-0`; the JSON Schema accepts a `MenuItem` inside `If`, `Else`
+  or `For` in a `Menu`; a long wrong icon name is checked quickly.
 - An open element after a keyed sibling keeps its ID when a sibling is added before the keyed
   one; keyed children are fixed points when the rest are matched in order.
 - The JSON Schema keeps a component's own prop where it shares a name with a universal one:
