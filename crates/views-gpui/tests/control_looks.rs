@@ -13,7 +13,7 @@ mod field_support;
 mod runner;
 
 use field_support::*;
-use ui::{Bounds, MouseButton, Pixels, Point, point, px};
+use ui::{Bounds, Pixels, Point, point, px};
 use views_gpui::LinkLook;
 
 fn view(body: &str) -> String {
