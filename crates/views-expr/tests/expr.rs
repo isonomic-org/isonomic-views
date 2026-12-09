@@ -324,7 +324,10 @@ fn slice_with_positions_that_are_no_finite_numbers() {
     assert_eq!(text("slice('abc', -pow(10, 400))"), "abc");
     assert_eq!(text("slice([1, 2, 3], 0, pow(10, 400))"), "1, 2, 3");
     assert_eq!(text("slice([1, 2, 3], 0, -pow(10, 400))"), "");
-    assert_eq!(text("slice([1, 2, 3], -pow(10, 400), pow(10, 400))"), "1, 2, 3");
+    assert_eq!(
+        text("slice([1, 2, 3], -pow(10, 400), pow(10, 400))"),
+        "1, 2, 3"
+    );
 }
 
 #[test]

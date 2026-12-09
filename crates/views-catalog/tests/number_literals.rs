@@ -7,7 +7,11 @@ use views_catalog::check;
 
 fn codes(body: &str) -> Vec<String> {
     let src = format!(r#"<View version="0.1">{body}</View>"#);
-    check(&src).diagnostics.into_iter().map(|d| d.code).collect()
+    check(&src)
+        .diagnostics
+        .into_iter()
+        .map(|d| d.code)
+        .collect()
 }
 
 const NOT_NUMBERS: [&str; 7] = ["NaN", "nan", "inf", "-inf", "infinity", "1e400", "-1e400"];

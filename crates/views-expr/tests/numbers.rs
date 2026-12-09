@@ -45,7 +45,14 @@ fn formats_round_half_away_from_zero() {
 
 #[test]
 fn round_and_number_agree() {
-    for (x, d) in [(2.5, 0), (-2.5, 0), (0.125, 2), (1.005, 2), (0.285, 2), (2.675, 2)] {
+    for (x, d) in [
+        (2.5, 0),
+        (-2.5, 0),
+        (0.125, 2),
+        (1.005, 2),
+        (0.285, 2),
+        (2.675, 2),
+    ] {
         let rounded = text(&format!("number(round({x}, {d}), {d})"));
         assert_eq!(rounded, text(&format!("number({x}, {d})")), "{x} to {d}");
     }
@@ -55,9 +62,18 @@ fn round_and_number_agree() {
 
 #[test]
 fn rounding_a_large_number_keeps_it_finite() {
-    assert_eq!(ev("round(pow(10, 308), 2) == pow(10, 308)"), Ok(Value::Bool(true)));
-    assert_eq!(ev("round(pow(10, 300), 10) == pow(10, 300)"), Ok(Value::Bool(true)));
-    assert_eq!(ev("round(-pow(10, 308), 10) == -pow(10, 308)"), Ok(Value::Bool(true)));
+    assert_eq!(
+        ev("round(pow(10, 308), 2) == pow(10, 308)"),
+        Ok(Value::Bool(true))
+    );
+    assert_eq!(
+        ev("round(pow(10, 300), 10) == pow(10, 300)"),
+        Ok(Value::Bool(true))
+    );
+    assert_eq!(
+        ev("round(-pow(10, 308), 10) == -pow(10, 308)"),
+        Ok(Value::Bool(true))
+    );
     assert_eq!(text("round(pow(10, 400), 2)"), "∞");
 }
 
@@ -95,8 +111,17 @@ fn a_null_among_several_values_is_skipped_wherever_it_stands() {
 
 #[test]
 fn merge_names_the_argument_that_is_not_a_record() {
-    assert_eq!(ev("merge({a: 1}, 5)"), Err("merge does not accept number".into()));
-    assert_eq!(ev("merge(5, {a: 1})"), Err("merge does not accept number".into()));
-    assert_eq!(ev("merge('x', {a: 1})"), Err("merge does not accept text".into()));
+    assert_eq!(
+        ev("merge({a: 1}, 5)"),
+        Err("merge does not accept number".into())
+    );
+    assert_eq!(
+        ev("merge(5, {a: 1})"),
+        Err("merge does not accept number".into())
+    );
+    assert_eq!(
+        ev("merge('x', {a: 1})"),
+        Err("merge does not accept text".into())
+    );
     assert_eq!(text("merge({a: 1}, {b: 2}).b"), "2");
 }
