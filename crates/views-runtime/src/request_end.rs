@@ -26,7 +26,7 @@ impl Runtime {
     }
 
     /// Take out the waiting requests `pick` chooses, tell the host, and name them.
-    fn end_waiting(&self, pick: impl Fn(&Waiting) -> bool) -> Vec<Waiting> {
+    pub(crate) fn end_waiting(&self, pick: impl Fn(&Waiting) -> bool) -> Vec<Waiting> {
         let ended: Vec<Waiting> = {
             let mut r = self.requests.borrow_mut();
             let (ended, kept) = std::mem::take(&mut r.waiting).into_iter().partition(pick);

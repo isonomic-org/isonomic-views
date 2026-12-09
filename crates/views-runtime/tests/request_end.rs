@@ -409,3 +409,16 @@ fn a_request_with_nothing_after_it_ends_when_its_node_leaves() {
     assert_eq!(*host.cancelled.borrow(), [t]);
     assert_eq!(req(&rt, "other", "pending"), Value::Bool(false));
 }
+
+/// Given a waiting `query orders`, when the button is pressed again before the answer, then
+/// the host hears the first ticket through `Host::cancel` and only the second waits.
+#[test]
+fn the_host_hears_of_a_request_a_newer_one_replaced() {
+    let host = host();
+    let rt = rt(host.clone());
+    let first = ticket(&press(&rt, 0));
+    let second = ticket(&press(&rt, 0));
+    assert_eq!(*host.cancelled.borrow(), [first]);
+    let tickets: Vec<u64> = rt.waiting().into_iter().map(|w| w.0).collect();
+    assert_eq!(tickets, [second]);
+}

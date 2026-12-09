@@ -123,11 +123,9 @@ impl Runtime {
         };
         let label = format!("{kind} {name}");
         // A newer request of the same name replaces one still waiting: the old answer, when
-        // it comes, is dropped, and so are the actions that waited for it.
-        self.requests
-            .borrow_mut()
-            .waiting
-            .retain(|w| !(w.kind == kind && w.name == name));
+        // it comes, is dropped, and so are the actions that waited for it. The host hears
+        // the old ticket through `Host::cancel`.
+        self.end_waiting(|w| w.kind == kind && w.name == name);
         let failed = |message: String| {
             self.note_request(name, false, Some(message.clone()));
             Ok(Effect::Host {

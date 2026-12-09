@@ -7,8 +7,9 @@ What is built, newest first. Every deviation from the issues is stated here.
 - A request stops waiting without its answer when a list runs `cancel(name)`, when the node
   that started it leaves the view, or when it waited past `set_request_timeout` (host time,
   checked each frame; `request.NAME.error` says it timed out). The host hears each ticket
-  through `Host::cancel`; `cancel` and a timeout also give `Effect::Cancelled`, a node
-  that left gives no effect.
+  through `Host::cancel`, as it does for a request that a newer one of the same name
+  replaced; `cancel` and a timeout also give `Effect::Cancelled`, a node that left gives no
+  effect.
 - The height cap on formula trees (128, from #131) also refuses 16 KB chains of `+`, `.b`,
   `[0]`, `&&` and `??`; a test parses, evaluates and drops them on a 256 KB stack.
 - `Artifact::append` keeps at most the source limit; the map still says `limit-source` as a
@@ -31,6 +32,7 @@ What is built, newest first. Every deviation from the issues is stated here.
 Deviations:
 - The timing checks for these limits are not tests here (rule 8): only the outcome is tested.
 - Inline tags inside `Callout` and `Badge` are not built: the alert component takes plain text.
+
 ## 2026-12-08 · Stress and integration tests
 
 Tests only; no product code changes. None of these tests reads real time: cost is checked
