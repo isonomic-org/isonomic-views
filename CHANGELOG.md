@@ -13,6 +13,15 @@ workspace shares one version.
 - Enter and Space on a focused `Accordion` header open or close its section.
 - Tests and spec text (`docs/spec/renderer-layout.md`) for rows, columns, `Divider vertical`,
   `Tabs` `onChange`, accordion sections and the view title.
+- Corpus views `sprint-board` and `storage-plan`. The corpus now uses every palette name,
+  height word and kind of class the authoring guide lists, and a test holds that.
+- `views_catalog::PATTERNS`, the utility patterns of the authoring guide, is public.
+- Window tests that measure what the spacing, size, flex, alignment, grid, `truncate` and
+  `border` classes draw, how text size and weight change text, and the height of a
+  `ScrollArea` and a `Chart` for each height word.
+- `cargo xtask deps` fails when a source file under `crates/views-gpui/src` other than
+  `style.rs` reads the component library's theme or names its icon set, or when `style.rs`
+  re-exports either under another name.
 - Tests and spec text (`docs/spec/renderer-fields.md`) for the form controls' `onChange`,
   `disabled`, `min`, `max`, `step`, `placeholder`, help text and errors, a text area's
   `minLength`, and the editing keys inside a text field.

@@ -76,7 +76,8 @@ pointer, as those files do.
 | State, host, timer and catalog edges: timer props as text, pauses, one-shot places, `$clock`, lasting data denials, dialog grants, failing requests, node limit once, short-name hints | | merged (#148) |
 | Markup values, comments in text, patches that replay in order, checked JSON maps | | merged (#150) |
 | 1.0.0-rc.3: version, changelog section, the integration guide pins the tag | | merged (#151) |
-| Form controls: number steps, decimal slider values, `onChange` only on a change, tests of their props | | this pull request |
+| Form controls: number steps, decimal slider values, `onChange` only on a change, tests of their props | | merged (#153) |
+| Every palette name, height word and class kind used by the corpus; spacing, size, flex, `items-*`, `justify-*` and grid classes measured as drawn; `xtask deps` holds that only `style.rs` reads the theme | | merged (#152) |
 | Layout containers: natural-size buttons, accordion keys, tabs `onChange` on a change, grid `cols` range, view title | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 

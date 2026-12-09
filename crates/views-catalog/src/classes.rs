@@ -90,7 +90,11 @@ pub const PLACES: &[&str] = &[
     "bottom-end",
 ];
 
-/// Every utility pattern, for the authoring guide.
+/// Every utility pattern, for the authoring guide, as `(pattern, meaning)`. A pattern is one
+/// or more class words separated by spaces. In a word, `N` stands for a number from the steps
+/// the meaning gives, and `a|b|c` after a prefix stands for each word in turn
+/// (`items-start|center` is `items-start` and `items-center`). `sm:… md:… lg:…` are the
+/// breakpoint prefixes, which go before any other word.
 pub const PATTERNS: &[(&str, &str)] = &[
     (
         "gap-N gap-x-N gap-y-N",
