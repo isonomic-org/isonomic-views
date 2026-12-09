@@ -154,6 +154,7 @@ impl Runtime {
         self.errors
             .borrow_mut()
             .retain(|(id, _), _| self.doc.nodes.contains_key(id));
+        self.recheck_action_syntax();
         self.end_orphaned();
         self.dup_keys
             .borrow_mut()

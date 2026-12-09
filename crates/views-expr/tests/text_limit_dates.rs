@@ -70,3 +70,40 @@ fn malformed_date_text_is_not_a_date() {
     assert!(parse_date(" 2024-01-05 ").is_some());
     assert_eq!(parse_date("2024-01-05T10:00"), parse_date("2024-01-05"));
 }
+
+/// A scope with one long text in `note`, as a host may pass in.
+struct Long(Value);
+
+impl views_expr::Scope for Long {
+    fn lookup(&self, name: &str) -> Option<Value> {
+        (name == "note").then(|| self.0.clone())
+    }
+}
+
+#[test]
+fn long_text_passed_through_unchanged_is_not_refused() {
+    let note = "n".repeat(100_000);
+    let scope = Long(Value::str(&note));
+    for src in [
+        "note",
+        "coalesce(note, '-')",
+        "first([note])",
+        "last([note, note])",
+        "max(note, 'a')",
+        "max([note])",
+        "min(note, 'z')",
+        "if(true, note, '')",
+        "text(note)",
+        "trim(note)",
+        "lower(note)",
+    ] {
+        let v = evaluate(&parse(src).unwrap(), &scope, Limits::default());
+        assert_eq!(v.map(|v| v.to_text().len()).ok(), Some(note.len()), "{src}");
+    }
+    let grown = evaluate(
+        &parse("plural(2, note, note)").unwrap(),
+        &scope,
+        Limits::default(),
+    );
+    assert_eq!(grown.unwrap_err().kind, ErrorKind::Size);
+}

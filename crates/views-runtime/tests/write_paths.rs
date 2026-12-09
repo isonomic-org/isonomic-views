@@ -161,6 +161,30 @@ fn a_syntax_error_in_an_action_list_is_a_diagnostic() {
 }
 
 #[test]
+fn a_fixed_action_list_drops_its_syntax_error_with_the_new_document() {
+    let mut rt = rt(
+        "<View local={{ n: 1 }}><Button onClick={set(local.n, 1) set(local.n, 2)}>x</Button></View>",
+    );
+    let id = find(&rt, "Button", 0);
+    rt.dispatch(id, "onClick", &Frame::root(), Value::Null);
+    assert_eq!(rt.diagnostics().len(), 1);
+    // An unrelated edit keeps it; fixing the list drops it before the list runs again.
+    let same = rt.doc().reparse(
+        "<View local={{ n: 2 }}><Button onClick={set(local.n, 1) set(local.n, 2)}>x</Button></View>",
+        &Limits::default(),
+    );
+    rt.set_doc(same.0);
+    assert_eq!(rt.diagnostics().len(), 1);
+    let fixed = rt.doc().reparse(
+        "<View local={{ n: 2 }}><Button onClick={set(local.n, 1); set(local.n, 2)}>x</Button></View>",
+        &Limits::default(),
+    );
+    rt.set_doc(fixed.0);
+    assert_eq!(find(&rt, "Button", 0), id);
+    assert!(rt.diagnostics().is_empty(), "{:?}", rt.diagnostics());
+}
+
+#[test]
 fn a_loop_variable_named_like_a_scope_is_written_where_it_is_read() {
     let rt = rt(
         r#"<View local={{ n: 1 }} shared={{ items: [1, 2, 3] }}><For each={shared.items} as="local"><Button onClick={set(local, local + 10)}>x</Button></For></View>"#,

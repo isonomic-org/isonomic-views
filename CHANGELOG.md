@@ -26,7 +26,8 @@ workspace shares one version.
   two-way binding refuse the same paths.
 - A loop variable named `local`, `shared` or `data` is written where it is read: the item.
 - An action list with a syntax error records an `expr-syntax` diagnostic.
-- Every expression function that gives text keeps to `max_text` with a size error.
+- Expression functions that build text keep to `max_text` with a size error; text passed
+  through unchanged is not refused.
 - `date(text)` takes only `YYYY-MM-DD` (four, two, two digits); `2024-01-059`, `2024-+1-05`
   and `24-01-05` are null.
 - `Skeleton lines` is no longer checked against the 1 to 10 text clamp range.

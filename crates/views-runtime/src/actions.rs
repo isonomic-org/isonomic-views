@@ -126,6 +126,23 @@ impl Runtime {
         self.run_list(id, prop, frame, &event, &calls)
     }
 
+    /// After a new document: a syntax error recorded for an action list goes when the list
+    /// is gone or now parses, without waiting for it to run.
+    pub(crate) fn recheck_action_syntax(&self) {
+        let stale: Vec<(NodeId, String)> = self
+            .errors
+            .borrow()
+            .iter()
+            .filter(|((_, prop), d)| d.code == "expr-syntax" && prop.starts_with("on"))
+            .map(|(k, _)| k.clone())
+            .collect();
+        for (id, prop) in stale {
+            if self.parsed(id, &prop).is_none_or(|p| p.expr.is_ok()) {
+                self.errors.borrow_mut().remove(&(id, prop));
+            }
+        }
+    }
+
     /// Run `calls` in order. A `confirm` holds what comes after it; a refused one drops it.
     pub(crate) fn run_list(
         &self,

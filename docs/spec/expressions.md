@@ -42,10 +42,12 @@ authoring guide.
 
 `indexOf`, `padStart`, `padEnd` and `repeat` count in characters. `indexOf` gives -1 when
 nothing is found, as a position a view can compare. A pad or a repeat longer than
-`max_text` is a size error, checked before the text is built. Every other function that
-gives text (`text`, `upper`, `lower`, `trim` of a list or record, `formatDate`, `formatTime`,
-`plural`, `currency`, ...) gives a size error for a result longer than `max_text`, and a list
-or record shown as text stops being built once it passes the limit.
+`max_text` is a size error, checked before the text is built. The other functions that build
+text (`text`, `upper`, `lower`, `trim`, `formatDate`, `formatTime`, `plural`, `currency`,
+`number`, `percent`, `compact`, `duration`) give a size error for a result longer than
+`max_text` and longer than any text they were given, and a list or record shown as text stops
+being built once it passes the limit. A function that gives back an argument or an item
+unchanged (`coalesce`, `first`, `max`, `if`) passes a long text on as it is.
 
 `slice(list_or_text, start, end?)` counts in items or characters: a negative position counts
 from the end (`slice(l, -1)` is the last item), positions past either end are clamped, a

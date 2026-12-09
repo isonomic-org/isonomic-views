@@ -40,7 +40,7 @@ pub(crate) fn call(ev: &mut Evaluator<'_>, name: &str, args: &[Expr]) -> EvalRes
         v.push(ev.eval(e)?);
     }
     let out = plain(ev, &a, &v)?;
-    crate::bounded::result(ev, out)
+    crate::bounded::result(ev, name, out, &v)
 }
 
 fn is_lambda(e: &Expr) -> bool {

@@ -9,17 +9,51 @@ use crate::{
     eval::{EvalError, Evaluator},
 };
 
-/// `v.to_text()`, or a size error once it would be longer than the text limit.
+/// The functions that build new text, whose result is held to the text limit.
+const BUILDS: &[&str] = &[
+    "text",
+    "upper",
+    "lower",
+    "trim",
+    "formatDate",
+    "formatTime",
+    "plural",
+    "currency",
+    "number",
+    "percent",
+    "compact",
+    "duration",
+];
+
+/// `v.to_text()`, or a size error once it would be longer than the text limit. A text is
+/// given back as it is, whatever its length: only text built from other values is held.
 pub(crate) fn text(ev: &Evaluator<'_>, v: &Value) -> Result<String, EvalError> {
+    if let Value::Str(s) = v {
+        return Ok(s.to_string());
+    }
     match within(v, ev.limits.max_text) {
         Some(s) => Ok(s),
         None => ev.check_text(usize::MAX).map(|()| String::new()),
     }
 }
 
-/// A function's result, refused when it is text longer than the limit.
-pub(crate) fn result(ev: &Evaluator<'_>, v: Value) -> Result<Value, EvalError> {
-    if let Value::Str(s) = &v {
+/// The result of function `name`, refused when the function built text longer than the
+/// limit. A function that gives back one of its arguments or items unchanged (`coalesce`,
+/// `first`, `max`) passes it on, and so does a builder whose text is no longer than a text
+/// it was given (`trim` of a long text).
+pub(crate) fn result(
+    ev: &Evaluator<'_>,
+    name: &str,
+    v: Value,
+    args: &[Value],
+) -> Result<Value, EvalError> {
+    if let Value::Str(s) = &v
+        && BUILDS.contains(&name)
+        && s.len() > ev.limits.max_text
+        && !args
+            .iter()
+            .any(|a| a.as_str().is_some_and(|t| t.len() >= s.len()))
+    {
         ev.check_text(s.len())?;
     }
     Ok(v)
