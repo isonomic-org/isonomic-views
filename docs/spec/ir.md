@@ -15,9 +15,9 @@ by parent, and old IDs are carried over:
 
 1. Children with an explicit `key` match the old child with the same tag and key.
 2. The rest are aligned in order by a weighted longest common subsequence: an identical subtree
-   (same content fingerprint, and the old node complete) scores 3; a node the old open node
-   could have grown into (it keeps the old node's props, finished children and text) scores
-   2; the same tag scores 1; different tags, or two different keys, never match. Ties go to
+   (same content fingerprint, old and new node both complete) scores 3; a node the old open
+   node could have grown into (it keeps the old node's finished children and text, and its
+   props once the old node has children, so its opening tag was complete) scores 2; the same tag scores 1; different tags, or two different keys, never match. Ties go to
    the earliest pairs, so an open element keeps its ID when a same-tag sibling is added or
    removed before it.
 3. Identical subtrees that moved out of order are matched afterwards (they become moves).

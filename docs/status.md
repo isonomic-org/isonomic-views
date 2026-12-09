@@ -10,8 +10,9 @@ Fixes #61, #63, #65, #67, #70, #71, #73 and #78.
   count is linear in the source and the find.
 - An element that is not closed yet keeps its ID when a sibling of the same tag is added or
   removed before it: an old open node prefers a new node it could have grown into (same
-  props and finished children, text that continues its text) over one that only has its
-  tag. While the source only grows the earliest such node still wins, as before.
+  finished children, text that continues its text, and same props once its opening tag
+  was complete) over one that only has its tag, and a new open node is never identical to
+  a finished one. While the source only grows the earliest such node still wins, as before.
 - `apply` ignores a `Move` of an unknown node, a `Move` to an unknown parent or into the
   moved node itself, and an `Insert` under an unknown parent, so a patch list replayed out of
   step leaves no dangling child or unreachable node.
@@ -20,7 +21,8 @@ Fixes #61, #63, #65, #67, #70, #71, #73 and #78.
 - A self-closing tag past the nesting limit, or inside a tag that is ignored for it, is
   ignored with `too-deep`, as the same tag with a closing tag is.
 - An expression closed by the wrong bracket (`{a)}`, `{max(a, b]}`) is dropped with a
-  `wrong-bracket` error and the rest of the document is parsed. Brackets are now matched by
+  `wrong-bracket` error, together with a `}` that follows the wrong bracket, and the rest of
+  the document is parsed. Brackets are now matched by
   kind, so `{f(a]}` is caught as well. In an attribute, the attribute is dropped.
 - An opening tag cut by the end of the input spans its name and complete attributes in the
   tree, and so do its open ancestors, as `Stream::cut` shows it; `Stream::open_end` gives

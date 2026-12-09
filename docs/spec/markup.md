@@ -17,7 +17,8 @@ child     = element | text | "{" expression "}" | "<!--" comment "-->"
   (`&nbsp;` or the character U+00A0, U+2007 or U+202F) is kept as it is and never collapses.
 - Expression braces are matched across nested brackets and string literals. A bracket closed
   by the wrong one (`{a)}`, `{f(a]}`) is malformed: the expression is dropped with a
-  `wrong-bracket` error and scanning goes on after that bracket.
+  `wrong-bracket` error and scanning goes on after that bracket, or after a `}` that follows
+  it (spaces allowed).
 - Attributes: a name set twice keeps the last value, with a `duplicate-attribute` warning;
   reading a tag is linear in its number of attributes.
 - Line ends: CR LF and a lone CR read as LF in text that keeps its whitespace, in literal
