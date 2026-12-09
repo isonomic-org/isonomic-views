@@ -211,12 +211,14 @@ impl ViewPane {
         let class = self.class(id);
         let theme = style::tokens(cx);
         // `select-none` and `select-text` hold for the whole subtree.
-        let outer = self.no_select;
+        // `truncate` keeps the text of the whole subtree to one line.
+        let outer = (self.no_select, self.one_line);
         if let Some(on) = style::selectable(class.as_deref()) {
             self.no_select = !on;
         }
+        self.one_line |= style::truncates(class.as_deref());
         let el = self.tagged(&n, class, &theme, frame, window, cx);
-        self.no_select = outer;
+        (self.no_select, self.one_line) = outer;
         el
     }
 
@@ -330,7 +332,7 @@ impl ViewPane {
                 let (t, body) = self.inline(id, frame, cx);
                 self.note(id, frame, &t);
                 let e = div().font_weight(FontWeight::SEMIBOLD).child(body);
-                let e = match self.num(id, "level", frame).unwrap_or(2.0) as u8 {
+                let e = match views_catalog::heading_level(self.num(id, "level", frame)) {
                     1 => e.text_2xl().font_weight(FontWeight::BOLD),
                     2 => e.text_xl(),
                     3 => e.text_lg(),

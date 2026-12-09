@@ -26,7 +26,7 @@ pub use icons::{COMMON_ICONS, icon_hint, icons, is_icon, suggest_icons};
 pub use report::{Report, check, validate, validate_artifact, validate_complete};
 pub use schema::json_schema;
 pub use tokens::{BREAKPOINTS, PALETTE, SIZES, SPACING, TONES, size_px};
-pub use validate::{MAX_LINES, clamp_lines};
+pub use validate::{HEADING_LEVELS, MAX_LINES, clamp_lines, heading_level};
 pub use views_runtime::PICKER_COLORS;
 
 /// Corpus views (file stems) quoted as examples at the end of the authoring guide.

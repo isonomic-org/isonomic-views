@@ -36,7 +36,8 @@ impl ViewPane {
         let mut out = Vec::new();
         for (ix, (id, frame)) in open.into_iter().enumerate() {
             let outer_seen = std::mem::take(&mut self.seen);
-            let outer = (self.truncated, self.no_select);
+            let outer = (self.truncated, self.no_select, self.one_line);
+            self.one_line = false;
             let outer_forms = std::mem::take(&mut self.forms);
             self.in_dialog = true;
             self.no_select = false;
@@ -46,7 +47,7 @@ impl ViewPane {
             let inside = std::mem::replace(self.contain_layer_mut(), layer);
             self.in_dialog = false;
             self.forms = outer_forms;
-            (self.truncated, self.no_select) = outer;
+            (self.truncated, self.no_select, self.one_line) = outer;
             if let Some(d) = self.dialogs.get_mut(ix) {
                 d.seen = std::mem::replace(&mut self.seen, outer_seen);
             }
