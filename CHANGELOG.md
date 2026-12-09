@@ -23,6 +23,7 @@ workspace shares one version.
 - `Artifact::append` keeps no more source than the source limit; `apply_edits` after such a
   cut keeps it, `replace_source` ends it.
 - `FixtureHost` has a public `cancelled` field.
+- A run of an action list clears the `action` warning left by its last run.
 - `Limits::max_render_us` defaults to 50 ms (was 8 ms) and only guards against a frame that
   would hold the app up; `max_expr_steps` defaults to 100,000 (was 20,000), so a pass over a
   host list of 10,000 items fits.

@@ -127,6 +127,17 @@ impl Runtime {
         event: &Value,
         calls: &[Expr],
     ) -> Vec<Effect> {
+        // A new run, or the rest after an answer, replaces what the last run said went wrong;
+        // a failure in this run puts its warning back.
+        let key = (id, prop.to_string());
+        if self
+            .errors
+            .borrow()
+            .get(&key)
+            .is_some_and(|d| d.code == "action")
+        {
+            self.errors.borrow_mut().remove(&key);
+        }
         let mut out = Vec::new();
         let mut notices = 0;
         for (i, c) in calls.iter().enumerate() {

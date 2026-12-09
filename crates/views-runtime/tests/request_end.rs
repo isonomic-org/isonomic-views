@@ -354,3 +354,58 @@ fn a_request_from_a_removed_row_keeps_waiting() {
     rt.settle(t, Ok(Value::list(vec![])));
     assert_eq!(done(&rt), Value::Num(1.0));
 }
+
+fn action_warnings(rt: &Runtime) -> Vec<String> {
+    rt.diagnostics()
+        .into_iter()
+        .filter(|d| d.code == "action")
+        .map(|d| d.message)
+        .collect()
+}
+
+/// Given a request that timed out and left a "timed out" warning on its button, when the
+/// button is pressed again and that answer comes in time, then the warning is gone and the
+/// rest runs; a second timeout puts it back.
+#[test]
+fn a_later_success_clears_a_timeout_warning() {
+    let host = host();
+    let rt = rt(host.clone());
+    rt.set_request_timeout(Some(5.0));
+    rt.tick();
+    press(&rt, 0);
+    host.advance(6.0);
+    rt.tick();
+    let w = action_warnings(&rt);
+    assert!(w.len() == 1 && w[0].contains("timed out"), "{w:?}");
+    let t = ticket(&press(&rt, 0));
+    rt.settle(t, Ok(Value::list(vec![])));
+    assert!(
+        action_warnings(&rt).is_empty(),
+        "{:?}",
+        action_warnings(&rt)
+    );
+    assert!(req(&rt, "orders", "error").is_null());
+    assert_eq!(done(&rt), Value::Num(1.0));
+    press(&rt, 0);
+    host.advance(6.0);
+    rt.tick();
+    assert_eq!(action_warnings(&rt).len(), 1);
+}
+
+/// Given a request that is the last action of its list (nothing waits on its answer), when
+/// an edit removes the button that started it, then it stops waiting too and the host hears
+/// its ticket.
+#[test]
+fn a_request_with_nothing_after_it_ends_when_its_node_leaves() {
+    const WITHOUT_OTHER: &str = r#"<View local={{ rows: [], done: 0 }}>
+  <Button onClick={query("orders", local.rows); set(local.done, 1)}>Load</Button>
+  <Button onClick={cancel("orders"); set(local.done, 7)}>Stop</Button>
+</View>"#;
+    let host = host();
+    let mut rt = rt(host.clone());
+    let t = ticket(&press(&rt, 2));
+    rt.set_doc(edited(&rt, WITHOUT_OTHER));
+    assert!(rt.waiting().is_empty(), "{:?}", rt.waiting());
+    assert_eq!(*host.cancelled.borrow(), [t]);
+    assert_eq!(req(&rt, "other", "pending"), Value::Bool(false));
+}

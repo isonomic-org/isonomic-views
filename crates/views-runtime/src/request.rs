@@ -42,6 +42,9 @@ pub(crate) struct Waiting {
     pub kind: &'static str,
     pub name: String,
     pub into: Option<Vec<String>>,
+    /// The node whose action list started the request. `request` leaves it `None` and
+    /// `hold` sets it before that list returns, so a request waiting between frames always
+    /// has one (also when it is the last action of its list).
     pub id: Option<NodeId>,
     pub prop: String,
     pub frame: Frame,

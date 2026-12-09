@@ -23,6 +23,8 @@ What is built, newest first. Every deviation from the issues is stated here.
 - A request that began while the host gave no time counts its timeout from the first frame
   that has one. A request started from a row of a `For` belongs to the template's node: taking
   the row out of the list leaves it waiting (spec and test say so).
+- A run of an action list clears the `action` warning its last run left (a failure, a
+  refused call or a timeout); a failure in the new run puts it back.
 - Patches carry node changes only; the append that cuts the source already shows
   `limit-source` in `doc().diagnostics` (tested with a host that mirrors patches).
 

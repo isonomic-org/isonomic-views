@@ -153,8 +153,8 @@ impl Artifact {
         if self
             .doc
             .diagnostics
-            .first()
-            .is_some_and(|d| d.code == "limit-source")
+            .iter()
+            .any(|d| d.code == "limit-source")
         {
             self.stretch_cut_diagnostic();
         } else {
@@ -168,8 +168,11 @@ impl Artifact {
     /// Keep the end of the `limit-source` span at the end of the stream.
     fn stretch_cut_diagnostic(&mut self) {
         let end = self.source.len() + self.dropped;
-        if let Some(d) = self.doc.diagnostics.first_mut()
-            && d.code == "limit-source"
+        if let Some(d) = self
+            .doc
+            .diagnostics
+            .iter_mut()
+            .find(|d| d.code == "limit-source")
             && let Some(span) = &mut d.span
         {
             span.end = end;
@@ -233,8 +236,8 @@ impl Artifact {
         let cut = self
             .doc
             .diagnostics
-            .first()
-            .filter(|d| d.code == "limit-source")
+            .iter()
+            .find(|d| d.code == "limit-source")
             .cloned();
         self.source = text;
         let patches = self.refresh(false);

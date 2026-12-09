@@ -210,3 +210,59 @@ fn a_nested_loop_forgets_groups_that_left() {
     build_nested(&rt);
     assert_eq!(warned(&rt), 0);
 }
+
+/// Three loops deep: sections, each with groups, each with rows keyed by `k`.
+const DEEP: &str = r#"<View local={{ ss: [] }}><For each={local.ss} as="s"><For each={s.gs} as="g"><For each={g.xs} as="x" key={x.k}><Text>{x.v}</Text></For></For></For></View>"#;
+
+/// Set the sections to `ss` (each a list of groups, each a list of keys) and build every row.
+fn sections(rt: &Runtime, ss: &[&[&[&str]]]) {
+    let map = |key: &str, v: Value| {
+        let mut m = BTreeMap::new();
+        m.insert(key.to_string(), v);
+        Value::map(m)
+    };
+    let ss = ss
+        .iter()
+        .map(|gs| {
+            let gs = gs.iter().map(|keys| map("xs", keyed(keys))).collect();
+            map("gs", Value::list(gs))
+        })
+        .collect();
+    rt.set(&["local".into(), "ss".into()], Value::list(ss))
+        .expect("set");
+    let (top, mid, inner) = (find(rt, "For", 0), find(rt, "For", 1), find(rt, "For", 2));
+    for s in rt.for_frames(top, &Frame::root()) {
+        for g in rt.for_frames(mid, &s) {
+            rt.for_frames(inner, &g);
+        }
+    }
+}
+
+/// Given three loops deep where one group in the middle loop repeats a key, when that group
+/// leaves its section while the sections stay, then the warning is gone; when a group in
+/// another section repeats a key, it is back, and it goes when that whole section leaves.
+#[test]
+fn three_loops_deep_forget_a_middle_row_that_left() {
+    let rt = runtime(DEEP);
+    sections(&rt, &[&[&["a"], &["b", "b"]], &[&["c"]]]);
+    assert_eq!(warned(&rt), 1);
+    sections(&rt, &[&[&["a"]], &[&["c"]]]);
+    assert_eq!(warned(&rt), 0);
+    sections(&rt, &[&[&["a"]], &[&["c"], &["d", "d"]]]);
+    assert_eq!(warned(&rt), 1);
+    sections(&rt, &[&[&["a"]]]);
+    assert_eq!(warned(&rt), 0);
+}
+
+/// Given three loops deep where groups in two sections repeat a key, when one is fixed, then
+/// the warning stays until the other is fixed too.
+#[test]
+fn three_loops_deep_warn_while_any_group_repeats() {
+    let rt = runtime(DEEP);
+    sections(&rt, &[&[&["a", "a"]], &[&["b", "b"]]]);
+    assert_eq!(warned(&rt), 1);
+    sections(&rt, &[&[&["a", "c"]], &[&["b", "b"]]]);
+    assert_eq!(warned(&rt), 1);
+    sections(&rt, &[&[&["a", "c"]], &[&["b", "d"]]]);
+    assert_eq!(warned(&rt), 0);
+}

@@ -25,15 +25,16 @@ over the limit.
 
 ## Reactive cache
 
-Each evaluated binding is cached per (node, prop, instance) with the state paths it read.
-A write to a path invalidates only entries whose paths overlap it (one is a prefix of the
-other). Inside `For`, the item variable maps to its stored path (`shared.items.3`) when the list
-is a stored list, so `bind={item.done}` writes to the right place and dependencies are precise.
-A row of a `For` with a `key` is its own instance, kept while rows move; rows whose keys repeat
-are told apart by their count, so each keeps its own values and component state, and the loop
+Each evaluated binding is cached per (node, prop, instance) with the state paths it read. A
+write to a path invalidates only entries whose paths overlap it (one is a prefix of the other).
+Inside `For`, the item variable maps to its stored path (`shared.items.3`) when the list is a
+stored list, so `bind={item.done}` writes to the right place and dependencies are precise. A row
+of a `For` with a `key` is its own instance, kept while rows move; rows whose keys repeat are
+told apart by their count, so each keeps its own values and component state, and the loop
 carries one `duplicate-key` warning. Inside another loop the warning stays while any row of the
-outer loop repeats a key, and clears once none does or those rows leave. `Runtime::evals` counts cache misses; a test asserts that
-moving a slider re-evaluates exactly the one binding that reads it.
+outer loop repeats a key, and clears once none does or those rows leave. `Runtime::evals` counts
+cache misses; a test asserts that moving a slider re-evaluates exactly the one binding that
+reads it.
 
 ## Text and runs
 
