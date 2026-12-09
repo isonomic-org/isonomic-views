@@ -7,6 +7,7 @@ workspace shares one version.
 
 ### Added
 
+- `shadowed-name`: a warning on a loop whose `as` or `index` is named like a scope or `event`.
 - `views_playground::Clock` (`system()`, `manual(..)`) and `Playground::with_clock`, so the
   playground can run on a clock a test moves with `Playground::advance`; `Playground` also
   gains `time`, `pane`, `editor_text`, `diagnostic_lines`, `replaying`, `open_example`,
@@ -17,10 +18,24 @@ workspace shares one version.
 
 ### Changed
 
+- The to-do example loops over its stored list and filters with an `If`, so its checkboxes
+  write under every filter.
+
 - `cargo xtask report` is part of the required checks. It exits non-zero when a view has an
   error, draws nothing or streams in to a different view; under CI it reuses the
   screenshots' debug build.
 - The generated schema is written with its keys in order.
+
+### Fixed
+
+- An edit adds new starting fields inside records the state already holds, in `local` and
+  `shared`, and keeps every value held, null included.
+- A write through a loop item in a keyed list finds its row by key, so it lands on the row the
+  reader saw after rows were added, removed or moved; a row that is gone refuses the write.
+- A write inside one row of a stored list re-evaluates that row only, and a write of the value
+  already held re-evaluates nothing and does not raise the store's version.
+- The validator reports `bad-bind` for binds to a loop index, to items of a computed list and
+  to a whole scope, which the runtime refuses.
 
 - The component library pin moves forward. Every form control carries its `label` as the
   accessible name of its own node, with the control's role: a `RadioGroup`, `Rating`,

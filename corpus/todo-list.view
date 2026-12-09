@@ -9,12 +9,14 @@
       <TextField bind={local.text} placeholder="What needs doing?" class="flex-1" />
       <Button variant="primary" icon="plus" disabled={trim(local.text) == ""} onClick={append(shared.todos, {id: shared.next, title: trim(local.text), done: false}); set(shared.next, shared.next + 1); reset(local.text)}>Add</Button>
     </Row>
-    <For each={filter(shared.todos, t => local.filter == "All" || (local.filter == "Done") == t.done)} as="t" key={t.id}>
-      <Row class="gap-2">
-        <Checkbox bind={t.done} label={t.title} />
-        <Spacer />
-        <Button variant="ghost" size="sm" onClick={remove(shared.todos, x => x.id == t.id)}>Delete</Button>
-      </Row>
+    <For each={shared.todos} as="t" key={t.id}>
+      <If when={local.filter == "All" || (local.filter == "Done") == t.done}>
+        <Row class="gap-2">
+          <Checkbox bind={t.done} label={t.title} />
+          <Spacer />
+          <Button variant="ghost" size="sm" onClick={remove(shared.todos, x => x.id == t.id)}>Delete</Button>
+        </Row>
+      </If>
     </For>
     <Text tone="muted" size="sm">{plural(count(shared.todos, t => !t.done), "item", "items")} left</Text>
   </Col>

@@ -14,7 +14,8 @@ pub trait SharedStore {
     fn get(&self) -> Value;
     /// Replace the value at `path` (relative to `shared`).
     fn set(&mut self, path: &[String], value: Value);
-    /// Add any field of `defaults` that is not set yet. Existing values are kept.
+    /// Add any field of `defaults` that is not set yet, at any depth: records are merged
+    /// field by field. Existing values are kept, null included.
     fn init(&mut self, defaults: &Value);
     /// Increases on every change, so viewers know when to refresh.
     fn version(&self) -> u64;
@@ -53,15 +54,8 @@ impl SharedStore for MemoryStore {
     }
 
     fn init(&mut self, defaults: &Value) {
-        let Value::Map(d) = defaults else { return };
-        let mut changed = false;
-        for (k, v) in d.iter() {
-            if self.value.field(k).is_null() {
-                self.value = self.value.with_path(&[k.as_str()], v.clone());
-                changed = true;
-            }
-        }
-        if changed {
+        if let Some(next) = add_missing(&self.value, defaults) {
+            self.value = next;
             self.version += 1;
         }
     }
@@ -69,4 +63,25 @@ impl SharedStore for MemoryStore {
     fn version(&self) -> u64 {
         self.version
     }
+}
+
+/// `current` with every field of `start` it lacks, at any depth: a record both hold is merged
+/// field by field, and any value `current` holds (null, or a value of another kind) is kept.
+/// None when nothing is added.
+pub(crate) fn add_missing(current: &Value, start: &Value) -> Option<Value> {
+    let (Value::Map(cur), Value::Map(st)) = (current, start) else {
+        return None;
+    };
+    let mut out = None;
+    for (k, sv) in st.iter() {
+        let next = match cur.get(k) {
+            None => Some(sv.clone()),
+            Some(cv) => add_missing(cv, sv),
+        };
+        if let Some(v) = next {
+            out.get_or_insert_with(|| (**cur).clone())
+                .insert(k.clone(), v);
+        }
+    }
+    out.map(Value::map)
 }

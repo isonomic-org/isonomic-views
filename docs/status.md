@@ -2,6 +2,42 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Edits merge state at every depth; row binds follow their key
+
+- Fixed: when the document changes, a field added inside a record the state already holds
+  (`form.email` beside a typed `form.name`) gets its starting value, in `local` and in
+  `shared` (`MemoryStore::init` merges at every depth too). A value the state holds is kept,
+  null included: a field the reader cleared is no longer refilled by the next edit. A field
+  whose starting value was null and still holds null takes a new starting value. A changed
+  starting value still does not replace what is held.
+- Fixed: in a `For` (or `Table`) with a `key`, a write through the item (`bind={row.done}`,
+  `set(row.n, 5)`) finds its row by key when it is made, so it lands on the row the reader
+  saw after another viewer removed or moved rows, or while the list is sorted under a field
+  being typed in, through nested loops too. A row that is gone refuses the write with an
+  error and nothing is stored. Without a key, the position is used as before.
+- Fixed: the rows of a stored list depend on the list's order and length only, so a write
+  inside one row re-evaluates that row's readers and the list, not every row (ticking one row
+  of 200 re-evaluates two bindings instead of 401). A write to the list or above it reaches
+  every row. Rows of a computed list keep depending on all the list reads. A value cached for
+  a keyed row is used only at the position it was computed at, so a row whose key passes to
+  another row (a write to `rows.0.id`, rows swapped one write at a time) shows its own values.
+- A `bind` to a whole scope (`bind={local}`) is refused by the runtime as by the validator.
+- Fixed: a write of the value already held stores nothing, re-evaluates nothing and does not
+  raise the store's version. Writing null where nothing was still stores it.
+- Fixed: the validator reports `bad-bind` for a bind to a loop index, to the item of a
+  computed list (`filter(...)`, `sortBy(...)`, a literal list, a ternary, `data`), to items of
+  loops nested inside one, and to a whole scope (`bind={local}`), as the runtime refuses those
+  writes; the hint says to loop over the stored list with an `If` inside.
+- Added: `shadowed-name`, a warning on a loop whose `as` or `index` is `local`, `shared`,
+  `data`, `request` or `event`; inside the loop the name is the loop variable for reads and
+  writes alike.
+- Changed: the to-do example loops over the stored list with an `If` inside, so its
+  checkboxes write when a filter is chosen.
+- Tests: views-runtime `edit_merge.rs`, `row_writes.rs` (with a property test of ticks
+  through stale frames while the list is shuffled and shrunk), `row_cache.rs` (evaluation
+  counts, with a property test over random row writes); views-catalog `bind_roots.rs`, which
+  also checks that the validator and the runtime agree on every bind case.
+
 ## 2026-12-09 · Playground and tool checks
 
 - The playground takes its clock as a `Clock`: `Clock::system()` (what `Playground::new`

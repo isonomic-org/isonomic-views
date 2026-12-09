@@ -6,7 +6,7 @@
 //! cells and in its own per-row props, not in the props of a `Column`, which are read once
 //! for the whole table.
 
-use views_ir::{Doc, Node};
+use views_ir::{Diagnostic, Doc, Node, Severity};
 
 /// The names a node brings into scope for what it repeats, if any.
 pub(super) fn own_vars(n: &Node) -> Vec<String> {
@@ -37,4 +37,26 @@ pub(super) fn scope_vars(doc: &Doc, n: &Node) -> Vec<String> {
         .filter(|a| !(a.tag == "Table" && n.parent == Some(a.id)))
         .flat_map(own_vars)
         .collect()
+}
+
+/// The names a formula reads as state or as the event; a loop variable named like one hides
+/// it inside the loop.
+const RESERVED: [&str; 5] = ["local", "shared", "data", "request", "event"];
+
+/// `shadowed-name` on a loop whose item or index is named like a scope or `event`: inside
+/// the loop the name means the loop variable, for reads and writes alike.
+pub(super) fn check_names(n: &Node, out: &mut Vec<Diagnostic>) {
+    for (prop, name) in ["as", "index"].into_iter().zip(own_vars(n)) {
+        if RESERVED.contains(&name.as_str()) {
+            out.push(
+                Diagnostic::new(
+                    "shadowed-name",
+                    Severity::Warning,
+                    format!("{prop}=\"{name}\" hides {name} inside this loop"),
+                )
+                .on(n)
+                .hint("choose another name, such as row"),
+            );
+        }
+    }
 }

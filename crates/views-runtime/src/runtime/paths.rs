@@ -64,3 +64,21 @@ fn reachable(root: &Value, path: &[String]) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// Whether `root` already holds `value` at `path`, every step on the way present (a field
+/// that is absent is not a field that holds null).
+pub(super) fn holds(root: &Value, path: &[String], value: &Value) -> bool {
+    let mut cur = root;
+    for seg in path {
+        let next = match cur {
+            Value::Map(m) => m.get(seg),
+            Value::List(l) => seg.parse::<usize>().ok().and_then(|i| l.get(i)),
+            _ => None,
+        };
+        match next {
+            Some(v) => cur = v,
+            None => return false,
+        }
+    }
+    cur == value
+}
