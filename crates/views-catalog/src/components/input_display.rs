@@ -4,7 +4,7 @@
 //! Input, display and control components.
 
 use super::layout_text::{
-    DESCRIPTION, DISABLED, ERROR, HEIGHT, LABEL, ON_BLUR, ON_CHANGE, ON_FOCUS, ON_HOVER, ON_SUBMIT,
+    DESCRIPTION, DISABLED, ERROR, MESSAGES, HEIGHT, LABEL, ON_BLUR, ON_CHANGE, ON_FOCUS, ON_HOVER, ON_SUBMIT,
     PLACEHOLDER, REQUIRED, SIZE3, TONE, p,
 };
 use crate::{Category as C, Children, Component, Prop, Type::*};
@@ -48,6 +48,12 @@ const MUST_BE_ON: Prop = p(
     "Must be on before a Form submits; a mark follows the label.",
 );
 
+const PATTERN: Prop = p(
+    "pattern",
+    Enum(&["digits", "letters", "alphanumeric", "slug", "phone"]),
+    "The shape a Form asks of the text: digits, letters, letters and digits (alphanumeric), a slug (lowercase letters and digits joined by single dashes) or a phone number (7 to 15 digits, perhaps after +, with spaces, dashes, dots or brackets between).",
+);
+
 pub const TEXT_FIELD: Component = Component {
     tag: "TextField",
     category: C::Input,
@@ -61,6 +67,7 @@ pub const TEXT_FIELD: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
+        MESSAGES,
         PLACEHOLDER,
         p(
             "type",
@@ -69,6 +76,7 @@ pub const TEXT_FIELD: Component = Component {
         ),
         MIN_LENGTH,
         MAX_LENGTH,
+        PATTERN,
         DISABLED,
         ON_CHANGE,
         ON_SUBMIT,
@@ -91,10 +99,12 @@ pub const TEXT_AREA: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
+        MESSAGES,
         PLACEHOLDER,
         p("rows", Number, "Visible lines (default 3)."),
         MIN_LENGTH,
         MAX_LENGTH,
+        PATTERN,
         DISABLED,
         ON_CHANGE,
         p(
@@ -121,6 +131,7 @@ pub const NUMBER_INPUT: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
+        MESSAGES,
         p("min", Number, "Smallest value; a Form checks it too."),
         p("max", Number, "Largest value; a Form checks it too."),
         p("step", Number, "Step for the buttons (default 1)."),
@@ -152,6 +163,7 @@ pub const CHECKBOX: Component = Component {
         DESCRIPTION,
         MUST_BE_ON,
         ERROR,
+        MESSAGES,
         DISABLED,
         ON_CHANGE,
     ],
@@ -171,6 +183,7 @@ pub const SWITCH: Component = Component {
         DESCRIPTION,
         MUST_BE_ON,
         ERROR,
+        MESSAGES,
         DISABLED,
         ON_CHANGE,
     ],
@@ -220,6 +233,7 @@ pub const SELECT: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
+        MESSAGES,
         PLACEHOLDER,
         DISABLED,
         ON_CHANGE,
@@ -241,6 +255,7 @@ pub const SEGMENTED_CONTROL: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
+        MESSAGES,
         DISABLED,
         ON_CHANGE,
     ],
@@ -289,6 +304,7 @@ pub const DATE_PICKER: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
+        MESSAGES,
         PLACEHOLDER,
         DISABLED,
         ON_CHANGE,

@@ -16,17 +16,29 @@ pub const FORM: Component = Component {
           type=\"submit\" inside it, or Enter in one of its fields, submits it. A submit \
           first checks the fields it shows: required ones must be filled, text must fit \
           minLength and maxLength, a number min and max, and a TextField of type email \
-          must hold an address. A field that breaks a rule says so under it, and so does \
-          a field whose error is not empty; onSubmit runs only when none does. A Button \
-          with type=\"reset\" puts the fields bound to local state back to the values \
-          the view declared.",
+          must hold an address; a text field with pattern must have that shape. A field \
+          that breaks a rule says so under it, in its own words when its messages give \
+          some (keyed required, minLength, maxLength, min, max, type, length or \
+          pattern), once a submit was stopped or once the reader changed it and left it; so \
+          does a field whose error is not empty. A stopped submit puts the focus in the \
+          first field that breaks a rule. onSubmit runs only when no field does, with the \
+          fields' values as event: a record of each value under the last name of its \
+          bind path. While a request onSubmit started waits for its answer, the submit \
+          buttons are busy and the form takes no other submit. A Button with \
+          type=\"reset\" puts the fields bound to local state back to the values the \
+          view declared, and with resetShared those bound to shared state too.",
     props: &[
         p(
             "onSubmit",
             Action,
-            "Runs when the form is submitted and no field is wrong.",
+            "Runs when the form is submitted and no field is wrong; the fields' values are `event`.",
+        ),
+        p(
+            "resetShared",
+            Bool,
+            "A reset also puts fields bound to shared state back to what the view declared.",
         ),
         p("onReset", Action, "Runs after the form was reset."),
     ],
-    example: "<Form onSubmit={call(\"invite\", {email: local.email})}><TextField bind={local.email} label=\"Email\" type=\"email\" required /><Button type=\"submit\" variant=\"primary\">Invite</Button></Form>",
+    example: "<Form onSubmit={call(\"invite\", event)}><TextField bind={local.email} label=\"Email\" type=\"email\" required /><Button type=\"submit\" variant=\"primary\">Invite</Button></Form>",
 };
