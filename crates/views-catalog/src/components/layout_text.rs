@@ -358,7 +358,7 @@ pub const MARKDOWN: Component = Component {
     role: "document",
     children: Children::Text,
     parent: None,
-    doc: "Markdown text: headings, lists, emphasis, code, tables. No images or raw HTML.",
+    doc: "Markdown text: headings, lists, emphasis, code, tables, links (the host opens them) and pictures by asset name, ![alt](name), which the host provides as for Image.",
     props: &[],
     example: "<Markdown>**Bold** and a list:\n- one\n- two</Markdown>",
 };

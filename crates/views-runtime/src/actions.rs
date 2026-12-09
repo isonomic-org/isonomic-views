@@ -100,6 +100,16 @@ impl Runtime {
         self.dispatch_list(id, prop, frame, event)
     }
 
+    /// A link in node `id` was followed (a `Link` with `to`, a link in a `Markdown` body):
+    /// `target` is opened through the host exactly as the action `open(target)` in the
+    /// node's `prop` would be, with the same effects and, when the host refuses, the same
+    /// `action` warning on the node. Nothing else opens a link.
+    pub fn open_link(&self, id: NodeId, prop: &str, target: &str) -> Vec<Effect> {
+        let _by = self.started(false);
+        let call = Expr::Call("open".into(), vec![Expr::Lit(Value::Str(target.into()))]);
+        self.run_list(id, prop, &Frame::root(), &Value::Null, &[call])
+    }
+
     pub(crate) fn dispatch_list(
         &self,
         id: NodeId,

@@ -9,7 +9,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use ui::{
     AnyElement, Context, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
     SharedString, StatefulInteractiveElement, Styled, TestSupportExt, Window,
-    component::{h_flex, separator::Separator, text::TextView, v_flex},
+    component::{h_flex, separator::Separator, v_flex},
     div,
 };
 use views_expr::Value;
@@ -356,18 +356,7 @@ impl ViewPane {
                 let e = style::apply(e, class.as_deref(), cx);
                 self.clamped(id, frame, clamp, e, cx)
             }
-            "Markdown" => {
-                let t = self.rt.text_raw(id, frame);
-                self.note(id, frame, &t);
-                style::apply(
-                    div()
-                        .w_full()
-                        .child(TextView::markdown(self.eid(id, frame), t)),
-                    class.as_deref(),
-                    cx,
-                )
-                .into_any_element()
-            }
+            "Markdown" => self.markdown_el(id, frame, class.as_deref(), cx),
             "Code" => {
                 let t = self.rt.text_raw(id, frame);
                 self.note(id, frame, &t);

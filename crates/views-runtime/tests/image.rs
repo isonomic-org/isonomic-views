@@ -106,10 +106,26 @@ fn a_computed_address_never_reaches_the_host() {
         "data:image/png;base64,AAAA",
         "www.example.com/a.png",
         " file://x ",
+        "HTTPS://A/B.PNG",
+        "Data:image/png;base64,AAAA",
+        "file:x.png",
+        "mailto:a@b.c",
+        "blob:abc",
+        "javascript:x",
+        "C:/x.png",
+        "d:",
+        "~/x.png",
     ] {
         assert!(is_location(bad), "{bad}");
     }
-    for ok in ["cover", "team/ada", "photo 2", "logo.png"] {
+    for ok in [
+        "cover",
+        "team/ada",
+        "photo 2",
+        "logo.png",
+        "icon:home",
+        "ab:c",
+    ] {
         assert!(!is_location(ok), "{ok}");
     }
 }

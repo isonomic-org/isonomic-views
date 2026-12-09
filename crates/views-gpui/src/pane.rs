@@ -95,6 +95,8 @@ pub struct ViewPane {
     /// Images by asset name: the host's bytes and the picture made from them, if they are one.
     pub(crate) pictures: HashMap<String, crate::image::Picture>,
     pub(crate) contain: crate::contain::Contain,
+    /// Each Markdown body last read, per instance, and the pictures it names.
+    pub(crate) markdown: HashMap<StateKey, (String, std::sync::Arc<[crate::markdown::Picture]>)>,
     /// Text each node showed in the last frame (first instance). For tests and the report.
     pub(crate) shown: HashMap<NodeId, String>,
     pub(crate) clock: Box<dyn FrameClock>,
@@ -189,6 +191,7 @@ impl ViewPane {
             watch_cut: None,
             pictures: HashMap::new(),
             contain: crate::contain::Contain::new(required),
+            markdown: HashMap::new(),
             shown: HashMap::new(),
             clock: Box::new(RealClock(None)),
             built: 0,
@@ -457,13 +460,17 @@ impl Render for ViewPane {
         self.sync_dialogs(window, cx);
         let doc = self.rt.doc();
         let (seen, dialogs, popovers) = (&self.seen, &self.dialogs, &self.popovers);
-        self.held.retain(|k, _| {
+        let live = |k: &StateKey| {
             doc.nodes.contains_key(&k.0)
                 && (k.1.0.is_empty()
                     || seen.contains(k)
                     || dialogs.iter().any(|d| d.seen.contains(k))
                     || popovers.values().any(|p| p.contains(k)))
-        });
+        };
+        self.held.retain(|k, _| live(k));
+        self.markdown.retain(|k, _| live(k));
+        self.rt
+            .keep_text_images(|id, inst| live(&(id, inst.clone())));
         // A dropped input comes back unmasked, so forget that it was masked.
         let held = &self.held;
         self.masked.retain(|k| held.contains_key(k));

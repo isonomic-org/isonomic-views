@@ -118,8 +118,8 @@ impl Host for AppHost {
 | `data(name)` | reads `data.<name>`; asked once per name |
 | `query(name, args)`, `call(name, args)` | the `query` and `call` actions |
 | `query_begin`, `call_begin` | the same, for an answer that comes later (below) |
-| `open(target)` | the `open` action |
-| `image(asset)` | `Image asset`; views cannot name URLs |
+| `open(target)` | the `open` action, a `Link to` and a link in `Markdown`; nothing else opens a link |
+| `image(asset)` | `Image asset`, `Avatar asset` and a picture in `Markdown`; views cannot name URLs |
 | `slot(name)` | `<Slot>`: content the app draws (`ViewPane::set_slot_content`) |
 | `notify(text)`, `confirm(text)`, `dialog(title)` | overlays outside the view's box |
 | `time()` | `today()`, `now()` and `Timer`; none means they stay null and still |

@@ -272,9 +272,11 @@ screenshots and the playground.
 
 `Runtime::image(node, prop, frame)` evaluates the asset name and asks `Host::image` for its
 bytes, once per name; the answer is kept until `forget_images`. A denial or failure is a
-`host-denied` diagnostic on the node. A name that is a location (`is_location`: a URL, a data
-URL, a path) is `url-not-allowed` and never reaches the host. Bytes over `MAX_IMAGE_BYTES`
-(8 MB) are refused. `FixtureHost::with_image` grants an image in tests.
+`host-denied` diagnostic on the node. A name that is a location (`is_location`: a URL, an
+address, a path; see [renderer-host.md](renderer-host.md)) is `url-not-allowed` and never
+reaches the host. Bytes over `MAX_IMAGE_BYTES` (8 MB) are refused. `FixtureHost::with_image`
+grants an image in tests.
+Pictures in `Markdown` and followed links: [renderer-host.md](renderer-host.md).
 
 ## Slots
 
