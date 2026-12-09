@@ -136,7 +136,7 @@ fn a_value_that_cannot_be_computed_is_an_error_and_changes_nothing() {
             "{actions}: {eff:?}"
         );
         assert_eq!(rt.local(), local, "{actions}");
-        assert_eq!(messages(&rt).len(), 1, "{actions}");
+        assert_eq!(rt.diagnostics().len(), 1, "{actions}");
     }
 }
 
