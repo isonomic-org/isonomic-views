@@ -22,9 +22,10 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Focus goes back to the popup or dialog a closed popup was opened from; a tall dialog scrolls;
   notifications are announced, take presses and go by themselves after five seconds (the demo
   app's now show in the pane); frames are asked for only while a popup is open.
-- A contained `TimePicker` is a typed field with no list; text fields have no right-click menu;
-  a long press selects no text; a chart shows no hover box and lets the wheel through; a tag's
-  remove button has no tooltip. Only the system's input method window cannot be contained.
+- A contained `TimePicker` is a typed field with no list; text fields have no right-click menu; a
+  finger's long press or double tap selects no text (taps and scrolling still work); a chart shows
+  no hover box and lets the wheel through; a tag's remove button has no tooltip. Only the system's
+  input method window cannot be contained.
 - Tests: views-gpui `contained.rs` (support in `contained_support`) puts a pane smaller than the
   window away from its corner, opens each popup near the pane's edges and checks that no pixel
   outside the pane changes and that the popup is open; it chooses with the keys, closes with

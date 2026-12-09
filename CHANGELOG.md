@@ -49,11 +49,11 @@ workspace shares one version.
 
 - Popups now stay inside the view's pane for every host that does not return `false` from
   `Host::contain_overlays`, including existing hosts: menus, popovers, tooltips, select lists,
-  calendars, dialogs, questions and notifications no longer reach over the window. In a
-  contained pane a `TimePicker` is a typed field, text fields have no right-click menu, a long
-  press selects no text, a chart shows no hover box, and a `Combobox` lists its options
-  without the search box. The demo app's notifications now show in the pane and go by
-  themselves after five seconds.
+  calendars, dialogs, questions and notifications no longer reach over the window. In a contained
+  pane a `TimePicker` is a typed field, text fields have no right-click menu, a finger's long press
+  or double tap selects no text (taps and scrolling still work), a chart shows no hover box, and a
+  `Combobox` lists its options without the search box. The demo app's notifications now show in the
+  pane and go by themselves after five seconds.
 - A `List` record with a description and no title shows the description alone.
 - A link in `Markdown` opens through `Host::open` only, never through the system, and a
   refusal warns as a refused `open` does. A refused `Link to` now warns too.

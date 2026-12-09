@@ -133,10 +133,20 @@ impl ViewPane {
         self.contain.active = n;
         if !stay {
             self.contain.list = None;
-            let depth = self.contain.list_depth;
-            self.focus_back(depth, window, cx);
         }
         act(self, cx);
+        if !stay {
+            // The choice may have closed the popup the list was opened from: the focus goes
+            // back once the next frame shows what is still open.
+            let depth = self.contain.list_depth;
+            cx.on_next_frame(window, move |_, window, cx| {
+                // That frame is drawn after this request; the one after it has the stack.
+                cx.on_next_frame(window, move |this, window, cx| {
+                    let parent_open = depth > 0 && this.contain.stack.len() >= depth;
+                    this.focus_back(if parent_open { depth } else { 0 }, window, cx);
+                });
+            });
+        }
         cx.notify();
     }
 

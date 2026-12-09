@@ -19,9 +19,9 @@ use std::{
 };
 
 use ui::{
-    AnyElement, Bounds, Context, Div, Entity, FocusHandle, InteractiveElement, IntoElement,
-    KeyDownEvent, LongPressEvent, MouseButton, ParentElement, Pixels, StatefulInteractiveElement,
-    Styled, Subscription, Window, canvas,
+    AnyElement, Bounds, Context, Div, Entity, FocusHandle, Hitbox, HitboxBehavior,
+    InteractiveElement, IntoElement, KeyDownEvent, LongPressEvent, MouseButton, MouseDownEvent,
+    ParentElement, Pixels, StatefulInteractiveElement, Styled, Subscription, Window, canvas,
     component::{calendar::CalendarState, time_field::TimeFieldState},
     div, px,
 };
@@ -467,15 +467,7 @@ impl ViewPane {
                             window.request_animation_frame();
                         }
                     },
-                    // A long press inside the pane selects no text: the handles and the edit
-                    // menu of a touch selection are placed by the window, outside the pane.
-                    |b, _, window, _| {
-                        window.on_mouse_event(move |e: &LongPressEvent, phase, window, _| {
-                            if phase.capture() && b.contains(&e.start_position) {
-                                window.prevent_default();
-                            }
-                        });
-                    },
+                    |_, _, _, _| {},
                 )
                 .absolute()
                 .top_0()
@@ -483,6 +475,7 @@ impl ViewPane {
                 .size_full(),
             )
             .children(layer)
+            .child(touch_hold_back())
             .into_any_element()
     }
 
@@ -516,4 +509,38 @@ impl ViewPane {
     pub fn contained_popups(&self) -> usize {
         self.contain.stack.len() + usize::from(self.contain.tip_shown)
     }
+}
+
+/// Over everything the pane draws: a touch selection is held back inside the pane, since its
+/// handles and edit menu would be placed by the window, outside it. A long press, and a touch
+/// double tap, on the pane goes no further than this layer; the press is not claimed, so a slow
+/// tap still taps and a rest-then-drag still scrolls. A press on the host's own UI over the
+/// pane does not reach the pane's hitbox and is left alone.
+fn touch_hold_back() -> AnyElement {
+    canvas(
+        |b, window, _| window.insert_hitbox(b, HitboxBehavior::Normal),
+        |_, hitbox: Hitbox, window, _| {
+            let over = hitbox.clone();
+            window.on_mouse_event(move |e: &LongPressEvent, phase, window, cx| {
+                if phase.capture() && e.phase == ui::TouchPhase::Started && over.is_hovered(window)
+                {
+                    cx.stop_propagation();
+                }
+            });
+            window.on_mouse_event(move |e: &MouseDownEvent, phase, window, cx| {
+                if phase.capture()
+                    && e.click_count >= 2
+                    && ui::base::GlobalState::is_touch_press(cx)
+                    && hitbox.is_hovered(window)
+                {
+                    cx.stop_propagation();
+                }
+            });
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
+    .into_any_element()
 }

@@ -53,6 +53,9 @@ fn a_list_inside_a_popover_keeps_the_popover_open() {
     assert_eq!(s.get("local.inner"), Value::str("y"));
     assert_eq!(s.popups(), 1, "the popover stays open");
     assert_eq!(s.get("local.p"), Value::Bool(true));
+    // The choice gave the focus back to the popover: Escape closes it.
+    s.press("escape");
+    assert_eq!(s.popups(), 0, "the popover had the focus");
 }
 
 fn a_tooltip_at_the_pane_edge_shows_inside_it() {
@@ -400,6 +403,52 @@ fn long_press_the_words(s: &mut Shown) {
     }
 }
 
+/// Tap the text field twice with a finger.
+fn double_tap_the_field(s: &mut Shown) {
+    let field =
+        s.cx.update_window(s.h, |_, window, _| {
+            ui::test::TestWindowExt::find(window, "input-state").bounds()
+        })
+        .expect("field");
+    let at = field.origin + point(px(30.), field.size.height / 2.);
+    s.send(
+        ui::MouseMoveEvent {
+            position: at,
+            ..Default::default()
+        }
+        .to_platform_input(),
+    );
+    for count in [1, 2] {
+        // A finger goes down: offered as a touch drag first, then its mouse events.
+        s.send(
+            ui::TouchDragEvent {
+                phase: ui::TouchPhase::Started,
+                start_position: at,
+                position: at,
+            }
+            .to_platform_input(),
+        );
+        s.send(
+            ui::MouseDownEvent {
+                button: ui::MouseButton::Left,
+                position: at,
+                click_count: count,
+                ..Default::default()
+            }
+            .to_platform_input(),
+        );
+        s.send(
+            ui::MouseUpEvent {
+                button: ui::MouseButton::Left,
+                position: at,
+                click_count: count,
+                ..Default::default()
+            }
+            .to_platform_input(),
+        );
+    }
+}
+
 /// What a long press left: a touch selection in the field, and in the window's text.
 fn touch_selections(s: &mut Shown) -> (bool, bool) {
     let pane = s.pane.clone();
@@ -427,6 +476,17 @@ fn a_long_press_opens_no_touch_menu_in_the_pane() {
     long_press_the_words(&mut s);
     let (field, _) = touch_selections(&mut s);
     assert!(field, "the press selects in the field without containment");
+    // A double tap with a finger is held back too.
+    let mut s = Shown::with(WORDS, true, false);
+    double_tap_the_field(&mut s);
+    assert_eq!(touch_selections(&mut s), (false, false), "double tap");
+    let mut s = Shown::with(WORDS, false, false);
+    double_tap_the_field(&mut s);
+    let (field, _) = touch_selections(&mut s);
+    assert!(
+        field,
+        "the double tap selects in the field without containment"
+    );
 }
 
 fn main() {

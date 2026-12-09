@@ -123,7 +123,7 @@ impl Host for AppHost {
 | `slot(name)` | `<Slot>`: content the app draws (`ViewPane::set_slot_content`) |
 | `notify(text)`, `confirm(text)`, `dialog(title)` | overlays outside the view's box |
 | `time()` | `today()`, `now()` and `Timer`; none means they stay null and still |
-| `contain_overlays()` | whether the view's popups must stay inside the pane; `true` by default (below) |
+| `contain_overlays()` | `false` lets the view's popups reach over the window; `true`, the default, keeps them in the pane (below) |
 
 Return `HostError::Denied` for what the app does not grant and `HostError::Failed` for what
 went wrong; the view reads the message as `request.<name>.error`, and the pane lists it in
@@ -164,8 +164,9 @@ time field under it for `time`), the grid of a `MonthPicker`, a `Dialog`, the qu
 `confirm` and notifications (in the pane's top corner, three at most, each going by itself
 after five seconds like the window's own; the demo app's notifications now show there). A
 `TimePicker` is a typed field with no list, a text field has no right-click menu (its keys
-still cut, copy and paste), a long press selects no text (the touch handles and edit menu
-would be placed by the window), a chart shows no hover box (the wheel still scrolls over it)
+still cut, copy and paste), a finger's long press or double tap on the pane selects no text
+(the touch handles and edit menu would be placed by the window; taps, slow taps and scrolling
+still work), a chart shows no hover box (the wheel still scrolls over it)
 and a tag's remove button no tooltip. Popups take the keys: Up, Down, Home and End move along
 a list, Enter or Space chooses, Escape closes the innermost popup and gives the focus back to
 the popup or dialog it was opened from; a dialog or a question takes the focus and keeps it,
