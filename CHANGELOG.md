@@ -5,6 +5,21 @@ workspace shares one version.
 
 ## Unreleased
 
+### Added
+
+- Tests and spec text (`docs/spec/renderer-fields.md`) for the form controls' `onChange`,
+  `disabled`, `min`, `max`, `step`, `placeholder`, help text and errors, a text area's
+  `minLength`, and the editing keys inside a text field.
+
+### Changed
+
+- A `NumberInput` steps by its `step` on its buttons and the Up and Down keys, held to `min`
+  and `max`, in decimals (three steps of 0.1 store 0.3); before, it stepped by 1.
+- A `Slider` stores its value with the decimals of its step and bounds (0.3, not
+  0.30000001192092896).
+- Confirming the option already chosen in a `Select`, or pressing the segment already chosen
+  in a `SegmentedControl`, no longer writes the value or runs `onChange`.
+
 ## 1.0.0-rc.3 (2026-12-09)
 
 The third release candidate. For apps, the headline is how Views is built in: `ui` now takes
