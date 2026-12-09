@@ -125,7 +125,7 @@ impl ViewPane {
                 let cur = self.rt.eval(id, "bind", frame);
                 let sel = values
                     .iter()
-                    .position(|v| *v == cur || v.to_text() == cur.to_text())
+                    .position(|v| choice::same_choice(v, &cur))
                     .unwrap_or(0);
                 let f = frame.clone();
                 let bar = TabBar::new(self.eid(id, frame))
@@ -134,7 +134,10 @@ impl ViewPane {
                     .children(labels.into_iter().map(|l| Tab::new().label(l)))
                     .on_click(cx.listener(move |this, ix: &usize, _, cx| {
                         let (_, values) = options(&this.rt.eval(id, "options", &f));
-                        if let Some(v) = values.get(*ix).cloned() {
+                        // A press on the segment already chosen changes nothing.
+                        if let Some(v) = values.get(*ix).cloned()
+                            && !choice::same_choice(&v, &this.rt.eval(id, "bind", &f))
+                        {
                             let _ = this.rt.write_bind(id, &f, v.clone());
                             this.fire(id, "onChange", &f, v, cx);
                         }

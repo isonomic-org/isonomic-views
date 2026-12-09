@@ -17,6 +17,7 @@ use views_expr::Value;
 use views_ir::NodeId;
 use views_runtime::Frame;
 
+use super::number::{places, to_places};
 use crate::{
     ViewPane,
     pane::{Held, Slot},
@@ -53,7 +54,11 @@ impl ViewPane {
             let f = frame.clone();
             let sub = cx.subscribe_in(&state, window, move |this, _, ev: &SliderEvent, _, cx| {
                 let (SliderEvent::Change(v) | SliderEvent::Release(v)) = ev;
-                let v = Value::Num(v.start() as f64);
+                let (lo, hi) = this.range(id, &f, 0.0, 100.0);
+                let step = (this.num(id, "step", &f))
+                    .filter(|s| s.is_finite() && *s > 0.0)
+                    .unwrap_or(1.0);
+                let v = Value::Num(on_grid(v.start() as f64, lo, hi, step));
                 if this.rt.eval(id, "bind", &f) != v {
                     let _ = this.rt.write_bind(id, &f, v.clone());
                     this.fire(id, "onChange", &f, v, cx);
@@ -75,7 +80,7 @@ impl ViewPane {
             return div().into_any_element();
         };
         let state = state.clone();
-        if (state.read(cx).value().start() as f64 - cur).abs() > f64::EPSILON {
+        if state.read(cx).value().start() != cur as f32 {
             state.update(cx, |s, cx| s.set_value(cur as f32, window, cx));
         }
         let text = views_expr::fmt_num(cur);
@@ -113,9 +118,7 @@ impl ViewPane {
         let key = self.key(id, frame);
         let (labels, values) = options(&self.rt.eval(id, "options", frame));
         let cur = self.rt.eval(id, "bind", frame);
-        let sel = values
-            .iter()
-            .position(|v| *v == cur || v.to_text() == cur.to_text());
+        let sel = values.iter().position(|v| same_choice(v, &cur));
         let stale = match self.held.get(&key) {
             Some(Held {
                 slot: Slot::Select(_, v),
@@ -143,8 +146,11 @@ impl ViewPane {
                         .and_then(|c| labels.iter().position(|l| l.as_str() == c.as_ref()))
                         .and_then(|i| values.get(i).cloned())
                         .unwrap_or_default();
-                    let _ = this.rt.write_bind(id, &f, v.clone());
-                    this.fire(id, "onChange", &f, v, cx);
+                    // Confirming the option already chosen changes nothing.
+                    if !same_choice(&v, &this.rt.eval(id, "bind", &f)) {
+                        let _ = this.rt.write_bind(id, &f, v.clone());
+                        this.fire(id, "onChange", &f, v, cx);
+                    }
                 },
             );
             self.held.insert(
@@ -186,6 +192,12 @@ impl ViewPane {
     }
 }
 
+/// Whether the option value `v` is the bound value `cur`: equal, or written alike (the
+/// option 2 is the text "2"). The choice shown and the check for a change both use it.
+pub(crate) fn same_choice(v: &Value, cur: &Value) -> bool {
+    v == cur || v.to_text() == cur.to_text()
+}
+
 /// Labels and values of an `options` prop: texts, or records with label and value.
 pub(crate) fn options(v: &Value) -> (Vec<String>, Vec<Value>) {
     let mut labels = Vec::new();
@@ -209,4 +221,66 @@ pub(crate) fn options(v: &Value) -> (Vec<String>, Vec<Value>) {
         }
     }
     (labels, values)
+}
+
+/// A value the library's slider sends, which holds 32-bit numbers, put back on the step grid
+/// counted from `lo` in 64 bits: `lo + k * step`, or an end of the range, rounded to the
+/// decimals the step and `lo` are written in (so a step of 0.1 stores 0.3, not
+/// 0.30000001192092896). Past ten decimals no rounding is done.
+pub(crate) fn on_grid(v: f64, lo: f64, hi: f64, step: f64) -> f64 {
+    // A 32-bit number keeps about seven significant digits.
+    let tol = ((hi - lo).abs().max(lo.abs()).max(1.0) * 1e-6).min(step / 4.0);
+    let near = |a: f64, b: f64| (a - b).abs() <= tol;
+    if near(v, hi) {
+        return hi;
+    }
+    if near(v, lo) {
+        return lo;
+    }
+    let k = ((v - lo) / step).round();
+    let n = lo + k * step;
+    let n = match (places(step), places(lo)) {
+        (Some(a), Some(b)) => to_places(n, a.max(b)),
+        _ => n,
+    };
+    n.clamp(lo, hi)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::widgets::number::places;
+
+    #[test]
+    fn places_hold_only_for_numbers_written_exactly() {
+        assert_eq!(places(0.1), Some(1));
+        assert_eq!(places(2.0), Some(0));
+        assert_eq!(places(0.25), Some(2));
+        assert_eq!(places(1.0 / 3.0), None);
+        assert_eq!(places(1e-11), None);
+    }
+
+    #[test]
+    fn a_slider_value_goes_back_on_its_grid() {
+        assert_eq!(on_grid(0.3_f32 as f64, 0.0, 1.0, 0.1), 0.3);
+        assert_eq!(on_grid(1.0_f32 as f64, 0.0, 1.0, 0.1), 1.0);
+        // A bound with no exact decimals: the grid counted from it, in 64 bits.
+        let third = 1.0 / 3.0;
+        assert_eq!(
+            on_grid((third + 1.0) as f32 as f64, third, 10.0, 1.0),
+            third + 1.0
+        );
+        assert_eq!(on_grid(10.0, third, 10.0, 1.0), 10.0);
+        // The end of a range that is no multiple of the step.
+        assert_eq!(on_grid(10.0, 0.0, 10.0, 3.0), 10.0);
+        assert_eq!(on_grid(9.0, 0.0, 10.0, 3.0), 9.0);
+    }
+
+    #[test]
+    fn a_choice_is_the_same_when_it_is_written_alike() {
+        assert!(same_choice(&Value::Num(2.0), &Value::str("2")));
+        assert!(same_choice(&Value::str("a"), &Value::str("a")));
+        assert!(!same_choice(&Value::str("a"), &Value::Null));
+        assert!(same_choice(&Value::str(""), &Value::Null));
+    }
 }

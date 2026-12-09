@@ -33,7 +33,13 @@ impl ViewPane {
         let want = cur.map(views_expr::fmt_num).unwrap_or_default();
         if !self.held.contains_key(&key) {
             let w = want.clone();
-            let state = cx.new(|cx| InputState::new(window, cx).default_value(w));
+            let state = cx.new(|cx| {
+                let mut s = InputState::new(window, cx).default_value(w);
+                // The library steps the text by 1 itself unless it is told not to; leave the
+                // step to the pane, which reads `step`, `min` and `max`.
+                s.set_step(None, window, cx);
+                s
+            });
             let f = frame.clone();
             let change =
                 cx.subscribe_in(&state, window, move |this, st, ev: &InputEvent, _, cx| {
@@ -55,12 +61,27 @@ impl ViewPane {
                 window,
                 move |this, _, ev: &NumberInputEvent, _, cx| {
                     let NumberInputEvent::Step(a) = ev;
-                    let s = this.num(id, "step", &f).unwrap_or(1.0);
-                    let cur = this.rt.eval(id, "bind", &f).as_num().unwrap_or(0.0);
+                    if this.flag(id, "disabled", &f) {
+                        return;
+                    }
+                    // A step that is not a positive finite number is 1, as on a slider.
+                    let s = (this.num(id, "step", &f))
+                        .filter(|s| s.is_finite() && *s > 0.0)
+                        .unwrap_or(1.0);
+                    let cur = (this.rt.eval(id, "bind", &f).as_num())
+                        .filter(|n| n.is_finite())
+                        .unwrap_or(0.0);
                     let next = if *a == StepAction::Increment {
                         cur + s
                     } else {
                         cur - s
+                    };
+                    // Rounded to the decimals of the step, or of the value when it has more
+                    // (ten at most), so a value with binary noise in it (0.1 + 0.2) comes back
+                    // to the step's decimals; a step finer than ten decimals is added as it is.
+                    let next = match places(s) {
+                        Some(a) => to_places(next, a.max(places(cur).unwrap_or(0))),
+                        None => next,
                     };
                     this.set_number(id, &f, next, cx);
                 },
@@ -86,7 +107,9 @@ impl ViewPane {
         // Text that is not a number yet ("-", ".") stays while the reader is typing it.
         let typing =
             typed.is_none() && ui::Focusable::focus_handle(state.read(cx), cx).is_focused(window);
-        if typed != cur && !(cur.is_none() && shown.is_empty()) && !typing {
+        // The text is replaced only when it differs from the value's text too: a value finer
+        // than the ten decimals shown reads back as another number but is shown as it stands.
+        if typed != cur && shown != want && !(cur.is_none() && shown.is_empty()) && !typing {
             state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
         }
         self.note(id, frame, &want);
@@ -147,4 +170,21 @@ impl ViewPane {
             self.fire(id, "onChange", f, v, cx);
         }
     }
+}
+
+/// How many decimals `n` is written with, if it is written exactly in ten or fewer: 0.1 has
+/// one, 1/3 and 1e-11 have none that hold.
+pub(crate) fn places(n: f64) -> Option<usize> {
+    let t = views_expr::fmt_num(n);
+    let p = t.find('.').map_or(0, |p| t.len() - p - 1);
+    (t.parse::<f64>().ok() == Some(n)).then_some(p)
+}
+
+/// `n` rounded to `places` decimals, so that steps of 0.1 add up to 0.3 and not to
+/// 0.30000000000000004.
+pub(crate) fn to_places(n: f64, places: usize) -> f64 {
+    if !n.is_finite() {
+        return n;
+    }
+    format!("{n:.places$}").parse().unwrap_or(n)
 }
