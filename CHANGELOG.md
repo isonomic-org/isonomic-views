@@ -20,6 +20,17 @@ workspace shares one version.
 
 ### Changed
 
+- Actions refuse a whole scope as a path (`set(local, 5)`) and a write through a missing list
+  position or a name on a list, with `Effect::Error` and an `action` diagnostic, where they
+  replaced the scope or reported `Effect::Set` for nothing stored. `Runtime::set_state` and
+  two-way binding refuse the same paths.
+- A loop variable named `local`, `shared` or `data` is written where it is read: the item.
+- An action list with a syntax error records an `expr-syntax` diagnostic.
+- Every expression function that gives text keeps to `max_text` with a size error.
+- `date(text)` takes only `YYYY-MM-DD` (four, two, two digits); `2024-01-059`, `2024-+1-05`
+  and `24-01-05` are null.
+- `Skeleton lines` is no longer checked against the 1 to 10 text clamp range.
+- Class utilities with a signed or zero-padded number (`gap-+3`, `p-03`) are `bad-class`.
 - `sortBy` orders keys of mixed kinds (numbers, text, dates, true/false, other) with null
   and NaN keys last, where it could panic before.
 - Dates a formula makes stay in years 0001 to 9999: `date(y, m, d)`, `addDays`, `addMonths`,

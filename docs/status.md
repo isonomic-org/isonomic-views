@@ -2,6 +2,32 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Action paths, the text limit, strict dates, skeleton lines, class numbers
+
+Fixes #68, #72, #74, #77, #81, #82, #87 and #91.
+
+- Actions: a whole scope (`set(local, 5)`, `toggle(local)`, `append(shared, 1)`) is not a
+  path, and a write through a list position that does not exist (`local.items[9]`, a removed
+  loop item) or a name on a list (`local.items.name`) stores nothing. Each gives
+  `Effect::Error` and an `action` diagnostic instead of replacing the scope or reporting
+  `Effect::Set`. `set_state` and two-way binding refuse the same paths. `reset()` with no
+  path still restores all local state.
+- A loop variable named `local`, `shared` or `data` stands for its item for writes as it does
+  for reads (and for what its bindings depend on); over computed items it is not writable.
+- An action list that does not parse records an `expr-syntax` diagnostic on the node; it
+  goes when the list next runs.
+- `text`, `upper`, `lower` and `trim` build the text of a list or record only up to the text
+  limit, and every function's text result past `max_text` is a size error (`upper` that
+  grows, `formatDate` and `formatTime` with long patterns, `plural`, `currency`).
+- `date(text)` reads exactly `YYYY-MM-DD`: no sign, no short parts, no further digit after
+  the day. A time after the day is still ignored.
+- The 1 to 10 `lines` range applies to `Text` and `Heading` only; `<Skeleton lines="12">`
+  validates (the renderer draws 1 to 12).
+- Class numbers are plain tokens: `gap-+3`, `p-03`, `w-008` are `bad-class`.
+- Tests: `crates/views-runtime/tests/action_paths.rs`,
+  `crates/views-expr/tests/text_limit_dates.rs`, `crates/views-catalog/tests/lines_numbers.rs`
+  and the unit test in `crates/views-expr/src/bounded.rs`.
+
 ## 2026-12-09 · No panics in sorting and date arithmetic
 
 Fixes #60, #69, #76 and #79.
