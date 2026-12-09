@@ -22,8 +22,10 @@ host API of 1.0.0-rc.4 is kept and added to; one result a host may match on chan
 - A `query` or `call` whose answer at once (`Reply::Now`) cannot be stored now gives
   `Effect::Host { ok: false, message }` instead of `Effect::Error`. Host code that matches
   `Effect::Error` to find such failures should match the failed `Effect::Host` instead.
-  Before: `Effect::Error(message)`. After:
-  `Effect::Host { request, ok: false, message: Some(message) }`.
+  Before: `Effect::Error("query: <why>")` (or `"call: <why>"`). After:
+  `Effect::Host { request: "query NAME", ok: false, message: Some("<why>") }` (or
+  `"call NAME"`); the message no longer starts with the action's name, and
+  `request.NAME.error` holds it too.
 
 ### Added
 
