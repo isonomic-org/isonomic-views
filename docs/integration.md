@@ -207,9 +207,12 @@ cx.subscribe(&pane, |app, pane, event, cx| {
     let ViewEvent::Acted(effects) = event else { return };
     for effect in effects {
         match effect {
+            // A request that failed, refused by the host or with an answer that could not
+            // be stored, at once or later: ok false and the message.
             Effect::Host { request, ok, message } => { /* "call approve", true, None */ }
             Effect::Set { path, value } => { /* "shared.approved", … */ }
-            Effect::Error(why) => { /* an action could not run */ }
+            // An action that could not run, such as a malformed one or a refused write.
+            Effect::Error(why) => { /* "set: …" */ }
             _ => {}
         }
     }

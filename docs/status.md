@@ -2,6 +2,23 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Requests: an answer at once that cannot be stored fails; the scope follows the newest request
+
+- Fixed: an answer at once (`Reply::Now`) that cannot be stored, over a limit on the size of
+  state, now fails its request as a later answer does: nothing is stored, `request.NAME.error`
+  says why, the rest of the list does not run, the node carries the `limit-state` diagnostic,
+  and the effect is `Effect::Host { ok: false, message }` instead of `Effect::Error`.
+- Fixed: the `request` scope follows the newest request of each name, of either kind, by its
+  ticket. The end of an older request (an answer, a failure, a timeout, its node leaving) no
+  longer changes the entry while a newer one has started: an answered `query("save", ...)`
+  leaves `request.save.pending` true while a newer `call("save")` waits.
+- Changed: a request that starts or ends computes again only the bindings that read its name
+  (or the whole scope), and only when its `pending` or `error` changed; before, every binding
+  on `request` was computed again.
+- The requests part of the runtime spec moved to `docs/spec/runtime-requests.md`.
+- Tests: `crates/views-runtime/tests/request_scope.rs`; `state_size.rs` now expects the failed
+  request at once.
+
 ## 2026-12-09 · Timers hidden between frames, timers in document order, timer periods checked
 
 - Fixed: a `Timer` hidden between two frames, by its `If` or `Else` turning or by its row
