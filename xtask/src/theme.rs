@@ -3,46 +3,206 @@
 
 //! Rule 5, tokens only: inside the renderer only `style.rs` reads the component library's
 //! theme or names its icon set. Every other file draws with `style::Tokens` and asks `style`
-//! for an icon, so a theme or icon rename in the library changes one file.
+//! for an icon, so a theme or icon rename in the library changes one file. The allow-list is
+//! one file, `crates/views-gpui/src/style.rs`; the check reads every other source file under
+//! `crates/views-gpui/src` (tests are not renderer code and are not read).
+//!
+//! What counts as reading the theme or naming icons, in code (comments and string literals
+//! are left out first):
+//! - an identifier with `Theme` in it (`Theme`, `ActiveTheme`, `ThemeMode`, `PlotTheme`), one
+//!   that ends in `Tokens` other than the renderer's own `Tokens` (`ColorTokens`), one that
+//!   ends in `Colors` (`StatusColors`), and `IconName`;
+//! - a call to `.theme()` or a read of an app global (`global::<`, `try_global`,
+//!   `global_mut`): the theme is one;
+//! - `.path(` on a line whose string names `icons/`, an icon drawn by its file;
+//! - `include!` and `#[path`, which would bring code from elsewhere past the check.
+//!
+//! `style.rs` may name all of these, but may not hand them on under another name: a `pub use`
+//! or `pub type` that names one is reported there too.
 
 use std::path::{Path, PathBuf};
 
-/// What reads the theme or names the icon set, as code writes it.
-const NAMES: &[&str] = &[
+/// Calls and attributes that read the theme or bring code past the check.
+const CALLS: &[&str] = &[
     ".theme()",
-    "ActiveTheme",
-    "Theme::",
-    "ThemeMode",
-    "ThemeColor",
-    "IconName",
+    "global::<",
+    "try_global",
+    "global_mut",
+    "include!",
+    "#[path",
 ];
 
 /// The file allowed to name them.
 const STYLE: &str = "style.rs";
 
-/// The lines of one renderer source that read the theme or name the icon set, as
-/// `line: name`. Comment lines are skipped.
-pub fn scan_source(text: &str) -> Vec<String> {
-    let mut found = Vec::new();
-    for (i, line) in text.lines().enumerate() {
-        let l = line.trim_start();
-        if l.starts_with("//") {
-            continue;
+/// What an identifier says, if it names the theme or the icon set.
+fn names_theme(ident: &str) -> bool {
+    ident.contains("Theme")
+        || (ident.ends_with("Tokens") && ident != "Tokens")
+        || (ident.ends_with("Colors") && ident.len() > "Colors".len())
+        || ident == "IconName"
+}
+
+/// The text with comments blanked out, and the text with comments and string and character
+/// literals blanked out. Line breaks are kept, so line numbers still agree.
+pub fn strip(text: &str) -> (String, String) {
+    let c: Vec<char> = text.chars().collect();
+    let (mut kept, mut code) = (String::new(), String::new());
+    let blank = |ch: char| if ch == '\n' { '\n' } else { ' ' };
+    let mut i = 0;
+    while i < c.len() {
+        let next = c.get(i + 1).copied();
+        if c[i] == '/' && next == Some('/') {
+            while i < c.len() && c[i] != '\n' {
+                kept.push(' ');
+                code.push(' ');
+                i += 1;
+            }
+        } else if c[i] == '/' && next == Some('*') {
+            let mut depth = 0;
+            while i < c.len() {
+                if c[i] == '/' && c.get(i + 1) == Some(&'*') {
+                    depth += 1;
+                } else if c[i] == '*' && c.get(i + 1) == Some(&'/') {
+                    depth -= 1;
+                    if depth == 0 {
+                        kept.push_str("  ");
+                        code.push_str("  ");
+                        i += 2;
+                        break;
+                    }
+                }
+                kept.push(blank(c[i]));
+                code.push(blank(c[i]));
+                i += 1;
+            }
+        } else if c[i] == '"' || (c[i] == 'r' && matches!(next, Some('"') | Some('#'))) {
+            // A string, or a raw string `r"…"` / `r#"…"#`.
+            let start = i;
+            let mut hashes = 0;
+            let raw = c[i] == 'r';
+            if raw {
+                i += 1;
+                while c.get(i) == Some(&'#') {
+                    hashes += 1;
+                    i += 1;
+                }
+                if c.get(i) != Some(&'"') {
+                    // `r#ident`, not a string.
+                    for &ch in &c[start..i] {
+                        kept.push(ch);
+                        code.push(ch);
+                    }
+                    continue;
+                }
+            }
+            i += 1;
+            while i < c.len() {
+                if !raw && c[i] == '\\' {
+                    i += 2;
+                    continue;
+                }
+                if c[i] == '"' && (0..hashes).all(|k| c.get(i + 1 + k) == Some(&'#')) {
+                    i += 1 + hashes;
+                    break;
+                }
+                i += 1;
+            }
+            let end = i.min(c.len());
+            for &ch in &c[start..end] {
+                kept.push(ch);
+                code.push(blank(ch));
+            }
+        } else if c[i] == '\'' {
+            // A character literal (`'"'`, `'\n'`), or a lifetime, which is kept.
+            let len = match (next, c.get(i + 2), c.get(i + 3)) {
+                (Some('\\'), _, _) => (i + 2..c.len()).find(|&k| c[k] == '\'').map(|k| k + 1 - i),
+                (Some(_), Some('\''), _) => Some(3),
+                _ => None,
+            };
+            match len {
+                Some(n) => {
+                    for &ch in &c[i..(i + n).min(c.len())] {
+                        kept.push(ch);
+                        code.push(blank(ch));
+                    }
+                    i += n;
+                }
+                None => {
+                    kept.push('\'');
+                    code.push('\'');
+                    i += 1;
+                }
+            }
+        } else {
+            kept.push(c[i]);
+            code.push(c[i]);
+            i += 1;
         }
-        if let Some(name) = NAMES.iter().find(|n| names(l, n)) {
-            found.push(format!("{}: {name}", i + 1));
+    }
+    (kept, code)
+}
+
+/// The identifiers of a line of code.
+fn idents(line: &str) -> impl Iterator<Item = &str> {
+    line.split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .filter(|w| w.starts_with(|c: char| c.is_alphabetic() || c == '_'))
+}
+
+/// What one line of code (`code`, with comments and strings blanked; `kept`, with the
+/// strings) reads of the theme or the icon set.
+fn line_hits(kept: &str, code: &str) -> Vec<String> {
+    let mut out: Vec<String> = idents(code)
+        .filter(|w| names_theme(w))
+        .map(str::to_string)
+        .collect();
+    out.extend(
+        CALLS
+            .iter()
+            .filter(|c| code.contains(*c))
+            .map(|c| c.to_string()),
+    );
+    if code.contains(".path(") && kept.contains("icons/") {
+        out.push("an icon by its path".into());
+    }
+    out.dedup();
+    out
+}
+
+/// The lines of one renderer source that read the theme or name the icon set, as
+/// `line: what`.
+pub fn scan_source(text: &str) -> Vec<String> {
+    let (kept, code) = strip(text);
+    let mut found = Vec::new();
+    for (i, (k, c)) in kept.lines().zip(code.lines()).enumerate() {
+        for hit in line_hits(k, c) {
+            found.push(format!("{}: {hit}", i + 1));
         }
     }
     found
 }
 
-/// `name` appears in `line`, and when it starts with a letter, not as the end of a longer
-/// identifier (`MyTheme::` is not `Theme::`).
-fn names(line: &str, name: &str) -> bool {
-    let ident = |c: char| c.is_alphanumeric() || c == '_';
-    line.match_indices(name).any(|(at, _)| {
-        !name.starts_with(ident) || !line[..at].chars().next_back().is_some_and(ident)
-    })
+/// The lines of `style.rs` that hand the theme or the icon set on under a public name, as
+/// `line: what`.
+pub fn scan_style(text: &str) -> Vec<String> {
+    let (kept, code) = strip(text);
+    let mut found = Vec::new();
+    let mut public = false;
+    for (i, (k, c)) in kept.lines().zip(code.lines()).enumerate() {
+        let t = c.trim_start();
+        if t.starts_with("pub use") || t.starts_with("pub type") {
+            public = true;
+        }
+        if public {
+            for hit in line_hits(k, c) {
+                found.push(format!("{}: {hit} made public", i + 1));
+            }
+        }
+        if public && c.contains(';') {
+            public = false;
+        }
+    }
+    found
 }
 
 /// Whether a file of the renderer may read the theme: only `style.rs` at the top of `src`.
@@ -57,81 +217,24 @@ pub fn renderer_files(root: &Path) -> Vec<PathBuf> {
     files
 }
 
-/// Every place outside `style.rs` that reads the theme or names the icon set, as
-/// `file:line: name`.
+/// Every place that breaks the rule, as `file:line: what`.
 pub fn check(root: &Path) -> Vec<String> {
     let src = root.join("crates/views-gpui/src");
     let mut out = Vec::new();
     for file in renderer_files(root) {
-        if allowed(&src, &file) {
-            continue;
-        }
         let text = std::fs::read_to_string(&file).unwrap_or_default();
-        for found in scan_source(&text) {
-            out.push(format!("{}:{found}", file.display()));
+        let found = if allowed(&src, &file) {
+            scan_style(&text)
+        } else {
+            scan_source(&text)
+        };
+        for f in found {
+            out.push(format!("{}:{f}", file.display()));
         }
     }
     out
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn each_name_is_found_on_its_line() {
-        let text = "use ui::component::ActiveTheme;\n\
-                    fn f(cx: &App) { let t = cx.theme(); }\n\
-                    fn g() -> IconName { IconName::Close }\n\
-                    fn h(cx: &mut App) { Theme::change(ThemeMode::Dark, None, cx); }\n";
-        assert_eq!(
-            scan_source(text),
-            ["1: ActiveTheme", "2: .theme()", "3: IconName", "4: Theme::"]
-        );
-    }
-
-    #[test]
-    fn comments_and_longer_names_are_not_found() {
-        let text = "// reads cx.theme() through style::tokens\n\
-                    /// An IconName from style.\n\
-                    fn f() { MyTheme::new(); let t = style::tokens(cx); }\n";
-        assert!(scan_source(text).is_empty(), "{:?}", scan_source(text));
-    }
-
-    #[test]
-    fn only_style_at_the_top_of_src_is_allowed() {
-        let src = Path::new("/r/crates/views-gpui/src");
-        assert!(allowed(src, &src.join("style.rs")));
-        assert!(!allowed(src, &src.join("render.rs")));
-        assert!(!allowed(src, &src.join("widgets/style.rs")));
-    }
-
-    #[test]
-    fn the_renderer_reads_the_theme_only_in_style() {
-        let root = crate::root();
-        let files = renderer_files(&root);
-        assert!(files.len() > 10, "found only {} files", files.len());
-        let style = std::fs::read_to_string(root.join("crates/views-gpui/src/style.rs"))
-            .unwrap_or_default();
-        assert!(!scan_source(&style).is_empty(), "style.rs reads the theme");
-        let bad = check(&root);
-        assert!(bad.is_empty(), "{}", bad.join("\n"));
-    }
-
-    #[test]
-    fn a_file_that_reads_the_theme_fails_the_check() {
-        let dir = std::env::temp_dir().join(format!("xtask-theme-{}", std::process::id()));
-        let src = dir.join("crates/views-gpui/src");
-        std::fs::create_dir_all(src.join("widgets")).expect("make dirs");
-        std::fs::write(src.join("style.rs"), "fn t(cx: &App) { cx.theme(); }\n").expect("write");
-        std::fs::write(
-            src.join("widgets/badge.rs"),
-            "use ui::assets::IconName;\nfn ok() {}\n",
-        )
-        .expect("write");
-        let bad = check(&dir);
-        std::fs::remove_dir_all(&dir).ok();
-        assert_eq!(bad.len(), 1, "{bad:?}");
-        assert!(bad[0].ends_with("badge.rs:1: IconName"), "{bad:?}");
-    }
-}
+#[path = "theme_tests.rs"]
+mod tests;
