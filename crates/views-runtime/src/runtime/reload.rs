@@ -3,7 +3,10 @@
 
 //! What a host changes from outside: fresh `data` values, and state by dotted path.
 
+use std::collections::BTreeSet;
+
 use views_expr::Value;
+use views_ir::{Diagnostic, NodeId, Severity};
 
 use crate::Runtime;
 
@@ -29,7 +32,48 @@ impl Runtime {
             name.is_some_and(|want| want != n)
         });
         self.invalidate(&name.map_or_else(|| "data".to_string(), |n| format!("data.{n}")));
-        self.fetch_data();
+        self.fetch_data(None);
+    }
+
+    /// Ask the host for every `data.<name>` the view reads that is not loaded yet. With
+    /// `only`, the names read by those nodes: every other node's names were asked for when
+    /// it arrived or last changed, and only `reload_data` forgets an answer, asking again.
+    pub(crate) fn fetch_data(&self, only: Option<&BTreeSet<NodeId>>) {
+        let mut names = BTreeSet::new();
+        let nodes: Vec<&views_ir::Node> = match only {
+            Some(ids) => ids.iter().filter_map(|id| self.doc.nodes.get(id)).collect(),
+            None => self.doc.nodes.values().collect(),
+        };
+        self.count(nodes.len());
+        for n in nodes {
+            for prop in n.bindings.keys() {
+                for d in &self
+                    .parsed(n.id, prop)
+                    .map_or_else(BTreeSet::new, |p| p.deps.clone())
+                {
+                    if let Some(rest) = d.strip_prefix("data.") {
+                        names.insert(rest.split('.').next().unwrap_or(rest).to_string());
+                    }
+                }
+            }
+        }
+        for name in names {
+            if self.data.borrow().contains_key(&name) {
+                continue;
+            }
+            let v = match self.host.data(&name) {
+                Ok(v) => v,
+                Err(e) => {
+                    let d = Diagnostic::new("host-denied", Severity::Warning, e.to_string());
+                    self.errors
+                        .borrow_mut()
+                        .insert((0, format!("data.{name}")), d);
+                    Value::Null
+                }
+            };
+            self.data.borrow_mut().insert(name, v);
+            self.invalidate("data");
+        }
     }
 
     /// Read state by a dotted path: `local.open`, `shared.seats`, `data.sales.total` or
