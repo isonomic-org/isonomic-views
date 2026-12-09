@@ -54,7 +54,11 @@ streaming state, so streaming can continue after them.
 
 `insert`, `remove`, `move`, `set_prop`, `set_text`, plus `set_meta` (span and completeness,
 not visible). `diff(old, new)` emits removes first (only the top of each removed subtree), then
-in new document order: inserts, moves and prop or text changes. Moves are minimal: siblings on
+in new document order: inserts, moves and prop or text changes. A removed subtree that still
+holds a node of the new map (an unwrapped child) is removed last, after that node moved out.
+The `index` of an insert or move is read against the child list as it stands when the patch is
+applied: it puts the node right after its previous sibling of the new map (first when it has
+none), so the patches replay in order to the new child order. Moves are minimal: siblings on
 a longest increasing subsequence of old positions do not move. `apply(doc, patches)` replays
 them and ignores a patch that names an unknown node, an unknown parent, or (for a move) a
 parent inside the moved node; tests check `apply(old, diff(old, new)) == new` across streaming and random edits.
