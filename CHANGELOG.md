@@ -7,6 +7,15 @@ workspace shares one version.
 
 ### Added
 
+- `views_ir::CODES`, `is_code` and `code_meaning`: every diagnostic code with its meaning, a
+  stable list; the authoring guide and the specification list it.
+- `views_ir::cap` and `MAX_PER_CODE`: one mistake repeated is reported once with a count, and
+  no code has more than 10 diagnostics in a list.
+- `Diagnostic::position`, `Diagnostic::end_position`, `views_ir::position` and `Position`:
+  1-based line and column in characters.
+- `views_catalog::validate_complete`: every diagnostic of a map whose source has ended.
+- `views_catalog::validate_artifact` and `Artifact::is_streaming`: diagnostics wait only while
+  the source streams in.
 - `Limits::max_state_values` (50,000), `max_state_text` (1 MB) and `max_record_fields`
   (500): a write that would pass them is refused with a `limit-state` diagnostic. Limits
   saved without them read with the defaults. `views_runtime::action_arity`.
@@ -16,9 +25,21 @@ workspace shares one version.
 - Tests for timer props written as text, pauses between frames, the timer limit, the clock
   scope, dialog grants, failing requests, data denials across edits, shared changes next to
   an own write, the node limit, nearest-name hints and the root of a view.
+- Tests and spec text for number literals, names, index access, equality, arithmetic, cut
+  input, and `round`, `floor`, `ceil`, `sqrt`, `clamp`, `startsWith`, `text`, `sortBy`,
+  `reverse`, `merge` and `coalesce` at their edges.
 
 ### Changed
 
+- `ui` takes the component library from git at the commit in `UI_REF`, so an app depends on
+  `views-gpui` and `ui` from git at a tag and patches the library's git source to its own
+  checkout if it has one; `cargo xtask scratch-host` checks it.
+- `views_catalog::validate` holds back a catalog diagnostic on a node the end of the source
+  is still inside until the node is complete; `validate`, `check` and `Runtime::diagnostics`
+  return capped lists. The viewer pane holds back only while the view streams in.
+- `markup::line_col` counts `\r\n` and a lone `\r` as one line break.
+- The authoring guide lists the diagnostic codes and says that maps, media players and
+  embedded pages are a `Slot`.
 - Every list in a written value is held to the list limit, not only the outermost.
 - Refused, and nothing stored: a path through a number, text, true/false value or date;
   `toggle` on anything but true, false or null; `append` and `remove` on anything but a
@@ -38,6 +59,11 @@ workspace shares one version.
   drops the rest of its list; an own `shared` write picks up other viewers' changes.
 - The node limit is reported once, not once per dropped node. Names of one or two letters get
   no nearest-name hint.
+- A number literal too large for a double is a parse error, and a number shown as text keeps
+  its shortest form up to ten decimals. `rows['0']` on a list reads item 0. Comparing lists
+  or records costs a step per item. A formula cut after `=`, `&`, `|` or `!`, or inside
+  lambda parameters, is incomplete. `clamp` keeps `lo` on a reversed range; `round`, `floor`
+  and `ceil` never give -0; `coalesce` stops at the first value that is not null.
 
 ## 1.0.0-rc.2 (2026-12-09)
 

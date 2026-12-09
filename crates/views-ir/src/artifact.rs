@@ -72,6 +72,8 @@ pub struct Artifact {
     full_reparses: u64,
     /// Bytes streamed in past the source limit and not kept.
     dropped: usize,
+    /// The last change was an append.
+    streaming: bool,
 }
 
 impl Artifact {
@@ -97,6 +99,7 @@ impl Artifact {
             grow,
             full_reparses: 0,
             dropped: 0,
+            streaming: false,
         }
     }
 
@@ -119,6 +122,13 @@ impl Artifact {
         self.full_reparses
     }
 
+    /// Whether the last change was [`Artifact::append`]: the source may still be arriving.
+    /// False after [`Artifact::create`], [`Artifact::replace_source`] and a successful
+    /// [`Artifact::apply_edits`].
+    pub fn is_streaming(&self) -> bool {
+        self.streaming
+    }
+
     /// Bytes streamed in past the source limit and dropped. Zero until the limit is reached.
     pub fn dropped(&self) -> usize {
         self.dropped
@@ -133,6 +143,7 @@ impl Artifact {
     /// `doc().diagnostics` after each append, and the append that cuts the source already
     /// has `limit-source` there.
     pub fn append(&mut self, chunk: &str) -> Vec<Patch> {
+        self.streaming = true;
         if self.dropped > 0 {
             self.dropped += chunk.len();
             self.stretch_cut_diagnostic();
@@ -181,6 +192,7 @@ impl Artifact {
 
     /// Replace the whole source (the host re-sent it) and return the patches.
     pub fn replace_source(&mut self, source: String) -> Vec<Patch> {
+        self.streaming = false;
         let mut grown = source.starts_with(self.source.as_str());
         if self.dropped > 0 {
             // The map carries a diagnostic the streaming state does not know of: build anew.
@@ -228,6 +240,7 @@ impl Artifact {
         if text.len() > self.limits.max_source {
             return Err(EditError::TooLarge { bytes: text.len() });
         }
+        self.streaming = false;
         if self.dropped == 0 {
             return Ok(self.replace_source(text));
         }

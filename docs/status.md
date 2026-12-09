@@ -18,6 +18,55 @@ What is built, newest first. Every deviation from the issues is stated here.
   `every` and `repeat` constants. Tests: `timer_edges.rs`, `host_state_edges.rs`
   (views-runtime), `node_limit.rs` (views-ir), `hints_roots.rs` (views-catalog).
 
+## 2026-12-09 · Formula language and function edges
+
+- Number literals, the names a formula reads, index access, equality, arithmetic, cut input
+  and the limits are pinned by `language_edges.rs`; `round`, `floor`, `ceil`, `sqrt`,
+  `clamp`, `startsWith`, `text`, `sortBy`, `reverse`, `merge` and `coalesce` at null, NaN,
+  infinity, wrong types and large inputs by `function_edges.rs`, both in views-expr.
+- Changed: a number literal too large for a double is a parse error, not infinity. A number
+  shown as text keeps its shortest form up to ten decimals (`1234567.891`). `rows['0']` on
+  a list reads item 0, as `set` and `bind` write it. Comparing lists or records costs a step
+  per item. A cut `=`, `&`, `|` or `!` at the end, and a cut lambda parameter list, are
+  incomplete. `clamp` keeps `lo` on a reversed range and lets NaN through. `round`, `floor`
+  and `ceil` never give -0. `coalesce` stops at the first value that is not null.
+- Not built: a loop variable named after a state root (`local`, `shared`, `data`,
+  `request`) hides it inside the loop with no diagnostic. `sqrt` of a negative number stays
+  NaN, as the spec says.
+
+## 2026-12-09 · The component library from git
+
+- `crates/ui` takes Isonomic UI from git at the commit in `UI_REF`
+  (`https://github.com/isonomic-org/isonomic-ui`), not from a path next to the repository. An
+  app depends on `views-gpui` and `ui` from git at a tag and, when it builds the library from
+  its own checkout, adds one `[patch."https://github.com/isonomic-org/isonomic-ui"]` stanza;
+  `docs/integration.md` says how. `cargo xtask deps` checks that `UI_REF` and the rev agree.
+- `cargo xtask scratch-host` writes an app next to the repository that takes Views from git at
+  the current commit with that patch, and checks that one patched copy of the library is
+  linked; `--build` also compiles it. CI runs it. It needs the network (git and crates.io),
+  so it is a task, not a test.
+
+## 2026-12-09 · Diagnostics: streaming, a cap per code, positions, a published list of codes
+
+- `validate` holds back a catalog diagnostic on a node of the open path (the nodes the end of
+  the source is still inside) until it is complete, so a half-written attribute, text or child
+  does not flash an error; no prefix of a corpus view raises one. An element closed by an
+  ancestor's closing tag is reported. `check` and the new `validate_complete` hold nothing
+  back; `validate_artifact` holds back only while the artifact streams (`is_streaming`), and
+  the viewer pane uses it, so a source given whole, replaced or edited shows everything.
+- `views_ir::cap` folds one mistake repeated past 10 of its code into the first, ending
+  `(and N more like it)`, and keeps at most 10 of a code, the last `and N more like these`.
+  The validator and `Runtime::diagnostics` return capped lists. Two tests that counted 11 or
+  more identical diagnostics now count one with its count.
+- `Diagnostic::position(src)` and `end_position`, and `views_ir::position`: 1-based line and
+  column in characters. `markup::line_col` now treats `\r\n` as one break and a lone `\r` as
+  one, and no longer counts the `\r` as a column.
+- `views_ir::CODES` lists the 43 codes with their meanings; the node map page and the
+  authoring guide list them, and tests check every emitted code against it. The guide's
+  `Slot` entry says maps, media players and embedded pages are a `Slot`.
+- Spans are tested over streamed prefixes of the corpus, with multi-byte text and CR LF, past
+  the source limit and after an edit removed the node.
+
 ## 2026-12-09 · State size limits and the edges of actions
 
 - Stored state is bounded whole: every list and record in a write, and each scope's values

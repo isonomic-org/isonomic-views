@@ -12,9 +12,12 @@
 
 mod artifact;
 mod build;
+mod cap;
+mod codes;
 mod diff;
 mod grow;
 mod limits;
+mod position;
 
 use std::collections::BTreeMap;
 
@@ -22,8 +25,11 @@ use serde::{Deserialize, Serialize};
 
 pub use artifact::{Artifact, Edit, EditError};
 pub use build::fingerprint;
+pub use cap::{MAX_PER_CODE, cap};
+pub use codes::{CODES, code_meaning, is_code};
 pub use diff::{apply, diff};
 pub use limits::Limits;
+pub use position::{Position, position};
 pub use views_markup as markup;
 
 pub type NodeId = u32;
@@ -95,7 +101,7 @@ impl Node {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Severity {
     Info,
@@ -113,7 +119,8 @@ impl From<markup::Severity> for Severity {
     }
 }
 
-/// A machine-readable problem report. Shared by the parser, the limits and the validator.
+/// A machine-readable problem report. Shared by the parser, the limits, the validator and the
+/// runtime. `code` is one of [`CODES`]; [`Diagnostic::position`] gives the line and column.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Diagnostic {
     pub code: String,
