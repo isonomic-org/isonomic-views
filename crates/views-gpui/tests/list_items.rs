@@ -42,19 +42,21 @@ fn a_list_of_records_draws_title_description_and_badge() {
 fn marks(s: &mut Shown, title: &str) -> Vec<(f32, f32)> {
     let top = s.find_y(title).expect("the title is drawn");
     let mut bottom = top;
-    while s.line_at(bottom + 1.).starts_with(title) {
+    // Only the title's own line: never down to the next block's text.
+    while bottom < top + 30. && s.line_at(bottom + 1.).trim_end() == title {
         bottom += 1.;
     }
     let (px, scale, width) = s.pixels();
     let text_left = s.left_of(top, title).expect("the title is selectable");
     let rows = px.len() / width;
-    let end = ((text_left - 1.) * scale) as usize;
+    // Stop short of the title's first glyph, whose edge may be shaded into this column.
+    let end = ((text_left - 2.) * scale) as usize;
     let (r0, r1) = (
         ((top - 1.) * scale) as usize,
         ((bottom + 1.) * scale) as usize,
     );
-    // The page behind the item, just left of the title's text.
-    let band = |c: usize| (r0..r1.min(rows)).any(|r| px[r * width + c] != px[r * width + end]);
+    // The page behind the item: the window's left edge on the same pixel row.
+    let band = |c: usize| (r0..r1.min(rows)).any(|r| px[r * width + c] != px[r * width]);
     let mut runs = Vec::new();
     let mut open: Option<usize> = None;
     for c in 1..=end {
