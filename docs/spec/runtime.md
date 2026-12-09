@@ -80,8 +80,10 @@ a record in it or the record it adds a field to more than `max_record_fields` (5
 or when its scope afterwards would hold more than `max_state_values` (50,000) values, counting
 lists, records and items, or `max_state_text` (1 MB) of text and field names. A refused write
 stores nothing, gives `Effect::Error` naming the limit, and in an action list records a
-`limit-state` diagnostic. Starting values are not cut; while one is over a limit, only a
-write that brings its scope back under it is stored. A loop variable shadows a scope of
+`limit-state` diagnostic; a request whose answer is refused so fails, at once or in
+`settle`, and `request.NAME.error` says why. Starting values are not cut: the fields of a
+record that starts too wide stay writable, and a scope that starts over the value or text
+limit stores only a write that brings it back under. A loop variable shadows a scope of
 the same name, so inside `<For as="local">` the path `local` is the item, for writes as for
 reads. A list that does not parse runs nothing and records an `expr-syntax` diagnostic.
 

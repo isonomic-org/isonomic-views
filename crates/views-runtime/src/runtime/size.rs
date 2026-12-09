@@ -19,13 +19,14 @@ impl Runtime {
         &self,
         path: &[String],
         value: &Value,
+        scope_before: &Value,
         scope_after: &Value,
     ) -> Result<(), String> {
         let lim = &self.limits;
         let mut m = Measure::new(lim);
         m.walk(value, true);
         if m.over.is_none() {
-            m.widened(scope_after, path);
+            m.widened(scope_before, scope_after, path);
         }
         if m.over.is_none() {
             let mut whole = Measure::new(lim);
@@ -122,11 +123,19 @@ impl<'a> Measure<'a> {
         }
     }
 
-    /// The record that holds the written field (the last record on `path`) after the write.
-    /// It is the only record a write can make wider.
-    fn widened(&mut self, scope_after: &Value, path: &[String]) {
-        let parent = scope_after.at_path(&path[1..path.len().saturating_sub(1)]);
-        if let Value::Map(m) = parent
+    /// The record that holds the written field (the last record on `path`) after the write,
+    /// when the write added that field to it: the only way a write makes a record wider. A
+    /// field the record already had may change however wide the record is.
+    fn widened(&mut self, before: &Value, after: &Value, path: &[String]) {
+        let Some((key, parent)) = path.get(1..).and_then(<[String]>::split_last) else {
+            return;
+        };
+        if let Value::Map(old) = before.at_path(parent)
+            && old.contains_key(key.as_str())
+        {
+            return;
+        }
+        if let Value::Map(m) = after.at_path(parent)
             && m.len() > self.lim.max_record_fields
         {
             self.over = Some(Over::Record);

@@ -173,3 +173,66 @@ fn limits_saved_before_the_state_limits_still_load() {
         (50_000, 1024 * 1024, 500)
     );
 }
+
+#[test]
+fn a_record_that_starts_too_wide_keeps_its_fields_writable() {
+    let fields: Vec<String> = (0..501).map(|i| format!("f{i}: 0")).collect();
+    let fields = fields.join(", ");
+    let src = format!("<View local={{{{ {fields}, r: {{ {fields} }} }}}}></View>");
+    let rt = rt(&src);
+    // Its own fields may change, at the top of the scope and deeper down.
+    rt.set_state("local.f0", Value::Num(1.0)).unwrap();
+    rt.set_state("local.r.f500", Value::Num(2.0)).unwrap();
+    assert_eq!(rt.state("local.r.f500"), Value::Num(2.0));
+    // A field it does not have yet is refused, at either depth.
+    for path in ["local.new", "local.r.new"] {
+        let err = rt.set_state(path, Value::Num(1.0)).unwrap_err();
+        assert!(err.contains("at most 500 fields"), "{path}: {err}");
+        assert_eq!(rt.state(path), Value::Null);
+    }
+}
+
+fn long_answer() -> Value {
+    Value::list(vec![Value::Num(1.0); 600])
+}
+
+#[test]
+fn an_answer_too_big_to_store_fails_its_request_with_a_limit_diagnostic() {
+    let src = r#"<View local={{ rows: null, after: 0 }}><Button onClick={query("orders", local.rows); set(local.after, 1)}>x</Button></View>"#;
+    // Answered at once.
+    let host = Rc::new(FixtureHost::default().with_result("orders", long_answer()));
+    let rt = rt_with(src, host, Limits::default());
+    let eff = press(&rt);
+    assert!(
+        matches!(eff.as_slice(), [Effect::Error(m)] if m.contains("at most 500 items")),
+        "{eff:?}"
+    );
+    assert_eq!(rt.state("local.rows"), Value::Null);
+    assert_eq!(rt.state("local.after"), Value::Num(0.0));
+    assert!(
+        rt.state("request.orders.error")
+            .to_text()
+            .contains("at most 500 items")
+    );
+    assert_eq!(codes(&rt), ["limit-state"]);
+    // Answered later.
+    let host = Rc::new(FixtureHost::default().with_later("orders"));
+    let rt = rt_with(src, host, Limits::default());
+    let eff = press(&rt);
+    let [Effect::Waiting { ticket, .. }] = eff.as_slice() else {
+        panic!("{eff:?}")
+    };
+    let eff = rt.settle(*ticket, Ok(long_answer()));
+    assert!(
+        matches!(eff.as_slice(), [Effect::Host { ok: false, .. }]),
+        "{eff:?}"
+    );
+    assert_eq!(rt.state("local.rows"), Value::Null);
+    assert_eq!(rt.state("local.after"), Value::Num(0.0));
+    assert!(
+        rt.state("request.orders.error")
+            .to_text()
+            .contains("at most 500 items")
+    );
+    assert_eq!(codes(&rt), ["limit-state"]);
+}

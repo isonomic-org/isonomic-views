@@ -136,10 +136,14 @@ impl Runtime {
         };
         match reply {
             Ok(Reply::Now(v)) => {
-                self.note_request(name, false, None);
-                if let Some(p) = into {
-                    self.set(&p, v)?;
+                // An answer that cannot be stored fails the request, and says so.
+                if let Some(p) = into
+                    && let Err(e) = self.set(&p, v)
+                {
+                    self.note_request(name, false, Some(e.clone()));
+                    return Err(e);
                 }
+                self.note_request(name, false, None);
                 Ok(Effect::Host {
                     request: label,
                     ok: true,
@@ -221,6 +225,7 @@ impl Runtime {
             r.waiting.remove(ix)
         };
         let label = format!("{} {}", w.kind, w.name);
+        self.over_cap.set(false);
         let stored = answer
             .map_err(|e| e.to_string())
             .and_then(|v| match &w.into {
@@ -244,7 +249,12 @@ impl Runtime {
             Err(message) => {
                 self.note_request(&w.name, false, Some(message.clone()));
                 if let Some(id) = w.id {
-                    let mut d = Diagnostic::new("action", Severity::Warning, message.clone());
+                    let code = if self.over_cap.take() {
+                        "limit-state"
+                    } else {
+                        "action"
+                    };
+                    let mut d = Diagnostic::new(code, Severity::Warning, message.clone());
                     if let Some(n) = self.doc.nodes.get(&id) {
                         d = d.on(n);
                     }

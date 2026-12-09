@@ -474,17 +474,15 @@ impl Runtime {
         self.writable(path)?;
         match path.first().map(String::as_str) {
             Some("local") => {
-                let next = self.local.borrow().with_path(&path[1..], value.clone());
-                self.check_size(path, &value, &next)?;
+                let before = self.local.borrow().clone();
+                let next = before.with_path(&path[1..], value.clone());
+                self.check_size(path, &value, &before, &next)?;
                 *self.local.borrow_mut() = next;
             }
             Some("shared") => {
-                let next = self
-                    .store
-                    .borrow()
-                    .get()
-                    .with_path(&path[1..], value.clone());
-                self.check_size(path, &value, &next)?;
+                let before = self.store.borrow().get();
+                let next = before.with_path(&path[1..], value.clone());
+                self.check_size(path, &value, &before, &next)?;
                 self.store.borrow_mut().set(&path[1..], value);
                 self.seen_version.set(self.store.borrow().version());
             }
