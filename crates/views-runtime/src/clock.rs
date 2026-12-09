@@ -15,6 +15,8 @@ use views_ir::{Diagnostic, NodeId, Severity};
 
 use crate::{Effect, Frame, Inst, Runtime};
 
+mod reach;
+
 /// The shortest period of a `Timer`, in seconds; a shorter one is held to this.
 pub const MIN_TIMER_SECONDS: f64 = 0.1;
 /// Most timers one view runs at once; the rest stay still.
@@ -68,10 +70,11 @@ impl Runtime {
     }
 
     /// Start a frame: take the time from the host, stop the timers that were not shown in
-    /// the last frame, and run `onTick` of those that are due. A timer that is late by
-    /// several periods fires once. When the time moved backwards, timers and request
-    /// timeouts keep the wait they had left. Nobody pressed anything, so these lists stand
-    /// as `onLoad` does: no `call` and no `open` without a `confirm` first.
+    /// the last frame or are hidden since, and run `onTick` of those that are due, in
+    /// document order. A timer that is late by several periods fires once. When the time
+    /// moved backwards, timers and request timeouts keep the wait they had left. Nobody
+    /// pressed anything, so these lists stand as `onLoad` does: no `call` and no `open`
+    /// without a `confirm` first.
     pub fn tick(&self) -> Vec<Effect> {
         let time = self.host.time().filter(|t| t.seconds.is_finite());
         // No formula runs while the clock is borrowed: one may read the clock itself.
@@ -119,12 +122,36 @@ impl Runtime {
         };
         let mut out = self.end_timed_out(now);
         let _by = self.started(true);
-        for (key, frame, n) in late {
-            // A pause written since the last frame holds before this frame's run.
-            if !self.timer_on(key.0, &frame) {
+        // Due timers run in document order, loop rows in the order of their list. One hidden
+        // since the last frame, by its branch or its row leaving the list, stops here.
+        let mut rows = reach::Rows::new();
+        let mut due: Vec<_> = late
+            .into_iter()
+            .filter_map(
+                |(key, frame, n)| match self.reach(key.0, &frame, &mut rows) {
+                    Some(r) => Some((r.order, key, n)),
+                    None => {
+                        self.clock.borrow_mut().timers.remove(&key);
+                        None
+                    }
+                },
+            )
+            .collect();
+        due.sort_by(|a, b| a.0.cmp(&b.0));
+        for (_, key, n) in due {
+            // Looked at again just before it runs: a timer that ran before it in this frame
+            // may have hidden it, and a pause written since the last frame holds.
+            let last = self
+                .clock
+                .borrow()
+                .timers
+                .get(&key)
+                .map(|t| t.frame.clone());
+            let shown = last.and_then(|f| self.reach(key.0, &f, &mut rows));
+            let Some(frame) = shown.map(|r| r.frame).filter(|f| self.timer_on(key.0, f)) else {
                 self.clock.borrow_mut().timers.remove(&key);
                 continue;
-            }
+            };
             let once = !repeats(&self.eval(key.0, "repeat", &frame));
             let next = match self.period(key.0, &frame) {
                 Some(every) if !once => now + every,
@@ -132,8 +159,11 @@ impl Runtime {
             };
             if let Some(t) = self.clock.borrow_mut().timers.get_mut(&key) {
                 t.due = next;
+                t.frame = frame.clone();
             }
             out.extend(self.dispatch_list(key.0, "onTick", &frame, Value::Num(n as f64)));
+            // What it wrote may move the rows of a list.
+            rows.clear();
         }
         out
     }

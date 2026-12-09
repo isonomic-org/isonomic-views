@@ -12,7 +12,8 @@ docs/status-forms-1.md, those of 6 and 7 December in docs/status-forms-2.md and 
 remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 December in
 docs/status-v1-1.md, the next ones in docs/status-v1-2.md and the last ones in
 docs/status-v1-3.md, the first ones of 9 December in docs/status-v1-4.md, the next ones
-in docs/status-v1-5.md and the middle ones in docs/status-v1-6.md). When docs/status.md
+in docs/status-v1-5.md, the middle ones in docs/status-v1-6.md and the next ones in
+docs/status-v1-7.md). When docs/status.md
 nears 20 KB, move its oldest entries into a file of their own and leave a pointer, as those
 files do.
 
@@ -88,7 +89,9 @@ files do.
 | 1.0.0-rc.4: version, changelog section, the integration guide pins the tag | | this pull request |
 | Every form control named on its own node (component library pin moved forward) | | this pull request |
 | Playground tests (diagnostics list, examples, replay pace, clock in UTC); `report` in the required checks; digests of the generated guide checked | | merged (#164) |
-| Edits merge state at every depth; row binds follow their key; one row write re-evaluates one row; `bad-bind` for loop positions and computed-list items; `shadowed-name` | | this pull request (open) |
+| Edits merge state at every depth; row binds follow their key; one row write re-evaluates one row; `bad-bind` for loop positions and computed-list items; `shadowed-name` | | merged (#165) |
+| Timers hidden between frames stop at once; due timers in document order; constant `Timer every` checked | | merged (#166) |
+| Requests: an answer at once that cannot be stored fails; the `request` scope follows the newest request of a name and recomputes only its readers | | merged (#167) |
 | Word, block and shift-click selection tested; `truncate` tested, and cut after its one line with `lines` | | this pull request (open) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
