@@ -10,6 +10,9 @@ workspace shares one version.
 - `Limits::max_state_values` (50,000), `max_state_text` (1 MB) and `max_record_fields`
   (500): a write that would pass them is refused with a `limit-state` diagnostic. Limits
   saved without them read with the defaults. `views_runtime::action_arity`.
+- Tests and spec text for text, date and clock edges: characters as Unicode scalars, empty
+  finds and separators, null arguments, the `isEmail` rule, truthiness, division by zero,
+  mixed-kind comparison, nonexistent days, month clamping and the widest offsets.
 
 ### Changed
 
@@ -20,6 +23,10 @@ workspace shares one version.
   given too many arguments.
 - A `query` or `call` that fails before it reaches the host drops the rest of its list, and
   one whose answer cannot be stored says why in `request.NAME.error`.
+- A clock set back no longer holds timers and request timeouts until the time catches up:
+  each keeps the wait it had left, measured from the last time known. A request's timeout
+  counts from the time of the frame it started in. A `$clock` offset that is not a finite
+  number reads as UTC.
 
 ## 1.0.0-rc.2 (2026-12-09)
 

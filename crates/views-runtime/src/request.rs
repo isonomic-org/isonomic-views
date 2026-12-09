@@ -52,8 +52,8 @@ pub(crate) struct Waiting {
     pub rest: Vec<Expr>,
     /// The list was not started by the reader, and neither is what runs after the answer.
     pub unasked: bool,
-    /// Host time when the request started; if the host gave none then, the first tick that
-    /// has a time fills it in.
+    /// The time of the frame in which the request started; if that frame had none, the
+    /// first tick that has a time fills it in.
     pub started: Option<f64>,
 }
 
@@ -165,7 +165,7 @@ impl Runtime {
                     event: Value::Null,
                     rest: vec![],
                     unasked: self.unasked.get(),
-                    started: self.host.time().map(|t| t.seconds),
+                    started: self.clock.borrow().seconds(),
                 });
                 self.note_request(name, true, None);
                 Ok(Effect::Waiting {
