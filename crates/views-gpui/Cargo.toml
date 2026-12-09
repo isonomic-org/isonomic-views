@@ -17,6 +17,8 @@ views-ir.workspace = true
 views-runtime.workspace = true
 views-catalog.workspace = true
 serde_json.workspace = true
+markdown = "1.0.0"
+html5ever = "0.27"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 image = { version = "0.25", default-features = false, features = ["png"], optional = true }
 
@@ -207,4 +209,8 @@ harness = false
 
 [[test]]
 name = "containers"
+harness = false
+
+[[test]]
+name = "markdown"
 harness = false

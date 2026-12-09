@@ -207,12 +207,14 @@ impl ViewPane {
         }
     }
 
-    /// What a click on a link does: its `onClick` actions, or else the host opens `to`.
+    /// What a click on a link does: its `onClick` actions, or else the host opens `to`
+    /// as the `open(to)` action would, a refusal included.
     pub(crate) fn follow(&mut self, link: NodeId, frame: &Frame, cx: &mut Context<Self>) {
         if self.rt.has(link, "onClick") {
             self.fire(link, "onClick", frame, Value::Null, cx);
         } else if let Some(to) = self.s(link, "to", frame) {
-            let _ = self.rt.host().open(&to);
+            let effects = self.rt.open_link(link, "to", &to);
+            self.took(effects, cx);
         }
     }
 }
