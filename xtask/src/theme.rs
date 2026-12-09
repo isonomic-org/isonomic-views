@@ -17,8 +17,9 @@
 //! - `.path(` on a line whose string names `icons/`, an icon drawn by its file;
 //! - `include!` and `#[path`, which would bring code from elsewhere past the check.
 //!
-//! `style.rs` may name all of these, but may not hand them on under another name: a `pub use`
-//! or `pub type` that names one is reported there too.
+//! `style.rs` may name all of these, but may not hand them on under another name: a public
+//! `use` or `type` at any visibility (`pub`, `pub(crate)`, `pub(super)`, `pub(in …)`) that
+//! names one is reported there, and so are `include!` and `#[path`.
 
 use std::path::{Path, PathBuf};
 
@@ -165,8 +166,13 @@ fn line_hits(kept: &str, code: &str) -> Vec<String> {
     if code.contains(".path(") && kept.contains("icons/") {
         out.push("an icon by its path".into());
     }
-    out.dedup();
-    out
+    let mut once = Vec::new();
+    for hit in out {
+        if !once.contains(&hit) {
+            once.push(hit);
+        }
+    }
+    once
 }
 
 /// The lines of one renderer source that read the theme or name the icon set, as
@@ -182,20 +188,63 @@ pub fn scan_source(text: &str) -> Vec<String> {
     found
 }
 
-/// The lines of `style.rs` that hand the theme or the icon set on under a public name, as
-/// `line: what`.
+/// Whether a line of code starts a public `use` or `type` item, at any visibility
+/// (`pub`, `pub(crate)`, `pub(super)`, `pub(in path)`), after any attributes on the line.
+fn starts_public_item(code: &str) -> bool {
+    let mut t = code.trim_start();
+    while let Some(rest) = t.strip_prefix("#[") {
+        let mut depth = 1;
+        let end = rest.char_indices().find_map(|(i, ch)| {
+            match ch {
+                '[' => depth += 1,
+                ']' => depth -= 1,
+                _ => {}
+            }
+            (depth == 0).then_some(i)
+        });
+        match end {
+            Some(i) => t = rest[i + 1..].trim_start(),
+            None => return false,
+        }
+    }
+    let Some(mut rest) = t.strip_prefix("pub") else {
+        return false;
+    };
+    let rest_t = rest.trim_start();
+    if let Some(inner) = rest_t.strip_prefix('(') {
+        match inner.find(')') {
+            Some(i) => rest = &inner[i + 1..],
+            None => return false,
+        }
+    } else if rest.len() == rest_t.len() {
+        // `pubx`, not `pub`.
+        return false;
+    }
+    let rest = rest.trim_start();
+    ["use ", "type "].iter().any(|k| rest.starts_with(k))
+}
+
+/// The lines of `style.rs` that break the rule there: a public `use` or `type` that hands the
+/// theme or the icon set on under another name, and `include!` or `#[path`, which would bring
+/// code past the check. As `line: what`.
 pub fn scan_style(text: &str) -> Vec<String> {
     let (kept, code) = strip(text);
     let mut found = Vec::new();
     let mut public = false;
     for (i, (k, c)) in kept.lines().zip(code.lines()).enumerate() {
-        let t = c.trim_start();
-        if t.starts_with("pub use") || t.starts_with("pub type") {
+        if starts_public_item(c) {
             public = true;
+        }
+        for call in ["include!", "#[path"] {
+            if c.contains(call) {
+                found.push(format!("{}: {call}", i + 1));
+            }
         }
         if public {
             for hit in line_hits(k, c) {
-                found.push(format!("{}: {hit} made public", i + 1));
+                if hit != "include!" && hit != "#[path" {
+                    found.push(format!("{}: {hit} made public", i + 1));
+                }
             }
         }
         if public && c.contains(';') {

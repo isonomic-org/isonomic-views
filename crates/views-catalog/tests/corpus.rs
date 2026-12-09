@@ -224,8 +224,10 @@ fn height_words() -> &'static [&'static str] {
 }
 
 /// Given every corpus view, when its colours, height words and class words are collected,
-/// then every palette name (as a prop or as a string in an expression), every height word of
-/// the catalog and every kind of class the authoring guide lists is used by at least one view.
+/// then every palette name (as a prop or as a string in an expression), every height word the
+/// catalog lists for `ScrollArea`'s `height` (used as the `height` of any component: a
+/// `ScrollArea`, `Chart` or `Skeleton` takes the same words) and every kind of class the
+/// authoring guide lists is used by at least one view.
 #[test]
 fn the_corpus_uses_every_palette_name_height_word_and_class() {
     let (mut values, mut heights, mut kinds) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());

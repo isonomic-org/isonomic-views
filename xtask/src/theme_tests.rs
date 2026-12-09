@@ -153,3 +153,33 @@ fn a_file_that_reads_the_theme_fails_the_check() {
     assert_eq!(bad.len(), 1, "{bad:?}");
     assert!(bad[0].ends_with("badge.rs:1: IconName"), "{bad:?}");
 }
+
+#[test]
+fn style_may_not_hand_it_on_at_any_visibility() {
+    for line in [
+        "pub(crate) use ui::component::Theme as Look;",
+        "pub(super) use ui::component::Theme as Look;",
+        "pub(in crate::widgets) use ui::component::Theme as Look;",
+        "#[doc(hidden)] pub(crate) use ui::component::Theme as Look;",
+        "#[allow(unused)] #[doc(hidden)] pub type Look = ui::component::Theme;",
+        "pub ( crate ) use ui::component::Theme as Look;",
+    ] {
+        assert_eq!(scan_style(line), ["1: Theme made public"], "{line}");
+    }
+    assert!(scan_style("use ui::component::Theme as Look;").is_empty());
+    assert!(scan_style("fn f() { let publish = Theme::x(); }").is_empty());
+}
+
+#[test]
+fn style_may_not_include_code() {
+    assert_eq!(scan_style(r#"include!("more_style.rs");"#), ["1: include!"]);
+    assert_eq!(
+        scan_style("#[path = \"look.rs\"]\nmod look;\n"),
+        ["1: #[path"]
+    );
+}
+
+#[test]
+fn a_name_is_reported_once_per_line() {
+    assert_eq!(hits("fn f(a: Theme, b: Theme) -> Theme { a }"), ["Theme"]);
+}
