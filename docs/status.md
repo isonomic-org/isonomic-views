@@ -19,6 +19,10 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Added: `Badge` and `Button` take the style tags (`Children::Styled`, `STYLE_TAGS`,
   `$defs/styled`); a `Link` inside, also inside a style tag, is `invalid-child`. Their labels
   are styled text that is not selectable; a styled button is named by its plain text.
+- Fixed: a followed link marks only the table row of its own loop instance, and the next
+  press anywhere clears the mark, so a link followed outside a row never swallows a later
+  row click at the same point.
+- Changed: `Children` is `#[non_exhaustive]`.
 - Fixed: with two paragraphs holding links on a view, a press on the first one's link was let
   go by the second paragraph's release-outside handler, so the link was never followed; each
   paragraph now lets go only of its own link. A table row ignores the release that followed a link
@@ -30,9 +34,10 @@ What is built, newest first. Every deviation from the issues is stated here.
   scale). The library's tag does not shrink, so a long badge keeps its width and is not cut
   with an ellipsis (as before). List items take their template from the List's own children,
   as a `Column` does, instead of a separate item tag. A `Title` is drawn in the card's header
-  with no heading role of its own, as the `title` prop was. The schema is now 262,044 bytes
-  of its 262,144-byte budget (the `key` description was shortened to stay under it); the
-  next component needs room made first.
+  with no heading role of its own, as the `title` prop was. To make room in the schema, the
+  props every element accepts are written once (`$defs/class`, `$defs/key`, referred to by
+  `$ref` from each component) and the `key` description is shorter: 245,055 bytes of the
+  262,144-byte budget.
 - Tests: `crates/views-catalog/tests/inline_places.rs` (each place validates; a `Link` in a
   badge, button or label is `invalid-child` once; other elements stay `invalid-child`; a
   column mixing components and inline tags; `Title` and `Label` rules; `item` scope; every

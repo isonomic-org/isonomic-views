@@ -20,6 +20,10 @@ pub fn json_schema() -> Value {
     defs.insert("text".into(), json!({"type": "string"}));
     // One shared list: the icon set is large, and several props take an icon.
     defs.insert("icon".into(), json!({"enum": icons::icons()}));
+    // The props every element accepts are written once and referred to from each component.
+    for p in UNIVERSAL {
+        defs.insert(p.name.into(), prop_schema(p.ty, p.literal_only, p.doc));
+    }
     let mut any_node = Vec::new();
     for c in COMPONENTS {
         let mut props = Map::new();
@@ -28,6 +32,13 @@ pub fn json_schema() -> Value {
         // `key` names rows), as `Component::prop` finds it.
         for p in c.props.iter().chain(UNIVERSAL.iter()) {
             if props.contains_key(p.name) {
+                continue;
+            }
+            if UNIVERSAL.iter().any(|u| std::ptr::eq(u, p)) {
+                props.insert(
+                    p.name.into(),
+                    json!({"$ref": format!("#/$defs/{}", p.name)}),
+                );
                 continue;
             }
             let mut s = prop_schema(p.ty, p.literal_only, p.doc);

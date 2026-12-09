@@ -196,8 +196,9 @@ fn the_schema_is_closed_and_follows_each_prop() {
     assert_eq!(s["$ref"], "#/$defs/View");
     assert_eq!(
         defs.len(),
-        COMPONENTS.len() + 7,
-        "one per component, then expr, text, icon, child, branch, inline, styled"
+        COMPONENTS.len() + 7 + UNIVERSAL.len(),
+        "one per component, then expr, text, icon, child, branch, inline, styled, and one per \
+         prop every element accepts"
     );
     assert!(defs.contains_key("branch"), "children of If, Else and For");
 
@@ -232,7 +233,11 @@ fn the_schema_is_closed_and_follows_each_prop() {
         // A component's own prop wins over a universal one of the same name.
         let universal = UNIVERSAL.iter().filter(|u| !own(u.name));
         for p in c.props.iter().chain(universal) {
-            let ps = &listed[p.name];
+            // A prop every element accepts is written once in `$defs` under its name.
+            let ps = match listed[p.name]["$ref"].as_str() {
+                Some(r) if r == format!("#/$defs/{}", p.name) => &defs[p.name],
+                _ => &listed[p.name],
+            };
             let at = format!("{}.{}", c.tag, p.name);
             assert_eq!(ps["description"], p.doc, "{at}");
             assert_eq!(ps["x-type"], p.ty.describe(), "{at}");
@@ -271,6 +276,10 @@ fn the_schema_is_closed_and_follows_each_prop() {
                     .collect();
                 assert_eq!(got, tags, "{}", c.tag);
             }
+            other => panic!(
+                "{}: a children policy this test does not know: {other:?}",
+                c.tag
+            ),
         }
     }
 

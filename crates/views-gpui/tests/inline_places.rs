@@ -142,15 +142,16 @@ fn a_row_click_where_a_link_was_followed_still_runs() {
     let words = "hide this ".repeat(60);
     let src = |hide: bool| {
         view(
-            &format!(
-                r#"rows: [{{name: "Ada"}}, {{name: "Lin"}}], hide: {hide}, clicks: 0"#
-            ),
+            &format!(r#"rows: [{{name: "Ada"}}, {{name: "Lin"}}], hide: {hide}, clicks: 0"#),
             &format!(
                 "<If when={{!local.hide}}><Text><Link onClick={{set(local.hide, true)}}>{words}</Link></Text></If>\n<Table rows={{local.rows}} onRowClick={{set(local.clicks, local.clicks + 1)}} />"
             ),
         )
     };
-    let y = Shown::new(&src(true)).find_y("Lin").expect("the second row") + 6.;
+    let y = Shown::new(&src(true))
+        .find_y("Lin")
+        .expect("the second row")
+        + 6.;
     let mut s = Shown::new(&src(false));
     // Inside the link's wrapped text there, and inside the row's first cell later.
     let x = 40.;
@@ -160,7 +161,10 @@ fn a_row_click_where_a_link_was_followed_still_runs() {
     s.frames();
     assert_eq!(s.local("hide"), Value::Bool(true), "the link was followed");
     assert_eq!(s.local("clicks"), Value::Num(0.0));
-    assert!(s.line_at(y).starts_with("Lin"), "the row is under the pointer now");
+    assert!(
+        s.line_at(y).starts_with("Lin"),
+        "the row is under the pointer now"
+    );
     s.click(x, y);
     s.frames();
     assert_eq!(s.local("clicks"), Value::Num(1.0), "the row click runs");

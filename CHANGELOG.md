@@ -26,7 +26,11 @@ workspace shares one version.
   has the role `note`; it is drawn by the engine in the alert's layout and tone colours.
 - `Stat`'s `label` is no longer required in the schema: a `Label` child may take its place; the
   validator still reports a stat with neither.
-- The `key` prop's description is shorter, to keep the schema under its size budget.
+- The schema writes the props every element accepts (`class`, `key`) once, as `$defs/class`
+  and `$defs/key`, and each component's props refer to them with `$ref`; what validates is
+  unchanged, and the schema is about 17 KB smaller (245 KB of its 256 KB budget). A host that
+  reads a prop's `description` from the schema follows that `$ref` for these two. The `key`
+  description is shorter.
 
 ### Fixed
 
@@ -36,9 +40,11 @@ workspace shares one version.
 
 ### Breaking
 
-- `views_catalog::Children` has a new variant `Styled`: a `match` over it needs an arm.
-  Before: `Children::{None, Text, Inline, Any, Only}`; after: `Children::{None, Text, Inline,
-  Styled, Any, Only}`. `Badge` and `Button` children are `Styled` (were `Text`), `Callout` is
+- `views_catalog::Children` has a new variant `Styled` and is now `#[non_exhaustive]`, so later
+  policies do not break a host: a `match` over it outside the catalog needs a `_` arm.
+  Before: `enum Children { None, Text, Inline, Any, Only(..) }`, matched exhaustively; after:
+  `#[non_exhaustive] enum Children { None, Text, Inline, Styled, Any, Only(..) }`, matched with
+  a `_ => ..` arm. `Badge` and `Button` children are `Styled` (were `Text`), `Callout` is
   `Inline` (was `Text`), `List` is `Inline` (was `None`), `Stat` is `Only(["Chart", "Label"])`
   (was `Only(["Chart"])`).
 - `style::callout_accent(t)` is replaced by `style::callout_colors(t, tone)`, which gives the

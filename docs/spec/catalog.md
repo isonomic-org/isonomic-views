@@ -180,7 +180,8 @@ names from `suggest_icons` (the closest spelling, then names sharing a word, so 
 ## Generated artifacts
 
 - `json_schema()`: JSON Schema (2020-12) for the tree form of a view, one definition per
-  component. Literal props are typed; expressions are `{"$expr": "..."}`.
+  component. Literal props are typed; expressions are `{"$expr": "..."}`. The props every element
+  accepts are defined once (`$defs/class`, `$defs/key`) and referred to from each component.
 - `authoring_guide(examples)`: plain text for a model: rules, every component and prop,
   functions, actions, class utilities, tokens, limits, the diagnostic codes with their
   meanings, and examples from the corpus.

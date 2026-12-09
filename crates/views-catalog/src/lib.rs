@@ -164,7 +164,10 @@ impl Prop {
     }
 }
 
+/// What a component takes as children. More policies may be added, so a `match` outside
+/// this crate needs a `_` arm.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Children {
     None,
     /// Text and `{expressions}` only.
