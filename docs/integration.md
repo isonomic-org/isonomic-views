@@ -16,8 +16,8 @@ tag, and nothing else from here:
 
 ```toml
 [dependencies]
-views-gpui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.0.0-rc.2" }
-ui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.0.0-rc.2" }
+views-gpui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.0.0-rc.3" }
+ui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.0.0-rc.3" }
 ```
 
 `ui` takes the component library from git at the commit in `UI_REF`. An app that builds the
