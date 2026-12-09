@@ -2,6 +2,33 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Forms: a pattern rule, own words, values as the event, pending submit, shared reset, lines on leave, focus on the first wrong field
+
+- `pattern` on a `TextField` or a `TextArea`: `digits`, `letters`, `alphanumeric`, `slug` or
+  `phone`, each a single pass over the text (`views_runtime::pattern_holds`); any other
+  name is a `bad-value` in the validator and asks for nothing at run time. Deviation: a
+  fixed list only; there is no pattern language.
+- `messages` on every field that takes `error`: the author's words for a rule, keyed by the
+  prop that sets it (`{required: "Tell us your name."}`); blank words give the standard
+  line. `Runtime::field_line` gives the line; the pane shows it.
+- `onSubmit` of a `Form` gets the fields' values as `event` (`Runtime::form_values`): each
+  value under the last part of its bind path; disabled fields are left out. Deviation: when
+  two fields end in the same name (fields of `For` rows among them) the first keeps it;
+  there is no `name` prop and no list of rows.
+- While a request started by a form's `onSubmit` waits (`Runtime::form_pending`), the form
+  takes no submit and its submit buttons are drawn busy and disabled.
+- `resetShared` on a `Form`: a reset also puts fields bound to shared state back to what
+  the view declared. Without it shared state is left alone, as before.
+- A field the reader changed and then left shows its broken rule before any submit; a
+  field only visited shows nothing; a reset forgets the visits.
+- A stopped submit puts the focus in the first field that stops it
+  (`Runtime::form_first_problem`). Deviation: only a text field, a text area or a number
+  field takes it; other controls leave the focus where it was, and nothing scrolls it
+  into view or opens the tab around it.
+- Tests: `crates/views-runtime/tests/form_submit.rs`,
+  `crates/views-gpui/tests/form_visits.rs`, a pattern case in
+  `crates/views-catalog/tests/field_props.rs`.
+
 ## 2026-12-09 · Comments between expressions add no space; moved cards keep their IDs
 
 - Fixed: a comment directly between two expressions or two inline tags read as a space

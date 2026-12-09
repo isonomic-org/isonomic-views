@@ -7,6 +7,16 @@ workspace shares one version.
 
 ### Added
 
+- `pattern` on `TextField` and `TextArea` (`digits`, `letters`, `alphanumeric`, `slug`,
+  `phone`), checked by a `Form` in one pass over the text; `views_runtime::PATTERNS`,
+  `pattern_holds` and `pattern_text`.
+- `messages` on every form field: the view's own words for a rule; `Runtime::field_line`.
+- A `Form`'s `onSubmit` gets the fields' values as `event` (`Runtime::form_values`).
+- `Runtime::form_pending`: while a request a form's submit started waits, the form takes
+  no submit and its submit buttons are busy and disabled.
+- `resetShared` on `Form`: a reset also puts fields bound to shared state back.
+- A field changed and left shows its broken rule before any submit; a stopped submit puts
+  the focus in the first wrong field (`Runtime::form_first_problem`).
 - `shadowed-name` also warns on a lambda parameter named like a scope or `event`; the hint
   of an `unknown-name` offers the lambda parameters and loop names in scope and, in an
   action, `event`.
