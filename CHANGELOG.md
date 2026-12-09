@@ -19,8 +19,11 @@ workspace shares one version.
 
 ### Changed
 
-- A button or a toggle in a column, a card, a form or at the root of a view keeps its natural
-  width instead of stretching across it.
+- A button, a link, a `Menu` or `Popover` opener or a toggle (`Checkbox`, `Switch`,
+  `SegmentedControl`, `Rating`, `ColorPicker`, `CodeInput`) in a `View`, `Col`, `Card`, `Tab`,
+  `Section`, `Form`, `Sticky`, `ScrollArea`, `Dialog` or a `Popover`'s body keeps its natural
+  width and stands at the start instead of stretching across, also inside `If`, `Else` and
+  `For`. A `Col` `align`, an `items-*` class or a width class still places it.
 - An `Accordion` keeps its open sections by section, so a section added before an open one
   does not open in its place.
 - A press on the tab already selected no longer writes the value or runs `onChange`.

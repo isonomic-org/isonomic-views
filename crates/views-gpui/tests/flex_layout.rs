@@ -18,7 +18,9 @@ const PAD: f32 = 16.;
 const GAP: f32 = 8.;
 
 fn view(body: &str) -> String {
-    format!("<View version=\"0.1\" local={{{{ a: \"\", b: \"\", c: \"\" }}}}>{body}</View>")
+    format!(
+        "<View version=\"0.1\" local={{{{ a: \"\", b: \"\", c: \"\", d: false }}}}>{body}</View>"
+    )
 }
 
 fn f(p: Pixels) -> f32 {
@@ -147,7 +149,10 @@ fn fields_fill_and_buttons_keep_their_size() {
 <Row><TextField bind={local.b} placeholder="left" /><TextField bind={local.c} placeholder="right" /></Row>
 <Col><Button>Save</Button></Col>
 <Card><Button>Save</Button></Card>
-<Button>Save</Button>"#,
+<Button>Save</Button>
+<Col><For each={[1, 2]} as="it"><Button>Pick</Button></For></Col>
+<Card><If when={true}><Button>Again</Button></If></Card>
+<Col><If when={false}><Text>no</Text></If><Else><Switch bind={local.d} label="On" /></Else></Col>"#,
     ));
     // The editable box sits a little inside the field's frame, the same on every side.
     let solo = field(&mut s, "solo");
@@ -165,18 +170,26 @@ fn fields_fill_and_buttons_keep_their_size() {
         (WIDTH - 2. * PAD + GAP) / 2.,
         "and fill it together",
     );
-    for nth in 0..3 {
-        let b = s.bounds("Button", nth);
+    // Inside `For`, `If` and `Else`, which draw nothing, the container around them counts.
+    let sw = s.bounds("Switch", 0);
+    assert!(
+        f(sw.size.width) < 200.,
+        "the switch keeps its size, not {}",
+        f(sw.size.width)
+    );
+    // Every button, in reading order: in a column, a card, the root, the two of the `For`,
+    // and the card's `If`. The card pads by 16 px inside a one-pixel border.
+    let buttons = s.window(|w, _| w.find_all_by_role(ui::Role::Button));
+    let lefts = [0., 17., 0., 0., 0., 17.];
+    assert_eq!(buttons.len(), lefts.len(), "the buttons");
+    for (i, (b, l)) in buttons.iter().zip(lefts).enumerate() {
+        let b = b.bounds();
         assert!(
             f(b.size.width) < 120.,
-            "button {nth} keeps its natural width, not {}",
+            "button {i} keeps its natural width, not {}",
             f(b.size.width)
         );
-        near(
-            f(b.left()),
-            PAD + if nth == 1 { 16. } else { 0. },
-            "at the start",
-        );
+        near(f(b.left()), PAD + l, "at the start");
     }
 }
 
@@ -195,6 +208,46 @@ fn align_and_width_classes_still_place_a_button() {
     near(f(s.bounds("Button", 1).right()), WIDTH - PAD, "at the end");
     near(f(s.bounds("Button", 2).size.width), inner, "stretched");
     near(f(s.bounds("Button", 3).size.width), inner, "w-full");
+}
+
+/// Given buttons in a `Col` and a `Card` with an `items-center` or `items-end` class, when
+/// drawn, then the class places them, as `align` does.
+fn items_classes_place_a_button() {
+    let mut s = Shown::of(view(
+        r#"<Col class="items-center"><Button>Go</Button></Col>
+<Col class="items-end"><Button>Go</Button></Col>
+<Card class="items-center"><Button>Go</Button></Card>
+<Card class="items-end"><Button>Go</Button></Card>"#,
+    ));
+    assert!(s.codes().is_empty(), "{:?}", s.codes());
+    let mid = |b: Bounds<Pixels>| (f(b.left()) + f(b.right())) / 2.;
+    near(mid(s.bounds("Button", 0)), WIDTH / 2., "a column, centred");
+    near(
+        f(s.bounds("Button", 1).right()),
+        WIDTH - PAD,
+        "a column, at the end",
+    );
+    near(mid(s.bounds("Button", 2)), WIDTH / 2., "a card, centred");
+    let card = WIDTH - PAD - 17.;
+    near(f(s.bounds("Button", 3).right()), card, "a card, at the end");
+}
+
+/// Given a `Menu` and a `Popover` opener beside a `Button` in a column, when drawn, then each
+/// keeps its natural width at the start, as the button does.
+fn menu_and_popover_openers_keep_their_size_too() {
+    let mut s = Shown::of(view(
+        r#"<Col><Button>Save</Button><Menu label="Actions"><MenuItem label="Copy" onClick={set(local.a, "x")} /></Menu><Popover label="More"><Text>inside</Text></Popover></Col>"#,
+    ));
+    assert!(s.codes().is_empty(), "{:?}", s.codes());
+    for tag in ["Button", "Menu", "Popover"] {
+        let b = s.bounds(tag, 0);
+        assert!(
+            f(b.size.width) < 160.,
+            "{tag} keeps its width, not {}",
+            f(b.size.width)
+        );
+        near(f(b.left()), PAD, tag);
+    }
 }
 
 /// Given a `Row` with a field and a button, when drawn, then the button ends the row and the
@@ -260,6 +313,11 @@ fn main() {
             (
                 "align_and_width_classes_still_place_a_button",
                 align_and_width_classes_still_place_a_button,
+            ),
+            ("items_classes_place_a_button", items_classes_place_a_button),
+            (
+                "menu_and_popover_openers_keep_their_size_too",
+                menu_and_popover_openers_keep_their_size_too,
             ),
             (
                 "a_field_takes_what_a_button_leaves_in_a_row",

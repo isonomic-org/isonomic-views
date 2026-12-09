@@ -4,11 +4,15 @@ What is built, newest first. Every deviation from the issues is stated here.
 
 ## 2026-12-09 · Layout containers: buttons, accordion keys, tabs, grid columns, view title
 
-- Changed: a button or a toggle (`Checkbox`, `Switch`, `SegmentedControl`, `Rating`,
-  `ColorPicker`, `CodeInput`) directly in a container that stacks its children (`View`, `Col`,
-  `Card`, `Tab`, `Section`, `Form`, `Sticky`, `ScrollArea`, `Dialog`) keeps its natural width
-  and stands at the start; before, it stretched to the container's width. A `Col` with
-  `align` places it as it says, and a width class on it still wins.
+- Changed: a button, a link, a `Menu` or `Popover` opener or a toggle (`Checkbox`, `Switch`,
+  `SegmentedControl`, `Rating`, `ColorPicker`, `CodeInput`) in a container that stacks its
+  children (`View`, `Col`, `Card`, `Tab`, `Section`, `Form`, `Sticky`, `ScrollArea`, `Dialog`,
+  a `Popover`'s body), also through `If`, `Else` and `For`, keeps its natural width and stands
+  at the start; before, it stretched to the container's width. A `Col` with `align`, an
+  `items-*` class on the container and a width class on the control still place it. A `Grid`
+  cell still stretches what it holds.
+- Changed: the view's root always has its element ID, so state below it does not depend on
+  whether there is a title.
 - Changed: the title of each `Accordion` header takes the keyboard focus, and Enter or Space
   on it opens or closes its section. Open sections are kept by section, not by position, so a
   section added before an open one no longer opens in its place.

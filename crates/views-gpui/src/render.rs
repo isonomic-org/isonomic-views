@@ -233,17 +233,16 @@ impl ViewPane {
         let el: AnyElement = match n.tag.as_str() {
             "View" => {
                 let kids = self.kids(id, frame, window, cx);
-                let e = style::apply(v_flex().w_full().gap_3().p_4(), class.as_deref(), cx);
-                // The title is not drawn: it is the accessible name of the view's root.
+                let e = style::apply(v_flex().w_full().gap_3().p_4(), class.as_deref(), cx)
+                    .id(self.eid(id, frame))
+                    .test_support()
+                    .children(kids);
+                // The title is not drawn: it is the accessible name of the view's root. The
+                // root keeps its element ID either way, so a title that comes and goes moves
+                // no state below it.
                 match self.title().filter(|_| self.rt.doc().root == Some(id)) {
-                    Some(t) => e
-                        .id(self.eid(id, frame))
-                        .test_support()
-                        .role(ui::Role::Group)
-                        .aria_label(t)
-                        .children(kids)
-                        .into_any_element(),
-                    None => e.children(kids).into_any_element(),
+                    Some(t) => e.role(ui::Role::Group).aria_label(t).into_any_element(),
+                    None => e.into_any_element(),
                 }
             }
             "Row" => {
@@ -387,8 +386,14 @@ impl ViewPane {
                 style::apply(e.child(body), class.as_deref(), cx).into_any_element()
             }
             "Slot" => self.slot_el(id, frame, window, cx),
-            "Menu" => self.menu_el(id, frame, cx),
-            "Popover" => self.popover_el(id, frame, cx),
+            "Menu" => {
+                let el = self.menu_el(id, frame, cx);
+                self.natural(id, el)
+            }
+            "Popover" => {
+                let el = self.popover_el(id, frame, cx);
+                self.natural(id, el)
+            }
             _ => self.widget(n, frame, window, cx),
         };
         el

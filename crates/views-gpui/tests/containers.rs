@@ -124,6 +124,27 @@ fn enter_and_space_on_a_focused_header_open_and_close_it() {
     assert_eq!(drawn(&mut s, 2), [false, true], "one section at a time");
 }
 
+/// The element ID of the focusable title in the header of the `nth` section.
+fn head(s: &mut Shown, nth: usize) -> ElementId {
+    let ElementId::Name(v) = s.eid("Section", nth) else {
+        panic!("a named element ID")
+    };
+    ElementId::Name(format!("head{}", &v[1..]).into())
+}
+
+/// Given an accordion of closed sections, when the reader presses the title inside a
+/// header, then its section opens once (the press is the header's), and a second press
+/// closes it.
+fn a_press_on_the_title_toggles_its_section_once() {
+    let mut s = Shown::of(TWO);
+    let id = head(&mut s, 0);
+    let t = id.clone();
+    s.window(move |w, cx| w.click(t, cx));
+    assert_eq!(drawn(&mut s, 2), [true, false], "opened once");
+    s.window(move |w, cx| w.click(id, cx));
+    assert_eq!(drawn(&mut s, 2), [false, false], "closed again");
+}
+
 /// Given an `Accordion multiple`, when the reader opens both sections from the keyboard,
 /// then both stay open.
 fn with_multiple_the_keys_keep_other_sections_open() {
@@ -198,6 +219,23 @@ fn a_title_follows_its_state_and_may_be_absent() {
     }
 }
 
+/// Given a title that reads state and a button that has the keyboard focus, when the title
+/// goes blank and comes back, then the button keeps the focus: the root keeps its element
+/// ID, so what the controls below keep by it stays.
+fn a_title_that_comes_and_goes_keeps_the_state_below() {
+    let mut s = Shown::of(
+        r#"<View version="0.1" local={{ t: "Notes" }} title={local.t}><Button>Save</Button></View>"#,
+    );
+    s.tab();
+    assert_eq!(s.snap("Button", 0).focused(), Some(true), "focused");
+    s.set("local.t", Value::str(""));
+    assert_eq!(s.snap("Button", 0).focused(), Some(true), "no title");
+    assert_eq!(s.snap("View", 0).label(), None);
+    s.set("local.t", Value::str("Notes"));
+    assert_eq!(s.snap("View", 0).label(), Some("Notes"));
+    assert_eq!(s.snap("Button", 0).focused(), Some(true), "the title back");
+}
+
 fn main() {
     runner::run(
         "containers",
@@ -219,6 +257,10 @@ fn main() {
                 enter_and_space_on_a_focused_header_open_and_close_it,
             ),
             (
+                "a_press_on_the_title_toggles_its_section_once",
+                a_press_on_the_title_toggles_its_section_once,
+            ),
+            (
                 "with_multiple_the_keys_keep_other_sections_open",
                 with_multiple_the_keys_keep_other_sections_open,
             ),
@@ -233,6 +275,10 @@ fn main() {
             (
                 "a_title_follows_its_state_and_may_be_absent",
                 a_title_follows_its_state_and_may_be_absent,
+            ),
+            (
+                "a_title_that_comes_and_goes_keeps_the_state_below",
+                a_title_that_comes_and_goes_keeps_the_state_below,
             ),
         ],
     );
