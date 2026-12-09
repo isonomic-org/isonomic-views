@@ -219,7 +219,7 @@ impl Artifact {
             if e.find.is_empty() {
                 return Err(EditError::Empty { index });
             }
-            match text.matches(e.find.as_str()).count() {
+            match occurrences(&text, &e.find) {
                 0 => return Err(EditError::NotFound { index }),
                 1 => text = text.replacen(e.find.as_str(), &e.replace, 1),
                 count => return Err(EditError::Ambiguous { index, count }),
@@ -250,4 +250,40 @@ impl Artifact {
         }
         Ok(patches)
     }
+}
+
+/// Places `find` occurs in `text`, overlapping ones included: "aa" occurs twice in "aaa".
+/// Linear in both lengths. Bytes suffice: a match of valid UTF-8 in valid UTF-8 always starts
+/// on a character boundary.
+fn occurrences(text: &str, find: &str) -> usize {
+    let (t, f) = (text.as_bytes(), find.as_bytes());
+    if f.is_empty() {
+        return 0;
+    }
+    // fail[i]: length of the longest proper border of f[..=i].
+    let mut fail = vec![0usize; f.len()];
+    let mut k = 0;
+    for i in 1..f.len() {
+        while k > 0 && f[i] != f[k] {
+            k = fail[k - 1];
+        }
+        if f[i] == f[k] {
+            k += 1;
+        }
+        fail[i] = k;
+    }
+    let (mut count, mut k) = (0, 0);
+    for &c in t {
+        while k > 0 && c != f[k] {
+            k = fail[k - 1];
+        }
+        if c == f[k] {
+            k += 1;
+        }
+        if k == f.len() {
+            count += 1;
+            k = fail[k - 1];
+        }
+    }
+    count
 }

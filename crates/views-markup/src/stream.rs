@@ -70,6 +70,16 @@ impl Stream {
         &self.st.stack
     }
 
+    /// Where the open elements end in the tree: at [`Stream::consumed`], or at the end of
+    /// what was read of an opening tag the end of the input cut off, so that the element and
+    /// its ancestors cover its name and complete attributes.
+    pub fn open_end(&self) -> usize {
+        match &self.pending.tail {
+            Tail::Open { el, ignored: false } => el.span.end.max(self.pending.consumed),
+            _ => self.pending.consumed,
+        }
+    }
+
     pub fn cut(&self) -> Cut<'_> {
         match &self.pending.tail {
             Tail::Text(Some(t)) => Cut::Text(t),
@@ -94,6 +104,7 @@ impl Stream {
     }
 
     pub fn into_document(self) -> Document {
+        let open_end = self.open_end();
         let Stream { st, pending, .. } = self;
         let State {
             mut stack,
@@ -110,9 +121,8 @@ impl Stream {
             Tail::Open { el, ignored: false } => stack.push(el),
             _ => {}
         }
-        let end = pending.consumed;
         while let Some(mut e) = stack.pop() {
-            e.span.end = end;
+            e.span.end = open_end;
             diags.push(unclosed(&e));
             let n = Node::Element(e);
             match stack.last_mut() {
@@ -123,7 +133,7 @@ impl Stream {
         Document {
             nodes: top,
             diagnostics: diags,
-            consumed: end,
+            consumed: pending.consumed,
         }
     }
 }

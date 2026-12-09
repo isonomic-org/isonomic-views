@@ -328,7 +328,8 @@ fn insert(
 }
 
 /// Match new children to old ones. Explicit keys match first; the rest are aligned in order,
-/// preferring identical subtrees (score 3) over same-tag nodes (score 1). Only a node whose
+/// preferring identical subtrees (score 3), then nodes an open one can grow into (score 2),
+/// over same-tag nodes (score 1). Only a node whose
 /// source has fully arrived counts as identical, and ties go to the earliest match, so a
 /// source that only grew keeps every node where it was.
 fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> {
@@ -364,12 +365,31 @@ fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> 
         let keys_clash = matches!((&old_keys[oi[a]], &n.key), (Some(x), Some(y)) if x != y);
         o.kind == n.kind && o.tag == n.tag && !keys_clash
     };
-    let identical = |a: usize, b: usize| old[oi[a]].complete && ofp[a] == new[nj[b]].fp;
+    // Only finished nodes are identical: a node still open may yet differ, so it is matched
+    // by what it grew from (score 2), not by a finished sibling with the same content.
+    let identical =
+        |a: usize, b: usize| old[oi[a]].complete && new[nj[b]].complete && ofp[a] == new[nj[b]].fp;
+    // A node still open can grow into any new node that has all it had. Preferring such a
+    // node (score 2) keeps an open node's ID when a sibling of the same tag is added or
+    // removed before it; while the source only grows, ties still keep the earliest pairs.
+    let grows: Vec<Vec<bool>> = (0..oi.len())
+        .map(|a| {
+            let o = old[oi[a]];
+            if o.complete {
+                return vec![];
+            }
+            (0..nj.len())
+                .map(|b| compatible(a, b) && grows_into(prev, o, &new[nj[b]], &mut memo))
+                .collect()
+        })
+        .collect();
     let score = |a: usize, b: usize| -> i64 {
         if !compatible(a, b) {
             -1
         } else if identical(a, b) {
             3
+        } else if grows.get(a).and_then(|g| g.get(b)) == Some(&true) {
+            2
         } else {
             1
         }
@@ -418,4 +438,38 @@ fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> 
         }
     }
     out
+}
+
+/// The open node `o` could have become `n` by more source arriving: same kind and tag, every
+/// prop and binding it had with the same value, its finished children unchanged and its open
+/// ones grown, and text that continues its text. An element without children may still be in
+/// its opening tag, where a later attribute of the same name can change a value, so its props
+/// and bindings are not compared.
+fn grows_into(prev: &Doc, o: &Node, n: &Tmp, memo: &mut HashMap<NodeId, u64>) -> bool {
+    if o.kind != n.kind || o.tag != n.tag || o.children.len() > n.children.len() {
+        return false;
+    }
+    let kept = |a: &BTreeMap<String, String>, b: &BTreeMap<String, String>| {
+        a.iter().all(|(k, v)| b.get(k) == Some(v))
+    };
+    let head_done = !o.children.is_empty();
+    if head_done && (!kept(&o.props, &n.props) || !kept(&o.bindings, &n.bindings)) {
+        return false;
+    }
+    // An entity cut by the end of the input is decoded once it is complete, so compare only
+    // the text before the last '&'.
+    let settled = o.text.rfind('&').map_or(o.text.as_str(), |i| &o.text[..i]);
+    if !n.text.starts_with(settled) {
+        return false;
+    }
+    o.children.iter().zip(&n.children).all(|(c, nc)| {
+        let Some(c) = prev.nodes.get(c) else {
+            return false;
+        };
+        if c.complete {
+            fp_of(prev, c.id, memo) == nc.fp
+        } else {
+            grows_into(prev, c, nc, memo)
+        }
+    })
 }

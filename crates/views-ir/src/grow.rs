@@ -200,10 +200,10 @@ impl Grow {
             d.push(build::from_markup(&markup::unclosed(e)));
         }
         d.extend(self.ir.top_diags.iter().cloned());
-        let consumed = p.consumed();
+        let open_end = p.open_end();
         let span = |e: &Element| Span {
             start: e.span.start,
-            end: consumed,
+            end: open_end,
         };
         let text = match p.cut() {
             Cut::Text(t) => Some(t),

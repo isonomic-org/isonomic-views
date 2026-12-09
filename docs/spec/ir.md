@@ -15,8 +15,11 @@ by parent, and old IDs are carried over:
 
 1. Children with an explicit `key` match the old child with the same tag and key.
 2. The rest are aligned in order by a weighted longest common subsequence: an identical subtree
-   (same content fingerprint, and the old node complete) scores 3, the same tag scores 1;
-   different tags, or two different keys, never match. Ties go to the earliest pairs.
+   (same content fingerprint, old and new node both complete) scores 3; a node the old open
+   node could have grown into (it keeps the old node's finished children and text, and its
+   props once the old node has children, so its opening tag was complete) scores 2; the same tag scores 1; different tags, or two different keys, never match. Ties go to
+   the earliest pairs, so an open element keeps its ID when a same-tag sibling is added or
+   removed before it.
 3. Identical subtrees that moved out of order are matched afterwards (they become moves).
 4. Anything unmatched gets a fresh ID. IDs are never reused within a document's life.
 
@@ -49,7 +52,8 @@ streaming state, so streaming can continue after them.
 not visible). `diff(old, new)` emits removes first (only the top of each removed subtree), then
 in new document order: inserts, moves and prop or text changes. Moves are minimal: siblings on
 a longest increasing subsequence of old positions do not move. `apply(doc, patches)` replays
-them; tests check `apply(old, diff(old, new)) == new` across streaming and random edits.
+them and ignores a patch that names an unknown node, an unknown parent, or (for a move) a
+parent inside the moved node; tests check `apply(old, diff(old, new)) == new` across streaming and random edits.
 
 ## Limits
 

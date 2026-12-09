@@ -60,7 +60,7 @@ impl<'a> Plan<'a> {
             .count();
         let mut spine: Vec<Entry> = self.old_spine.drain(..common).collect();
         self.closed = self.old_spine.drain(..).collect();
-        let consumed = p.consumed();
+        let open_end = p.open_end();
         // Open elements still open: their span grows; a partial tag may have gained attributes.
         for (k, (e, el)) in spine.iter().zip(&els).enumerate() {
             if k + 1 < common && el.children.len() != e.done {
@@ -72,7 +72,7 @@ impl<'a> Plan<'a> {
                     el,
                     Span {
                         start: el.span.start,
-                        end: consumed,
+                        end: open_end,
                     },
                     false,
                 )?;
@@ -331,7 +331,7 @@ impl<'a> Plan<'a> {
                 text: String::new(),
                 span: Span {
                     start: el.span.start,
-                    end: self.p.consumed(),
+                    end: self.p.open_end(),
                 },
                 complete: false,
                 children: Vec::new(),

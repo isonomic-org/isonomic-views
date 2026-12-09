@@ -2,6 +2,37 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Markup and edit edge cases
+
+Fixes #61, #63, #65, #67, #70, #71, #73 and #78.
+
+- `apply_edits` counts overlapping places: `aa` in `aaa` is `Ambiguous { count: 2 }`. The
+  count is linear in the source and the find.
+- An element that is not closed yet keeps its ID when a sibling of the same tag is added or
+  removed before it: an old open node prefers a new node it could have grown into (same
+  finished children, text that continues its text, and same props once its opening tag
+  was complete) over one that only has its tag, and a new open node is never identical to
+  a finished one. While the source only grows the earliest such node still wins, as before.
+- `apply` ignores a `Move` of an unknown node, a `Move` to an unknown parent or into the
+  moved node itself, and an `Insert` under an unknown parent, so a patch list replayed out of
+  step leaves no dangling child or unreachable node.
+- `&nbsp;` in text stays U+00A0 and does not collapse; so does a literal no-break space
+  (U+00A0, U+2007, U+202F), which used to collapse too.
+- A self-closing tag past the nesting limit, or inside a tag that is ignored for it, is
+  ignored with `too-deep`, as the same tag with a closing tag is.
+- An expression closed by the wrong bracket (`{a)}`, `{max(a, b]}`) is dropped with a
+  `wrong-bracket` error, together with a `}` that follows the wrong bracket, and the rest of
+  the document is parsed. Brackets are now matched by
+  kind, so `{f(a]}` is caught as well. In an attribute, the attribute is dropped.
+- An opening tag cut by the end of the input spans its name and complete attributes in the
+  tree, and so do its open ancestors, as `Stream::cut` shows it; `Stream::open_end` gives
+  that end. `consumed` is unchanged.
+- Attributes are de-duplicated with a hash map, so a tag is read in linear time in its
+  number of attributes; a unit test counts name comparisons.
+- Tests: `crates/views-markup/tests/edges.rs`, `crates/views-ir/tests/edges.rs`, the unit
+  tests in `crates/views-markup/src/scan/attr.rs`, and the stress test for overlapping finds,
+  no longer ignored.
+
 ## 2026-12-09 · No panics in sorting and date arithmetic
 
 Fixes #60, #69, #76 and #79.

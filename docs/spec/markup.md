@@ -13,8 +13,14 @@ child     = element | text | "{" expression "}" | "<!--" comment "-->"
   are dropped; a single boundary space is kept (so `Total: {x}` keeps its gap, also when the
   text goes on to the next line). Whitespace alone between two children leaves no text node;
   the runtime reads the gap between their spans as one space when it builds text.
-  Entities: `&lt; &gt; &amp; &quot; &apos; &lbrace; &rbrace; &nbsp;`.
-- Expression braces are matched across nested brackets and string literals.
+  Entities: `&lt; &gt; &amp; &quot; &apos; &lbrace; &rbrace; &nbsp;`. A no-break space
+  (`&nbsp;` or the character U+00A0, U+2007 or U+202F) is kept as it is and never collapses.
+- Expression braces are matched across nested brackets and string literals. A bracket closed
+  by the wrong one (`{a)}`, `{f(a]}`) is malformed: the expression is dropped with a
+  `wrong-bracket` error and scanning goes on after that bracket, or after a `}` that follows
+  it (spaces allowed).
+- Attributes: a name set twice keeps the last value, with a `duplicate-attribute` warning;
+  reading a tag is linear in its number of attributes.
 - Line ends: CR LF and a lone CR read as LF in text that keeps its whitespace, in literal
   bodies and in quoted attribute values; to an expression, CR is whitespace. A byte-order
   mark at byte 0 is skipped; one anywhere else is an ordinary character, as is NUL.
@@ -26,7 +32,7 @@ child     = element | text | "{" expression "}" | "<!--" comment "-->"
 | At the end of the input | Behaviour |
 | --- | --- |
 | Inside a tag name (`<Sli`) | The element is held back. |
-| Inside an attribute or its value | The element is shown with its complete attributes; the partial one is held back. |
+| Inside an attribute or its value | The element is shown with its complete attributes; the partial one is held back. Its span, and its open ancestors', reach the end of its last complete attribute. |
 | Inside `{expression}` text | Held back. |
 | Inside a closing tag | Ignored; the element stays open. |
 | `<!` or `<!-` | Held back: it may become a comment. |
@@ -34,8 +40,9 @@ child     = element | text | "{" expression "}" | "<!--" comment "-->"
 | Open elements | Closed, with an `unclosed-tag` warning. |
 
 Malformed input becomes diagnostics with byte spans (`stray-close`, `unquoted-value`,
-`stray-lt`, `duplicate-attribute`, `bad-attribute`, `too-deep`, `empty-expression`). A closing
-tag that matches an ancestor closes everything above it. Nesting deeper than 128 is ignored.
+`stray-lt`, `duplicate-attribute`, `bad-attribute`, `too-deep`, `empty-expression`,
+`wrong-bracket`). A closing tag that matches an ancestor closes everything above it. Nesting
+deeper than 128 is ignored with `too-deep`, self-closing tags included.
 The scanner is iterative and linear, so hostile input cannot overflow the stack.
 
 ## Streaming
