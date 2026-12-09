@@ -15,8 +15,7 @@ pub fn lines(v: f64) -> Option<usize> {
 
 /// A constant `lines` outside the range is reported; a computed one is checked when drawn.
 pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
-    let written = n.props.get("lines").or_else(|| n.bindings.get("lines"));
-    let Some(v) = written.and_then(|s| s.trim().parse::<f64>().ok()) else {
+    let Some(v) = super::limits::written(n, "lines") else {
         return;
     };
     if lines(v).is_none() {

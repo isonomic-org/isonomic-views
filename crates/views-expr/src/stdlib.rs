@@ -39,7 +39,8 @@ pub(crate) fn call(ev: &mut Evaluator<'_>, name: &str, args: &[Expr]) -> EvalRes
     for e in args {
         v.push(ev.eval(e)?);
     }
-    plain(ev, &a, &v)
+    let out = plain(ev, &a, &v)?;
+    crate::bounded::result(ev, name, out, &v)
 }
 
 fn is_lambda(e: &Expr) -> bool {
@@ -77,8 +78,12 @@ fn list<'v>(name: &str, v: &'v Value) -> Result<&'v [Value], EvalError> {
     v.as_list().ok_or_else(|| type_err(name, v))
 }
 
-fn text(v: &Value) -> String {
-    v.to_text()
+fn text(ev: &Evaluator<'_>, v: &Value) -> Result<String, EvalError> {
+    crate::bounded::text(ev, v)
+}
+
+fn opt_text(ev: &Evaluator<'_>, v: Option<&Value>, default: &str) -> Result<String, EvalError> {
+    v.map_or(Ok(default.to_string()), |v| text(ev, v))
 }
 
 fn date_of(name: &str, v: &Value) -> Result<i64, EvalError> {
@@ -180,10 +185,21 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
     let one = |lo, hi| a.arity(lo, hi);
     crate::arity::check(n, v.len())?;
     // Missing input gives a missing result rather than an error, so partial views render.
+    // The aggregates skip a null wherever it stands.
     let null_in = v.first().is_some_and(Value::is_null)
         && !matches!(
             n,
-            "coalesce" | "text" | "len" | "date" | "count" | "sum" | "plural" | "join"
+            "coalesce"
+                | "text"
+                | "len"
+                | "date"
+                | "plural"
+                | "join"
+                | "count"
+                | "sum"
+                | "min"
+                | "max"
+                | "avg"
         );
     if null_in {
         return Ok(Value::Null);
@@ -207,8 +223,10 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "round" => {
             one(1, 2)?;
-            let p = 10f64.powi(opt_usize(v.get(1), 0) as i32);
-            Value::Num((num(n, &v[0])? * p).round() / p)
+            Value::Num(crate::numbers::round_to(
+                num(n, &v[0])?,
+                opt_usize(v.get(1), 0),
+            ))
         }
         "pow" => {
             one(2, 2)?;
@@ -243,19 +261,19 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "upper" => {
             one(1, 1)?;
-            Value::str(text(&v[0]).to_uppercase())
+            Value::str(text(ev, &v[0])?.to_uppercase())
         }
         "lower" => {
             one(1, 1)?;
-            Value::str(text(&v[0]).to_lowercase())
+            Value::str(text(ev, &v[0])?.to_lowercase())
         }
         "trim" => {
             one(1, 1)?;
-            Value::str(text(&v[0]).trim())
+            Value::str(text(ev, &v[0])?.trim())
         }
         "text" => {
             one(1, 1)?;
-            Value::str(text(&v[0]))
+            Value::str(text(ev, &v[0])?)
         }
         "contains" => {
             one(2, 2)?;
@@ -264,59 +282,29 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
                     ev.tick(l.len() as u64)?;
                     Value::Bool(l.contains(&v[1]))
                 }
-                other => Value::Bool(text(other).contains(&text(&v[1]))),
+                other => Value::Bool(text(ev, other)?.contains(&text(ev, &v[1])?)),
             }
         }
         "startsWith" => {
             one(2, 2)?;
-            Value::Bool(text(&v[0]).starts_with(&text(&v[1])))
+            Value::Bool(text(ev, &v[0])?.starts_with(&text(ev, &v[1])?))
         }
         "endsWith" => {
             one(2, 2)?;
-            Value::Bool(text(&v[0]).ends_with(&text(&v[1])))
+            Value::Bool(text(ev, &v[0])?.ends_with(&text(ev, &v[1])?))
         }
         "isEmail" => {
             one(1, 1)?;
-            Value::Bool(crate::stdlib::is_email(text(&v[0]).trim()))
-        }
-        "replace" => {
-            one(3, 3)?;
-            let find = text(&v[1]);
-            if find.is_empty() {
-                return Ok(v[0].clone());
-            }
-            let s = text(&v[0]).replace(&find, &text(&v[2]));
-            ev.check_text(s.len())?;
-            Value::str(s)
-        }
-        "split" => {
-            one(2, 2)?;
-            let sep = text(&v[1]);
-            let s = text(&v[0]);
-            let parts: Vec<Value> = if sep.is_empty() {
-                s.chars().map(|c| Value::str(c.to_string())).collect()
-            } else {
-                s.split(sep.as_str()).map(Value::str).collect()
-            };
-            ev.check_list(parts.len())?;
-            Value::list(parts)
-        }
-        "join" => {
-            one(1, 2)?;
-            let sep = v.get(1).map_or(", ".to_string(), text);
-            let items = if v[0].is_null() {
-                &[][..]
-            } else {
-                list(n, &v[0])?
-            };
-            let s = items.iter().map(text).collect::<Vec<_>>().join(&sep);
-            ev.check_text(s.len())?;
-            Value::str(s)
+            Value::Bool(crate::stdlib::is_email(text(ev, &v[0])?.trim()))
         }
         "plural" => {
             one(3, 3)?;
             let k = v[0].as_num().unwrap_or(0.0);
-            let word = if k == 1.0 { text(&v[1]) } else { text(&v[2]) };
+            let word = if k == 1.0 {
+                text(ev, &v[1])?
+            } else {
+                text(ev, &v[2])?
+            };
             Value::str(format!("{} {word}", crate::value::fmt_num(k)))
         }
         "reverse" => {
@@ -402,7 +390,7 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
                     m.extend(y.iter().map(|(k, v)| (k.clone(), v.clone())));
                     Value::map(m)
                 }
-                (_, other) => return Err(type_err(n, other)),
+                (Value::Map(_), other) | (other, _) => return Err(type_err(n, other)),
             }
         }
         "date" => {
@@ -459,7 +447,7 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "currency" => {
             one(1, 3)?;
-            let code = v.get(1).map_or("USD".to_string(), text);
+            let code = opt_text(ev, v.get(1), "USD")?;
             let dec = v.get(2).map(|d| opt_usize(Some(d), 2));
             Value::str(format::currency(num(n, &v[0])?, &code, dec))
         }
@@ -483,7 +471,7 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "formatTime" => {
             one(1, 2)?;
-            let pat = v.get(1).map_or("HH:mm".to_string(), text);
+            let pat = opt_text(ev, v.get(1), "HH:mm")?;
             let off = time::read(ev.outer(time::CLOCK)).map_or(0.0, |c| c.1);
             // Text is a time of day as a picker stores it: shown as written, in no zone.
             match v[0].as_str().map(time::seconds_of) {
@@ -498,7 +486,7 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "formatDate" => {
             one(1, 2)?;
-            let pat = v.get(1).map_or("MMM d, yyyy".to_string(), text);
+            let pat = opt_text(ev, v.get(1), "MMM d, yyyy")?;
             Value::str(date::format(date_of(n, &v[0])?, &pat))
         }
         "coalesce" => v.iter().find(|x| !x.is_null()).cloned().unwrap_or_default(),
@@ -507,16 +495,13 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
             match &v[0] {
                 Value::Num(x) => Value::Num(*x),
                 Value::Bool(b) => Value::Num(if *b { 1.0 } else { 0.0 }),
-                Value::Str(s) => s
-                    .trim()
-                    .replace(',', "")
-                    .parse::<f64>()
-                    .map_or(Value::Null, Value::Num),
+                Value::Str(s) => crate::numbers::of_text(s).map_or(Value::Null, Value::Num),
                 _ => Value::Null,
             }
         }
         _ if crate::text::NAMES.contains(&n) => {
-            one(2, if n.starts_with("pad") { 3 } else { 2 })?;
+            let (lo, hi) = crate::text::arity(n);
+            one(lo, hi)?;
             crate::text::call(ev, n, v)?
         }
         _ => {

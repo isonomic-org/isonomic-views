@@ -15,6 +15,7 @@ use views_ir::{Diagnostic, Doc, Limits, NodeId, Severity};
 
 use crate::{Host, SharedHandle};
 
+mod paths;
 mod reload;
 mod runs;
 mod text;
@@ -153,6 +154,7 @@ impl Runtime {
         self.errors
             .borrow_mut()
             .retain(|(id, _), _| self.doc.nodes.contains_key(id));
+        self.recheck_action_syntax();
         self.end_orphaned();
         self.dup_keys
             .borrow_mut()
@@ -404,14 +406,14 @@ impl Runtime {
         let mut out = BTreeSet::new();
         for d in deps {
             let segs: Vec<&str> = d.split('.').collect();
-            if STATE_ROOTS.contains(&segs[0]) || d == expr::CLOCK {
+            if let Some(var) = frame.vars.iter().rev().find(|v| v.name == segs[0]) {
+                if let Some(src) = &var.source {
+                    let mut p = src.clone();
+                    p.extend(segs[1..].iter().map(|s| s.to_string()));
+                    out.insert(p.join("."));
+                }
+            } else if STATE_ROOTS.contains(&segs[0]) || d == expr::CLOCK {
                 out.insert(d.clone());
-            } else if let Some(var) = frame.vars.iter().rev().find(|v| v.name == segs[0])
-                && let Some(src) = &var.source
-            {
-                let mut p = src.clone();
-                p.extend(segs[1..].iter().map(|s| s.to_string()));
-                out.insert(p.join("."));
             }
         }
         out
@@ -442,10 +444,11 @@ impl Runtime {
     /// stored item they stand for. None if the path does not name writable state.
     pub(crate) fn resolve(&self, path: &[String], frame: &Frame) -> Option<Vec<String>> {
         let root = path.first()?;
-        if root == "local" || root == "shared" || root == "data" {
-            return Some(path.to_vec());
-        }
-        let var = frame.vars.iter().rev().find(|v| &v.name == root)?;
+        // A loop variable shadows a scope of the same name, as it does when read.
+        let Some(var) = frame.vars.iter().rev().find(|v| &v.name == root) else {
+            let scope = root == "local" || root == "shared" || root == "data";
+            return scope.then(|| path.to_vec());
+        };
         let mut p = var.source.clone()?;
         p.extend(path[1..].iter().cloned());
         Some(p)
@@ -471,6 +474,7 @@ impl Runtime {
                 self.limits.max_list
             ));
         }
+        self.writable(path)?;
         match path.first().map(String::as_str) {
             Some("local") => {
                 let next = self.local.borrow().with_path(&path[1..], value);

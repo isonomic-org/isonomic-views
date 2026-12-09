@@ -186,7 +186,8 @@ pub fn validate(doc: &Doc) -> Vec<Diagnostic> {
         if c.prop("keys").is_some() {
             keys::check(n, &mut out);
         }
-        if c.prop("lines").is_some() {
+        // Only a text clamp has the 1 to 10 range; a skeleton's lines are drawn, not cut.
+        if matches!(c.tag, "Text" | "Heading") {
             clamp::check(n, &mut out);
         }
         check_children(doc, n, c, &mut out);
@@ -325,7 +326,7 @@ fn check_literal(n: &Node, p: &Prop, v: &str, out: &mut Vec<Diagnostic>) {
         );
     };
     match p.ty {
-        Type::Number if v.trim().parse::<f64>().is_err() => bad(
+        Type::Number if limits::number(v).is_none() => bad(
             out,
             format!("'{v}' is not a number"),
             format!("write {}={{{v}}} or a number", p.name),

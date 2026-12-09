@@ -1,0 +1,58 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Which state paths a write may name, and whether a write would store anything.
+
+use views_expr::Value;
+
+use crate::Runtime;
+
+impl Runtime {
+    /// Check that a write to `path` stores something: it names a field of `local` or
+    /// `shared` (not a whole scope), and every list on the way has the position the path
+    /// names. Writing through a missing record is fine; the record is created.
+    pub(crate) fn writable(&self, path: &[String]) -> Result<(), String> {
+        let root = match path.first().map(String::as_str) {
+            Some("local") => self.local.borrow().clone(),
+            Some("shared") => self.store.borrow().get(),
+            _ => {
+                return Err(format!(
+                    "'{}' is not writable state; use local.* or shared.*",
+                    path.join(".")
+                ));
+            }
+        };
+        if path.len() < 2 {
+            return Err(format!(
+                "'{}' is a whole scope; name a field, like {}.count",
+                path[0], path[0]
+            ));
+        }
+        reachable(&root, path)
+    }
+}
+
+/// Walk `path` (scope first) through `root`; an error names the first list that has no
+/// such position.
+fn reachable(root: &Value, path: &[String]) -> Result<(), String> {
+    let mut cur = root.clone();
+    for (k, seg) in path.iter().enumerate().skip(1) {
+        cur = match &cur {
+            Value::List(l) => {
+                let at = path[..k].join(".");
+                let Ok(i) = seg.parse::<usize>() else {
+                    return Err(format!("{at} is a list; '{seg}' is not a position in it"));
+                };
+                match l.get(i) {
+                    Some(v) => v.clone(),
+                    None => {
+                        return Err(format!("{at} has no item {i}; it holds {} items", l.len()));
+                    }
+                }
+            }
+            // A record, or anything else: the write makes the records it needs.
+            other => other.field(seg),
+        };
+    }
+    Ok(())
+}

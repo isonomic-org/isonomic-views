@@ -41,13 +41,36 @@ signatures is `views_expr::FUNCTIONS`, which also generates the function section
 authoring guide.
 
 `indexOf`, `padStart`, `padEnd` and `repeat` count in characters. `indexOf` gives -1 when
-nothing is found, as a position a view can compare. A pad or a repeat longer than
-`max_text` is a size error, checked before the text is built.
+nothing is found, as a position a view can compare.
+
+Text a formula builds is held to `max_text`: a function or `+` that builds text (`text`,
+`upper`, `lower`, `trim`, `padStart`, `padEnd`, `repeat`, `replace`, `join`, `formatDate`,
+`formatTime`, `plural`, `currency`, `number`, ...) gives a size error for a result longer than
+`max_text` and longer than the longest text it was given; for `repeat`, the pads and
+`replace` that is checked before the text is built. A list or record shown as text, by these
+functions or by any function that reads text (`split`, `indexOf`, `contains`), stops being
+built once it is longer than both the limit and its longest item. So a long text a host passes
+in goes through at its length (`coalesce`, `first`, `max`, `trim`, `replace(t, 'a', 'b')`,
+`t + ''`, `join([t])`), but nothing grows it further.
 
 `slice(list_or_text, start, end?)` counts in items or characters: a negative position counts
 from the end (`slice(l, -1)` is the last item), positions past either end are clamped, a
 fraction is cut toward zero, NaN counts as 0, and an `end` at or before `start` gives an empty
 part.
+
+`round`, `number`, `currency` and `percent` round by one rule, so they agree: the shortest
+decimal text of the number (what Rust's `{}` prints) is rounded a half away from zero.
+`round(2.5)` is 3, `round(1.45, 1)` is 1.5, `round(1.005, 2)` is 1.01, `number(2.5)` is `3`,
+`currency(0.125)` is `$0.13`. `percent` moves the point two places in that text, so
+`percent(0.285)` is `29%`. A number too large to have a fraction is already rounded and comes back unchanged.
+`compact` takes the unit of the rounded value (`999999` is `1M`, not `1000K`). Every format
+writes an infinite number as `∞` with its sign: `compact` gives `-∞`, `currency` `-$∞`.
+`num(text)` reads digits with an optional sign, point, exponent and thousands commas; other
+text, including `NaN`, `inf` and a number too large to hold, is null.
+
+`min`, `max`, `avg` and `sum` of several values skip a null wherever it stands, as they do
+inside a list: `min(null, 3)` is 3. `merge` names the type of the argument that is not a
+record: `merge(5, {a: 1})` fails with "merge does not accept number".
 
 `today()`, `now()` and `formatTime()` read the scope name `$clock` (`views_expr::CLOCK`,
 built with `clock_value(seconds, offset_minutes)`), which no view can write. A formula is
@@ -60,6 +83,10 @@ first two as well as seconds and shows them as written, in no time zone (`parse_
 `parse_stamp`); other text is a type error. The date functions read the day of a day with
 a time, and a month as its first day (`parse_month`), so `formatDate(m, "MMMM yyyy")`
 shows a month and `addMonths(date(m), 1)` is the first day of the next.
+
+`date(text)` reads `YYYY-MM-DD`: four, two and two digits, nothing else (no sign, no
+one-digit month or day); what follows the day, such as a time, is ignored unless it is
+another digit. Other text gives null.
 
 Dates run from 0001-01-01 to 9999-12-31, the years `date(text)` reads. `date(y, m, d)`,
 `addDays`, `addMonths`, `date + n`, `date - n` and `today()` give null for a day outside

@@ -10,7 +10,8 @@ steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md, the entrie
 29 November for steps 2 to 4 in docs/status-parity-3.md, those of 4 December in
 docs/status-forms-1.md, those of 6 and 7 December in docs/status-forms-2.md and the
 remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 December in
-docs/status-v1-1.md and the next ones in docs/status-v1-2.md). When docs/status.md nears
+docs/status-v1-1.md, the next ones in docs/status-v1-2.md and the last ones in
+docs/status-v1-3.md). When docs/status.md nears
 20 KB, move its oldest entries into a file of their own and leave a pointer, as those files do.
 
 | Step | Issue | State |
@@ -58,8 +59,10 @@ docs/status-v1-1.md and the next ones in docs/status-v1-2.md). When docs/status.
 | Request cancel and timeout, source cut while streaming, `duplicate-key`, hermetic test check | | merged (#113) |
 | `slice` counts negative positions from the end; an `Accordion`'s rounded border drawn whole | #128, #129 | merged (#133) |
 | Argument counts with null data, the sum of nothing, menu items in the schema, long wrong names | #93, #95 to #97 | merged (#134) |
-| No panics in `sortBy` and date arithmetic; dates kept in years 0001 to 9999 | #60, #69, #76, #79 | this pull request |
-| Markup and edit edge cases: no-break spaces, self-closing tags past the depth limit, wrongly closed expressions, cut tag spans, many attributes, overlapping finds, open elements' IDs, unknown IDs in patches | #61, #63, #65, #67, #70, #71, #73, #78 | this pull request |
+| No panics in `sortBy` and date arithmetic; dates kept in years 0001 to 9999 | #60, #69, #76, #79 | merged (#136) |
+| Markup and edit edge cases: no-break spaces, self-closing tags past the depth limit, wrongly closed expressions, cut tag spans, many attributes, overlapping finds, open elements' IDs, unknown IDs in patches | #61, #63, #65, #67, #70, #71, #73, #78 | merged (#139) |
+| Number formats and `round` agree on halves; `compact` units and infinity; `num`, `min`/`max`/`avg` with nulls, `merge` errors, finite number props | #62, #64, #66, #83, #85, #86, #88 to #90 | merged (#137) |
+| Whole-scope and missing-item writes refused, loop names shadow scopes for writes, action syntax diagnostics, text limit kept by functions that build text, strict `YYYY-MM-DD`, skeleton lines, plain class numbers | #68, #72, #74, #77, #81, #82, #87, #91 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

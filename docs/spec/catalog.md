@@ -117,7 +117,9 @@ required `alt`, a `fit` (cover, contain, fill), a box from `ratio` (a fixed list
 is `url-not-allowed` (`views_runtime::is_location`). `Avatar` takes the same `asset`.
 
 `Text` and `Heading` take `lines`, a whole number from 1 to 10 (`views_catalog::clamp_lines`):
-the text is cut after that many lines. A constant outside the range is `bad-value`. `Text`
+the text is cut after that many lines. A constant outside the range is `bad-value`. A
+`Skeleton` draws 1 to 12 lines, the nearest of those for a number outside, and is not checked
+against the text range. `Text`
 also takes `expandable`, with `more` and `less` for the words of the link that opens and closes
 cut text.
 
@@ -135,7 +137,8 @@ that wide and wins over the bare class. `Grid cols` also takes a record by break
 (`{ base: 1, md: 2 }`, read with `at_width`), `Grid min` a size step and `Grid tracks`
 one to six shares from `1fr` to `6fr` (a `bad-value` otherwise). A `Sticky` must be the
 first child of a `ScrollArea` (`invalid-child`). Anything else, including bracketed
-arbitrary values and other prefixes, is a `bad-class` error.
+arbitrary values, other prefixes and numbers written with a sign or a leading zero
+(`gap-+3`, `p-03`), is a `bad-class` error.
 
 Icons: `icons()` is the component library's icon set (2,380 names, kept one per line in
 `src/icons/*.txt`), without brand and product marks and without icons whose drawing does not
@@ -169,3 +172,7 @@ An event prop is a list of actions (`validate/actions.rs`): each must be a known
 the right number of arguments and, where it writes, a `local.*` or `shared.*` path
 (`bad-action`). A constant tone of `notify` or `confirm` outside `info success warning danger`
 is `bad-value`; a `confirm` that nothing follows is a warning.
+
+A `Number` prop written as a literal is a finite number: `max="NaN"`, `"inf"`, `"infinity"`
+and `"1e400"` are `bad-value` ("'NaN' is not a number"), and the renderer reads such text as
+no value.

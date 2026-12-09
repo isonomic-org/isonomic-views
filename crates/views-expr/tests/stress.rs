@@ -241,11 +241,13 @@ fn text(src: &str) -> String {
 }
 
 #[test]
-#[ignore = "compact rounds up to the next unit's threshold without moving unit: https://github.com/isonomic-org/isonomic-views/issues/86"]
 fn compact_moves_to_the_next_unit_when_rounding_reaches_it() {
+    assert_eq!(text("compact(999.96)"), "1K");
     assert_eq!(text("compact(999999)"), "1M");
+    assert_eq!(text("compact(-999999)"), "-1M");
     assert_eq!(text("compact(999950)"), "1M");
     assert_eq!(text("compact(999999999)"), "1B");
+    assert_eq!(text("compact(999999999999)"), "1T");
 }
 
 #[test]

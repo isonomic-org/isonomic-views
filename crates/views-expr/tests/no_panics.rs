@@ -24,7 +24,7 @@ fn sorting_keys_of_mixed_kinds_never_panics() {
         for key in [
             "i % 3 == 0 ? 'a' : (i * 37) % 101",
             "i % 4 == 0 ? null : (i * 37) % 101",
-            "i % 5 == 0 ? num('NaN') : (i * 37) % 101",
+            "i % 5 == 0 ? sqrt(-1) : (i * 37) % 101",
             "i % 2 == 0 ? true : i % 3 == 0 ? [i] : 'x' + i",
             "i % 7 == 0 ? date('2026-01-01') : i % 3 == 0 ? null : -i",
         ] {
@@ -40,7 +40,7 @@ fn sorting_keys_of_mixed_kinds_never_panics() {
 /// missing key (null or NaN) comes last whichever way the list is sorted.
 #[test]
 fn mixed_keys_sort_by_kind_with_missing_keys_last() {
-    let keyed = "[{k: 'b'}, {k: 2}, {k: null}, {k: 'a'}, {k: 1}, {k: num('NaN')}, {}]";
+    let keyed = "[{k: 'b'}, {k: 2}, {k: null}, {k: 'a'}, {k: 1}, {k: sqrt(-1)}, {}]";
     let up = format!("join(map(sortBy({keyed}, x => x.k), x => x.k ?? '-'), ',')");
     assert_eq!(text(&up), "1,2,a,b,-,NaN,-");
     let down = format!("join(map(sortBy({keyed}, x => x.k, true), x => x.k ?? '-'), ',')");
@@ -56,16 +56,16 @@ fn dates_far_out_of_range_are_null() {
         "date(-pow(10, 18), 1, 1)",
         "date(0, 1, 1)",
         "date(10000, 1, 1)",
-        "date(num('NaN'), 1, 1)",
+        "date(sqrt(-1), 1, 1)",
         "addDays(date('2026-01-01'), pow(10, 19))",
         "addDays(date('2026-01-01'), -pow(10, 19))",
-        "addDays(date('2026-01-01'), num('inf'))",
-        "addDays(date('2026-01-01'), num('NaN'))",
+        "addDays(date('2026-01-01'), pow(10, 400))",
+        "addDays(date('2026-01-01'), sqrt(-1))",
         "date('2026-01-01') + pow(10, 19)",
         "date('2026-01-01') - pow(10, 19)",
         "addMonths(date('2026-01-01'), pow(10, 19))",
         "addMonths(date('2026-01-01'), -pow(10, 19))",
-        "addMonths(date('2026-01-01'), num('NaN'))",
+        "addMonths(date('2026-01-01'), sqrt(-1))",
         "addDays(date('9999-12-31'), 1)",
         "addDays(date('0001-01-01'), -1)",
         "addMonths(date('9999-12-01'), 1)",
