@@ -2,6 +2,27 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Number formats, rounding, `num`, aggregates with nulls, number props
+
+Fixes #62, #64, #66, #83, #85, #86, #88, #89 and #90.
+
+- `number`, `currency` and `percent` round a half away from zero on the exact value, as
+  `round` does, and `round` now uses the same rule, so the two always agree
+  (`number(2.5)` is `3`, `currency(0.125)` is `$0.13`). `round` of a number too large to
+  scale gives the number back instead of infinity.
+- `compact` takes the unit of the rounded value (`compact(999999)` is `1M`), and shows
+  infinity as `∞` and `-∞`; `currency` keeps the sign of negative infinity (`-$∞`).
+- `num(text)` is null for text not written as digits, including `NaN`, `inf`, `infinity`,
+  and for a number too large to hold (`'1e400'`).
+- `min`, `max` and `avg` of several values skip a null first value as they skip one
+  elsewhere. `merge(5, {a: 1})` names the number, not the record.
+- A `Number` prop written as `NaN`, `inf`, `infinity` or `1e400` is `bad-value`; the
+  `TagInput` `max`, `CodeInput` `length` and `lines` checks report such a word once. The
+  renderer reads such text as no value.
+- Tests: `crates/views-expr/tests/numbers.rs`, the unit tests of `numbers.rs` and
+  `format.rs`, `crates/views-catalog/tests/number_literals.rs`; the ignored `compact` test
+  in `stress.rs` runs again.
+
 ## 2026-12-09 · No panics in sorting and date arithmetic
 
 Fixes #60, #69, #76 and #79.

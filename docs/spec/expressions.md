@@ -49,6 +49,18 @@ from the end (`slice(l, -1)` is the last item), positions past either end are cl
 fraction is cut toward zero, NaN counts as 0, and an `end` at or before `start` gives an empty
 part.
 
+`round`, `number`, `currency` and `percent` round a half away from zero, by one rule on the
+exact value, so they agree: `round(2.5)` is 3, `number(2.5)` is `3`, `currency(0.125)` is
+`$0.13`. A number too large to have a fraction is already rounded and comes back unchanged.
+`compact` takes the unit of the rounded value (`999999` is `1M`, not `1000K`). Every format
+writes an infinite number as `∞` with its sign: `compact` gives `-∞`, `currency` `-$∞`.
+`num(text)` reads digits with an optional sign, point, exponent and thousands commas; other
+text, including `NaN`, `inf` and a number too large to hold, is null.
+
+`min`, `max`, `avg` and `sum` of several values skip a null wherever it stands, as they do
+inside a list: `min(null, 3)` is 3. `merge` names the type of the argument that is not a
+record: `merge(5, {a: 1})` fails with "merge does not accept number".
+
 `today()`, `now()` and `formatTime()` read the scope name `$clock` (`views_expr::CLOCK`,
 built with `clock_value(seconds, offset_minutes)`), which no view can write. A formula is
 still a pure function of its scope: without that name the first two are null. `now()` is
