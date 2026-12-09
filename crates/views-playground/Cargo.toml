@@ -26,3 +26,8 @@ workspace = true
 [[test]]
 name = "playground"
 harness = false
+
+# Runs on the main thread: see the comment at the top of the file.
+[[test]]
+name = "app"
+harness = false

@@ -7,5 +7,5 @@
 mod app;
 mod plan;
 
-pub use app::{EXAMPLES, Playground};
-pub use plan::{MAX_LISTED, diagnostic_lines, replay_chunks};
+pub use app::{CLOCK_TICK, Clock, EXAMPLES, Playground, REPLAY_CHUNK, REPLAY_TICK};
+pub use plan::{MAX_LISTED, Replay, diagnostic_lines, replay_chunks};
