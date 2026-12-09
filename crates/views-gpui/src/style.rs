@@ -115,6 +115,16 @@ pub fn accordion_box<E: Styled>(e: E, t: &Tokens) -> E {
         .bg(t.accordion)
 }
 
+/// The title of an `Accordion` section's header: it takes the keyboard focus, and shows it
+/// on the accent surface while the focus came from the keyboard.
+pub fn accordion_head<E: Styled + ui::InteractiveElement>(e: E, t: &Tokens) -> E {
+    let accent = t.accent;
+    e.flex_1()
+        .min_w_0()
+        .rounded(t.radius)
+        .focus_visible(move |s| s.bg(accent))
+}
+
 /// The current theme as tokens.
 pub fn tokens(cx: &App) -> Tokens {
     let t = cx.theme();

@@ -39,7 +39,7 @@ fn every_common_icon_draws_at_every_size() {
         })
         .collect();
     let mut s = Shown::new(
-        &format!("<View version=\"0.1\"><Grid cols={{12}}>{body}</Grid></View>"),
+        &format!("<View version=\"0.1\"><Grid cols={{6}}>{body}</Grid></View>"),
         Rc::new(DenyAll),
     );
     assert_eq!(s.nodes("Icon").len(), COMMON_ICONS.len() * 3);

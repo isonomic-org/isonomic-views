@@ -11,9 +11,9 @@ steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md, the entrie
 docs/status-forms-1.md, those of 6 and 7 December in docs/status-forms-2.md and the
 remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 December in
 docs/status-v1-1.md, the next ones in docs/status-v1-2.md and the last ones in
-docs/status-v1-3.md, the first ones of 9 December in docs/status-v1-4.md). When
-docs/status.md nears 20 KB, move its oldest entries into a file of their own and leave a
-pointer, as those files do.
+docs/status-v1-3.md, the first ones of 9 December in docs/status-v1-4.md and the next
+ones in docs/status-v1-5.md). When docs/status.md nears 20 KB, move its oldest entries into a
+file of their own and leave a pointer, as those files do.
 
 | Step | Issue | State |
 | --- | --- | --- |
@@ -78,6 +78,7 @@ pointer, as those files do.
 | 1.0.0-rc.3: version, changelog section, the integration guide pins the tag | | merged (#151) |
 | Form controls: number steps, decimal slider values, `onChange` only on a change, tests of their props | | merged (#153) |
 | Every palette name, height word and class kind used by the corpus; spacing, size, flex, `items-*`, `justify-*` and grid classes measured as drawn; `xtask deps` holds that only `style.rs` reads the theme | | merged (#152) |
+| Layout containers: natural-size buttons, accordion keys, tabs `onChange` on a change, grid `cols` range, view title | | merged (#154) |
 | Overlay and feedback props: what a `Menu` holds through `If`, `Else` and `For`; an icon and colours per `Callout` tone; no tooltip for an empty text; tests of popover, spinner and menu props | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
@@ -87,8 +88,8 @@ pointer, as those files do.
    versioned 1.0.0-rc.1 (`CHANGELOG.md`). Keep it small and documented; a change to it goes
    in the changelog. `examples/host-demo` and its smoke test must keep passing.
    Its end-to-end cases (`qa/e2e/README.md`) all run: the five that waited on #114, #115,
-   #116, #118 and #119 run by default since those were fixed (#132). Run `views-qa.yml` by hand once
-   the machines are listed in `ISONOMIC_QA_MACHINES`.
+   #116, #118 and #119 run by default since those were fixed (#132). `ci-ui-qa.yml` runs them
+   nightly on Linux and Windows.
 1. Done 29 November: macOS green on a manual run; `UI_REF` at isonomic-ui `881f9dc`
    (moved to `a209149` and then `5c64ff5` later that day for text selection, Linux checks only); the
    catalog's icons widened to the library's whole set (2,380 names, see status.md). When
