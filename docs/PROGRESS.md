@@ -79,6 +79,7 @@ file of their own and leave a pointer, as those files do.
 | Form controls: number steps, decimal slider values, `onChange` only on a change, tests of their props | | merged (#153) |
 | Every palette name, height word and class kind used by the corpus; spacing, size, flex, `items-*`, `justify-*` and grid classes measured as drawn; `xtask deps` holds that only `style.rs` reads the theme | | merged (#152) |
 | Layout containers: natural-size buttons, accordion keys, tabs `onChange` on a change, grid `cols` range, view title | | merged (#154) |
+| Overlay and feedback props: what a `Menu` holds through `If`, `Else` and `For`; an icon and colours per `Callout` tone; no tooltip for an empty text; tests of popover, spinner and menu props | | merged (#156) |
 | `List` record icons drawn; table default columns and `percent` and `date` formats specified and tested | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 

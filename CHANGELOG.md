@@ -29,6 +29,13 @@ workspace shares one version.
 - Tests and spec text (`docs/spec/renderer-fields.md`) for the form controls' `onChange`,
   `disabled`, `min`, `max`, `step`, `placeholder`, help text and errors, a text area's
   `minLength`, and the editing keys inside a text field.
+- Each `Callout` tone shows its own icon when no `icon` is given: a check for success, a
+  triangle for warning, a cross for danger, sparkles for accent and the information mark for
+  info and neutral. Spec: `docs/spec/renderer-feedback.md`.
+- Corpus view `release-status`, with popover, menu and spinner sizes, a disabled menu and
+  item, an accent callout and a tooltip.
+- Tests of a tooltip's text, the size of a popover's button and of a spinner, a disabled menu
+  and a disabled menu item, and each callout tone's icon and colours.
 
 ### Changed
 
@@ -50,6 +57,11 @@ workspace shares one version.
 - Confirming the option already chosen in a `Select`, or pressing the segment already chosen
   in a `SegmentedControl`, no longer writes the value or runs `onChange`; an option written
   alike (2 and "2") counts as the one chosen.
+- A child of an `If`, `Else` or `For` inside a `Menu` must be a `MenuItem`, a `Divider` or
+  another `If`, `Else` or `For`, as a direct child must: anything else there is an
+  `invalid-child`; before, it was not reported and was left out when the menu was drawn.
+- A `Callout` of tone `accent` draws in the accent colour; before, it drew as `neutral`.
+- A `Tooltip` whose `text` is empty or blank shows no tooltip; before, it showed an empty box.
 
 ## 1.0.0-rc.3 (2026-12-09)
 

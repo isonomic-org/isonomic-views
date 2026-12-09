@@ -322,6 +322,32 @@ pub fn icon(name: &str) -> Option<IconName> {
         .copied()
 }
 
+/// The icon a `Callout` of this tone shows when it names none, so that the tone is not told
+/// by colour alone: a check for success, a triangle for warning, a cross for danger, sparkles
+/// for accent and the information mark for info, neutral and any other tone.
+pub fn callout_icon(tone: &str) -> IconName {
+    let name = match tone {
+        "success" => "circle-check",
+        "warning" => "triangle-alert",
+        "danger" => "circle-x",
+        "accent" => "sparkles",
+        _ => "info",
+    };
+    icon(name).unwrap_or_else(fallback_icon)
+}
+
+/// Text, fill and border of a `Callout` of tone accent, drawn as the other tones are: the
+/// tone's colour for the text and the icon, over a faint wash of it inside a light rule.
+pub fn callout_accent(t: &Tokens) -> (Hsla, Hsla, Hsla) {
+    let c = tone(t, "accent");
+    (c, c.opacity(CALLOUT_WASH), c.opacity(CALLOUT_RULE))
+}
+
+/// How strong the wash and the rule of a toned callout are: the steps of the library's own
+/// toned alerts.
+const CALLOUT_WASH: f32 = 0.04;
+const CALLOUT_RULE: f32 = 0.3;
+
 /// The icon drawn in place of a name outside the catalog.
 pub fn fallback_icon() -> IconName {
     IconName::Square

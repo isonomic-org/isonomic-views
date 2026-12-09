@@ -277,7 +277,7 @@ fn menu_items_dialogs_and_popovers_are_placed_through_any_depth() {
         ),
         (
             r#"<Menu label="m"><If when={local.a}><Row><MenuItem label="a" /></Row></If></Menu>"#,
-            vec!["misplaced"],
+            vec!["invalid-child", "misplaced"],
         ),
         (
             r#"<Menu label="m"><Text>x</Text>loose{local.a}</Menu>"#,

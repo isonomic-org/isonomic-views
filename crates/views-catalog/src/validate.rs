@@ -11,6 +11,7 @@ mod inline;
 mod keys;
 mod layout;
 mod limits;
+mod menu;
 mod scope;
 
 pub use clamp::{MAX_LINES, lines as clamp_lines};
@@ -170,7 +171,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         if matches!(c.tag, "Text" | "Heading") {
             clamp::check(n, &mut out);
         }
-        check_children(doc, n, c, &mut out);
+        check_children(doc, n, menu::rule(doc, n).unwrap_or(c), &mut out);
         let vars = scope_vars(doc, n);
         for prop in c.props.iter().filter(|p| p.required) {
             if !n.has(prop.name) {

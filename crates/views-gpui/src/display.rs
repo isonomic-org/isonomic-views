@@ -190,23 +190,34 @@ impl ViewPane {
                     Some("info") => AlertVariant::Info,
                     _ => AlertVariant::Default,
                 };
-                let mut a = Alert::new(self.eid(id, frame), t).with_variant(variant);
+                let tone = tone.as_deref().unwrap_or("neutral");
+                let icon = self
+                    .s(id, "icon", frame)
+                    .and_then(|n| style::icon(&n))
+                    .unwrap_or_else(|| style::callout_icon(tone));
+                let mut a = Alert::new(self.eid(id, frame), t)
+                    .with_variant(variant)
+                    .icon(Icon::new(icon));
+                if tone == "accent" {
+                    let (fg, bg, rule) = style::callout_accent(&theme);
+                    a = a.text_color(fg).bg(bg).border_color(rule);
+                }
                 if let Some(title) = self.s(id, "title", frame) {
                     a = a.title(title);
-                }
-                if let Some(icon) = self.s(id, "icon", frame).and_then(|n| style::icon(&n)) {
-                    a = a.icon(Icon::new(icon));
                 }
                 a.into_any_element()
             }
             "Tooltip" => {
-                let text: SharedString = self.s(id, "text", frame).unwrap_or_default().into();
+                // An empty or blank text shows no tooltip at all, not an empty box.
+                let text = self.s(id, "text", frame).filter(|t| !t.trim().is_empty());
                 let kids = self.kids(id, frame, window, cx);
-                h_flex()
-                    .id(self.eid(id, frame))
-                    .children(kids)
-                    .tooltip(move |window, cx| Tooltip::new(text.clone()).build(window, cx))
-                    .into_any_element()
+                let e = h_flex().id(self.eid(id, frame)).children(kids);
+                match text.map(SharedString::from) {
+                    Some(text) => e
+                        .tooltip(move |window, cx| Tooltip::new(text.clone()).build(window, cx))
+                        .into_any_element(),
+                    None => e.into_any_element(),
+                }
             }
             "Skeleton" => {
                 if let Some(h) = self.s(id, "height", frame) {
