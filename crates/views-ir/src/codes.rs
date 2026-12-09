@@ -75,6 +75,10 @@ pub const CODES: &[(&str, &str)] = &[
         "limit-source",
         "a source longer than the source limit; the rest is ignored",
     ),
+    (
+        "limit-state",
+        "a write that would take stored state past a size limit; nothing is stored",
+    ),
     ("limit-text", "a text longer than the text limit is cut"),
     (
         "literal-required",

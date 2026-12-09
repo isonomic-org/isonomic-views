@@ -127,6 +127,7 @@ guide list all of them.
 | `limit-list` | a list longer than the list limit; only the first items are shown |
 | `limit-nodes` | more nodes than the node limit; the rest is dropped |
 | `limit-source` | a source longer than the source limit; the rest is ignored |
+| `limit-state` | a write that would take stored state past a size limit; nothing is stored |
 | `limit-text` | a text longer than the text limit is cut |
 | `literal-required` | a prop that must be written as a literal was written as an expression |
 | `misplaced` | a component outside the parent it must be in, or inside one it may not be in |

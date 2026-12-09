@@ -17,7 +17,7 @@ What is built, newest first. Every deviation from the issues is stated here.
 - `Diagnostic::position(src)` and `end_position`, and `views_ir::position`: 1-based line and
   column in characters. `markup::line_col` now treats `\r\n` as one break and a lone `\r` as
   one, and no longer counts the `\r` as a column.
-- `views_ir::CODES` lists the 42 codes with their meanings; the node map page and the
+- `views_ir::CODES` lists the 43 codes with their meanings; the node map page and the
   authoring guide list them, and tests check every emitted code against it. The guide's
   `Slot` entry says maps, media players and embedded pages are a `Slot`.
 - Spans are tested over streamed prefixes of the corpus, with multi-byte text and CR LF, past

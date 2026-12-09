@@ -161,6 +161,16 @@ const THROUGH_VARIABLES: &[(&str, &str, &[&str])] = &[
         &["url-not-allowed", "host-denied"],
     ),
     ("views-ir/src/build.rs", "d.code", &[]),
+    (
+        "views-runtime/src/actions.rs",
+        "code",
+        &["limit-state", "action"],
+    ),
+    (
+        "views-runtime/src/request.rs",
+        "code",
+        &["limit-state", "action"],
+    ),
 ];
 
 /// Every code a constructor in the engine is given: the literals, and what the variables in
