@@ -1,7 +1,7 @@
 # Status: Milestone 0
 
 The build log of Milestone 0, newest first, moved out of [status.md](status.md) to keep both
-files under the size limit. Every deviation from the kickoff brief is stated here.
+files under the size limit. Every deviation from the issues is stated here.
 
 ## 2026-11-14 · Playground (views-playground) and the Milestone 0 gate
 
@@ -17,7 +17,7 @@ layout and paint 8.0) against a 16.7 ms frame, and streams it at 0.88 ms per nod
 
 Deviations:
 - No macOS CI job. CI runs on Linux; the Mac build is the same code but is not exercised in CI.
-- The pull requests carry the issue briefs (Context, Acceptance criteria, Files in scope, Out
+- The pull requests carry the issue text (Context, Acceptance criteria, Files in scope, Out
   of scope) in their descriptions instead of separate GitHub issues.
 
 ## 2026-11-14 · Corpus and xtask
@@ -73,7 +73,7 @@ actions and every name and function used, with "did you mean" hints. Diagnostics
 as JSON (`code`, `severity`, `message`, `span`, `node`, `hint`).
 
 Deviations:
-- Two sub-tags beyond the brief's list: `Tab` (inside `Tabs`) and `Section` (inside
+- Two sub-tags beyond the planned list: `Tab` (inside `Tabs`) and `Section` (inside
   `Accordion`), so each page or section is ordinary markup with its own children.
 - The icon list is the part of the component library's icon set that its default asset bundle
   embeds (64 names). Other names render as a neutral square rather than nothing.

@@ -1,0 +1,11 @@
+<View version="0.1" title="Billing month" local={{ month: "2027-03" }}>
+  <Card title="Invoices" description="Pick a month to see what was billed in it.">
+    <MonthPicker bind={local.month} label="Month" min="2026-09" max="2027-05" description="Billing started in September 2026." />
+    <If when={local.month}>
+      <Stat label={formatDate(local.month, "MMMM yyyy")} value={currency(1840 + month(local.month) * 115)} caption={"Billed from " + formatDate(local.month, "MMM d") + " to " + formatDate(addDays(addMonths(date(local.month), 1), -1), "MMM d")} />
+    </If>
+    <Else>
+      <Text tone="muted">No month picked.</Text>
+    </Else>
+  </Card>
+</View>

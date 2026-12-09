@@ -15,8 +15,11 @@ by parent, and old IDs are carried over:
 
 1. Children with an explicit `key` match the old child with the same tag and key.
 2. The rest are aligned in order by a weighted longest common subsequence: an identical subtree
-   (same content fingerprint, and the old node complete) scores 3, the same tag scores 1;
-   different tags, or two different keys, never match. Ties go to the earliest pairs.
+   (same content fingerprint, old and new node both complete) scores 3; a node the old open
+   node could have grown into (it keeps the old node's finished children and text, and its
+   props once the old node has children, so its opening tag was complete) scores 2; the same tag scores 1; different tags, or two different keys, never match. Ties go to
+   the earliest pairs, so an open element keeps its ID when a same-tag sibling is added or
+   removed before it.
 3. Identical subtrees that moved out of order are matched afterwards (they become moves).
 4. Anything unmatched gets a fresh ID. IDs are never reused within a document's life.
 
@@ -49,11 +52,21 @@ streaming state, so streaming can continue after them.
 not visible). `diff(old, new)` emits removes first (only the top of each removed subtree), then
 in new document order: inserts, moves and prop or text changes. Moves are minimal: siblings on
 a longest increasing subsequence of old positions do not move. `apply(doc, patches)` replays
-them; tests check `apply(old, diff(old, new)) == new` across streaming and random edits.
+them and ignores a patch that names an unknown node, an unknown parent, or (for a move) a
+parent inside the moved node; tests check `apply(old, diff(old, new)) == new` across streaming and random edits.
 
 ## Limits
 
 `Limits` (defaults): 2,000 nodes, depth 32, 256 KB source, 16 KB per text, 500 list items,
-20,000 expression steps, 8 ms render time per frame. The builder enforces nodes, depth, source
-and text by cutting, with `limit-*` diagnostics; the runtime enforces list and steps; the
-renderer enforces render time.
+100,000 expression steps, 10,000 elements and 50 ms render time per frame. The builder
+enforces nodes, depth, source and text by cutting, with `limit-*` diagnostics; the runtime
+enforces list and steps; the renderer enforces elements and render time. A pass over a host
+list of 10,000 items (`sum(data.orders, o => o.total)`, three steps an item) fits the step
+limit. The element count makes a cut the same on every machine; the time is only a guard
+against a frame that would hold the app up. Limits saved without `max_render_elements` read
+with its default.
+While streaming, `Artifact::append` keeps no more source than
+the limit: the rest of the stream is dropped (counted by `dropped()`), later chunks return no
+patches, and the map says `limit-source` as a build of the whole stream would.
+`apply_edits` after a cut edits the text that was kept and keeps the cut, its `limit-source`
+now running from the new end of the source; `replace_source` ends the cut.

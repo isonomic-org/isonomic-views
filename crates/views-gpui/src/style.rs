@@ -10,7 +10,12 @@
 
 use std::{collections::HashMap, sync::OnceLock};
 
-use ui::{App, Hsla, Pixels, SharedString, Styled, assets::IconName, component::ActiveTheme, px};
+use ui::{
+    App, Global, Hsla, Pixels, SharedString, Styled, Subscription, Window,
+    assets::IconName,
+    component::{ActiveTheme, Theme, ThemeMode},
+    px,
+};
 use views_catalog::{Utility, parse_class};
 
 /// One spacing step in pixels.
@@ -50,7 +55,16 @@ pub struct Tokens {
     pub table_head_foreground: Hsla,
     pub table_row_border: Hsla,
     pub table_even: Hsla,
+    pub table_hover: Hsla,
+    pub table_foot: Hsla,
+    pub table_foot_foreground: Hsla,
     pub chart: [Hsla; 5],
+    /// The grid lines behind a chart.
+    pub chart_grid: Hsla,
+    /// An accordion's surface.
+    pub accordion: Hsla,
+    /// No color at all, for the parts drawn on a surface.
+    pub clear: Hsla,
     pub blue: Hsla,
     pub green: Hsla,
     pub red: Hsla,
@@ -61,6 +75,44 @@ pub struct Tokens {
     pub radius_lg: Pixels,
     pub font_family: SharedString,
     pub mono_font_family: SharedString,
+}
+
+/// Light or dark, for every view in the app: an app switches with this and every window is
+/// drawn again. Views only use tokens, so nothing in a view changes but its colors.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Appearance {
+    #[default]
+    Light,
+    Dark,
+}
+
+/// Show every view in light or dark.
+pub fn set_appearance(appearance: Appearance, cx: &mut App) {
+    let mode = match appearance {
+        Appearance::Light => ThemeMode::Light,
+        Appearance::Dark => ThemeMode::Dark,
+    };
+    Theme::change(mode, None, cx);
+}
+
+/// Whether views are shown in light or dark now.
+pub fn appearance(cx: &App) -> Appearance {
+    if cx.theme().is_dark() {
+        Appearance::Dark
+    } else {
+        Appearance::Light
+    }
+}
+
+/// An `Accordion`'s box, drawn around its sections as a `Card`'s is: full width, a one-pixel
+/// rounded border in the border color, on the accordion's surface. The border is painted over
+/// the sections, so its corners stay whole.
+pub fn accordion_box<E: Styled>(e: E, t: &Tokens) -> E {
+    e.w_full()
+        .border_1()
+        .border_color(t.border)
+        .rounded(t.radius_lg)
+        .bg(t.accordion)
 }
 
 /// The current theme as tokens.
@@ -89,7 +141,13 @@ pub fn tokens(cx: &App) -> Tokens {
         table_head_foreground: t.table_head_foreground,
         table_row_border: t.table_row_border,
         table_even: t.table_even,
+        table_hover: t.table_hover,
+        table_foot: t.table_foot,
+        table_foot_foreground: t.table_foot_foreground,
         chart: [t.chart_1, t.chart_2, t.chart_3, t.chart_4, t.chart_5],
+        chart_grid: t.chart_grid,
+        accordion: *t.tokens.accordion,
+        clear: t.transparent,
         blue: t.blue,
         green: t.green,
         red: t.red,
@@ -103,9 +161,95 @@ pub fn tokens(cx: &App) -> Tokens {
     }
 }
 
+/// The notification width of the theme, and the width this crate last gave notifications
+/// to fit the windows. The component library keeps one notification width for the whole
+/// app, so it is fitted to the narrowest window.
+struct NotificationWidth {
+    theme: Pixels,
+    fitted: Pixels,
+    /// Fits them again when a window closes: the narrowest may be gone.
+    _closed: Subscription,
+}
+
+impl Global for NotificationWidth {}
+
+/// Make notifications no wider than the room between the side margins of the narrowest
+/// open window, `window` among them, so a toast stays inside every window; once no window
+/// is that narrow, they get the theme's width back.
+pub(crate) fn fit_notifications(window: &Window, cx: &mut App) {
+    fit(Some(window.viewport_size().width), cx);
+}
+
+/// Fit notifications to the open windows and to one more `room` wide: the window being
+/// updated, which the app cannot update again until it is done. A width the theme was
+/// given since the last fit is the theme's new width.
+fn fit(room: Option<Pixels>, cx: &mut App) {
+    let now = cx.theme().notification.width;
+    let mut narrowest = room;
+    for handle in cx.windows() {
+        if let Ok(w) = handle.update(cx, |_, w, _| w.viewport_size().width) {
+            narrowest = Some(narrowest.map_or(w, |n| n.min(w)));
+        }
+    }
+    let m = &cx.theme().notification.margins;
+    let sides = m.left + m.right;
+    match cx.try_global::<NotificationWidth>() {
+        Some(w) => {
+            let theme = if w.fitted == now { w.theme } else { now };
+            let width = narrowest.map_or(theme, |n| notification_width(n, sides, theme));
+            let w = cx.global_mut::<NotificationWidth>();
+            (w.theme, w.fitted) = (theme, width);
+            set_notification_width(width, now, cx);
+        }
+        None => {
+            let width = narrowest.map_or(now, |n| notification_width(n, sides, now));
+            let closed = cx.on_window_closed(|cx, _| fit(None, cx));
+            cx.set_global(NotificationWidth {
+                theme: now,
+                fitted: width,
+                _closed: closed,
+            });
+            set_notification_width(width, now, cx);
+        }
+    }
+}
+
+fn set_notification_width(width: Pixels, now: Pixels, cx: &mut App) {
+    if width != now {
+        Theme::global_mut(cx).notification.width = width;
+    }
+}
+
+/// The width of a notification in a window `room` wide whose notifications keep `margins`
+/// from its two sides together, and are at most `wide`.
+pub fn notification_width(room: Pixels, margins: Pixels, wide: Pixels) -> Pixels {
+    (room - margins).max(px(0.)).min(wide)
+}
+
 /// The thickness of an underline or a strike-through: one device-independent pixel.
 pub fn hairline() -> Pixels {
     px(1.)
+}
+
+/// The thickness of the ring around a picked swatch: half a spacing step.
+pub fn ring() -> Pixels {
+    px(UNIT / 2.)
+}
+
+/// The least width of a key cap in `Kbd`, so one-letter keys are square: five spacing steps.
+pub fn key_cap_width() -> Pixels {
+    px(UNIT * 5.)
+}
+
+/// The height of one text line of a `Skeleton`: three and a half spacing steps.
+pub fn skeleton_line() -> Pixels {
+    px(UNIT * 3.5)
+}
+
+/// The least width of the number beside a `Slider`, so the track does not move as it
+/// changes: ten spacing steps.
+pub fn slider_value_width() -> Pixels {
+    px(UNIT * 10.)
 }
 
 /// The radius that makes any box fully round.
@@ -173,6 +317,51 @@ pub fn fallback_icon() -> IconName {
     IconName::Square
 }
 
+/// The icon on the button that takes a tag out of a list.
+pub fn remove_icon() -> IconName {
+    IconName::Close
+}
+
+/// The arrow beside the header of the column a table is sorted by: up, or down for
+/// largest first.
+pub fn sort_icon(desc: bool) -> IconName {
+    icon(if desc { "arrow-down" } else { "arrow-up" }).unwrap_or_else(fallback_icon)
+}
+
+/// The arrow beside a stat's change: up, down, or none when it is flat.
+pub fn trend_icon(up: bool, down: bool) -> Option<IconName> {
+    let name = match (up, down) {
+        (true, _) => "arrow-up",
+        (_, true) => "arrow-down",
+        _ => return None,
+    };
+    Some(icon(name).unwrap_or_else(fallback_icon))
+}
+
+/// The side of a `ProgressRing` of size `sm`, `md` or `lg`.
+pub fn ring_size(word: &str) -> Pixels {
+    match word {
+        "sm" => size(10),
+        "lg" => size(24),
+        _ => size(16),
+    }
+}
+
+/// The height of a sparkline without a `height`.
+pub fn sparkline_height() -> Pixels {
+    size(8)
+}
+
+/// The width of a sparkline's stroke, and the room it keeps at the top and bottom.
+pub fn sparkline_stroke() -> Pixels {
+    px(UNIT / 2.)
+}
+
+/// The icons on the buttons that step back and forward.
+pub fn step_icons() -> (IconName, IconName) {
+    (IconName::ChevronLeft, IconName::ChevronRight)
+}
+
 /// `search` from `icons/search.svg`.
 fn file_name(path: &str) -> Option<&str> {
     path.rsplit('/').next()?.strip_suffix(".svg")
@@ -214,6 +403,17 @@ pub fn apply<E: Styled>(mut e: E, class: Option<&str>, cx: &App) -> E {
             Utility::MaxW(n) => e.max_w(size(n)),
             Utility::HFull => e.h_full(),
             Utility::H(n) => e.h(size(n)),
+            Utility::MinH(n) => e.min_h(size(n)),
+            Utility::MaxH(n) => e.max_h(size(n)).overflow_hidden(),
+            Utility::Aspect(r) => match r.split_once('/') {
+                Some((w, h)) => match (w.parse::<f32>(), h.parse::<f32>()) {
+                    (Ok(w), Ok(h)) if w > 0. && h > 0. => e.aspect_ratio(w / h),
+                    _ => e,
+                },
+                None => e,
+            },
+            // Read by the `Stack` the element is in.
+            Utility::Place(_) => e,
             Utility::Flex1 => e.flex_1(),
             Utility::Grow => e.flex_grow_1(),
             Utility::Shrink0 => e.flex_shrink_0(),
@@ -228,6 +428,7 @@ pub fn apply<E: Styled>(mut e: E, class: Option<&str>, cx: &App) -> E {
             Utility::JustifyBetween => e.justify_between(),
             Utility::GridCols(n) => e.grid().grid_cols(n as u16),
             Utility::ColSpan(n) => e.col_span(n as u16),
+            Utility::RowSpan(n) => e.row_span(n as u16),
             Utility::TextSize(s) => text_size(e, s),
             Utility::Font(w) => weight(e, w),
             Utility::TextLeft => e.text_left(),

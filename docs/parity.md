@@ -52,24 +52,24 @@ actions and the host. It does not mean running arbitrary code.
 | --- | --- | --- | --- |
 | Text, multi-line, number, checkbox, switch, slider, select, segmented, date | Ten inputs with `bind` and `onChange` | yes | |
 | Radio group (vertical, with descriptions) | `RadioGroup` (vertical or horizontal, a line of help per option) | yes | |
-| Multi-select, searchable select, tags | | no | `Select multiple`, `Combobox`, `TagInput` |
+| Multi-select, searchable select, tags | `Select multiple` (a list of values); `Combobox` with a search box, one value or several; `TagInput` for tags the reader types, each with a remove button | yes | chips inside the trigger of a list that takes several |
 | Password, email, search field types | `type` on `TextField`: password (with show/hide), email, search; `isEmail()` | yes | url and phone types |
-| Time, date and time, date range, month | Date only | part | `TimePicker`, range on `DatePicker` |
+| Time, date and time, date range, month | `DatePicker` (one day, a first and a last day with `range`, or a day and a time of day with `time`; `min`, `max`); `TimePicker`; `MonthPicker` | yes | a range with times; a week picker; arrow keys in the month grid |
 | Color, rating, one-time code, file | `Rating` | part | `ColorPicker` (palette), `CodeInput`, file through the host; keys on `Rating` |
-| Validation and error text | `error` (a formula that gives the text) on text, number, select and date fields; a danger ring on text fields | part | rules run for the author (`min`, `max`, length) in `Form`; the ring on number, select and date fields |
-| Submit on Enter, submit and reset a group | `onSubmit` on `TextField`, `NumberInput` and `TextArea` (Ctrl or Cmd+Enter); buttons with actions | part | `Form` with one `onSubmit` and a reset |
-| Help text, required mark, field layout | `label`, `description`, `required` and `error` on fields, `SegmentedControl`, `RadioGroup` and `Rating`; `description` and `error` on `Checkbox` and `Switch` | part | `Field` wrapper around any control; `required` on `Checkbox` and `Switch` |
+| Validation and error text | `Form` checks `required`, `minLength`, `maxLength`, `min`, `max` and `type="email"` before it submits and shows a line under each field that breaks one; `error` (a formula that gives the text) for any other rule; a danger ring on text fields | part | a pattern rule; the author's own words for a standard line; the ring on number, select and date fields |
+| Submit on Enter, submit and reset a group | `Form` (`onSubmit`, `onReset`), `Button type` submit and reset, Enter in a field; `onSubmit` on single fields | yes | the fields' values as one `event`; reset of shared state |
+| Help text, required mark, field layout | `label`, `description`, `required` and `error` on fields, `SegmentedControl`, `RadioGroup` and `Rating`; `description`, `required` and `error` on `Checkbox` and `Switch` | part | `Field` wrapper around any control |
 
 ## 4. Layout
 
 | Feature | Today | Mark | Missing |
 | --- | --- | --- | --- |
 | Flex rows and columns, gap, padding, alignment, wrap | `Row`, `Col`, utilities | yes | margin is replaced by gap (by design) |
-| Grid | Equal columns 1 to 6, `col-span` | part | auto-fit columns, row span, unequal tracks |
-| Responsive layout | | no | rules by the pane's width (`sm:` `md:` `lg:` utilities) |
-| Scrolling | Vertical, fixed height | part | horizontal scroll, max-height, sticky header |
-| Aspect ratio, min and max height | Width and height steps | part | `aspect-*`, `min-h-*`, `max-h-*` |
-| Layering (absolute, z-index) | | no | `Stack` (overlap children), badges on corners |
+| Grid | Equal columns 1 to 6, `col-span`, `row-span`, `min`, `tracks` | yes | per-cell alignment, dense packing |
+| Responsive layout | `sm:` `md:` `lg:` prefixes, `Grid cols` by width | yes | a `Row` that becomes a `Col` |
+| Scrolling | Vertical, horizontal, both; `max-h-*`; `Sticky` | part | sticky table header, pinned end, scroll to an item |
+| Aspect ratio, min and max height | `aspect-*`, `min-h-*`, `max-h-*` | yes | |
+| Layering (absolute, z-index) | `Stack` with `place-*` | yes | |
 | Tabs, accordion, cards, dividers | Yes | yes | vertical tabs, card footer and actions |
 | Split panes, sidebars | | no | `Split` |
 
@@ -88,9 +88,9 @@ actions and the host. It does not mean running arbitrary code.
 
 | Feature | Today | Mark | Missing |
 | --- | --- | --- | --- |
-| Table | Columns, formats, alignment, empty text | part | sort, filter, paging, row click, selection, components in cells, sticky header, totals row |
-| Charts | Bar, line, area, pie, one series | part | several series, stacked, donut, scatter, sparkline, gauge, heat map, legend, axis and value formats, hover values, appear animation |
-| Stat, progress, badge, avatar, callout | Yes | yes | circular progress, avatar group |
+| Table | Columns, formats, alignment, empty text; sort by a header, pages, row click, components in `Column` cells | part | filter, row selection, sticky header, totals row |
+| Charts | Bar, line, area, pie, donut, scatter; several series, stacked, legend | part | gauge, heat map, hover values with several series, appear animation |
+| Stat, progress, badge, avatar, callout | Yes, with a progress ring and a sparkline in a stat | yes | avatar group |
 | Tree, timeline, steps, breadcrumb, pagination, calendar, board, carousel | | no | one component each |
 | Large tables and grids | | no | a grid block through an adapter where both engines are linked |
 
@@ -100,7 +100,7 @@ actions and the host. It does not mean running arbitrary code.
 | --- | --- | --- | --- |
 | Click, change | `onClick`, `onChange` | yes | |
 | Run when first shown | `onLoad` on `View`, once; `call` and `open` need a `confirm` first | yes | |
-| Hover, focus, blur, key presses, double click | | no | `onHover`, `onFocus`, `onBlur`, `onKey`, shortcuts |
+| Hover, focus, blur, key presses, double click | `onKey` with `keys` on `View`; `onHover` on `Card`, `Row`, `Col`, `Button`; `onFocus`, `onBlur` on text and number fields | part | double click; key events on single controls |
 | Drag and drop, reorder | | no | reorderable `For`, `onDrop` |
 | State, derived values | Three scopes, reactive cache | yes | |
 | State kept per viewer between sessions | `local` is not saved | no | a saved per-viewer scope |
@@ -133,14 +133,14 @@ actions and the host. It does not mean running arbitrary code.
 2. **Overlays and feedback**: `notify` and `confirm` (done, #38); `Dialog` (done, #41); `Popover` and
    `Menu` (done, #43); pending and error state for `query` and `call` (done, #47).
 3. **Time and events**: `onLoad`, `onSubmit` and Enter (done, #49); `today()`, `now()` and
-   `Timer` (done, #51); `onKey`, focus and hover events.
+   `Timer` (done, #51); `onKey`, focus and hover events (done).
 4. **Forms**: help, required mark and error text (done, #53); `RadioGroup`, field types and
-   `Rating` (done, this branch); `Form` with rules; multi-select and combobox; time and range
-   pickers.
-5. **Tables and charts**: sorting, paging, row actions and cells with components; several
-   series, stacked, donut, scatter, sparkline, legend and formats.
-6. **Layout**: responsive utilities; grid tracks; `Stack`; horizontal scroll; sticky header;
-   aspect ratio.
+   `Rating` (done); `Form` with rules (done, #55); multi-select and combobox (done); tag input (done); time and range
+   pickers (done); a date with a time and a month picker (done).
+5. **Tables and charts**: sorting, paging, row actions and cells with components (done); several
+   series, stacked, donut, scatter and legend (done); sparkline and formats (done).
+6. **Layout**: responsive utilities (done); grid tracks (done); `Stack` (done); horizontal
+   scroll (done); sticky header (done, not yet for `Table`); aspect ratio (done).
 7. **Accessibility** and the interaction-state audit.
 8. **Reuse and structure**: `Define`; `else` (done); `Pages`; reorderable lists; saved per-viewer
    state.
@@ -149,5 +149,5 @@ actions and the host. It does not mean running arbitrary code.
 11. **More components**: tree, timeline, steps, breadcrumb, pagination, calendar, board,
     carousel, split panes.
 
-Each step is one or more issues written as briefs, and each new component or action is a
+Each step is one or more issues, and each new component or action is a
 catalog change with a version step agreed with the chat project where the contract changes.

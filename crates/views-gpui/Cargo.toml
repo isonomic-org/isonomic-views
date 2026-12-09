@@ -62,6 +62,10 @@ harness = false
 name = "forms"
 harness = false
 
+[[test]]
+name = "form"
+harness = false
+
 [lints]
 workspace = true
 
@@ -71,4 +75,108 @@ harness = false
 
 [[test]]
 name = "branch"
+harness = false
+
+[[test]]
+name = "combo"
+harness = false
+
+[[test]]
+name = "number"
+harness = false
+
+[[test]]
+name = "time"
+harness = false
+
+[[test]]
+name = "tags"
+harness = false
+
+[[test]]
+name = "range"
+harness = false
+
+[[test]]
+name = "month"
+harness = false
+
+[[test]]
+name = "datetime"
+harness = false
+
+[[test]]
+name = "colors_codes"
+harness = false
+
+[[test]]
+name = "table"
+harness = false
+
+[[test]]
+name = "chart"
+harness = false
+
+[[test]]
+name = "figures"
+harness = false
+
+[[test]]
+name = "stack"
+harness = false
+
+[[test]]
+name = "responsive"
+harness = false
+
+[[test]]
+name = "grid"
+harness = false
+
+[[test]]
+name = "scroll"
+harness = false
+
+[[test]]
+name = "budget"
+harness = false
+
+[[test]]
+name = "keys"
+harness = false
+
+[[test]]
+name = "tokens"
+harness = false
+
+[[test]]
+name = "icons"
+harness = false
+
+[[test]]
+name = "table_cells"
+harness = false
+
+[[test]]
+name = "changes"
+harness = false
+
+[[test]]
+name = "embed"
+harness = false
+
+[[test]]
+name = "bounds"
+harness = false
+
+[[test]]
+name = "streamed"
+harness = false
+
+[[test]]
+name = "stress"
+harness = false
+
+[[test]]
+name = "qa"
 harness = false

@@ -1,0 +1,199 @@
+# Embedding a view in an app
+
+This guide is for an app that shows Isonomic Views: a chat that renders artifacts, a document
+with live blocks, a dashboard. It covers the whole surface an app needs. Everything named here
+is exported from `views-gpui`, so the app depends on that crate (and `ui`, which it already
+uses for its own UI) and nothing else.
+
+A runnable app that does all of this is in [`examples/host-demo`](../examples/host-demo):
+`cargo run -p views-host-demo` opens it, and its smoke test (`tests/smoke.rs`) drives it
+headless in CI.
+
+## 1. Set up
+
+The app initialises the component library once and registers its asset source, which holds
+the icons views use:
+
+```rust
+ui::application().with_assets(ui::assets::AllAssets).run(|cx| {
+    ui::init(cx);
+    // open windows …
+});
+```
+
+## 2. Make a view
+
+```rust
+use std::rc::Rc;
+use views_gpui::{Limits, MemoryStore, ViewPane};
+
+let pane = cx.new(|_| ViewPane::with_host(source, host.clone(), MemoryStore::handle(), Limits::default()));
+```
+
+- `source` is the view's markup. It may be empty or a prefix: a view being written starts
+  from `""` and is streamed into.
+- `host` is the app's `Rc<dyn Host>` (section 4). `ViewPane::new(source)` uses `DenyAll`,
+  which grants nothing.
+- The store holds the `shared` scope. Give every viewer of the same view the same store, and
+  implement `SharedStore` to save it (section 5).
+- `Limits::default()` caps nodes, depth, text, list length, expression steps, and the
+  elements and time of one frame. The element count makes a cut the same on every machine.
+
+A `ViewPane` is an entity; put it in the app's element tree like any other
+(`.child(pane.clone())`). It fills the width and height it is given, lays out responsively,
+and scrolls vertically when the view is taller.
+
+Tab and Shift-Tab move the focus through the window's controls only from somewhere inside the
+window: the binding belongs to the window's root, and with nothing focused no key reaches it.
+Keep a focus handle on the app's own root element (`.track_focus(&handle)`) and focus it
+while nothing else has the focus, at the start and after the focused control went away:
+
+```rust
+if window.focused(cx).is_none() {
+    self.focus.focus(window, cx);
+}
+```
+
+`examples/host-demo` does this at the top of its `render`.
+
+## 3. Feed it markup
+
+| Call | When |
+| --- | --- |
+| `append(chunk, cx)` | the source arrives in pieces (streaming). Every prefix renders. |
+| `set_source(source, cx)` | the whole source is replaced. |
+| `apply_edits(&[Edit::new(find, replace)], cx)` | an update as find/replace edits; all or nothing. |
+
+Each returns the `Patch`es it caused (`apply_edits` returns `Result<Vec<Patch>, EditError>`;
+an error changes nothing and its `Display` says which edit failed). Node IDs are stable: a
+node that is still there keeps its ID, and therefore its component state (typed text, open
+sections, sort order), across streaming, edits and whole replacement. The wire format for
+create and update is in [artifact-contract.md](artifact-contract.md).
+
+## 4. The host: data, actions and requests
+
+A view has no network, files or data of its own. Everything it needs from outside goes through
+the app's `Host`, and every method denies unless the app overrides it:
+
+```rust
+use views_gpui::{Host, HostError, Value};
+
+struct AppHost { /* the app's state, in RefCells */ }
+
+impl Host for AppHost {
+    fn data(&self, name: &str) -> Result<Value, HostError> { /* data.<name> */ }
+    fn call(&self, name: &str, args: &Value) -> Result<Value, HostError> { /* call(name, args) */ }
+    fn notify(&self, _text: &str) -> Result<(), HostError> { Ok(()) }
+}
+```
+
+| Method | The view's side |
+| --- | --- |
+| `data(name)` | reads `data.<name>`; asked once per name |
+| `query(name, args)`, `call(name, args)` | the `query` and `call` actions |
+| `query_begin`, `call_begin` | the same, for an answer that comes later (below) |
+| `open(target)` | the `open` action |
+| `image(asset)` | `Image asset`; views cannot name URLs |
+| `slot(name)` | `<Slot>`: content the app draws (`ViewPane::set_slot_content`) |
+| `notify(text)`, `confirm(text)`, `dialog(title)` | overlays outside the view's box |
+| `time()` | `today()`, `now()` and `Timer`; none means they stay null and still |
+
+Return `HostError::Denied` for what the app does not grant and `HostError::Failed` for what
+went wrong; the view reads the message as `request.<name>.error`, and the pane lists it in
+its diagnostics.
+
+**Data that changes.** The pane caches each `data.<name>` answer. When the app's data changes,
+it says so and the pane asks again; state and component state are kept:
+
+```rust
+pane.update(cx, |p, cx| p.reload_data(Some("orders"), cx)); // or None for every source
+```
+
+**Answers that come later.** A host that fetches returns `Ok(Reply::Later)` from
+`query_begin` or `call_begin` and keeps the request's `ticket`. While it waits,
+`request.<name>.pending` is true and the actions after the request wait too. When the answer
+arrives:
+
+```rust
+pane.update(cx, |p, cx| p.settle(ticket, Ok(value), cx)); // or Err(HostError::Failed(..))
+```
+
+`pane.read(cx).waiting()` lists the requests not settled yet. Settle after returning from
+`*_begin`, never from inside it.
+
+A request stops waiting without its answer when the view runs `cancel("orders")`, when the
+node that started it leaves the view, or when it has waited longer than
+`pane.update(cx, |p, _| p.set_request_timeout(Some(30.0)))` allows (host time, checked each
+frame; it then fails with "timed out"). The host hears each ticket through `Host::cancel`, and
+a late `settle` for one does nothing. A cancel or a timeout also gives the effect
+`Effect::Cancelled`, which names them; a request whose node left gives no effect.
+
+## 5. State
+
+A view has three scopes it reads (`local`, per viewer; `shared`, saved and the same for every
+viewer; `data`, from the host) and a read-only fourth, `request`. From outside:
+
+```rust
+let seats = pane.read(cx).state("shared.seats");
+pane.update(cx, |p, cx| p.set_state("local.filter", Value::str("open"), cx))?;
+```
+
+`set_state` writes `local.*` and `shared.*` only. To save `shared`, implement `SharedStore`
+(`get`, `set`, `init`, `version`) over the app's storage and pass it as the store. When the
+store changes from elsewhere (another viewer, a sync), call `pane.shared_changed(cx)` so the
+pane draws the new values at once.
+
+## 6. Hearing what the view did
+
+Every list of actions the pane runs is emitted as a `ViewEvent`:
+
+```rust
+cx.subscribe(&pane, |app, pane, event, cx| {
+    let ViewEvent::Acted(effects) = event else { return };
+    for effect in effects {
+        match effect {
+            Effect::Host { request, ok, message } => { /* "call approve", true, None */ }
+            Effect::Set { path, value } => { /* "shared.approved", … */ }
+            Effect::Error(why) => { /* an action could not run */ }
+            _ => {}
+        }
+    }
+})
+.detach();
+```
+
+The usual loop: the view's `call("approve", …)` reaches `Host::call`, which changes the app's
+data; the app hears `Effect::Host { request: "call approve", ok: true, .. }` and calls
+`reload_data`. `ViewEvent` and `Effect` are `#[non_exhaustive]`, so match with a `_` arm.
+
+## 7. Theme
+
+Views draw only with the theme's tokens, so they follow the app's light or dark mode:
+
+```rust
+use views_gpui::{Appearance, appearance, set_appearance};
+
+set_appearance(Appearance::Dark, cx); // every window draws again
+assert_eq!(appearance(cx), Appearance::Dark);
+```
+
+## 8. Errors
+
+Nothing panics on a bad source: the parser never fails, and every prefix of every document
+renders. Problems are reported, not thrown:
+
+- `pane.read(cx).diagnostics()` lists everything wrong with the view (parse errors, limits,
+  catalog checks, runtime errors and denied host requests) as `Diagnostic { code, severity,
+  message, span, node, hint }`. `span` is a byte range in the source.
+- `apply_edits` returns an `EditError`; `HostError` and `EditError` implement
+  `std::error::Error`.
+- A failed request is `request.<name>.error` inside the view and `Effect::Host { ok: false }`
+  outside it.
+
+## 9. Testing an app's integration
+
+Tests run headless with the `ui` crate's `test-support` feature and a software Vulkan driver
+on Linux. The UI platform must be created on the main thread, so such a test file sets
+`harness = false` in `Cargo.toml` and has its own `main`; see `examples/host-demo/tests/smoke.rs`.
+`FixtureHost` is a ready-made host with fixed data and results, requests answered later
+(`with_later`) and a clock that only moves when told (`with_time`, `advance`).

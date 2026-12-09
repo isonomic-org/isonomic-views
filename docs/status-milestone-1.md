@@ -1,7 +1,7 @@
 # Status: Milestone 1
 
 The build log of 14 and 15 November 2026, newest first, moved out of [status.md](status.md) to
-keep both files under the size limit. Every deviation from the kickoff brief is stated here.
+keep both files under the size limit. Every deviation from the issues is stated here.
 
 ## 2026-11-15 · CI runs the shared workflow
 

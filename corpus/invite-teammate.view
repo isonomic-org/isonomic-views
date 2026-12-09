@@ -1,0 +1,23 @@
+<View version="0.1" title="Invite a teammate" local={{ name: "", email: "ada@example", role: "Member", team: null, start: null, note: "", sent: [] }}>
+  <Card title="Invite a teammate" description="They get an email with a link to join.">
+    <Form onSubmit={append(local.sent, local.email); notify("Invitation sent to " + local.email, "success"); reset(local.email); reset(local.name)}>
+      <Row class="gap-3 items-start">
+        <TextField bind={local.name} label="Full name" required minLength={2} placeholder="Ada Lovelace" />
+        <TextField bind={local.email} label="Work email" type="email" required placeholder="ada@example.com" />
+      </Row>
+      <Select bind={local.team} label="Team" options={["Design", "Engineering", "Support"]} placeholder="Choose a team" required />
+      <Row class="gap-3 items-center">
+        <Text weight="medium" size="sm">Role</Text>
+        <SegmentedControl bind={local.role} options={["Member", "Admin"]} />
+      </Row>
+      <DatePicker bind={local.start} label="First day" description="Optional. The invitation works from this day." />
+      <TextArea bind={local.note} label="Welcome note" rows={2} maxLength={280} description="Optional. Shown in the email." />
+      <Row class="gap-2 items-center">
+        <Button type="submit" variant="primary" icon="send">Send invitation</Button>
+        <Button type="reset" variant="ghost">Start over</Button>
+        <Spacer />
+        <Text tone="muted" size="sm">{len(local.sent)} sent</Text>
+      </Row>
+    </Form>
+  </Card>
+</View>

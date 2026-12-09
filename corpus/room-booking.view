@@ -1,0 +1,18 @@
+<View version="0.1" title="Room booking" local={{ days: {start: "2027-03-08", end: "2027-03-10"}, from: "09:30", until: "17:00", needs: ["Projector", "Whiteboard"], sent: 0 }}>
+  <Card title="Book the workshop room" description="Choose the days and the hours, and say what the room should have.">
+    <Form onSubmit={set(local.sent, local.sent + 1); notify("Room booked", "success")}>
+      <DatePicker range bind={local.days} label="Days" min="2027-03-01" max="2027-03-31" required description="Any days in March." />
+      <Row class="gap-3 items-start">
+        <TimePicker bind={local.from} label="From" step={15} min="08:00" required />
+        <TimePicker bind={local.until} label="Until" step={15} max="20:00" required error={local.until <= local.from ? "End after the start." : null} />
+      </Row>
+      <TagInput bind={local.needs} label="Equipment" placeholder="Add something the room needs" max={6} description={plural(len(local.needs), "thing", "things") + " asked for, six at most."} />
+      <Row class="gap-2 items-center">
+        <Button type="submit" variant="primary" icon="calendar-add">Book the room</Button>
+        <Button type="reset" variant="ghost">Start over</Button>
+        <Spacer />
+        <Text tone="muted" size="sm">{local.from + " to " + local.until}</Text>
+      </Row>
+    </Form>
+  </Card>
+</View>

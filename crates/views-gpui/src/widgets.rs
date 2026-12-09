@@ -10,10 +10,7 @@ use ui::{
         Disableable, Sizable,
         button::{Button, ButtonVariants},
         checkbox::Checkbox,
-        input::{
-            Input, InputContentType, InputEvent, InputState, NumberInput, NumberInputEvent,
-            StepAction, Textarea, TextareaState,
-        },
+        input::{Input, InputContentType, InputEvent, InputState, Textarea, TextareaState},
         link::Link,
         searchable_list::SearchableVec,
         select::SelectState,
@@ -27,9 +24,21 @@ use views_ir::{Node, NodeId};
 use views_runtime::Frame;
 
 mod choice;
+mod code;
+mod color;
+mod combo;
+mod date;
+mod month;
+mod number;
 mod pick;
+mod tags;
+mod time;
 
 pub(crate) use choice::options;
+pub use combo::ComboEntity;
+pub(crate) use combo::Made;
+pub use month::MonthPart;
+pub(crate) use time::Clock;
 
 use crate::{
     ViewPane,
@@ -73,6 +82,7 @@ impl ViewPane {
     ) -> AnyElement {
         let id = n.id;
         let class = self.class(id);
+        self.in_form(id, frame);
         let el = match n.tag.as_str() {
             "Button" => self.button(id, frame, cx),
             "Link" => self.link(id, frame, cx),
@@ -105,7 +115,11 @@ impl ViewPane {
                 }
             }
             "Slider" => self.slider_el(id, frame, window, cx),
+            "Select" if self.flag(id, "multiple", frame) => {
+                self.combo_el(id, frame, false, window, cx)
+            }
             "Select" => self.select_el(id, frame, window, cx),
+            "Combobox" => self.combo_el(id, frame, true, window, cx),
             "SegmentedControl" => {
                 let (labels, values) = options(&self.rt.eval(id, "options", frame));
                 let cur = self.rt.eval(id, "bind", frame);
@@ -114,7 +128,7 @@ impl ViewPane {
                     .position(|v| *v == cur || v.to_text() == cur.to_text())
                     .unwrap_or(0);
                 let f = frame.clone();
-                TabBar::new(self.eid(id, frame))
+                let bar = TabBar::new(self.eid(id, frame))
                     .segmented()
                     .selected_index(sel)
                     .children(labels.into_iter().map(|l| Tab::new().label(l)))
@@ -125,11 +139,29 @@ impl ViewPane {
                             this.fire(id, "onChange", &f, v, cx);
                         }
                     }))
-                    .into_any_element()
+                    .into_any_element();
+                self.named_group(id, frame, bar)
             }
-            "DatePicker" => self.date_el(id, frame, window, cx),
-            "RadioGroup" => self.radio_el(id, frame, cx),
-            "Rating" => self.rating_el(id, frame, cx),
+            "DatePicker" => {
+                let el = self.date_el(id, frame, window, cx);
+                self.named_group(id, frame, el)
+            }
+            "TimePicker" => self.time_el(id, frame, window, cx),
+            "MonthPicker" => self.month_el(id, frame, cx),
+            "TagInput" => self.tags_el(id, frame, window, cx),
+            "ColorPicker" => self.color_el(id, frame, cx),
+            "CodeInput" => {
+                let el = self.code_el(id, frame, window, cx);
+                self.named_group(id, frame, el)
+            }
+            "RadioGroup" => {
+                let el = self.radio_el(id, frame, cx);
+                self.named_group(id, frame, el)
+            }
+            "Rating" => {
+                let el = self.rating_el(id, frame, cx);
+                self.named_group(id, frame, el)
+            }
             _ => return self.display(n, frame, window, cx),
         };
         let field = matches!(
@@ -138,7 +170,11 @@ impl ViewPane {
                 | "TextArea"
                 | "NumberInput"
                 | "Select"
+                | "Combobox"
                 | "DatePicker"
+                | "TimePicker"
+                | "MonthPicker"
+                | "TagInput"
                 | "Slider"
                 | "RadioGroup"
         );
@@ -146,7 +182,7 @@ impl ViewPane {
         let framed = field
             || matches!(
                 n.tag.as_str(),
-                "Checkbox" | "Switch" | "SegmentedControl" | "Rating"
+                "Checkbox" | "Switch" | "SegmentedControl" | "Rating" | "ColorPicker" | "CodeInput"
             );
         let el = if framed {
             self.framed(id, frame, el, cx)
@@ -191,7 +227,10 @@ impl ViewPane {
         if let Some(icon) = self.s(id, "icon", frame).and_then(|n| style::icon(&n)) {
             b = b.icon(icon);
         }
-        b.on_click(cx.listener(move |this, _, _, cx| this.fire(id, "onClick", &f, Value::Null, cx)))
+        if self.rt.has(id, views_runtime::ON_HOVER) {
+            b = b.on_hover(self.on_hover(id, frame, cx));
+        }
+        b.on_click(cx.listener(move |this, _, _, cx| this.clicked(id, &f, cx)))
             .into_any_element()
     }
 
@@ -208,9 +247,14 @@ impl ViewPane {
         let placeholder = self.s(id, "placeholder", frame).unwrap_or_default();
         let disabled = self.flag(id, "disabled", frame);
         self.note(id, frame, &want);
+        let rows = (self.num(id, "rows", frame))
+            .filter(|n| !n.is_nan())
+            .unwrap_or(3.0)
+            .clamp(1.0, 20.0) as usize;
+        let wanted = (placeholder.clone(), rows);
         if multi {
             if !self.held.contains_key(&key) {
-                let rows = self.num(id, "rows", frame).unwrap_or(3.0).clamp(1.0, 20.0) as usize;
+                self.given.insert(key.clone(), wanted.clone());
                 let w = want.clone();
                 let state = cx.new(|cx| {
                     TextareaState::new(window, cx)
@@ -227,6 +271,8 @@ impl ViewPane {
                             InputEvent::PressEnter {
                                 secondary: true, ..
                             } => this.submit(id, &f, v, cx),
+                            InputEvent::Focus => this.focused(id, &f, true, v, cx),
+                            InputEvent::Blur => this.focused(id, &f, false, v, cx),
                             _ => {}
                         }
                     });
@@ -249,13 +295,22 @@ impl ViewPane {
             if state.read(cx).value().as_ref() != want {
                 state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
             }
+            if self.given.get(&key) != Some(&wanted) {
+                state.update(cx, |s, cx| {
+                    s.set_placeholder(placeholder.clone(), window, cx);
+                    s.set_rows(rows, cx);
+                });
+                self.given.insert(key.clone(), wanted);
+            }
             let invalid = self.field_error(id, frame).is_some();
-            return Textarea::new(&state)
-                .disabled(disabled)
-                .invalid(invalid)
-                .into_any_element();
+            let mut e = Textarea::new(&state).disabled(disabled).invalid(invalid);
+            if let Some(name) = self.name(id, frame) {
+                e = e.aria_label(name);
+            }
+            return e.into_any_element();
         }
         if !self.held.contains_key(&key) {
+            self.given.insert(key.clone(), wanted.clone());
             let w = want.clone();
             let state = cx.new(|cx| {
                 InputState::new(window, cx)
@@ -268,7 +323,8 @@ impl ViewPane {
                 match ev {
                     InputEvent::Change => this.text_changed(id, &f, v, cx),
                     InputEvent::PressEnter { .. } => this.submit(id, &f, v, cx),
-                    _ => {}
+                    InputEvent::Focus => this.focused(id, &f, true, v, cx),
+                    InputEvent::Blur => this.focused(id, &f, false, v, cx),
                 }
             });
             self.held.insert(
@@ -290,6 +346,12 @@ impl ViewPane {
         if state.read(cx).value().as_ref() != want {
             state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
         }
+        if self.given.get(&key) != Some(&wanted) {
+            state.update(cx, |s, cx| {
+                s.set_placeholder(placeholder.clone(), window, cx)
+            });
+            self.given.insert(key.clone(), wanted);
+        }
         let invalid = self.field_error(id, frame).is_some();
         let kind = self.s(id, "type", frame);
         self.mask(
@@ -299,7 +361,10 @@ impl ViewPane {
             window,
             cx,
         );
-        let e = Input::new(&state).disabled(disabled).invalid(invalid);
+        let mut e = Input::new(&state).disabled(disabled).invalid(invalid);
+        if let Some(name) = self.name(id, frame) {
+            e = e.aria_label(name);
+        }
         match kind.as_deref() {
             Some("password") => e.mask_toggle().content_type(InputContentType::Password),
             Some("email") => e.content_type(InputContentType::EmailAddress),
@@ -329,9 +394,18 @@ impl ViewPane {
         }
     }
 
-    /// Enter in a field: store what it holds, then run `onSubmit` with it.
+    /// Enter in a field: store what it holds, then run `onSubmit` with it, or submit the
+    /// form around a field that has none.
     fn submit(&mut self, id: NodeId, f: &Frame, v: Value, cx: &mut Context<Self>) {
-        if !self.rt.has(id, "onSubmit") || self.flag(id, "disabled", f) {
+        if self.flag(id, "disabled", f) {
+            return;
+        }
+        if !self.rt.has(id, "onSubmit") {
+            // A field without its own submits the form it stands in.
+            if self.form_of.contains_key(&self.key(id, f)) {
+                self.text_changed(id, f, v, cx);
+                self.submit_form(id, f, cx);
+            }
             return;
         }
         self.text_changed(id, f, v.clone(), cx);
@@ -339,104 +413,6 @@ impl ViewPane {
     }
 
     fn text_changed(&mut self, id: NodeId, f: &Frame, v: Value, cx: &mut Context<Self>) {
-        if self.rt.eval(id, "bind", f) != v {
-            let _ = self.rt.write_bind(id, f, v.clone());
-            self.fire(id, "onChange", f, v, cx);
-        }
-    }
-
-    fn number_input(
-        &mut self,
-        id: NodeId,
-        frame: &Frame,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let key = self.key(id, frame);
-        let cur = self.rt.eval(id, "bind", frame).as_num();
-        let want = cur.map(views_expr::fmt_num).unwrap_or_default();
-        if !self.held.contains_key(&key) {
-            let w = want.clone();
-            let state = cx.new(|cx| InputState::new(window, cx).default_value(w));
-            let f = frame.clone();
-            let change =
-                cx.subscribe_in(&state, window, move |this, st, ev: &InputEvent, _, cx| {
-                    let text = st.read(cx).value().replace(',', "");
-                    let n = text.trim().parse::<f64>().ok();
-                    match (ev, n) {
-                        (InputEvent::Change, Some(n)) => this.set_number(id, &f, n, cx),
-                        (InputEvent::PressEnter { .. }, Some(n)) => {
-                            this.set_number(id, &f, n, cx);
-                            let n = this.rt.eval(id, "bind", &f);
-                            this.fire(id, "onSubmit", &f, n, cx);
-                        }
-                        _ => {}
-                    }
-                });
-            let f = frame.clone();
-            let step = cx.subscribe_in(
-                &state,
-                window,
-                move |this, _, ev: &NumberInputEvent, _, cx| {
-                    let NumberInputEvent::Step(a) = ev;
-                    let s = this.num(id, "step", &f).unwrap_or(1.0);
-                    let cur = this.rt.eval(id, "bind", &f).as_num().unwrap_or(0.0);
-                    let next = if *a == StepAction::Increment {
-                        cur + s
-                    } else {
-                        cur - s
-                    };
-                    this.set_number(id, &f, next, cx);
-                },
-            );
-            self.held.insert(
-                key.clone(),
-                Held {
-                    slot: Slot::Number(state),
-                    _subs: vec![change, step],
-                },
-            );
-        }
-        let Some(Held {
-            slot: Slot::Number(state),
-            ..
-        }) = self.held.get(&key)
-        else {
-            return div().into_any_element();
-        };
-        let state = state.clone();
-        let shown = state.read(cx).value().replace(',', "");
-        let typed = shown.trim().parse::<f64>().ok();
-        // Text that is not a number yet ("-", "1e") stays while the reader is typing it.
-        let typing =
-            typed.is_none() && ui::Focusable::focus_handle(state.read(cx), cx).is_focused(window);
-        if typed != cur && !(cur.is_none() && shown.is_empty()) && !typing {
-            state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
-        }
-        self.note(id, frame, &want);
-        let mut e = NumberInput::new(&state);
-        if let Some(p) = self.s(id, "prefix", frame) {
-            e = e.prefix(
-                div()
-                    .text_color(crate::style::tokens(cx).muted_foreground)
-                    .child(p),
-            );
-        }
-        if let Some(sx) = self.s(id, "suffix", frame) {
-            e = e.suffix(
-                div()
-                    .text_color(crate::style::tokens(cx).muted_foreground)
-                    .child(sx),
-            );
-        }
-        e.disabled(self.flag(id, "disabled", frame))
-            .into_any_element()
-    }
-
-    fn set_number(&mut self, id: NodeId, f: &Frame, n: f64, cx: &mut Context<Self>) {
-        let lo = self.num(id, "min", f).unwrap_or(f64::MIN);
-        let hi = self.num(id, "max", f).unwrap_or(f64::MAX);
-        let v = Value::Num(n.clamp(lo, hi));
         if self.rt.eval(id, "bind", f) != v {
             let _ = self.rt.write_bind(id, f, v.clone());
             self.fire(id, "onChange", f, v, cx);

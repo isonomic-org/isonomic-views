@@ -4,10 +4,10 @@
 //! Input, display and control components.
 
 use super::layout_text::{
-    DESCRIPTION, DISABLED, ERROR, HEIGHT, LABEL, ON_CHANGE, ON_SUBMIT, PLACEHOLDER, REQUIRED,
-    SIZE3, TONE, p,
+    DESCRIPTION, DISABLED, ERROR, HEIGHT, LABEL, ON_BLUR, ON_CHANGE, ON_FOCUS, ON_HOVER, ON_SUBMIT,
+    PLACEHOLDER, REQUIRED, SIZE3, TONE, p,
 };
-use crate::{Category as C, Children, Component, Type::*};
+use crate::{Category as C, Children, Component, Prop, Type::*};
 
 pub const BUTTON: Component = Component {
     tag: "Button",
@@ -24,11 +24,29 @@ pub const BUTTON: Component = Component {
         ),
         p("size", SIZE3, "Size."),
         p("icon", Icon, "Leading icon."),
+        p(
+            "type",
+            Enum(&["button", "submit", "reset"]),
+            "Inside a Form: submit or reset it after onClick (default button).",
+        ),
         DISABLED,
         p("onClick", Action, "Actions to run."),
+        ON_HOVER,
     ],
     example: "<Button variant=\"primary\" onClick={set(local.n, local.n + 1)}>Add</Button>",
 };
+
+const MIN_LENGTH: Prop = p(
+    "minLength",
+    Number,
+    "Fewest characters a Form accepts here.",
+);
+const MAX_LENGTH: Prop = p("maxLength", Number, "Most characters a Form accepts here.");
+const MUST_BE_ON: Prop = p(
+    "required",
+    Bool,
+    "Must be on before a Form submits; a mark follows the label.",
+);
 
 pub const TEXT_FIELD: Component = Component {
     tag: "TextField",
@@ -49,9 +67,13 @@ pub const TEXT_FIELD: Component = Component {
             Enum(&["text", "password", "email", "search"]),
             "Kind of text (default text). A password is hidden, with a button that shows it; search leads with an icon and clears with Escape.",
         ),
+        MIN_LENGTH,
+        MAX_LENGTH,
         DISABLED,
         ON_CHANGE,
         ON_SUBMIT,
+        ON_FOCUS,
+        ON_BLUR,
     ],
     example: "<TextField bind={local.q} placeholder=\"Search\" onSubmit={query(\"search\", {q: local.q}, local.rows)} />",
 };
@@ -71,6 +93,8 @@ pub const TEXT_AREA: Component = Component {
         ERROR,
         PLACEHOLDER,
         p("rows", Number, "Visible lines (default 3)."),
+        MIN_LENGTH,
+        MAX_LENGTH,
         DISABLED,
         ON_CHANGE,
         p(
@@ -78,6 +102,8 @@ pub const TEXT_AREA: Component = Component {
             Action,
             "Runs on Ctrl+Enter or Cmd+Enter (plain Enter adds a line); the text is `event`.",
         ),
+        ON_FOCUS,
+        ON_BLUR,
     ],
     example: "<TextArea bind={shared.notes} rows={4} />",
 };
@@ -95,14 +121,16 @@ pub const NUMBER_INPUT: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
-        p("min", Number, "Smallest value."),
-        p("max", Number, "Largest value."),
+        p("min", Number, "Smallest value; a Form checks it too."),
+        p("max", Number, "Largest value; a Form checks it too."),
         p("step", Number, "Step for the buttons (default 1)."),
         p("prefix", Text, "Text before the number, like $."),
         p("suffix", Text, "Text after the number, like %."),
         DISABLED,
         ON_CHANGE,
         ON_SUBMIT,
+        ON_FOCUS,
+        ON_BLUR,
     ],
     example: "<NumberInput bind={shared.price} min={0} prefix=\"$\" />",
 };
@@ -122,6 +150,7 @@ pub const CHECKBOX: Component = Component {
         ),
         LABEL,
         DESCRIPTION,
+        MUST_BE_ON,
         ERROR,
         DISABLED,
         ON_CHANGE,
@@ -140,6 +169,7 @@ pub const SWITCH: Component = Component {
         p("bind", Bind("boolean"), "Where the state is stored."),
         LABEL,
         DESCRIPTION,
+        MUST_BE_ON,
         ERROR,
         DISABLED,
         ON_CHANGE,
@@ -173,10 +203,19 @@ pub const SELECT: Component = Component {
     role: "combobox",
     children: Children::None,
     parent: None,
-    doc: "Pick one option from a dropdown.",
+    doc: "Pick one option from a dropdown, or several with `multiple`.",
     props: &[
-        p("bind", Bind("text"), "Where the chosen value is stored."),
+        p(
+            "bind",
+            Bind("text, or a list with multiple"),
+            "Where the chosen value is stored; with `multiple`, the list of chosen values.",
+        ),
         p("options", List, "Texts, or records {label, value}.").required(),
+        p(
+            "multiple",
+            Bool,
+            "Pick several: the list stays open and each option is ticked or cleared.",
+        ),
         LABEL,
         DESCRIPTION,
         REQUIRED,
@@ -214,9 +253,38 @@ pub const DATE_PICKER: Component = Component {
     role: "combobox",
     children: Children::None,
     parent: None,
-    doc: "Pick a calendar date. Stores a date value.",
+    doc: "Pick a calendar date. Stores a date value; with `range`, a first and a last day; with `time`, a day and a time of day as text.",
     props: &[
-        p("bind", Bind("date"), "Where the date is stored."),
+        p(
+            "bind",
+            Bind("date, or a record with range"),
+            "Where the date is stored; with `range`, the record {start, end} of two dates, or null while none is picked; with `time`, text like \"2027-03-14T09:30\".",
+        ),
+        p(
+            "time",
+            Bool,
+            "Pick a time of day with the day: the calendar stays open and has a field for the time. Stores text like \"2027-03-14T09:30\", so two of them compare with < and >. Not with `range`.",
+        ),
+        p(
+            "hours",
+            Enum(&["24", "12"]),
+            "With `time`: show a 24-hour clock (default) or a 12-hour clock with AM and PM. The stored text is the same.",
+        ),
+        p(
+            "range",
+            Bool,
+            "Pick a first and a last day: two presses in the calendar, shown over two months.",
+        ),
+        p(
+            "min",
+            Date,
+            "The earliest day that can be picked; earlier days are greyed out. With `time` it may carry a time (\"2027-03-14T09:00\"), which a Form checks.",
+        ),
+        p(
+            "max",
+            Date,
+            "The latest day that can be picked; later days are greyed out. With `time` it may carry a time, which a Form checks.",
+        ),
         LABEL,
         DESCRIPTION,
         REQUIRED,
@@ -226,42 +294,6 @@ pub const DATE_PICKER: Component = Component {
         ON_CHANGE,
     ],
     example: "<DatePicker bind={shared.due} />",
-};
-
-pub const STAT: Component = Component {
-    tag: "Stat",
-    category: C::Display,
-    role: "group",
-    children: Children::None,
-    parent: None,
-    doc: "A headline number with a label.",
-    props: &[
-        p("label", Text, "What the number is.").required(),
-        p("value", Any, "The number or text shown large.").required(),
-        p("delta", Text, "Change, like +4%."),
-        p("caption", Text, "Small note under the value."),
-        TONE,
-    ],
-    example: "<Stat label=\"Revenue\" value={currency(data.sales.total)} delta=\"+4%\" tone=\"success\" />",
-};
-
-pub const TABLE: Component = Component {
-    tag: "Table",
-    category: C::Display,
-    role: "table",
-    children: Children::None,
-    parent: None,
-    doc: "Rows of records in columns.",
-    props: &[
-        p("rows", List, "List of records.").required(),
-        p(
-            "columns",
-            List,
-            "Field names, or records {key, label, format: number|currency|percent|date, align: left|right}. Default: the first row's fields.",
-        ),
-        p("empty", Text, "Shown when there are no rows."),
-    ],
-    example: "<Table rows={shared.orders} columns={[{key: \"name\", label: \"Item\"}, {key: \"price\", format: \"currency\", align: \"right\"}]} />",
 };
 
 pub const LIST: Component = Component {
@@ -282,36 +314,6 @@ pub const LIST: Component = Component {
         p("empty", Text, "Shown when there are no items."),
     ],
     example: "<List items={[\"Bread\", \"Milk\"]} />",
-};
-
-pub const PROGRESS: Component = Component {
-    tag: "Progress",
-    category: C::Display,
-    role: "progressbar",
-    children: Children::None,
-    parent: None,
-    doc: "A bar filled to a percentage.",
-    props: &[p("value", Number, "0 to 100.").required(), LABEL, TONE],
-    example: "<Progress value={local.done / local.total * 100} label=\"Done\" />",
-};
-
-pub const CHART: Component = Component {
-    tag: "Chart",
-    category: C::Display,
-    role: "img",
-    children: Children::None,
-    parent: None,
-    doc: "A bar, line, area or pie chart of a list of records.",
-    props: &[
-        p("type", Enum(&["bar", "line", "area", "pie"]), "Chart type.").required(),
-        p("data", List, "List of records.").required(),
-        p("x", Text, "Field for categories or labels.").required(),
-        p("y", Text, "Field for values.").required(),
-        p("color", Color, "Series color (default chart-1)."),
-        p("height", HEIGHT, "Height token (default md)."),
-        LABEL,
-    ],
-    example: "<Chart type=\"bar\" data={data.sales.months} x=\"month\" y=\"revenue\" />",
 };
 
 pub const ICON: Component = Component {
@@ -455,7 +457,11 @@ pub const SKELETON: Component = Component {
     parent: None,
     doc: "A placeholder shimmer while something loads.",
     props: &[
-        p("lines", Number, "Number of text lines (default 3)."),
+        p(
+            "lines",
+            Number,
+            "Number of text lines, 1 to 12 (default 3); a number outside is drawn as the nearest.",
+        ),
         p(
             "height",
             HEIGHT,
