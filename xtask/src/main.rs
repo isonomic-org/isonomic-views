@@ -1,9 +1,10 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Repository tasks: `cargo xtask <screenshots|report|guide|deps>`.
+//! Repository tasks: `cargo xtask <screenshots|report|guide|deps|scratch-host>`.
 
 mod hermetic;
+mod host;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -75,8 +76,9 @@ fn main() -> ExitCode {
         "report" => report(),
         "guide" => guide(),
         "deps" => deps(),
+        "scratch-host" => host::scratch_host(&root(), std::env::args().any(|a| a == "--build")),
         _ => {
-            eprintln!("usage: cargo xtask <screenshots|report|guide|deps>");
+            eprintln!("usage: cargo xtask <screenshots|report|guide|deps|scratch-host [--build]>");
             false
         }
     };
@@ -182,7 +184,8 @@ fn guide() -> bool {
 /// The headless crates' dependency closure must stay inside the allow-list, and their source
 /// must not touch the network, files or processes. No test reads the real clock (rule 8).
 fn deps() -> bool {
-    let mut ok = hermetic_tests();
+    let mut ok = host::pin_agrees(&root());
+    ok &= hermetic_tests();
     ok &= headless_deps();
     ok
 }
