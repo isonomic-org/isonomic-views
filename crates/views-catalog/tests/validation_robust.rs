@@ -188,9 +188,10 @@ fn the_schema_is_closed_and_follows_each_prop() {
     assert_eq!(s["$ref"], "#/$defs/View");
     assert_eq!(
         defs.len(),
-        COMPONENTS.len() + 5,
-        "one per component, then expr, text, icon, child, inline"
+        COMPONENTS.len() + 6,
+        "one per component, then expr, text, icon, child, branch, inline"
     );
+    assert!(defs.contains_key("branch"), "children of If, Else and For");
 
     for c in COMPONENTS {
         let def = &defs[c.tag];
@@ -199,7 +200,14 @@ fn the_schema_is_closed_and_follows_each_prop() {
         let props = &def["properties"]["props"];
         assert_eq!(props["additionalProperties"], false, "{}", c.tag);
         let listed = props["properties"].as_object().unwrap();
-        assert_eq!(listed.len(), c.props.len() + UNIVERSAL.len(), "{}", c.tag);
+        let own = |n: &str| c.props.iter().any(|p| p.name == n);
+        let shadowed = UNIVERSAL.iter().filter(|u| own(u.name)).count();
+        assert_eq!(
+            listed.len(),
+            c.props.len() + UNIVERSAL.len() - shadowed,
+            "{}",
+            c.tag
+        );
         let required: Vec<&str> = props["required"]
             .as_array()
             .unwrap()
@@ -213,7 +221,9 @@ fn the_schema_is_closed_and_follows_each_prop() {
             .map(|p| p.name)
             .collect();
         assert_eq!(required, want, "{}", c.tag);
-        for p in c.props.iter().chain(UNIVERSAL) {
+        // A component's own prop wins over a universal one of the same name.
+        let universal = UNIVERSAL.iter().filter(|u| !own(u.name));
+        for p in c.props.iter().chain(universal) {
             let ps = &listed[p.name];
             let at = format!("{}.{}", c.tag, p.name);
             assert_eq!(ps["description"], p.doc, "{at}");
@@ -238,6 +248,10 @@ fn the_schema_is_closed_and_follows_each_prop() {
             Children::None => assert_eq!(kids["maxItems"], 0, "{}", c.tag),
             Children::Text => assert_eq!(kids["items"]["anyOf"].as_array().unwrap().len(), 2),
             Children::Inline => assert_eq!(kids["items"]["$ref"], "#/$defs/inline", "{}", c.tag),
+            // `If`, `Else` and `For` also take a `MenuItem`, for a menu built from them.
+            Children::Any if matches!(c.tag, "If" | "Else" | "For") => {
+                assert_eq!(kids["items"]["$ref"], "#/$defs/branch", "{}", c.tag)
+            }
             Children::Any => assert_eq!(kids["items"]["$ref"], "#/$defs/child", "{}", c.tag),
             Children::Only(tags) => {
                 let got: Vec<String> = kids["items"]["anyOf"]

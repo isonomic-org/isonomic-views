@@ -2,6 +2,16 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Tests of catalog validation at its edges
+
+- `crates/views-catalog/tests/validation_edges.rs`, `validation_actions.rs` and
+  `validation_robust.rs`: the root and its version, literal checks per prop type, class words,
+  constant `lines`, names in nested loops and lambdas, bind paths, placement through any
+  depth, the shape and argument counts of action lists, every prefix of a broken view, limits,
+  threads, and a schema whose every reference resolves and follows the catalog.
+- The JSON Schema gave `Table`'s `key` the universal `key`'s description; a component's own
+  prop now wins, as `Component::prop` already found it.
+
 ## 2026-12-09 · Action paths, the text limit, strict dates, skeleton lines, class numbers
 
 Fixes #68, #72, #74, #77, #81, #82, #87 and #91.

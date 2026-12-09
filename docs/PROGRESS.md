@@ -63,6 +63,7 @@ docs/status-v1-3.md). When docs/status.md nears
 | Markup and edit edge cases: no-break spaces, self-closing tags past the depth limit, wrongly closed expressions, cut tag spans, many attributes, overlapping finds, open elements' IDs, unknown IDs in patches | #61, #63, #65, #67, #70, #71, #73, #78 | merged (#139) |
 | Number formats and `round` agree on halves; `compact` units and infinity; `num`, `min`/`max`/`avg` with nulls, `merge` errors, finite number props | #62, #64, #66, #83, #85, #86, #88 to #90 | merged (#137) |
 | Whole-scope and missing-item writes refused, loop names shadow scopes for writes, action syntax diagnostics, text limit kept by functions that build text, strict `YYYY-MM-DD`, skeleton lines, plain class numbers | #68, #72, #74, #77, #81, #82, #87, #91 | this pull request |
+| Tests of catalog validation at its edges; `Table`'s own `key` in the schema | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

@@ -22,6 +22,8 @@ workspace shares one version.
 
 ### Changed
 
+- The JSON Schema describes a component's own prop where it shares a name with a universal
+  one (`Table`'s `key`).
 - Actions refuse a whole scope as a path (`set(local, 5)`) and a write through a missing list
   position or a name on a list, with `Effect::Error` and an `action` diagnostic, where they
   replaced the scope or reported `Effect::Set` for nothing stored. `Runtime::set_state` and
