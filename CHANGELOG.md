@@ -11,6 +11,10 @@ workspace shares one version.
   `FixtureHost::contained()`. A contained pane draws its popovers, menus, tooltips, lists,
   calendars, month grids, dialogs, questions and notifications inside its own bounds, clipped
   there, and they take the keys.
+- A `List` record's `icon` is drawn in the bullet's place (after the number when `ordered`).
+- Spec text (`docs/spec/renderer-tables.md`) and tests for a table's default columns, the
+  `percent` and `date` column formats and how a `List` draws its items; corpus view
+  `campaign-results`.
 - `Runtime::open_link` and `Runtime::text_images`: a followed link and the pictures in a
   text body go to the host as the `open` action and an `Image` do. `text_images` takes the
   instance of the body, so each instance inside a `For` has its own picture warning, and
@@ -50,6 +54,7 @@ workspace shares one version.
   press selects no text, a chart shows no hover box, and a `Combobox` lists its options
   without the search box. The demo app's notifications now show in the pane and go by
   themselves after five seconds.
+- A `List` record with a description and no title shows the description alone.
 - A link in `Markdown` opens through `Host::open` only, never through the system, and a
   refusal warns as a refused `open` does. A refused `Link to` now warns too.
 - A picture in `Markdown` is an asset name the host provides, as for `Image`; a URL or path is

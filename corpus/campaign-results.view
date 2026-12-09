@@ -1,0 +1,21 @@
+<View version="0.1" title="Campaign results">
+  <Col class="gap-3 p-4">
+    <Heading>Spring campaign</Heading>
+    <Table rows={[
+      {channel: "Email", visits: 4200},
+      {channel: "Search", visits: 3100},
+      {channel: "Social", visits: 1800}
+    ]} />
+    <Table rows={[
+      {send: "Welcome", sent: "2027-03-02", opened: 0.482, clicked: 0.061},
+      {send: "Reminder", sent: "2027-03-09", opened: 0.355, clicked: 0.024},
+      {send: "Last call", sent: "2027-03-16", opened: 0.297, clicked: 0.019}
+    ]} columns={[{key: "send", label: "Send"}, {key: "sent", label: "Date", format: "date"}, {key: "opened", label: "Opened", format: "percent", align: "right"}, {key: "clicked", label: "Clicked", format: "percent", align: "right"}]} />
+    <Heading level={3}>What we learned</Heading>
+    <List items={[
+      {title: "Short subject lines won", description: "Under six words opened best.", icon: "trophy", badge: "Keep"},
+      {title: "Search brought steady visits", icon: "search"},
+      {title: "Last call came too late", description: "Most readers had already bought.", icon: "triangle-alert", badge: "Change"}
+    ]} />
+  </Col>
+</View>

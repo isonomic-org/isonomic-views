@@ -90,26 +90,38 @@ impl ViewPane {
                 let max = self.rt.limits().max_list;
                 let mut list = v_flex().w_full();
                 for (i, it) in items.iter().take(max).enumerate() {
-                    let (title, desc, badge) = match it {
+                    let (title, desc, badge, icon) = match it {
                         Value::Map(_) => (
                             it.field("title").to_text(),
                             it.field("description").to_text(),
                             it.field("badge").to_text(),
+                            style::icon(&it.field("icon").to_text()),
                         ),
-                        other => (other.to_text(), String::new(), String::new()),
+                        other => (other.to_text(), String::new(), String::new(), None),
                     };
-                    let mark = if ordered {
-                        format!("{}.", i + 1)
-                    } else {
-                        "•".into()
-                    };
-                    let mut body = v_flex().flex_1().gap_0p5().child(self.text_el(
-                        id,
-                        frame,
-                        2 * i,
-                        title,
-                        cx,
-                    ));
+                    // An icon takes the bullet's place; a numbered item keeps its number and
+                    // shows the icon after it. A name outside the icon list leaves the marker.
+                    let mut mark = h_flex()
+                        .min_h(window.line_height())
+                        .gap_1p5()
+                        .items_center()
+                        .text_color(theme.muted_foreground);
+                    if ordered {
+                        mark = mark.child(format!("{}.", i + 1));
+                    }
+                    match icon {
+                        Some(icon) => {
+                            mark = mark
+                                .child(Icon::new(icon).size_4().text_color(theme.muted_foreground));
+                        }
+                        None if !ordered => mark = mark.child("•"),
+                        None => {}
+                    }
+                    let mut body = v_flex().flex_1().gap_0p5();
+                    // A record with a description and no title shows the description alone.
+                    if !title.is_empty() || desc.is_empty() {
+                        body = body.child(self.text_el(id, frame, 2 * i, title, cx));
+                    }
                     if !desc.is_empty() {
                         body = body.child(
                             div()
@@ -124,7 +136,7 @@ impl ViewPane {
                         .border_b_1()
                         .border_color(theme.border)
                         .items_start()
-                        .child(div().text_color(theme.muted_foreground).child(mark))
+                        .child(mark)
                         .child(body);
                     if !badge.is_empty() {
                         row = row.child(Tag::secondary().small().child(badge));

@@ -307,7 +307,7 @@ pub const LIST: Component = Component {
         p(
             "items",
             List,
-            "Texts, or records {title, description, badge, icon}.",
+            "Texts, or records {title, description, badge, icon}; an icon from the icon list takes the bullet's place.",
         )
         .required(),
         p("ordered", Bool, "Number the items."),
