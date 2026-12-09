@@ -17,6 +17,7 @@ use crate::{Host, SharedHandle};
 use env::Env;
 
 mod env;
+mod fit;
 mod paths;
 mod reload;
 mod rows;
@@ -25,6 +26,7 @@ mod size;
 mod start;
 mod text;
 
+pub use fit::cut_text;
 pub use runs::{INLINE_TAGS, Run, RunStyle};
 
 /// Identifies one rendered instance of a node: empty outside `For`, one entry per
@@ -138,6 +140,8 @@ pub struct Runtime {
     pub(crate) images: RefCell<BTreeMap<String, Result<ImageBytes, crate::HostError>>>,
     /// The last write was refused by a limit on the size of state (see `size.rs`).
     pub(crate) over_cap: Cell<bool>,
+    /// The last action stored a text cut to the text limit (see `fit.rs`).
+    pub(crate) text_cut: Cell<bool>,
 }
 
 type ImageBytes = std::sync::Arc<[u8]>;
@@ -170,6 +174,7 @@ impl Runtime {
             stopped: RefCell::default(),
             images: RefCell::new(BTreeMap::new()),
             over_cap: Cell::new(false),
+            text_cut: Cell::new(false),
         };
         let mut rt = rt;
         rt.set_doc(doc);
@@ -510,7 +515,9 @@ impl Runtime {
         Ok(())
     }
 
-    /// Two-way binding: write a new value through a node's `bind` prop.
+    /// Two-way binding: write a new value through a node's `bind` prop. A text in it longer
+    /// than the text limit is cut to the limit first, and a `limit-text` warning on the node
+    /// says so until its next write that needs no cut.
     pub fn write_bind(&self, id: NodeId, frame: &Frame, value: Value) -> Result<(), String> {
         let p = self.parsed(id, "bind").ok_or("this node has no bind")?;
         let e = p.expr.as_ref().map_err(|e| e.message.clone())?;
@@ -520,6 +527,8 @@ impl Runtime {
         let path = self
             .resolve(&path, frame)
             .map_err(|e| e.unwrap_or_else(|| "bind must name local.* or shared.* state".into()))?;
+        let (value, cut) = self.fit_text(value);
+        self.text_was_cut(id, cut);
         self.set(&path, value)
     }
 }
