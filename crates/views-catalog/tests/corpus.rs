@@ -7,7 +7,7 @@
 
 use std::collections::BTreeSet;
 
-use views_catalog::{COMPONENTS, validate};
+use views_catalog::{COMPONENTS, PALETTE, parse_class, validate};
 use views_ir::{Doc, Limits, Patch, Severity, apply};
 
 fn corpus() -> Vec<(String, String)> {
@@ -143,4 +143,67 @@ fn the_corpus_covers_the_catalog_scopes_and_actions() {
     ] {
         assert!(text.contains(action), "action {action}");
     }
+}
+
+/// A utility with its step left out, so `gap-x-2` and `gap-x-5` are one kind, and `text-lg`
+/// and `text-sm` are two.
+fn kind(word: &str) -> Option<String> {
+    let (ok, _) = parse_class(word);
+    let u = format!("{:?}", ok.first()?);
+    Some(match u.split_once('(') {
+        Some((k, v)) if v.starts_with(|c: char| c.is_ascii_digit()) => k.to_string(),
+        _ => u,
+    })
+}
+
+/// Given every corpus view, when its colours, height words and class words are collected,
+/// then every palette name, every height word and every kind of layout, text, surface and
+/// radius class is used by at least one view.
+#[test]
+fn the_corpus_uses_every_palette_name_height_word_and_class() {
+    let (mut colors, mut heights, mut kinds) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
+    let mut text = String::new();
+    for (_, src) in corpus() {
+        let doc = Doc::parse(&src, &Limits::default());
+        for n in doc.nodes.values() {
+            colors.extend(n.prop("color").map(str::to_string));
+            heights.extend(n.prop("height").map(str::to_string));
+            for w in n.prop("class").unwrap_or("").split_whitespace() {
+                kinds.extend(kind(w));
+            }
+            for b in n.bindings.values() {
+                text.push_str(b);
+                text.push('\n');
+            }
+        }
+    }
+    let missing: Vec<&str> = PALETTE
+        .iter()
+        .copied()
+        .filter(|c| !colors.contains(*c) && !text.contains(&format!("color: \"{c}\"")))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "palette names not in the corpus: {missing:?}"
+    );
+    let missing: Vec<&str> = ["xs", "sm", "md", "lg", "xl"]
+        .into_iter()
+        .filter(|h| !heights.contains(*h))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "height words not in the corpus: {missing:?}"
+    );
+    let words = "gap-1 gap-x-1 gap-y-1 p-1 px-1 py-1 pt-1 pb-1 w-full w-8 max-w-8 h-full h-8 \
+        flex-1 grow shrink-0 min-w-0 wrap items-start items-center items-end items-stretch \
+        justify-start justify-center justify-end justify-between grid-cols-1 col-span-1 \
+        text-xs text-sm text-base text-lg text-xl text-2xl font-normal font-medium \
+        font-semibold font-bold text-left text-center text-right text-muted truncate bg-muted \
+        bg-surface bg-accent border rounded rounded-sm rounded-md rounded-lg rounded-xl \
+        rounded-full rounded-none";
+    let missing: Vec<&str> = words
+        .split_whitespace()
+        .filter(|w| kind(w).is_none_or(|k| !kinds.contains(&k)))
+        .collect();
+    assert!(missing.is_empty(), "classes not in the corpus: {missing:?}");
 }
