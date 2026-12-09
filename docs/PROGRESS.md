@@ -78,6 +78,7 @@ pointer, as those files do.
 | 1.0.0-rc.3: version, changelog section, the integration guide pins the tag | | merged (#151) |
 | Form controls: number steps, decimal slider values, `onChange` only on a change, tests of their props | | merged (#153) |
 | Every palette name, height word and class kind used by the corpus; spacing, size, flex, `items-*`, `justify-*` and grid classes measured as drawn; `xtask deps` holds that only `style.rs` reads the theme | | this pull request |
+| Markdown links open through `Host::open` and its pictures come from `Host::image` by name; a refused `Link to` warns like a refused `open` | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

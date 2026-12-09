@@ -146,7 +146,8 @@ window. The pointer is a text cursor over selectable text and a hand over a link
 release on a link follows it only when no text was selected on the way. `select-none` on any
 element turns selection off for its subtree and `select-text` turns it back on. Labels of
 controls are not selectable. `Markdown` is the library's text view, selectable by default, and
-takes its place in the same order.
+takes its place in the same order; its links and pictures go through the host
+([renderer-host.md](renderer-host.md)).
 
 ## Clamped text
 

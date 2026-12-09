@@ -14,7 +14,6 @@ use ui::{
         h_flex,
         separator::Separator,
         tab::{Tab, TabBar},
-        text::TextView,
         v_flex,
     },
     div,
@@ -355,18 +354,7 @@ impl ViewPane {
                 let e = style::apply(e, class.as_deref(), cx);
                 self.clamped(id, frame, clamp, e, cx)
             }
-            "Markdown" => {
-                let t = self.rt.text_raw(id, frame);
-                self.note(id, frame, &t);
-                style::apply(
-                    div()
-                        .w_full()
-                        .child(TextView::markdown(self.eid(id, frame), t)),
-                    class.as_deref(),
-                    cx,
-                )
-                .into_any_element()
-            }
+            "Markdown" => self.markdown_el(id, frame, class.as_deref(), cx),
             "Code" => {
                 let t = self.rt.text_raw(id, frame);
                 self.note(id, frame, &t);

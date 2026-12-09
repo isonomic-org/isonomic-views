@@ -40,6 +40,7 @@ mod image;
 mod inline;
 mod keys;
 mod layout;
+mod markdown;
 mod menu;
 mod named;
 mod overlay;

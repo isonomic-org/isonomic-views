@@ -2,6 +2,24 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Markdown links and pictures go through the host
+
+- Changed: a press on a link in a `Markdown` body opens it through `Host::open`, exactly as
+  the `open(target)` action does, and through nothing else; before, the text view handed it to
+  the system. A refusal is the same `Effect::Host { ok: false }` the app hears and the same
+  `action` warning on the node as a refused `open`. A `Link to` goes the same way
+  (`Runtime::open_link`); before, a refused one said nothing.
+- Changed: a picture in a `Markdown` body (`![alt](name)`, a reference picture, an HTML
+  `<img>` from an expression) is an asset name asked of `Host::image`, as an `Image asset` is;
+  before, the text view loaded its address itself. A URL or a path never reaches the host
+  (`url-not-allowed`); a refusal is `host-denied`; one warning per body. A refused picture is
+  drawn as its alt text, with no image element; a granted one from the host's bytes. The text
+  view's image source is the pane's, so nothing in a body is ever loaded from an address.
+- Checked: `Image` and `Avatar` draw only host bytes by name; `Embed` events, `Slot`, `Code`
+  and plain text open and fetch nothing; the "Show more" toggle of clamped text has no target.
+- Tests: views-runtime `links.rs`; views-gpui `markdown.rs` (window tests, run in CI) and the
+  unit tests in `src/markdown.rs`.
+
 ## 2026-12-09 · Every palette name, height word and class kind in the corpus
 
 - Added: two corpus views, `sprint-board` and `storage-plan`. With the others the corpus now

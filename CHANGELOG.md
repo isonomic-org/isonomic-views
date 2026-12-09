@@ -7,6 +7,8 @@ workspace shares one version.
 
 ### Added
 
+- `Runtime::open_link` and `Runtime::text_images`: a followed link and the pictures in a
+  text body go to the host as the `open` action and an `Image` do.
 - Corpus views `sprint-board` and `storage-plan`. The corpus now uses every palette name,
   height word and kind of class the authoring guide lists, and a test holds that.
 - `views_catalog::PATTERNS`, the utility patterns of the authoring guide, is public.
@@ -22,6 +24,11 @@ workspace shares one version.
 
 ### Changed
 
+- A link in `Markdown` opens through `Host::open` only, never through the system, and a
+  refusal warns as a refused `open` does. A refused `Link to` now warns too.
+- A picture in `Markdown` is an asset name the host provides, as for `Image`; a URL or path is
+  refused without asking, and a refused picture is drawn as its alt text. Nothing in a body is
+  loaded from an address.
 - A `NumberInput` steps by its `step` on its buttons and the Up and Down keys, held to `min`
   and `max`, in decimals (three steps of 0.1 store 0.3); before, it stepped by 1. A `step`
   that is not a positive finite number is 1.

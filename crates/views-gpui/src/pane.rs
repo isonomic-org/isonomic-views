@@ -92,6 +92,8 @@ pub struct ViewPane {
     pub(crate) watch_cut: Option<crate::select::OnCut>,
     /// Images by asset name: the host's bytes and the picture made from them, if they are one.
     pub(crate) pictures: HashMap<String, crate::image::Picture>,
+    /// Each Markdown body last read and the pictures it names.
+    pub(crate) markdown: HashMap<NodeId, (String, std::sync::Arc<[crate::markdown::Picture]>)>,
     /// Text each node showed in the last frame (first instance). For tests and the report.
     pub(crate) shown: HashMap<NodeId, String>,
     pub(crate) clock: Box<dyn FrameClock>,
@@ -183,6 +185,7 @@ impl ViewPane {
             cut: HashSet::new(),
             watch_cut: None,
             pictures: HashMap::new(),
+            markdown: HashMap::new(),
             shown: HashMap::new(),
             clock: Box::new(RealClock(None)),
             built: 0,

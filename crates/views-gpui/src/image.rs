@@ -62,7 +62,14 @@ impl ViewPane {
     /// The picture a node's `prop` names, ready to draw. None when there is none to draw; the
     /// runtime has recorded why.
     pub(crate) fn picture(&mut self, id: NodeId, prop: &str, frame: &Frame) -> Option<Arc<Image>> {
-        let views_runtime::HostImage { name, bytes } = self.rt.image(id, prop, frame).ok()??;
+        let found = self.rt.image(id, prop, frame).ok()??;
+        self.picture_of(found)
+    }
+
+    /// The picture made from bytes the host gave, kept while the bytes are the same. None
+    /// when they are not a picture this renderer draws.
+    pub(crate) fn picture_of(&mut self, found: views_runtime::HostImage) -> Option<Arc<Image>> {
+        let views_runtime::HostImage { name, bytes } = found;
         if let Some((have, pic)) = self.pictures.get(&name)
             && Arc::ptr_eq(have, &bytes)
         {

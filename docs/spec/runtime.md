@@ -275,6 +275,9 @@ bytes, once per name; the answer is kept until `forget_images`. A denial or fail
 `host-denied` diagnostic on the node. A name that is a location (`is_location`: a URL, a data
 URL, a path) is `url-not-allowed` and never reaches the host. Bytes over `MAX_IMAGE_BYTES`
 (8 MB) are refused. `FixtureHost::with_image` grants an image in tests.
+`Runtime::text_images(node, names)` asks for the pictures a `Markdown` body names the same way,
+with one diagnostic for the node. `Runtime::open_link(node, prop, target)` runs `open(target)`
+for a followed link, as an action in the node's `prop` would.
 
 ## Slots
 

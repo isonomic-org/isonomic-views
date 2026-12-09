@@ -7635,6 +7635,7 @@ version = "1.0.0-rc.3"
 dependencies = [
  "chrono",
  "image",
+ "markdown",
  "serde_json",
  "ui",
  "views-catalog",

@@ -50,43 +50,97 @@ impl Runtime {
             self.errors.borrow_mut().remove(&key);
             return Ok(None);
         }
-        let answer = if is_location(&name) {
-            Err(HostError::Denied("a URL or path as an image".into()))
-        } else {
-            self.images
-                .borrow_mut()
-                .entry(name.clone())
-                .or_insert_with(|| match self.host.image(&name) {
-                    Ok(b) if b.len() > MAX_IMAGE_BYTES => Err(HostError::Failed(format!(
-                        "image '{name}' is larger than {} MB",
-                        MAX_IMAGE_BYTES / (1024 * 1024)
-                    ))),
-                    other => other,
-                })
-                .clone()
-        };
-        match answer {
+        match self.ask_image(&name) {
             Ok(bytes) => {
                 self.errors.borrow_mut().remove(&key);
                 Ok(Some(HostImage { name, bytes }))
             }
             Err(e) => {
-                let code = if is_location(&name) {
-                    "url-not-allowed"
-                } else {
-                    "host-denied"
-                };
-                let mut d = Diagnostic::new(code, Severity::Warning, e.to_string());
-                if let Some(n) = self.doc.nodes.get(&id) {
-                    d = d.on(n);
-                }
-                if code == "url-not-allowed" {
-                    d = d.hint("use a name the host provides");
-                }
+                let d = self.image_refused(id, &name, &e);
                 self.errors.borrow_mut().insert(key, d);
                 Err(e)
             }
         }
+    }
+
+    /// The images a node's text names (the pictures in a `Markdown` body), in order: each
+    /// is asked of the host exactly as [`Runtime::image`] asks for an `Image`, and is None
+    /// when it was refused. The first refusal is the node's diagnostic, with the same code an
+    /// `Image` would get (`url-not-allowed` for a URL or a path, which never reaches the
+    /// host; `host-denied` otherwise); it goes when every image is granted.
+    pub fn text_images(&self, id: NodeId, names: &[String]) -> Vec<Option<HostImage>> {
+        let key = (id, "text:image".to_string());
+        let mut refused: Option<(Diagnostic, usize)> = None;
+        let out = names
+            .iter()
+            .map(|name| {
+                let name = name.trim();
+                if name.is_empty() {
+                    return None;
+                }
+                match self.ask_image(name) {
+                    Ok(bytes) => Some(HostImage {
+                        name: name.to_string(),
+                        bytes,
+                    }),
+                    Err(e) => {
+                        match &mut refused {
+                            Some((_, n)) => *n += 1,
+                            None => refused = Some((self.image_refused(id, name, &e), 1)),
+                        }
+                        None
+                    }
+                }
+            })
+            .collect();
+        match refused {
+            Some((mut d, n)) => {
+                if n > 1 {
+                    d.message = format!("{} (and {} more images)", d.message, n - 1);
+                }
+                self.errors.borrow_mut().insert(key, d);
+            }
+            None => {
+                self.errors.borrow_mut().remove(&key);
+            }
+        }
+        out
+    }
+
+    /// The host's bytes for one image name, asked once per name. A URL or a path is refused
+    /// without asking.
+    fn ask_image(&self, name: &str) -> Result<Arc<[u8]>, HostError> {
+        if is_location(name) {
+            return Err(HostError::Denied("a URL or path as an image".into()));
+        }
+        self.images
+            .borrow_mut()
+            .entry(name.to_string())
+            .or_insert_with(|| match self.host.image(name) {
+                Ok(b) if b.len() > MAX_IMAGE_BYTES => Err(HostError::Failed(format!(
+                    "image '{name}' is larger than {} MB",
+                    MAX_IMAGE_BYTES / (1024 * 1024)
+                ))),
+                other => other,
+            })
+            .clone()
+    }
+
+    /// The warning for a refused image on node `id`.
+    fn image_refused(&self, id: NodeId, name: &str, e: &HostError) -> Diagnostic {
+        let code = if is_location(name) {
+            "url-not-allowed"
+        } else {
+            "host-denied"
+        };
+        let mut d = Diagnostic::new(code, Severity::Warning, e.to_string());
+        if let Some(n) = self.doc.nodes.get(&id) {
+            d = d.on(n);
+        }
+        if code == "url-not-allowed" {
+            d = d.hint("use a name the host provides");
+        }
+        d
     }
 
     /// Forget the host's answers, so the next frame asks again (after a grant changed).
