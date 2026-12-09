@@ -5,14 +5,16 @@ What is built, newest first. Every deviation from the issues is stated here.
 ## 2026-12-09 · Timers hidden between frames, timers in document order, timer periods checked
 
 - Fixed: a `Timer` hidden between two frames, by its `If` or `Else` turning or by its row
-  leaving a `For`, no longer runs once more in the next frame; it stops there and starts
-  afresh when shown again. Before it runs, the tick checks the way down to each due timer
-  with this frame's state; a row whose item changed runs with the item as it is now, and a
-  timer hidden by one that ran before it in the same frame does not run. Inside a `Table`
-  cell, or in a part only the renderer hides (a closed `Dialog`), a timer is still checked as
-  it was last named.
+  leaving a `For` or a `Table`, no longer runs once more in the next frame; it stops there
+  and starts afresh when shown again. Before it runs, the tick checks the way down to each due
+  timer with this frame's state, working out the rows of each list once per tick until a
+  timer's actions write; a row whose item changed runs with the item as it is now, and a
+  timer hidden by one that ran before it in the same frame does not run. In a part only the
+  renderer hides (a closed `Dialog`, a `Table` row on another page), a timer is still checked
+  as it was last named.
 - Fixed: timers due in the same frame run their `onTick` in document order, the rows of a
-  `For` in the order of its list as it stands, instead of an order made from the row keys.
+  `For` in the order of its list as it stands and those of a `Table` in the order of `rows`,
+  instead of an order made from the row keys.
 - Added: a constant `Timer every` that is no number, 0 or below is a `bad-value` warning that
   the timer never runs; one below 0.1 is a `bad-value` warning that it runs every 0.1
   seconds. `every="2"` stays a number, as for every number prop.

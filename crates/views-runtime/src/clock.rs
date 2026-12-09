@@ -71,10 +71,10 @@ impl Runtime {
 
     /// Start a frame: take the time from the host, stop the timers that were not shown in
     /// the last frame or are hidden since, and run `onTick` of those that are due, in
-    /// document order. A timer that is late by
-    /// several periods fires once. When the time moved backwards, timers and request
-    /// timeouts keep the wait they had left. Nobody pressed anything, so these lists stand
-    /// as `onLoad` does: no `call` and no `open` without a `confirm` first.
+    /// document order. A timer that is late by several periods fires once. When the time
+    /// moved backwards, timers and request timeouts keep the wait they had left. Nobody
+    /// pressed anything, so these lists stand as `onLoad` does: no `call` and no `open`
+    /// without a `confirm` first.
     pub fn tick(&self) -> Vec<Effect> {
         let time = self.host.time().filter(|t| t.seconds.is_finite());
         // No formula runs while the clock is borrowed: one may read the clock itself.
@@ -124,15 +124,18 @@ impl Runtime {
         let _by = self.started(true);
         // Due timers run in document order, loop rows in the order of their list. One hidden
         // since the last frame, by its branch or its row leaving the list, stops here.
+        let mut rows = reach::Rows::new();
         let mut due: Vec<_> = late
             .into_iter()
-            .filter_map(|(key, frame, n)| match self.reach(key.0, &frame) {
-                Some(r) => Some((r.order, key, n)),
-                None => {
-                    self.clock.borrow_mut().timers.remove(&key);
-                    None
-                }
-            })
+            .filter_map(
+                |(key, frame, n)| match self.reach(key.0, &frame, &mut rows) {
+                    Some(r) => Some((r.order, key, n)),
+                    None => {
+                        self.clock.borrow_mut().timers.remove(&key);
+                        None
+                    }
+                },
+            )
             .collect();
         due.sort_by(|a, b| a.0.cmp(&b.0));
         for (_, key, n) in due {
@@ -144,7 +147,7 @@ impl Runtime {
                 .timers
                 .get(&key)
                 .map(|t| t.frame.clone());
-            let shown = last.and_then(|f| self.reach(key.0, &f));
+            let shown = last.and_then(|f| self.reach(key.0, &f, &mut rows));
             let Some(frame) = shown.map(|r| r.frame).filter(|f| self.timer_on(key.0, f)) else {
                 self.clock.borrow_mut().timers.remove(&key);
                 continue;
@@ -159,6 +162,8 @@ impl Runtime {
                 t.frame = frame.clone();
             }
             out.extend(self.dispatch_list(key.0, "onTick", &frame, Value::Num(n as f64)));
+            // What it wrote may move the rows of a list.
+            rows.clear();
         }
         out
     }

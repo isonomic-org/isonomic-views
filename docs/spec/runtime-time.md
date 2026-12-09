@@ -17,11 +17,12 @@ or from the next frame with a time when that one had none.
 A `Timer` runs while the renderer names it in each frame (`Runtime::timer(id, frame)`), so one
 in a hidden branch stops and starts afresh when shown again. The tick runs a due timer only if
 the way down to it still shows with this frame's state: one hidden between two frames, by its
-`If` or `Else` or by its row leaving a `For`, does not run in the next and stops; a row whose
-item changed runs with the item as it is now. Timers due in one frame run in document order,
-the rows of a `For` in the order of its list, and one hidden by a timer that ran before it in
-that frame does not run. Inside a `Table` cell, or in a part only the renderer hides (such as a
-closed `Dialog`), the timer is checked as it was last named. It first fires `every` seconds
+`If` or `Else` or by its row leaving a `For` or a `Table`, does not run in the next and stops; a
+row whose item changed runs with the item as it is now. Timers due in one frame run in document
+order, the rows of a `For` in the order of its list and those of a `Table` in the order of
+`rows`, and one hidden by a timer that ran before it in that frame does not run. In a part only
+the renderer hides (a closed `Dialog`, a `Table` row on another page) the timer is checked as it
+was last named. It first fires `every` seconds
 after it was first named, then every `every` seconds counted from the frame in which it
 fired; one that is several periods late fires once. `repeat` false fires a single time; `running`
 false stops it. Written as text, `every="2"` is the period and `repeat="false"` and

@@ -44,6 +44,15 @@ fn walk(rt: &Runtime, ids: &[NodeId], frame: &Frame) {
                     walk(rt, &kids, &f);
                 }
             }
+            // Each cell of a `Column` draws its children with the row in scope.
+            (Kind::Element, "Table") => {
+                for f in rt.row_frames(id, frame) {
+                    for &col in &kids {
+                        let cells = rt.doc().node(col).map(|c| c.children.clone());
+                        walk(rt, &cells.unwrap_or_default(), &f);
+                    }
+                }
+            }
             (Kind::Element, "Timer") => rt.timer(id, frame),
             _ => walk(rt, &kids, frame),
         }
@@ -200,6 +209,29 @@ fn a_timer_hidden_by_one_that_ran_before_it_in_the_frame_does_not_run() {
     frame(&rt);
     assert_eq!(log(&rt), ["first"]);
     assert_eq!(rt.timers(), 1);
+}
+
+#[test]
+fn timers_in_table_cells_run_in_row_order_and_stop_with_their_row() {
+    let (host, rt) = start(
+        r#"<View local={{ rows: [{ id: "x" }, { id: "y" }, { id: "z" }], log: [] }}>
+  <Table rows={local.rows} key={row.id}>
+    <Column key="id" label="Id"><Timer every={1} onTick={append(local.log, row.id)} /></Column>
+  </Table>
+</View>"#,
+    );
+    frame(&rt);
+    assert_eq!(rt.timers(), 3);
+    host.advance(1.0);
+    frame(&rt);
+    assert_eq!(log(&rt), ["x", "y", "z"]);
+    let row = |id: &str| Value::map([("id".to_string(), Value::str(id))].into_iter().collect());
+    put(&rt, "rows", Value::list(vec![row("z"), row("x")]));
+    put(&rt, "log", Value::list(vec![]));
+    host.advance(1.0);
+    frame(&rt);
+    assert_eq!(log(&rt), ["z", "x"]);
+    assert_eq!(rt.timers(), 2);
 }
 
 /// A small generator, so the run is the same every time.
