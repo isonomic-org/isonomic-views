@@ -1,0 +1,150 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Taking a change as patches: only the nodes they name are copied and looked at.
+
+use std::collections::BTreeSet;
+
+use views_ir::{Doc, NodeId, Patch};
+
+use super::Runtime;
+
+impl Runtime {
+    /// Bring the document up to `next`, the map that `patches` lead to from the current one
+    /// (what an [`views_ir::Artifact`] change returns next to its new `doc()`). The result is
+    /// the one [`Runtime::set_doc`] gives for `next`, but only the nodes the patches name are
+    /// copied, and only their diagnostics, cached values and data names looked at, so a
+    /// streamed chunk costs in proportion to its patches, not to the size of the view.
+    ///
+    /// The work is that of the patches, plus copying the child lists of the parents they
+    /// touch and the map's list of diagnostics.
+    ///
+    /// Patches that do not lead to `next` are caught when the two maps then differ in size;
+    /// the whole of `next` is then taken, as `set_doc` does, and [`Runtime::fallbacks`]
+    /// counts it. Builds with debug assertions also check that the maps are equal.
+    pub fn apply(&mut self, next: &Doc, patches: &[Patch]) {
+        let touched = self.touched(patches);
+        let mut removed = BTreeSet::new();
+        for id in &touched {
+            match next.nodes.get(id) {
+                Some(n) => {
+                    self.doc.nodes.insert(*id, n.clone());
+                }
+                None => {
+                    if self.doc.nodes.remove(id).is_some() {
+                        removed.insert(*id);
+                    }
+                }
+            }
+        }
+        self.count(touched.len());
+        self.doc.root = next.root;
+        self.doc.next_id = next.next_id;
+        self.doc.diagnostics.clone_from(&next.diagnostics);
+        if self.doc.nodes.len() != next.nodes.len() {
+            self.fallbacks.set(self.fallbacks.get() + 1);
+            self.set_doc(next.clone());
+            return;
+        }
+        // Wrong patches that keep the number of nodes are caught in test builds.
+        debug_assert!(
+            self.doc == *next,
+            "the patches do not lead to the map given"
+        );
+        {
+            let mut errors = self.errors.borrow_mut();
+            for id in removed.iter().filter(|id| **id != 0) {
+                let keys: Vec<(NodeId, String)> = (errors.range((*id, String::new())..))
+                    .take_while(|((n, _), _)| n == id)
+                    .map(|(k, _)| k.clone())
+                    .collect();
+                self.count(keys.len());
+                for k in keys {
+                    errors.remove(&k);
+                }
+            }
+        }
+        let kept: BTreeSet<NodeId> = touched.difference(&removed).copied().collect();
+        self.recheck_action_syntax(Some(&kept));
+        self.end_orphaned();
+        {
+            let mut dup = self.dup_keys.borrow_mut();
+            for id in &removed {
+                dup.remove(id);
+            }
+        }
+        self.forget(&removed);
+        self.merge_starts();
+        self.fetch_data(Some(&kept));
+        self.sync();
+    }
+
+    /// Every node whose entry in the map may differ after `patches`: the nodes they name,
+    /// the parents whose child lists change, and everything under a removed node. Read
+    /// against the map as it stands before them.
+    fn touched(&self, patches: &[Patch]) -> BTreeSet<NodeId> {
+        let mut out = BTreeSet::new();
+        let parent = |id: &NodeId| self.doc.nodes.get(id).and_then(|n| n.parent);
+        for p in patches {
+            match p {
+                Patch::Insert { parent, node, .. } => {
+                    out.insert(node.id);
+                    out.extend(*parent);
+                }
+                Patch::Remove { id } => {
+                    out.extend(parent(id));
+                    let (mut stack, mut seen) = (vec![*id], BTreeSet::new());
+                    while let Some(c) = stack.pop() {
+                        if seen.insert(c)
+                            && let Some(n) = self.doc.nodes.get(&c)
+                        {
+                            stack.extend(n.children.iter().copied());
+                        }
+                    }
+                    self.count(seen.len());
+                    out.extend(seen);
+                }
+                Patch::Move { id, parent: to, .. } => {
+                    out.extend(parent(id));
+                    out.insert(*id);
+                    out.insert(*to);
+                }
+                Patch::SetProp { id, .. }
+                | Patch::SetText { id, .. }
+                | Patch::SetMeta { id, .. } => {
+                    out.insert(*id);
+                }
+            }
+        }
+        out
+    }
+
+    /// Drop the parsed formulas and cached values of `ids`.
+    pub(super) fn forget(&self, ids: &BTreeSet<NodeId>) {
+        let (mut parsed, mut cache) = (self.parsed.borrow_mut(), self.cache.borrow_mut());
+        for id in ids {
+            let n = parsed.drop_node(*id) + cache.drop_node(*id);
+            self.count(1 + n);
+        }
+    }
+
+    /// Count work done by a document update.
+    pub(super) fn count(&self, n: usize) {
+        self.work.set(self.work.get() + n as u64);
+    }
+
+    /// How many nodes and table entries the document updates ([`Runtime::set_doc`],
+    /// [`Runtime::apply`]) looked at so far. For tests: an update that touches a few nodes of
+    /// a large view stays small here.
+    #[doc(hidden)]
+    pub fn doc_work(&self) -> u64 {
+        self.work.get()
+    }
+
+    /// How many times [`Runtime::apply`] was handed patches that did not fit and took the
+    /// whole map instead. For tests: zero while the patches come from the artifact.
+    #[doc(hidden)]
+    pub fn fallbacks(&self) -> u64 {
+        self.fallbacks.get()
+    }
+}

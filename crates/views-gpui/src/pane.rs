@@ -245,14 +245,14 @@ impl ViewPane {
     /// do not change as more arrives.
     pub fn append(&mut self, chunk: &str, cx: &mut Context<Self>) -> Vec<Patch> {
         let p = self.artifact.append(chunk);
-        self.refresh(cx);
+        self.refresh(&p, cx);
         p
     }
 
     /// Replace the whole source. Nodes that are still there keep their IDs and state.
     pub fn set_source(&mut self, source: &str, cx: &mut Context<Self>) -> Vec<Patch> {
         let p = self.artifact.replace_source(source.to_string());
-        self.refresh(cx);
+        self.refresh(&p, cx);
         p
     }
 
@@ -264,12 +264,13 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> Result<Vec<Patch>, EditError> {
         let p = self.artifact.apply_edits(edits)?;
-        self.refresh(cx);
+        self.refresh(&p, cx);
         Ok(p)
     }
 
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        self.rt.set_doc(self.artifact.doc().clone());
+    /// Hand the runtime the change: only the nodes the patches name are copied into it.
+    fn refresh(&mut self, patches: &[Patch], cx: &mut Context<Self>) {
+        self.rt.apply(self.artifact.doc(), patches);
         cx.notify();
     }
 

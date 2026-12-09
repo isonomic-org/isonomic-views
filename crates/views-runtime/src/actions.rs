@@ -3,6 +3,8 @@
 
 //! Declarative actions: set, toggle, append, remove, reset, and requests to the host.
 
+use std::collections::BTreeSet;
+
 use views_expr::{Expr, Value};
 use views_ir::{Diagnostic, NodeId, Severity};
 
@@ -142,15 +144,22 @@ impl Runtime {
 
     /// After a new document: a syntax error recorded for an action list goes when the list
     /// is gone or now parses, and names the new error when it fails another way, without
-    /// waiting for the list to run.
-    pub(crate) fn recheck_action_syntax(&self) {
-        let stale: Vec<(NodeId, String)> = self
-            .errors
-            .borrow()
-            .iter()
-            .filter(|((_, prop), d)| d.code == "expr-syntax" && prop.starts_with("on"))
-            .map(|(k, _)| k.clone())
-            .collect();
+    /// waiting for the list to run. With `only`, the lists of those nodes: the others did not
+    /// change, so what they say would not either.
+    pub(crate) fn recheck_action_syntax(&self, only: Option<&BTreeSet<NodeId>>) {
+        let stale: Vec<(NodeId, String)> = {
+            let errors = self.errors.borrow();
+            let all: Box<dyn Iterator<Item = _>> = match only {
+                Some(ids) => Box::new(ids.iter().flat_map(|id| {
+                    let id = *id;
+                    (errors.range((id, String::new())..)).take_while(move |((n, _), _)| *n == id)
+                })),
+                None => Box::new(errors.iter()),
+            };
+            all.filter(|((_, prop), d)| d.code == "expr-syntax" && prop.starts_with("on"))
+                .map(|(k, _)| k.clone())
+                .collect()
+        };
         for (id, prop) in stale {
             match self.parsed(id, &prop).as_deref().map(|p| &p.expr) {
                 Some(Err(e)) => self.syntax_error(id, &prop, &e.message),

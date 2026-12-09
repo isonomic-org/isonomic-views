@@ -33,6 +33,41 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Tests: `crates/views-runtime/tests/text_limit.rs`, `crates/views-gpui/tests/field_rings.rs`,
   `crates/views-gpui/tests/rating.rs`, more cases in `crates/views-gpui/tests/names.rs`.
 
+## 2026-12-09 · The runtime takes a change as patches
+
+- Changed: after a streamed chunk, a replaced source or an edit, the view pane no longer
+  copies the whole node map into the runtime. `Runtime::apply(next, patches)` copies only the
+  nodes the patches name (with the parents whose child lists change and everything under a
+  removed node), drops the parsed formulas, cached values, diagnostics and repeated-key
+  warnings of removed nodes only, re-checks the action lists of the nodes it copied and asks
+  the host only for the data names those nodes read. `Runtime::set_doc` stays the full path
+  and gives the same result. The work is that of the patches, plus copying the child list of
+  each parent they touch (a row added to a list of 700 copies that list once) and the map's
+  list of diagnostics.
+- Changed: the runtime keeps its parsed formulas and cached values per node, so the entries
+  of a removed node go without a sweep over the others.
+- Added: `Runtime::doc_work` (hidden; for tests) counts the nodes and table entries document
+  updates looked at. One row streamed into a view of over 2,000 nodes costs `apply` 10 and
+  `set_doc` about 3,500.
+- Left as before: the artifact still keeps its own map, so the runtime's map is a second copy
+  that `apply` keeps in step (one clone per touched node, not one per change); merging the
+  root's starting records still compares them in full when the root's start is evaluated, and
+  requests still waiting are checked one by one. Patches that do not lead to the new map are
+  caught only when the maps then differ in size; the whole map is taken then and
+  `Runtime::fallbacks` (hidden; for tests) counts it. Builds with debug assertions also
+  check that the maps are equal, so wrong patches that keep the size fail in tests.
+- Tests: `crates/views-runtime/tests/patches.rs` (every corpus view streamed one character
+  at a time and every line removed, swapped and put back, plus one edit: map, diagnostics,
+  state, data, every value and the number of evaluations equal those of `set_doc`; a starting
+  field added by patches is merged; one streamed row and one removed row of a view of over
+  2,000 nodes stay within a few units of work per patch while `set_doc` passes 2,000;
+  patches that do not fit fall back to the whole map; no fallback while streaming or
+  editing); `crates/views-runtime/tests/patch_scenarios.rs` (requests waiting when their
+  node leaves, action-list syntax errors fixed, broken and removed, a formula changed on the
+  same node, repeated keys, a denied data name on the view as a whole);
+  `crates/views-runtime/tests/patch_random.rs` (60 mixed changes per corpus view and seed
+  under tight limits). The existing stability and state tests pass unchanged.
+
 ## 2026-12-09 · 1.0.0-rc.5
 
 - Every crate is at 1.0.0-rc.5; `CHANGELOG.md` has its section, with a Breaking entry for
@@ -148,52 +183,10 @@ What is built, newest first. Every deviation from the issues is stated here.
   `crates/views-ir/tests/stream.rs`; the scanner's span check allows comments after an
   expression.
 
-## 2026-12-09 · Unfinished formulas reported once their node is complete; lambda names
+## Unfinished formulas and the text cursor (9 December 2026)
 
-- Fixed: the runtime held back an incomplete formula (null, nothing reported) for good, even
-  in a node that had finished arriving, so `{local.n +}` in a finished view showed a blank
-  with no runtime diagnostic. It now holds one back only while its node is still being
-  written; on a complete node it is `expr-syntax`, like the validator says.
-- Added: a lambda parameter named `local`, `shared`, `data`, `request` or `event` is
-  `shadowed-name` (a warning), as a loop item or index already was. The "did you mean" hint of
-  an `unknown-name` now also looks at the lambda parameters and loop names in scope, innermost
-  first, and at `event` in an action. The spec states the lookup order.
-- Fixed: a formula that does not parse was listed twice by `ViewPane::diagnostics`, once by
-  the validator and once by the runtime (since the runtime now reports a formula that stops
-  early on a finished node, also in the host demo's status line). The pane lists a runtime
-  diagnostic only when the validator has not reported the same code on the same node with the
-  same message, the prop name aside; the validator's copy keeps its hint.
-- The name checks moved from `validate.rs` to `validate/names.rs`, the runtime's name lookup
-  to `runtime/env.rs`, and the pane's accessors for control state to `pane/held.rs`.
-- Tests: `crates/views-runtime/tests/unfinished_formula.rs`,
-  `crates/views-catalog/tests/lambda_names.rs`, `crates/views-gpui/tests/live.rs`
-  (`a_syntax_error_is_listed_once`).
-
-## 2026-12-09 · Text cursor over every text field; hover and pressed looks tested
-
-- Fixed: a `CodeInput` showed the arrow over its boxes, the one text field without the text
-  cursor. The row of its boxes now asks for the text cursor while it takes digits; a disabled
-  code keeps the arrow.
-- Fixed: a link in a sentence was drawn in its rest colour under the pointer and pressed
-  wherever the theme's link colour is the text colour (the default theme's): a highlight's
-  colour is blended onto the text colour, so the see-through steps vanished and only the
-  underline changed. The hover and pressed steps are now the library link's fade laid over
-  the background, so they are drawn.
-- Tests: `crates/views-gpui/tests/cursors.rs`. A `TextField`, a password field, a `TextArea`,
-  the input of a `NumberInput`, a `TagInput` and a `CodeInput` ask for the text cursor, a
-  disabled field does not; a press on selectable text starts a selection and one on text in
-  or under `select-none` does not (the cursor the text paints is not read in a test); a
-  sentence link's hover and pressed colours are opaque steps from the link colour towards the
-  background, with a fainter underline at rest.
-- Tests: `crates/views-gpui/tests/control_looks.rs` (takes screenshots, so it runs where the
-  screenshots do). It compares the window at rest, under the pointer, pressed and after the
-  release. A button and a link have a hover and a pressed look; a checkbox, segment, radio,
-  tab and the menu and popover buttons a hover look; a disabled button, checkbox and switch
-  neither; a link in a sentence is drawn rest, hover and pressed, and at rest again once the
-  pointer leaves.
-- Partial: the component library draws no hover look on a switch or an accordion header and
-  no pressed look on a checkbox, segment, radio or tab (a menu or popover button opens on the
-  press). Those looks belong in the library; the test does not assert them.
+Unfinished formulas and lambda names, the text cursor over every text field and the hover and
+pressed looks are in [status-v1-10.md](status-v1-10.md).
 
 ## Timers, requests, heading levels and click selection (9 December 2026)
 

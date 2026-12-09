@@ -13,7 +13,7 @@ remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 Dece
 docs/status-v1-1.md, the next ones in docs/status-v1-2.md and the last ones in
 docs/status-v1-3.md, the first ones of 9 December in docs/status-v1-4.md, the next ones
 in docs/status-v1-5.md, the middle ones in docs/status-v1-6.md, the next ones in
-docs/status-v1-7.md, docs/status-v1-8.md and docs/status-v1-9.md). When docs/status.md nears 20 KB, move its oldest entries into a file of their own and leave a pointer, as those
+docs/status-v1-7.md, docs/status-v1-8.md, docs/status-v1-9.md and docs/status-v1-10.md). When docs/status.md nears 20 KB, move its oldest entries into a file of their own and leave a pointer, as those
 files do.
 
 | Step | Issue | State |
@@ -100,6 +100,7 @@ files do.
 | A cut frame keeps the state of skipped rows and warns where it was cut; `xtask deps` checks that only `ui` names the library | | merged (#175) |
 | Forms: pattern rule, own words for a rule, values as the submit event, pending submit, shared reset, lines on leave, focus on the first wrong field | | merged (#176) |
 | 1.0.0-rc.5: version, changelog section, the integration guide pins the tag | | merged (#177) |
+| The runtime takes a change as patches (`Runtime::apply`): a streamed chunk costs in proportion to its patches, not to the view | | merged (#178) |
 | Fields: the danger ring on number fields, selects and date pickers; the text limit on what a field or an action stores; labels name every control kind; a segmented control on no option; rating keys and odd values | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
