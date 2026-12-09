@@ -8,6 +8,8 @@ workspace shares one version.
 ### Added
 
 - `shadowed-name`: a warning on a loop whose `as` or `index` is named like a scope or `event`.
+- The validator warns (`bad-value`) when a constant `Timer every` never runs (no number, 0 or
+  below) or is below the least period of 0.1 seconds.
 - `views_playground::Clock` (`system()`, `manual(..)`) and `Playground::with_clock`, so the
   playground can run on a clock a test moves with `Playground::advance`; `Playground` also
   gains `time`, `pane`, `editor_text`, `diagnostic_lines`, `replaying`, `open_example`,
@@ -20,7 +22,14 @@ workspace shares one version.
 
 - The to-do example loops over its stored list and filters with an `If`, so its checkboxes
   write under every filter.
-
+- The component library pin moves forward. Every form control carries its `label` as the
+  accessible name of its own node, with the control's role: a `RadioGroup`, `Rating`,
+  `DatePicker` and `CodeInput` are named directly instead of through a group around them.
+- A `query` or `call` whose answer at once (`Reply::Now`) cannot be stored now gives
+  `Effect::Host { ok: false, message }` instead of `Effect::Error`. Host code that matches
+  `Effect::Error` to find such failures should match the failed `Effect::Host` instead.
+- A request that starts or ends computes again only the bindings that read its name in the
+  `request` scope, and only when what they read changed.
 - `cargo xtask report` is part of the required checks. It exits non-zero when a view has an
   error, draws nothing or streams in to a different view; under CI it reuses the
   screenshots' debug build.
@@ -38,10 +47,14 @@ workspace shares one version.
   already held re-evaluates nothing and does not raise the store's version.
 - The validator reports `bad-bind` for binds to a loop index, to items of a computed list and
   to a whole scope, which the runtime refuses.
-
-- The component library pin moves forward. Every form control carries its `label` as the
-  accessible name of its own node, with the control's role: a `RadioGroup`, `Rating`,
-  `DatePicker` and `CodeInput` are named directly instead of through a group around them.
+- An answer at once that cannot be stored fails its request with
+  `Effect::Host { ok: false, message }` (was `Effect::Error`) and `request.NAME.error`, as a
+  later answer does.
+- The `request` scope follows the newest request of each name: an older `query` of a name
+  that ends no longer clears `pending` while a newer `call` of that name waits.
+- A `Timer` hidden between two frames, by its branch or by its row leaving a `For`, no
+  longer runs once more in the next frame.
+- Timers due in the same frame run in document order, `For` rows in list order.
 
 ## 1.0.0-rc.4 (2026-12-09)
 

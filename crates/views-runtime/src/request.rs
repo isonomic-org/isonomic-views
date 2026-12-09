@@ -57,9 +57,11 @@ pub(crate) struct Waiting {
     pub started: Option<f64>,
 }
 
-/// What the view can read about the latest request of one name.
+/// What the view can read about the latest request of one name, of either kind, and the
+/// ticket of that request: the end of an older one of the name changes nothing.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Seen {
+    pub ticket: u64,
     pub pending: bool,
     pub error: Option<String>,
 }
@@ -94,12 +96,38 @@ impl Requests {
 }
 
 impl Runtime {
-    pub(crate) fn note_request(&self, name: &str, pending: bool, error: Option<String>) {
-        self.requests
-            .borrow_mut()
-            .seen
-            .insert(name.to_string(), Seen { pending, error });
-        self.invalidate("request");
+    /// Note where request `ticket` of `name` stands, unless a newer request of that name
+    /// started since. Only bindings that read this name (or the whole scope) are computed
+    /// again, and only when what they read changed.
+    pub(crate) fn note_request(
+        &self,
+        name: &str,
+        ticket: u64,
+        pending: bool,
+        error: Option<String>,
+    ) {
+        let changed = {
+            let mut r = self.requests.borrow_mut();
+            let was = r.seen.get(name);
+            if was.is_some_and(|s| s.ticket > ticket) {
+                return;
+            }
+            let same = was.is_some_and(|s| s.pending == pending && s.error == error);
+            r.seen.insert(
+                name.to_string(),
+                Seen {
+                    ticket,
+                    pending,
+                    error,
+                },
+            );
+            !same
+        };
+        // A binding records `request.NAME` for `request.NAME...` and `request["NAME"]`
+        // alike, and `request` when it reads the whole scope; both overlap this path.
+        if changed {
+            self.invalidate(&format!("request.{name}"));
+        }
     }
 
     /// Run a `query` or `call` action: ask the host, and store an answer that came at once.
@@ -127,7 +155,7 @@ impl Runtime {
         // the old ticket through `Host::cancel`.
         self.end_waiting(|w| w.kind == kind && w.name == name);
         let failed = |message: String| {
-            self.note_request(name, false, Some(message.clone()));
+            self.note_request(name, ticket, false, Some(message.clone()));
             Ok(Effect::Host {
                 request: label.clone(),
                 ok: false,
@@ -136,14 +164,14 @@ impl Runtime {
         };
         match reply {
             Ok(Reply::Now(v)) => {
-                // An answer that cannot be stored fails the request, and says so.
+                // An answer that cannot be stored fails the request as a later one does:
+                // the error is noted, the effect is a failed request and the list stops.
                 if let Some(p) = into
                     && let Err(e) = self.set(&p, v)
                 {
-                    self.note_request(name, false, Some(e.clone()));
-                    return Err(e);
+                    return failed(e);
                 }
-                self.note_request(name, false, None);
+                self.note_request(name, ticket, false, None);
                 Ok(Effect::Host {
                     request: label,
                     ok: true,
@@ -167,7 +195,7 @@ impl Runtime {
                     unasked: self.unasked.get(),
                     started: self.clock.borrow().seconds(),
                 });
-                self.note_request(name, true, None);
+                self.note_request(name, ticket, true, None);
                 Ok(Effect::Waiting {
                     request: label,
                     ticket,
@@ -234,7 +262,7 @@ impl Runtime {
             });
         match stored {
             Ok(()) => {
-                self.note_request(&w.name, false, None);
+                self.note_request(&w.name, w.ticket, false, None);
                 let mut out = vec![Effect::Host {
                     request: label,
                     ok: true,
@@ -247,7 +275,7 @@ impl Runtime {
                 out
             }
             Err(message) => {
-                self.note_request(&w.name, false, Some(message.clone()));
+                self.note_request(&w.name, w.ticket, false, Some(message.clone()));
                 if let Some(id) = w.id {
                     let code = if self.over_cap.take() {
                         "limit-state"

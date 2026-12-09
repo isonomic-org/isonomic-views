@@ -19,6 +19,41 @@ What is built, newest first. Every deviation from the issues is stated here.
   and again while pressed; a disabled button, checkbox and switch are drawn the same; a link
   in a sentence is drawn rest, hover and pressed, and at rest again once the pointer leaves.
 
+## 2026-12-09 · Requests: an answer at once that cannot be stored fails; the scope follows the newest request
+
+- Fixed: an answer at once (`Reply::Now`) that cannot be stored, over a limit on the size of
+  state, now fails its request as a later answer does: nothing is stored, `request.NAME.error`
+  says why, the rest of the list does not run, the node carries the `limit-state` diagnostic,
+  and the effect is `Effect::Host { ok: false, message }` instead of `Effect::Error`.
+- Fixed: the `request` scope follows the newest request of each name, of either kind, by its
+  ticket. The end of an older request (an answer, a failure, a timeout, its node leaving) no
+  longer changes the entry while a newer one has started: an answered `query("save", ...)`
+  leaves `request.save.pending` true while a newer `call("save")` waits.
+- Changed: a request that starts or ends computes again only the bindings that read its name
+  (or the whole scope), and only when its `pending` or `error` changed; before, every binding
+  on `request` was computed again.
+- The requests part of the runtime spec moved to `docs/spec/runtime-requests.md`.
+- Tests: `crates/views-runtime/tests/request_scope.rs`; `state_size.rs` now expects the failed
+  request at once.
+
+## 2026-12-09 · Timers hidden between frames, timers in document order, timer periods checked
+
+- Fixed: a `Timer` hidden between two frames, by its `If` or `Else` turning or by its row
+  leaving a `For` or a `Table`, no longer runs once more in the next frame; it stops there
+  and starts afresh when shown again. Before it runs, the tick checks the way down to each due
+  timer with this frame's state, working out the rows of each list once per tick until a
+  timer's actions write; a row whose item changed runs with the item as it is now, and a
+  timer hidden by one that ran before it in the same frame does not run. In a part only the
+  renderer hides (a closed `Dialog`, a `Table` row on another page), a timer is still checked
+  as it was last named.
+- Fixed: timers due in the same frame run their `onTick` in document order, the rows of a
+  `For` in the order of its list as it stands and those of a `Table` in the order of `rows`,
+  instead of an order made from the row keys.
+- Added: a constant `Timer every` that is no number, 0 or below is a `bad-value` warning that
+  the timer never runs; one below 0.1 is a `bad-value` warning that it runs every 0.1
+  seconds. `every="2"` stays a number, as for every number prop.
+- The clock and timers part of the runtime spec moved to `docs/spec/runtime-time.md`.
+- Tests: `crates/views-runtime/tests/timer_shown.rs`, `crates/views-catalog/tests/timer_period.rs`.
 ## 2026-12-09 · Edits merge state at every depth; row binds follow their key
 
 - Fixed: when the document changes, a field added inside a record the state already holds
@@ -103,69 +138,10 @@ Deviations:
   and earlier moved to `docs/changelog-1.0.0-rc.2.md`), and `docs/integration.md` pins the
   tag `v1.0.0-rc.4`.
 
-## 2026-12-09 · Popups that stay inside the pane
+## Popups inside the pane, icon labels and list icons (9 December 2026)
 
-- Changed: everything a view opens over other content stays inside its pane by default. The
-  new `Host::contain_overlays` defaults to `true`; a host whose view may reach over the window
-  returns `false`. The pane reads it once, when it is made. `ViewPane::set_contained(true)`
-  contains such a pane too, `false` takes back only that, and `contained()` says which applies.
-  `FixtureHost` keeps window-wide popups unless made with `.contained()`.
-- A contained pane draws every `Popover`, `Menu`, `Tooltip`, the lists of `Select`, `Combobox`
-  and a multiple `Select` (without the search box; a single choice not `required` has a "No
-  choice" row), the calendar of a `DatePicker`, the `MonthPicker` grid, `Dialog`, the `confirm`
-  question and notifications itself, in a layer over its content, beside the opener, inside the
-  pane and clipped to it. Popups opened inside a dialog are drawn above it. A press inside a
-  popup closes only those opened from it; a press elsewhere closes them all. When the pane or an
-  opener moves, the frame that sees it asks for another, which places the popups again.
-- Keys: a list takes the focus, Up, Down, Home and End move, Enter or Space chooses, Escape
-  closes the innermost popup; rows are menu items or list options. A dialog or question takes
-  the focus and keeps it, closes on Escape, and holds back the view's `onKey`.
-- Focus goes back to the popup or dialog a closed popup was opened from; a tall dialog scrolls;
-  notifications are announced, take presses and go by themselves after five seconds (the demo
-  app's now show in the pane); frames are asked for only while a popup is open.
-- A contained `TimePicker` is a typed field with no list; text fields have no right-click menu; a
-  finger's long press or double tap selects no text (taps and scrolling still work); a chart shows
-  no hover box and lets the wheel through; a tag's remove button has no tooltip. Only the system's
-  input method window cannot be contained.
-- Tests: views-gpui `contained.rs` (support in `contained_support`) puts a pane smaller than the
-  window away from its corner, opens each popup near the pane's edges and checks that no pixel
-  outside the pane changes and that the popup is open; it chooses with the keys, closes with
-  Escape, keeps a popover open under its list, draws a list over a dialog, places a popup again
-  after the pane moves without drawing frames by force, and checks the chart. Two cases show
-  that without containment the popover and the text field's menu do reach past the pane.
-
-## 2026-12-09 · Icon and slot labels are read out
-
-- Changed: an `Icon label` is the icon's accessible name: a labelled icon is an image named by
-  the label, never drawn and taking no extra space; an icon without one, or with an empty
-  label, is decorative and stays out of the accessibility tree. Before, the label was accepted
-  and dropped. The catalog now documents it as the name read out, not a visible label.
-- Added: an icon name an expression gives that is not in the icon set draws `square` and is a
-  `bad-value` warning on the node with the validator's hint (`trash-2` offers `trash-can`); it
-  follows the value, a null name has none, and inside a `For` each instance has its own
-  (`Runtime::checked_text`). Before, the square was drawn with no word about it.
-- Changed: a `Slot label` names the slot: granted or denied, the slot is a group named by the
-  label, and a denied slot's notice says what it was for ("Private draft is not available
-  here."), keeping "This content is not available here." without a label. Before, nothing
-  read the label.
-- Spec: `docs/spec/renderer-names.md`.
-- Tests: views-catalog `media_labels.rs`, views-runtime `checked.rs`, views-gpui
-  `media_labels.rs` (a window test).
-## 2026-12-09 · Lists draw their icons; table default columns and formats specified
-
-- Changed: a `List` record's `icon`, when it is a name from the icon list, is drawn in the
-  bullet's place; in an `ordered` list the number stays and the icon follows it. Another name
-  leaves the bullet. Before, the icon was documented and never drawn.
-- Changed: a `List` record with a description and no title shows the description alone,
-  without an empty title line before it.
-- Added: spec text for a table's default columns (the first row's fields, in name order), the
-  `percent` and `date` column formats at their edges, and how a `List` draws its items:
-  `docs/spec/renderer-tables.md`.
-- Added: corpus view `campaign-results`, a table with default columns, `percent` and `date`
-  columns, and a list with icons.
-- Tests: `list_items.rs` and `table_formats.rs` in views-gpui.
-- Not built: a literal `icon` name in `List` items is not checked by the validator; the list
-  draws the bullet for a name outside the icon list.
+Popups that stay inside the pane, icon and slot labels read out, list icons and table default
+columns are in [status-v1-7.md](status-v1-7.md).
 
 ## Form controls, layout, menus and Markdown through the host (9 December 2026)
 

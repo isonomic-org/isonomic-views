@@ -85,8 +85,9 @@ more arguments than it takes (`action_arity`) is refused.
 
 A failed action leaves what the actions before it stored, and the list goes on: an error, a
 refused `open` or `notify`. A `query` or `call` that fails, at the host or before it reaches
-it (a bad argument or `into` path, an answer that cannot be stored), drops the rest, and so
-does a `confirm` that is refused or has nothing to ask.
+it (a bad argument or `into` path, an answer that cannot be stored), drops the rest (a
+request gives `Effect::Host { ok: false }`, see [runtime-requests.md](runtime-requests.md)),
+and so does a `confirm` that is refused or has nothing to ask.
 
 Stored state has a size limit, measured whole, so a value that holds itself
 (`set(local.a, [local.a, local.a])`) or a `Timer` that appends cannot grow it without bound.
@@ -113,27 +114,7 @@ a time: a list that asks while one is open is an error and runs nothing further.
 `confirm` runs none of the later actions. Both ask the host first (`Host::notify`,
 `Host::confirm`) because they draw outside the view's own box.
 
-`query` and `call` go to `Host::query_begin` and `Host::call_begin` with a `Request { ticket,
-name, args }`. `Reply::Now(value)` stores the value and the list goes on. `Reply::Later` gives
-`Effect::Waiting { request, ticket }` and holds the rest of the list, with its loop variables
-and `event`, until `Runtime::settle(ticket, answer)`: a value is stored and the rest runs; a
-failure records a diagnostic and drops the rest. A failure at once also stops the list. A
-newer request of the same kind and name replaces one still waiting (its answer is then
-ignored), and at most `MAX_WAITING` (16) wait at once. `Runtime::waiting()` lists them.
-A request also stops waiting, its rest dropped and a late answer ignored, when a list runs
-`cancel(name)` (every query and call of that name; nothing waiting is no error, and the request
-reads as neither pending nor failed), when the node whose list started it leaves the document,
-or when `Runtime::set_request_timeout(Some(seconds))` is set and that much host time has passed
-since it started (checked by `tick`; `request.NAME.error` says it timed out; a request that
-began while the host gave no time counts from the first tick that has one). Each is told to
-the host through `Host::cancel(ticket)`, and `cancel` and a timeout give
-`Effect::Cancelled { requests }`. A request started from a row of a `For` belongs to the node
-in the template, not to the row: taking the row out of the list leaves the request waiting,
-and its answer runs the rest in that row's frame.
-
-The read-only `request` scope holds, for the latest request of each name, `pending` (true or
-false) and `error` (the message, or null): `request.orders.pending`. A name never requested
-reads as null. Bindings that read it are recomputed when a request starts or ends.
+`query`, `call`, `cancel` and the `request` scope are in [runtime-requests.md](runtime-requests.md).
 
 `Runtime::load()` runs the root's `onLoad` list, once in the life of a runtime: not before the
 root's opening tag has fully arrived (the root has a child or is closed), and never again for
@@ -207,29 +188,7 @@ fields, so it cannot be submitted.") until a reset.
 
 ## Time
 
-The runtime has no clock. `Runtime::tick()`, called by the renderer at the start of a frame,
-asks `Host::time()` for a `Time { seconds, offset_minutes }` (seconds since 1970 in UTC; the
-reader's offset from UTC) or nothing. Formulas read it through the scope name `$clock`:
-`today()` is the reader's date, `now()` the seconds, and both are null without a clock.
-Every formula of a frame sees the time of its tick, and bindings that use `today()`, `now()`
-or `formatTime()` are computed again when it moves. A host may give a clock only after the
-first frame or take it away: the formulas become null and timers stop without one, and start
-afresh once it is there. A time that moves backwards, also from the last time known before
-the clock went away, is shown as it is, but running timers and request timeouts keep the
-wait they had left. A request's timeout counts from the time of the frame it started in,
-or from the next frame with a time when that one had none.
-
-A `Timer` runs while the renderer names it in each frame (`Runtime::timer(id, frame)`), so one
-in a hidden branch stops and starts afresh when shown again. It first fires `every` seconds
-after it was first named, then every `every` seconds counted from the frame in which it
-fired; one that is several periods late fires once. `repeat` false fires a single time; `running`
-false stops it. Written as text, `every="2"` is the period and `repeat="false"` and
-`running="false"` are false. A pause written between frames holds before that frame's run, and
-a one-shot timer that has run keeps no place under the limit; a timer that then gets a place
-loses its `limit` warning. `event` in `onTick` counts the runs from 1. The period is at least
-`MIN_TIMER_SECONDS` (0.1), at most `MAX_TIMERS` (16) run at once (more leave a `limit`
-diagnostic), and without a clock none runs. `onTick` stands as `onLoad` does: no `call`
-and no `open` without a `confirm`. `Runtime::next_tick()` is the wait until the next timer.
+The clock, `today()`, `now()` and the `Timer` component are in [runtime-time.md](runtime-time.md).
 
 `Runtime::open_dialog(id, frame)` asks `Host::dialog` for a `Dialog` node whose value turned
 true. A refusal writes `false` back to the bound path and leaves a diagnostic on the node; a
