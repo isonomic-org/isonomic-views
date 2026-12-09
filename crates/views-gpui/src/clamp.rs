@@ -27,7 +27,16 @@ impl ViewPane {
     pub(crate) fn clamp(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) -> Clamp {
         let lines = self
             .num(id, "lines", frame)
-            .and_then(views_catalog::clamp_lines);
+            .and_then(views_catalog::clamp_lines)
+            // `truncate` keeps the text to one line, so it is cut where that line ends and
+            // the ellipsis stays in view.
+            .map(|n| {
+                if style::truncates(self.class(id).as_deref()) {
+                    1
+                } else {
+                    n
+                }
+            });
         let expandable = lines.is_some() && self.flag(id, "expandable", frame);
         let key = self.key(id, frame);
         let open = expandable && self.expanded.contains(&key);

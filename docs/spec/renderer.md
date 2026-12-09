@@ -143,7 +143,9 @@ across blocks and copy gives the text top to bottom with a line break between bl
 `selection` token. A drag over text gives the view the focus, so the copy shortcut reaches the
 window. The pointer is a text cursor over selectable text and a hand over a link; a press and
 release on a link follows it only when no text was selected on the way. `select-none` on any
-element turns selection off for its subtree and `select-text` turns it back on. Labels of
+element turns selection off for its subtree and `select-text` turns it back on. A double
+click selects a word, a triple click the block, and a shift-click extends the selection (by
+words after a double click), as the window's selection does for all text. Labels of
 controls are not selectable. `Markdown` is the library's text view, selectable by default, and
 takes its place in the same order; its links and pictures go through the host
 ([renderer-host.md](renderer-host.md)).
@@ -157,6 +159,8 @@ number from 1 to 10 is no clamp. With `expandable`, the text element reports aft
 whether it was cut; when it was, a link under the text ("Show more", or `more`) shows all of
 it, and then reads "Show less" (or `less`). The open state is renderer state per instance,
 like an open accordion section. Selecting and copying give the text as it is drawn.
+The `truncate` class keeps text to one line, cut with an ellipsis; with `lines` as well the
+text is cut after that one line.
 
 ## Text with inline tags
 

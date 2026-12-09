@@ -2,6 +2,18 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Word and block selection by clicks; `truncate` with `lines`
+
+- Tests: `crates/views-gpui/tests/select_clicks.rs`. A double click selects one word (never
+  white space, wherever on the line it lands), a triple click the paragraph and nothing of the
+  next, a shift-click after a click selects across two paragraphs to the point, and after a
+  double click it extends by whole words. The window's selection does all of this already.
+- Tests: `truncate` on a long `Text`, or on a `Col` around it, draws one line ending in an
+  ellipsis, the same line as `lines={1}`; without either the text wraps.
+- Fixed: `truncate` with `lines={3}` drew one line but cut it at the width of three, so the
+  ellipsis was out of view and a selection held words not drawn. `truncate` now cuts after the
+  one line.
+
 ## 2026-12-09 · Edits merge state at every depth; row binds follow their key
 
 - Fixed: when the document changes, a field added inside a record the state already holds
