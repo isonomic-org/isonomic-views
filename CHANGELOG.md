@@ -7,6 +7,8 @@ workspace shares one version.
 
 ### Added
 
+- A `NumberInput` or `Slider` whose computed `min` is above its `max` gives a `bad-value`
+  warning naming both while it is drawn.
 - `shadowed-name` also warns on a lambda parameter named like a scope or `event`; the hint
   of an `unknown-name` offers the lambda parameters and loop names in scope and, in an
   action, `event`.
@@ -43,6 +45,7 @@ workspace shares one version.
 
 ### Fixed
 
+- `SegmentedControl disabled` takes no press and no key, and draws its segments disabled.
 - A comment directly between two expressions or two inline tags no longer reads as a space.
 - Siblings that only moved (a swap across a fixed sibling, a reversal, any reorder) keep their
   IDs and arrive as moves, instead of having their content rewritten or being removed and
