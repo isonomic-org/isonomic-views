@@ -5,7 +5,7 @@
 
 use std::{
     cell::{Cell, RefCell},
-    collections::{BTreeMap, BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet},
     hash::Hash,
     rc::Rc,
 };
@@ -17,6 +17,8 @@ use crate::{Host, SharedHandle};
 use env::Env;
 
 mod env;
+mod memo;
+mod patch;
 mod paths;
 mod reload;
 mod rows;
@@ -98,7 +100,8 @@ struct Cached {
     rows: Vec<usize>,
 }
 
-type Key = (NodeId, String, Inst);
+/// A cached value's place within its node: the prop and the instance.
+type Key = (String, Inst);
 
 /// One view's live state. Shared viewers of the same view use separate runtimes over the
 /// same store.
@@ -111,10 +114,14 @@ pub struct Runtime {
     pub(crate) local_init: RefCell<Value>,
     pub(crate) shared_init: RefCell<Value>,
     pub(crate) data: RefCell<BTreeMap<String, Value>>,
-    parsed: RefCell<HashMap<(NodeId, String), Rc<Parsed>>>,
-    cache: RefCell<HashMap<Key, Cached>>,
+    parsed: RefCell<memo::ByNode<String, Rc<Parsed>>>,
+    cache: RefCell<memo::ByNode<Key, Cached>>,
     seen_version: Cell<u64>,
     evals: Cell<u64>,
+    /// Nodes and table entries document updates looked at (see `doc_work`).
+    work: Cell<u64>,
+    /// Times `apply` took the whole map because its patches did not fit.
+    fallbacks: Cell<u64>,
     pub(crate) errors: RefCell<BTreeMap<(NodeId, String), Diagnostic>>,
     /// The warning keys `checked_text` looked at since the renderer last called
     /// `keep_text_images`.
@@ -155,10 +162,12 @@ impl Runtime {
             local_init: RefCell::new(Value::empty_map()),
             shared_init: RefCell::new(Value::empty_map()),
             data: RefCell::new(BTreeMap::new()),
-            parsed: RefCell::new(HashMap::new()),
-            cache: RefCell::new(HashMap::new()),
+            parsed: RefCell::default(),
+            cache: RefCell::default(),
             seen_version: Cell::new(0),
             evals: Cell::new(0),
+            work: Cell::new(0),
+            fallbacks: Cell::new(0),
             errors: RefCell::new(BTreeMap::new()),
             checked_now: RefCell::new(Default::default()),
             dup_keys: RefCell::default(),
@@ -177,70 +186,31 @@ impl Runtime {
     }
 
     /// Replace the document (after streaming or an edit). State is kept; new defaults are
-    /// added; cached values whose source changed are recomputed on next use.
+    /// added; cached values whose source changed are recomputed on next use. This looks at
+    /// the whole map; [`Runtime::apply`] does the same for the nodes a change touched only.
     pub fn set_doc(&mut self, doc: Doc) {
         self.doc = doc;
+        self.count(self.errors.borrow().len() + self.dup_keys.borrow().len());
         // Diagnostics of the view as a whole (a denied data name) sit on node 0 and stay.
         self.errors
             .borrow_mut()
             .retain(|(id, _), _| *id == 0 || self.doc.nodes.contains_key(id));
-        self.recheck_action_syntax();
+        self.recheck_action_syntax(None);
         self.end_orphaned();
         self.dup_keys
             .borrow_mut()
             .retain(|id, _| self.doc.nodes.contains_key(id));
-        let removed: Vec<NodeId> = self
-            .parsed
-            .borrow()
-            .keys()
-            .map(|k| k.0)
-            .filter(|id| !self.doc.nodes.contains_key(id))
-            .collect();
-        if !removed.is_empty() {
-            self.parsed
-                .borrow_mut()
-                .retain(|k, _| !removed.contains(&k.0));
-            self.cache
-                .borrow_mut()
-                .retain(|k, _| !removed.contains(&k.0));
-        }
+        let removed: BTreeSet<NodeId> = {
+            let (parsed, cache) = (self.parsed.borrow(), self.cache.borrow());
+            self.count(parsed.len() + cache.len());
+            (parsed.nodes().chain(cache.nodes()))
+                .filter(|id| !self.doc.nodes.contains_key(id))
+                .collect()
+        };
+        self.forget(&removed);
         self.merge_starts();
-        self.fetch_data();
+        self.fetch_data(None);
         self.sync();
-    }
-
-    /// Ask the host for every `data.<name>` the view reads that is not loaded yet.
-    pub(crate) fn fetch_data(&self) {
-        let mut names = BTreeSet::new();
-        for n in self.doc.nodes.values() {
-            for prop in n.bindings.keys() {
-                for d in &self
-                    .parsed(n.id, prop)
-                    .map_or_else(BTreeSet::new, |p| p.deps.clone())
-                {
-                    if let Some(rest) = d.strip_prefix("data.") {
-                        names.insert(rest.split('.').next().unwrap_or(rest).to_string());
-                    }
-                }
-            }
-        }
-        for name in names {
-            if self.data.borrow().contains_key(&name) {
-                continue;
-            }
-            let v = match self.host.data(&name) {
-                Ok(v) => v,
-                Err(e) => {
-                    let d = Diagnostic::new("host-denied", Severity::Warning, e.to_string());
-                    self.errors
-                        .borrow_mut()
-                        .insert((0, format!("data.{name}")), d);
-                    Value::Null
-                }
-            };
-            self.data.borrow_mut().insert(name, v);
-            self.invalidate("data");
-        }
     }
 
     pub fn doc(&self) -> &Doc {
@@ -293,8 +263,7 @@ impl Runtime {
 
     pub(crate) fn parsed(&self, id: NodeId, prop: &str) -> Option<Rc<Parsed>> {
         let src = self.doc.nodes.get(&id)?.bindings.get(prop)?;
-        let key = (id, prop.to_string());
-        if let Some(p) = self.parsed.borrow().get(&key)
+        if let Some(p) = self.parsed.borrow().get(id, prop)
             && p.src == *src
         {
             return Some(p.clone());
@@ -310,7 +279,9 @@ impl Runtime {
             expr: e,
             deps,
         });
-        self.parsed.borrow_mut().insert(key, p.clone());
+        self.parsed
+            .borrow_mut()
+            .insert(id, prop.to_string(), p.clone());
         Some(p)
     }
 
@@ -330,11 +301,11 @@ impl Runtime {
         let Some(p) = self.parsed(id, prop) else {
             return Value::Null;
         };
-        let key: Key = (id, prop.to_string(), frame.inst.clone());
+        let key: Key = (prop.to_string(), frame.inst.clone());
         let rows = frame.positions();
         // A keyed row keeps its instance when it moves, but what it read was read at its old
         // position: an entry made at another position is not used.
-        if let Some(c) = self.cache.borrow().get(&key)
+        if let Some(c) = self.cache.borrow().get(id, &key)
             && c.src == p.src
             && c.rows == rows
         {
@@ -380,6 +351,7 @@ impl Runtime {
             cache.clear();
         }
         cache.insert(
+            id,
             key,
             Cached {
                 src: p.src.clone(),
@@ -435,7 +407,7 @@ impl Runtime {
     /// Drop cached values that depend on `path` (or on anything under or above it), and those
     /// whose items come from a list at or under `path`.
     pub(crate) fn invalidate(&self, path: &str) {
-        self.cache.borrow_mut().retain(|_, c| {
+        self.cache.borrow_mut().retain(|c| {
             !c.deps.iter().any(|d| overlaps(d, path))
                 && !c
                     .shallow

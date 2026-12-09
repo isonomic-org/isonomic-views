@@ -6,7 +6,9 @@
 component state of every rendered node. Feed it source three ways: `set_source` (whole),
 `append` (streaming) and `apply_edits` (find/replace update). Streaming parses only what is new
 and edits re-parse aligned with the previous node map; either way IDs and therefore component
-state survive (see [ir.md](ir.md)).
+state survive (see [ir.md](ir.md)). After each change the pane hands the runtime the patches
+with the new map (`Runtime::apply`, see [runtime.md](runtime.md)), so a streamed chunk is
+not a copy of the whole map and the runtime looks only at the nodes it changed.
 
 An app embeds a pane through the surface in [../integration.md](../integration.md), all of it
 re-exported from `views-gpui`. Every list of actions the pane runs (a press, a change, a

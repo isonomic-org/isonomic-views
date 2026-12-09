@@ -5,6 +5,17 @@ workspace shares one version.
 
 ## Unreleased
 
+### Added
+
+- `Runtime::apply(next, patches)` takes a change as the patches an `Artifact` returned with
+  its new map: only the nodes they name are copied and looked at, with the same result as
+  `Runtime::set_doc(next)`.
+
+### Changed
+
+- The view pane hands the runtime each change as patches instead of a copy of the whole node
+  map, so a streamed chunk costs in proportion to what it changed, not to the size of the view.
+
 ## 1.0.0-rc.5 (2026-12-09)
 
 The fifth release candidate. For hosts, forms now do the full round trip: a `Form`'s
