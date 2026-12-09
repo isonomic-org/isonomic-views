@@ -60,7 +60,7 @@ the month it holds ("Start: March 2026").
 `Slider` and `NumberInput` read `min` and `max` through one rule: a bound that is not a
 finite number is no bound (the slider's 0 and 100 stand in), and crossed bounds are swapped,
 so a value is always clamped to a real range. The validator warns (`bad-value`) when both
-bounds are constants and crossed. A slider's `step` that is not a positive number is 1.
+bounds are constants and crossed. Steps and `onChange`: [renderer-fields.md](renderer-fields.md).
 
 The pane's root listens to key presses (`keys.rs`): it names the key and asks the runtime to
 run `onKey`, passing whether a control that takes typed text has the focus

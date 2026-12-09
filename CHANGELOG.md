@@ -16,6 +16,19 @@ workspace shares one version.
 - `cargo xtask deps` fails when a source file under `crates/views-gpui/src` other than
   `style.rs` reads the component library's theme or names its icon set, or when `style.rs`
   re-exports either under another name.
+- Tests and spec text (`docs/spec/renderer-fields.md`) for the form controls' `onChange`,
+  `disabled`, `min`, `max`, `step`, `placeholder`, help text and errors, a text area's
+  `minLength`, and the editing keys inside a text field.
+
+### Changed
+
+- A `NumberInput` steps by its `step` on its buttons and the Up and Down keys, held to `min`
+  and `max`, in decimals (three steps of 0.1 store 0.3); before, it stepped by 1. A `step`
+  that is not a positive finite number is 1.
+- A `Slider` stores `min` plus whole steps, or `max` (0.3, not 0.30000001192092896).
+- Confirming the option already chosen in a `Select`, or pressing the segment already chosen
+  in a `SegmentedControl`, no longer writes the value or runs `onChange`; an option written
+  alike (2 and "2") counts as the one chosen.
 
 ## 1.0.0-rc.3 (2026-12-09)
 
