@@ -110,8 +110,8 @@ impl Runtime {
             };
             // Whitespace alone between two children leaves no text node, only a gap in the
             // source between them. It still separates words, as it does in HTML. Whitespace
-            // beside text belongs to that text (comments inside text are skipped), so a gap
-            // next to a text node holds only comments and adds nothing.
+            // beside text belongs to that text (comments inside text are skipped), and a
+            // comment right after a node belongs to its span, so a gap is whitespace only.
             if let Some((end, kind)) = previous
                 && cn.span.start > end
                 && kind != Kind::Text

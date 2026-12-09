@@ -23,6 +23,7 @@ workspace shares one version.
 
 ### Changed
 
+- The span of an element or an expression covers a comment that follows it directly.
 - The to-do example loops over its stored list and filters with an `If`, so its checkboxes
   write under every filter.
 - The component library pin moves forward. Every form control carries its `label` as the
@@ -42,6 +43,10 @@ workspace shares one version.
 
 ### Fixed
 
+- A comment directly between two expressions or two inline tags no longer reads as a space.
+- Siblings that only moved (a swap across a fixed sibling, a reversal, any reorder) keep their
+  IDs and arrive as moves, instead of having their content rewritten or being removed and
+  inserted again.
 - A formula that stops early (`{local.n +}`) in a node that has finished arriving is an
   `expr-syntax` error instead of a blank held back for good.
 - `ViewPane::diagnostics` lists a formula that does not parse once, not once from the
