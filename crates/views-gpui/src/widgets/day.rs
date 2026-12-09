@@ -112,7 +112,8 @@ impl ViewPane {
         if let Some(name) = self.name(id, frame) {
             opener = opener.accessibility_label(name);
         }
-        let el = self.anchored(key.clone(), opener.into_any_element());
+        let opener = self.ringed_opener(id, frame, opener.into_any_element(), cx);
+        let el = self.anchored(key.clone(), opener);
         if disabled || !open {
             return el;
         }

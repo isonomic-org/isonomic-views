@@ -221,7 +221,8 @@ impl ViewPane {
                     .child(Label::new(none.clone()).text_sm().text_color(muted))
             });
         }
-        e.into_any_element()
+        // The library's combobox has no invalid look of its own: the ring goes around it.
+        self.ringed_opener(id, frame, e.into_any_element(), cx)
     }
 
     /// A `Combobox` or a multiple `Select` in a contained pane: a button that opens the
@@ -257,7 +258,8 @@ impl ViewPane {
         if let Some(name) = self.name(id, frame) {
             opener = opener.accessibility_label(name);
         }
-        let el = self.anchored(key.clone(), opener.into_any_element());
+        let opener = self.ringed_opener(id, frame, opener.into_any_element(), cx);
+        let el = self.anchored(key.clone(), opener);
         if disabled || self.contain.list.as_ref() != Some(&key) {
             return el;
         }

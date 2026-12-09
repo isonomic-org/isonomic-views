@@ -187,16 +187,17 @@ impl ViewPane {
             "SegmentedControl" => {
                 let (labels, values) = options(&self.rt.eval(id, "options", frame));
                 let cur = self.rt.eval(id, "bind", frame);
-                let sel = values
-                    .iter()
-                    .position(|v| choice::same_choice(v, &cur))
-                    .unwrap_or(0);
+                // A value that is none of the options (null too) draws no segment chosen,
+                // as a required control counts it as empty.
+                let sel = values.iter().position(|v| choice::same_choice(v, &cur));
                 // A disabled control draws every segment dimmed and takes no press or key.
                 let disabled = self.flag(id, "disabled", frame);
                 let f = frame.clone();
-                let bar = TabBar::new(self.eid(id, frame))
-                    .segmented()
-                    .selected_index(sel)
+                let mut bar = TabBar::new(self.eid(id, frame)).segmented();
+                if let Some(i) = sel {
+                    bar = bar.selected_index(i);
+                }
+                let bar = bar
                     .children(
                         labels
                             .into_iter()
@@ -311,7 +312,9 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let key = self.key(id, frame);
-        let want = self.rt.eval(id, "bind", frame).to_text();
+        // A field holds at most the text limit, whatever the state holds.
+        let held = self.rt.eval(id, "bind", frame).to_text();
+        let want = views_runtime::cut_text(&held, self.rt.max_text()).to_string();
         let placeholder = self.s(id, "placeholder", frame).unwrap_or_default();
         let disabled = self.flag(id, "disabled", frame);
         self.note(id, frame, &want);
@@ -370,7 +373,7 @@ impl ViewPane {
                 });
                 self.given.insert(key.clone(), wanted);
             }
-            let invalid = self.field_error(id, frame).is_some();
+            let invalid = self.invalid(id, frame);
             self.menu_inside(&state, cx);
             let mut e = Textarea::new(&state).disabled(disabled).invalid(invalid);
             if let Some(name) = self.name(id, frame) {
@@ -421,7 +424,7 @@ impl ViewPane {
             });
             self.given.insert(key.clone(), wanted);
         }
-        let invalid = self.field_error(id, frame).is_some();
+        let invalid = self.invalid(id, frame);
         let kind = self.s(id, "type", frame);
         self.mask(
             &key,
@@ -470,6 +473,7 @@ impl ViewPane {
         if self.flag(id, "disabled", f) {
             return;
         }
+        let v = self.rt.fit_text(v).0;
         if !self.rt.has(id, "onSubmit") {
             // A field without its own submits the form it stands in.
             if self.form_of.contains_key(&self.key(id, f)) {
@@ -483,10 +487,16 @@ impl ViewPane {
     }
 
     fn text_changed(&mut self, id: NodeId, f: &Frame, v: Value, cx: &mut Context<Self>) {
-        if self.rt.eval(id, "bind", f) != v {
+        // What is typed or pasted past the text limit is cut; the field then shows the cut.
+        // `write_bind` cuts it again and reports the cut.
+        let (fit, cut) = self.rt.fit_text(v.clone());
+        if cut {
+            cx.notify();
+        }
+        if self.rt.eval(id, "bind", f) != fit {
             self.visited(id, f, true);
-            let _ = self.rt.write_bind(id, f, v.clone());
-            self.fire(id, "onChange", f, v, cx);
+            let _ = self.rt.write_bind(id, f, v);
+            self.fire(id, "onChange", f, fit, cx);
         }
     }
 }
