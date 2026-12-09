@@ -31,6 +31,32 @@ What is built, newest first. Every deviation from the issues is stated here.
 Deviations:
 - The timing checks for these limits are not tests here (rule 8): only the outcome is tested.
 - Inline tags inside `Callout` and `Badge` are not built: the alert component takes plain text.
+## 2026-12-08 · Stress and integration tests
+
+Tests only; no product code changes. None of these tests reads real time: cost is checked
+as counts (evaluator steps, evaluations per click or batch, full reparses, held component
+state), and every pane they open, the demo app's included, times its frames on a stopped or
+pretend clock.
+
+- `stress.rs` in views-ir, views-expr and views-runtime: sources at the size limit, nesting far
+  past the depth limit, hostile bytes and token soup, hostile function arguments, a 2,000-edit
+  session, 10,000 clicks, lists at their limit, 100 viewers of one store, and answers that
+  come late, twice or never.
+- `views-gpui/tests/stress.rs`: every corpus view streamed in small chunks with a frame after
+  each, compared with the same view given whole; rapid source replacement; 40 windows; typed
+  text across streaming and edits; 300 clicks with resizes across breakpoints; rows that come
+  and go; Tab, Shift-Tab, Space and Enter on fields, a checkbox and a button.
+- `examples/host-demo/tests/integration.rs`: every order approved in turn, a call the app
+  refuses, 800 orders, 120 rounds of new orders and approvals, the view streamed with the
+  app's host, and two apps side by side.
+
+The cases for #123 to #127 (long operator chains, crossed slider bounds, a streamed
+accordion, placeholders, accessible names) run by default; every corpus view streams,
+`faq`, `photosynthesis-explainer` and `release-notes` included. `MonthPicker`'s name is its
+label and the month it holds. Cases that show an open issue are ignored and name it
+(`--ignored` runs them): #128 (`slice` and negative positions), #61 and #86. The
+screenshots show #129: an accordion's border is drawn without its corners.
+
 
 ## 2026-12-08 · End-to-end checks of the demo app on every system
 
@@ -88,6 +114,7 @@ Issues #114 to #121.
   margins, also when the window narrows while it is up. The library has one notification
   width per app, so with several windows it fits the narrowest. It still covers the top of
   the view, as a toast does.
+
 ## 2026-12-08 · Long formula chains, crossed bounds, streamed props, accessible names
 
 Fixes #123, #124, #125, #126 and #127.
