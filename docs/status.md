@@ -9,8 +9,8 @@ What is built, newest first. Every deviation from the issues is stated here.
   code keeps the arrow.
 - Tests: `crates/views-gpui/tests/cursors.rs`. A `TextField`, a password field, a `TextArea`,
   the input of a `NumberInput`, a `TagInput` and a `CodeInput` ask for the text cursor, a
-  disabled field does not; selectable text takes a press (under the text cursor it paints)
-  and text in or under `select-none` does not; a sentence link's colours are the link token,
+  disabled field does not; a press on selectable text starts a selection and one on text in
+  or under `select-none` does not (the cursor the text paints is not read in a test); a sentence link's colours are the link token,
   lighter under the pointer and lighter still pressed, of one hue, with a fainter underline
   at rest.
 - Tests: `crates/views-gpui/tests/control_looks.rs` (takes screenshots, so it runs where the

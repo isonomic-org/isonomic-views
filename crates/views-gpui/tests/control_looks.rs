@@ -104,9 +104,9 @@ fn target(s: &mut Shown, tag: &str, part: Option<u8>) -> Point<Pixels> {
     middle(b)
 }
 
-/// The three looks of a control: at rest, under the pointer, and pressed with the pointer
-/// still on it. The button is let go away from every control afterwards.
-fn looks(src: &str, tag: &str, part: Option<u8>) -> [u64; 3] {
+/// The looks of a control: at rest, under the pointer, pressed with the pointer still on it,
+/// and under the pointer again once let go there (the press may have focused or changed it).
+fn looks(src: &str, tag: &str, part: Option<u8>) -> [u64; 4] {
     let mut s = Shown::of(src);
     let at = target(&mut s, tag, part);
     let away = point(px(WIDTH - 4.), px(HEIGHT - 4.));
@@ -116,19 +116,26 @@ fn looks(src: &str, tag: &str, part: Option<u8>) -> [u64; 3] {
     let hover = picture(&mut s);
     s.down(at);
     let pressed = picture(&mut s);
-    s.move_to(away, Some(MouseButton::Left));
-    s.up(away);
-    [rest, hover, pressed]
+    s.up(at);
+    let released = picture(&mut s);
+    [rest, hover, pressed, released]
 }
 
 fn every_control_has_a_hover_and_a_pressed_look() {
     let mut missing = Vec::new();
     for (tag, body, part) in CONTROLS {
-        let [rest, hover, pressed] = looks(&view(body), tag, *part);
+        let [rest, hover, pressed, released] = looks(&view(body), tag, *part);
+        println!(
+            "{tag}: hover {} pressed-vs-hover {} pressed-vs-released {}",
+            hover != rest,
+            pressed != hover,
+            pressed != released
+        );
         if hover == rest {
             missing.push(format!("{tag}: no hover look"));
         }
-        if pressed == hover {
+        // Not only a focus ring or a changed value: the press itself is drawn.
+        if pressed == hover || pressed == released {
             missing.push(format!("{tag}: no pressed look"));
         }
     }
@@ -147,7 +154,7 @@ fn a_disabled_control_has_no_hover_look() {
             "<Switch bind={local.on} label=\"Locked\" disabled />",
         ),
     ] {
-        let [rest, hover, pressed] = looks(&view(body), tag, None);
+        let [rest, hover, pressed, _] = looks(&view(body), tag, None);
         assert_eq!(rest, hover, "{tag}: a hover look while disabled");
         assert_eq!(hover, pressed, "{tag}: a pressed look while disabled");
     }
@@ -175,6 +182,14 @@ fn a_sentence_link_is_drawn_lighter_on_hover_and_press() {
     s.down(at);
     assert_eq!(s.read(|pane, _| pane.link_look(link)), LinkLook::Pressed);
     let pressed = picture(&mut s);
+    s.update(|_, _| {});
+    let pressed_again = picture(&mut s);
+    println!(
+        "link: hover {} pressed-vs-hover {} pressed-after-notify-vs-hover {}",
+        rest != hover,
+        pressed != hover,
+        pressed_again != hover
+    );
     assert_ne!(rest, hover, "a hover look");
     assert_ne!(hover, pressed, "a pressed look");
     assert_ne!(rest, pressed, "pressed is not the rest look");

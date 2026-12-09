@@ -377,7 +377,7 @@ fn selectable_text_takes_a_press_and_opted_out_text_does_not() {
 /// A link in a sentence is drawn from the link tokens: the rest colour, lighter under the
 /// pointer and lighter still pressed, all of one hue, as the library's own link steps; the
 /// underline is fainter at rest and the link colour on hover and press.
-fn a_sentence_link_draws_from_the_link_tokens() {
+fn link_tokens_step_by_alpha() {
     let mut s = Shown::new();
     let t = s.cx.update(|cx| views_gpui::style::tokens(cx));
     let same_hue = |a: ui::Hsla, b: ui::Hsla| (a.h, a.s, a.l) == (b.h, b.s, b.l);
@@ -397,7 +397,7 @@ fn a_sentence_link_draws_from_the_link_tokens() {
 fn main() {
     text_fields_show_the_text_cursor();
     selectable_text_takes_a_press_and_opted_out_text_does_not();
-    a_sentence_link_draws_from_the_link_tokens();
+    link_tokens_step_by_alpha();
     every_control_a_reader_presses_shows_the_hand();
     a_disabled_control_shows_the_arrow();
     a_link_in_a_sentence_lights_under_the_pointer_and_darkens_when_pressed();
