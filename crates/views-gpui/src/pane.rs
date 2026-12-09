@@ -404,6 +404,7 @@ impl Render for ViewPane {
                     || popovers.values().any(|p| p.contains(k)))
         };
         self.held.retain(|k, _| live(k));
+        self.visits.retain(live);
         self.markdown.retain(|k, _| live(k));
         self.rt
             .keep_text_images(|id, inst| live(&(id, inst.clone())));

@@ -28,12 +28,20 @@ pub(crate) type FormOf = HashMap<StateKey, Met>;
 /// What the pane keeps of the reader's way through its forms.
 #[derive(Default)]
 pub(crate) struct Visits {
-    /// Each field that has the focus, with what it was bound to when it took it.
+    /// Each field of a form that has the focus, with what it was bound to when it took it.
     at_focus: HashMap<StateKey, Value>,
     /// The fields the reader changed and then left. They show a broken rule at once.
     left: HashSet<StateKey>,
     /// The field a stopped submit asked to focus, for the next frame.
     focus_next: Option<StateKey>,
+}
+
+impl Visits {
+    /// Forget the fields `live` says are gone.
+    pub(crate) fn retain(&mut self, live: impl Fn(&StateKey) -> bool) {
+        self.at_focus.retain(|k, _| live(k));
+        self.left.retain(|k| live(k));
+    }
 }
 
 impl ViewPane {
@@ -89,6 +97,9 @@ impl ViewPane {
     /// what is wrong from now on.
     pub(crate) fn visited(&mut self, id: NodeId, frame: &Frame, on: bool) {
         let key = self.key(id, frame);
+        if !self.form_of.contains_key(&key) {
+            return;
+        }
         let now = self.rt.eval(id, "bind", frame);
         if on {
             // The value it had before the reader's first change counts.

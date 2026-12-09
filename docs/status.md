@@ -16,7 +16,9 @@ What is built, newest first. Every deviation from the issues is stated here.
   two fields end in the same name (fields of `For` rows among them) the first keeps it;
   there is no `name` prop and no list of rows.
 - While a request started by a form's `onSubmit` waits (`Runtime::form_pending`), the form
-  takes no submit and its submit buttons are drawn busy and disabled.
+  takes no submit and its submit buttons are drawn busy and disabled. A request never
+  answered keeps it pending until a cancel, the host timeout, a newer request of the name
+  or the form leaving the view ends it (`crates/views-runtime/tests/form_pending.rs`).
 - `resetShared` on a `Form`: a reset also puts fields bound to shared state back to what
   the view declared. Without it shared state is left alone, as before.
 - A field the reader changed and then left shows its broken rule before any submit; a

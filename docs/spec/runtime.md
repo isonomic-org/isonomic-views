@@ -194,8 +194,12 @@ are null or blank give the standard line. Only the line changes: the rule is the
 it: one that breaks a rule, or one whose `error` is not blank. `event` in it is
 `Runtime::form_values`: a record of each field's value that is not disabled, under the last
 part of the path it is bound to (`local.email` gives `email`, `row.qty` gives `qty`); when
-two fields end in the same name the first in document order keeps it. While a request that
-the form's `onSubmit` started waits for its answer (`form_pending`), a submit does nothing.
+two fields end in the same name the first in document order keeps it. A bind path that ends
+in a list index (`local.tags.0`) gives that index as text (`"0"`) for its key. While a
+request that the form's `onSubmit` started waits for its answer (`form_pending`), a submit
+does nothing. A request that is never answered keeps the form pending until it stops
+waiting another way: `cancel(name)`, the host timeout, a newer request of the same name, or
+the form leaving the view.
 `form_first_problem` names the first field in document order that stops a submit. A stopped form is remembered
 (`form_stopped`) until a submit goes through or the form is reset; while it is, the
 renderer shows each field's broken rule. `Runtime::reset` sets every field bound to `local`
