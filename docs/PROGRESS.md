@@ -93,6 +93,7 @@ files do.
 | Timers hidden between frames stop at once; due timers in document order; constant `Timer every` checked | | merged (#166) |
 | Requests: an answer at once that cannot be stored fails; the `request` scope follows the newest request of a name and recomputes only its readers | | merged (#167) |
 | `Heading level` checked and drawn at the nearest of its four levels; `Markdown` honours `select-none` | | this pull request (open) |
+| Crossed computed bounds told while drawn; `SegmentedControl disabled`; charts whole in their first frame | | this pull request (open) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

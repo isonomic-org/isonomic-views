@@ -7,6 +7,8 @@ workspace shares one version.
 
 ### Added
 
+- A `NumberInput` or `Slider` whose computed `min` is above its `max` gives a `bad-value`
+  warning naming both while it is drawn.
 - `shadowed-name`: a warning on a loop whose `as` or `index` is named like a scope or `event`.
 - The validator warns (`bad-value`) when a constant `Timer every` never runs (no number, 0 or
   below) or is below the least period of 0.1 seconds.
@@ -39,6 +41,7 @@ workspace shares one version.
 
 ### Fixed
 
+- `SegmentedControl disabled` takes no press and no key, and draws its segments disabled.
 - A `Heading` with a computed level below 1 draws as level 1, not as the smallest; a value that
   is no number draws as level 2.
 - `Markdown` in a `select-none` subtree is no longer selected or copied.
