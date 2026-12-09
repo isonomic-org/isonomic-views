@@ -14,6 +14,7 @@ mod layout;
 mod limits;
 mod menu;
 mod scope;
+mod timer;
 
 pub use clamp::{HEADING_LEVELS, MAX_LINES, heading_level, lines as clamp_lines};
 
@@ -166,6 +167,9 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         form::check(doc, n, &mut out);
         limits::check(n, &mut out);
         scope::check_names(n, &mut out);
+        if c.tag == "Timer" {
+            timer::check(n, &mut out);
+        }
         if c.prop("keys").is_some() {
             keys::check(n, &mut out);
         }

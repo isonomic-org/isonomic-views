@@ -22,9 +22,17 @@ pub const HEADING_LEVELS: std::ops::RangeInclusive<u8> = 1..=4;
 pub fn heading_level(v: Option<f64>) -> u8 {
     match v.filter(|v| !v.is_nan()) {
         // The cast saturates, so a huge or infinite value is above 4 too.
-        Some(v) => (v.floor().clamp(1.0, 4.0)) as u8,
+        Some(v) => v.floor().clamp(lo(), hi()) as u8,
         None => 2,
     }
+}
+
+fn lo() -> f64 {
+    f64::from(*HEADING_LEVELS.start())
+}
+
+fn hi() -> f64 {
+    f64::from(*HEADING_LEVELS.end())
 }
 
 /// A constant `lines` outside the range is reported; a computed one is checked when drawn.
@@ -32,7 +40,7 @@ pub fn heading_level(v: Option<f64>) -> u8 {
 pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
     if n.tag == "Heading"
         && let Some(v) = super::limits::written(n, "level")
-        && (v.fract() != 0.0 || !(1.0..=4.0).contains(&v))
+        && (v.fract() != 0.0 || !(lo()..=hi()).contains(&v))
     {
         out.push(
             Diagnostic::new(
