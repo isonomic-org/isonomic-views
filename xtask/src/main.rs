@@ -6,6 +6,7 @@
 mod generated;
 mod hermetic;
 mod host;
+mod names;
 mod theme;
 
 use std::{
@@ -157,13 +158,31 @@ fn report() -> bool {
 
 /// The headless crates' dependency closure must stay inside the allow-list, and their source
 /// must not touch the network, files or processes. No test reads the real clock (rule 8).
-/// Inside the renderer only `style.rs` reads the theme or names icons (rule 5).
+/// Inside the renderer only `style.rs` reads the theme or names icons, and only `ui` names
+/// the library or the framework (rule 5).
 fn deps() -> bool {
     let mut ok = host::pin_agrees(&root());
     ok &= hermetic_tests();
     ok &= headless_deps();
     ok &= theme_reads();
+    ok &= library_names();
     ok
+}
+
+/// No package but `ui` names the component library or the framework (rule 5).
+fn library_names() -> bool {
+    let bad = names::check(&root());
+    for found in &bad {
+        eprintln!("{found} (rule 5: reach the library through the ui crate)");
+    }
+    if bad.is_empty() {
+        println!(
+            "names: {} files, only ui names the library ({} packages)",
+            names::files(&root()).len(),
+            names::forbidden(&root()).len()
+        );
+    }
+    bad.is_empty()
 }
 
 /// No renderer file but `style.rs` reads the library's theme or names its icon set.

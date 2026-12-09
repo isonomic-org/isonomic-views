@@ -109,7 +109,10 @@ impl ViewPane {
         let cut = self.cut_at.filter(|_| self.truncated)?;
         let limits = self.rt.limits();
         let why = match cut.by_count {
-            true => format!("the view built more than {} elements", limits.max_render_elements),
+            true => format!(
+                "the view built more than {} elements",
+                limits.max_render_elements
+            ),
             false => format!(
                 "drawing took longer than {} ms",
                 views_expr::fmt_num(limits.max_render_us as f64 / 1000.0)

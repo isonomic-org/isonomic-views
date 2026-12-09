@@ -65,9 +65,9 @@ mod widgets;
 #[cfg(feature = "headless")]
 pub mod headless;
 
+pub use budget::FrameClock;
 pub use embed::ViewEvent;
 pub use inline::LinkLook;
-pub use budget::FrameClock;
 pub use pane::ViewPane;
 pub use slot::SlotContent;
 pub use style::{Appearance, appearance, set_appearance};

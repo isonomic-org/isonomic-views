@@ -1,0 +1,99 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Tests of the check that only `ui` names the component library and the framework. The
+//! cases use made-up package names; the last ones read the real repository.
+
+use super::*;
+
+fn names() -> BTreeSet<String> {
+    ["widget-kit", "widget-kit-base", "paint-core"]
+        .into_iter()
+        .map(String::from)
+        .collect()
+}
+
+#[test]
+fn a_path_into_the_library_or_the_framework_is_found() {
+    let n = names();
+    assert_eq!(
+        scan_source("use widget_kit::Button;", &n),
+        ["1: widget_kit"]
+    );
+    assert_eq!(
+        scan_source("fn f() {\n    let w = paint_core::Window::new();\n}", &n),
+        ["2: paint_core"]
+    );
+    assert_eq!(
+        scan_source("extern crate widget_kit_base;", &n),
+        ["1: widget_kit_base"]
+    );
+    assert_eq!(scan_source("use widget_kit as kit;", &n), ["1: widget_kit"]);
+    assert_eq!(scan_source("use {ui, paint_core};", &n), ["1: paint_core"]);
+}
+
+#[test]
+fn comments_strings_and_longer_names_are_left_alone() {
+    let n = names();
+    for line in [
+        "// built on widget_kit::Button",
+        "/* paint_core */ fn f() {}",
+        r#"let s = "widget_kit::Button";"#,
+        "use views_widget_kit::Button;",
+        "use widget_kit_extra::Thing;",
+        "use ui::Button;",
+    ] {
+        assert!(scan_source(line, &n).is_empty(), "{line}");
+    }
+}
+
+#[test]
+fn a_manifest_that_depends_on_the_library_is_found() {
+    let n = names();
+    let found = scan_manifest(
+        "[package]\nname = \"views-x\"\n\n[dependencies]\nwidget-kit = \"1\"\nui.workspace = true\n\
+         paint = { package = \"paint-core\", version = \"2\" }\n\n[dependencies.widget-kit-base]\n\
+         version = \"1\"\n",
+        &n,
+    );
+    assert_eq!(
+        found,
+        ["5: widget-kit", "7: paint-core", "9: widget-kit-base"]
+    );
+    let found = scan_manifest(
+        "[target.'cfg(unix)'.dev-dependencies]\n\"paint-core\" = \"2\"\n",
+        &n,
+    );
+    assert_eq!(found, ["2: paint-core"]);
+}
+
+#[test]
+fn a_manifest_that_mentions_the_library_only_in_a_comment_or_a_value_passes() {
+    let n = names();
+    let text = "# not widget-kit\n[package]\ndescription = \"no widget-kit here\"\n\
+                [dependencies]\nui = { path = \"../ui\" } # widget-kit through ui\n";
+    assert!(scan_manifest(text, &n).is_empty());
+}
+
+#[test]
+fn the_names_are_read_from_the_ui_manifest_and_the_lock_file() {
+    let manifest = "[package]\nname = \"ui\"\n\n[features]\nx = [\"widget-kit/x\"]\n\n\
+                    [dependencies]\n# the one place\n\
+                    widget-kit = { git = \"https://example.invalid/kit\" }\n";
+    let lock = "[[package]]\nname = \"widget-kit\"\nversion = \"0.1.0\"\ndependencies = [\n \
+                \"paint-core\",\n \"widget-kit-base\",\n]\n\n[[package]]\nname = \"paint-core\"\n";
+    assert_eq!(forbidden_in(manifest, lock), names());
+    assert!(forbidden_in("[dependencies]\n", lock).is_empty());
+}
+
+/// Given the repository as it is, when every package but `ui` is read, then none names the
+/// library or the framework, and the check knows more than one name.
+#[test]
+fn the_repository_passes() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("root");
+    assert!(forbidden(root).len() >= 2, "{:?}", forbidden(root));
+    assert!(files(root).len() > 100, "{} files", files(root).len());
+    assert_eq!(check(root), Vec::<String>::new());
+}

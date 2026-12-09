@@ -84,7 +84,11 @@ fn a_cut_frame_draws_a_prefix_and_says_where_it_was_cut() {
     let cut = limits(&mut s);
     assert_eq!(cut.len(), 1, "{cut:?}");
     assert_eq!(cut[0].node, Some(s.node("Text", first)));
-    assert!(cut[0].message.contains("longer than 8 ms"), "{}", cut[0].message);
+    assert!(
+        cut[0].message.contains("longer than 8 ms"),
+        "{}",
+        cut[0].message
+    );
 }
 
 /// Given a frame cut by the clock, when the next frames run on a clock that stays inside the
@@ -123,7 +127,11 @@ fn a_frame_cut_by_its_count_says_so() {
     let cut = limits(&mut s);
     assert_eq!(cut.len(), 1, "{cut:?}");
     assert_eq!(cut[0].node, Some(s.node("Text", 10)));
-    assert!(cut[0].message.contains("more than 11 elements"), "{}", cut[0].message);
+    assert!(
+        cut[0].message.contains("more than 11 elements"),
+        "{}",
+        cut[0].message
+    );
 }
 
 /// Given a `For` of 30 rows each holding a text field, when one frame is cut before the last
