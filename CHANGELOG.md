@@ -5,6 +5,26 @@ workspace shares one version.
 
 ## Unreleased
 
+### Added
+
+- `ViewPane::ringed`: whether the last frame drew a field's control with the invalid look.
+- `Runtime::fit_text`, `Runtime::max_text` and `views_runtime::cut_text`: the text limit
+  applied to a value before it is stored.
+- A digit key sets a focused `Rating` to that many stars.
+
+### Changed
+
+- A field with an error draws the danger ring on `NumberInput`, `Select`, `Combobox` and
+  `DatePicker` too, also as opener buttons in a contained pane.
+- A field or an action no longer stores a text longer than the text limit (16 KB): the text
+  is cut to the limit and a `limit-text` warning says so. A text field shows at most the
+  limit.
+
+### Fixed
+
+- A `SegmentedControl` whose value is none of its options no longer draws its first option
+  as chosen.
+
 ## 1.0.0-rc.5 (2026-12-09)
 
 The fifth release candidate. For hosts, forms now do the full round trip: a `Form`'s

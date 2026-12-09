@@ -99,7 +99,8 @@ files do.
 | Crossed computed bounds told while drawn; `SegmentedControl disabled`; charts whole in their first frame | | merged (#174) |
 | A cut frame keeps the state of skipped rows and warns where it was cut; `xtask deps` checks that only `ui` names the library | | merged (#175) |
 | Forms: pattern rule, own words for a rule, values as the submit event, pending submit, shared reset, lines on leave, focus on the first wrong field | | merged (#176) |
-| 1.0.0-rc.5: version, changelog section, the integration guide pins the tag | | this pull request |
+| 1.0.0-rc.5: version, changelog section, the integration guide pins the tag | | merged (#177) |
+| Fields: the danger ring on number fields, selects and date pickers; the text limit on what a field or an action stores; labels name every control kind; a segmented control on no option; rating keys and odd values | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

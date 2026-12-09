@@ -65,12 +65,11 @@ fn nth_of(i: usize) -> (&'static str, usize) {
 fn rings_follow_the_error(contained: bool) {
     let mut s = Shown::of(every_control(r#"local.bad ? "Wrong." : null"#));
     contain(&mut s, contained);
-    for i in 0..CONTROLS.len() {
+    for (i, (_, attrs)) in CONTROLS.iter().enumerate() {
         let (tag, nth) = nth_of(i);
         assert!(
             ringed(&mut s, tag, nth),
-            "{tag} {} (contained {contained}) has no ring",
-            CONTROLS[i].1
+            "{tag} {attrs} (contained {contained}) has no ring"
         );
         assert_eq!(s.error(tag, nth).as_deref(), Some("Wrong."));
     }

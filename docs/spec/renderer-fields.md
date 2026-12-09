@@ -52,6 +52,49 @@ empty or blank in its place, so a field shows one line under it, not two. (The c
 a `Slider` no `error`.) A `DatePicker`'s `placeholder` is drawn only while it holds no day and
 is never stored.
 
+## The invalid look
+
+While a field's error is not null, empty or blank (its own `error`, or the one its `Form`
+gives it), its control is drawn with the danger ring the component library gives a field
+with an error: the library's own invalid look on `TextField`, `TextArea`, `NumberInput`, a
+one-choice `Select`, `DatePicker` (one day, a range, or a day and time), `TimePicker` and
+`TagInput`'s input. The library's combobox, which a `Combobox` and a `Select` with `multiple`
+draw, has no invalid look of its own, so the pane draws the same ring around it; it does the
+same for the opener button of a `Select`, `Combobox` or `DatePicker` in a pane that contains
+its popups. The ring goes when the error does. `ViewPane::ringed` says whether the last frame
+drew a field's control with it. The library does not tell assistive technology that a field
+is invalid; the error is the text under the field.
+
+## Text limit
+
+A `TextField` or `TextArea` never holds or stores more than the text limit, `max_text`
+(16 KB). Typed or pasted text past it is cut to its first 16 KB, on a character boundary,
+before it is stored and before `onChange` gets it as `event`; the field then shows the cut,
+and the cut is a `limit-text` warning on the field. At the limit a typed letter changes
+nothing. An action that stores a longer text cuts it the same way (see
+[runtime.md](runtime.md)), and a field bound to longer state that came from outside the view
+shows and holds only its first 16 KB without writing the state.
+
+## Segmented control
+
+A `SegmentedControl` whose value is none of its options (null, or a value that is not one of
+them) draws no segment as chosen, so what it shows agrees with a `Form`, for which a required
+one is then empty; the first press chooses.
+
+## Rating
+
+A `Rating` stores a whole number of stars from 0 to `max`. `max` is rounded and held to 1 to
+10 (not a finite number: 5). A bound value is shown rounded half away from zero and held to 0
+to `max` (3.5 shows 4, 2.5 shows 3, -1 shows 0, 99 shows `max`); null, a text and anything
+else that is not a number show 0. What is shown is never written back; the next change starts
+from it. With the focus on it, Right and Up add a star, Left and Down take one, Home sets 0,
+End sets `max`, and a digit sets that many stars (more than `max` sets `max`, 0 clears it).
+The pointer over a star lights the stars up to it as a preview, stores nothing and runs
+nothing; they go back to the stored value when the pointer leaves. A press on a star past the
+value sets that star. A press on a lit star sets one below it: a press on the current value
+does not clear the rating but lowers it by one, so the one lit star pressed clears it to 0. A
+disabled rating takes no press and no key.
+
 ## Text editing
 
 `TextField` and `TextArea` are the component library's text input. The caret, the selection
