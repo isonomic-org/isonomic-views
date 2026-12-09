@@ -42,6 +42,9 @@ pub(crate) struct Waiting {
     pub kind: &'static str,
     pub name: String,
     pub into: Option<Vec<String>>,
+    /// The node whose action list started the request. `request` leaves it `None` and
+    /// `hold` sets it before that list returns, so a request waiting between frames always
+    /// has one (also when it is the last action of its list).
     pub id: Option<NodeId>,
     pub prop: String,
     pub frame: Frame,
@@ -49,6 +52,9 @@ pub(crate) struct Waiting {
     pub rest: Vec<Expr>,
     /// The list was not started by the reader, and neither is what runs after the answer.
     pub unasked: bool,
+    /// Host time when the request started; if the host gave none then, the first tick that
+    /// has a time fills it in.
+    pub started: Option<f64>,
 }
 
 /// What the view can read about the latest request of one name.
@@ -63,6 +69,8 @@ pub(crate) struct Requests {
     pub next: u64,
     pub waiting: Vec<Waiting>,
     pub seen: BTreeMap<String, Seen>,
+    /// Seconds of host time after which a waiting request fails; none by default.
+    pub timeout: Option<f64>,
 }
 
 impl Requests {
@@ -86,7 +94,7 @@ impl Requests {
 }
 
 impl Runtime {
-    fn note_request(&self, name: &str, pending: bool, error: Option<String>) {
+    pub(crate) fn note_request(&self, name: &str, pending: bool, error: Option<String>) {
         self.requests
             .borrow_mut()
             .seen
@@ -115,11 +123,9 @@ impl Runtime {
         };
         let label = format!("{kind} {name}");
         // A newer request of the same name replaces one still waiting: the old answer, when
-        // it comes, is dropped, and so are the actions that waited for it.
-        self.requests
-            .borrow_mut()
-            .waiting
-            .retain(|w| !(w.kind == kind && w.name == name));
+        // it comes, is dropped, and so are the actions that waited for it. The host hears
+        // the old ticket through `Host::cancel`.
+        self.end_waiting(|w| w.kind == kind && w.name == name);
         let failed = |message: String| {
             self.note_request(name, false, Some(message.clone()));
             Ok(Effect::Host {
@@ -155,6 +161,7 @@ impl Runtime {
                     event: Value::Null,
                     rest: vec![],
                     unasked: self.unasked.get(),
+                    started: self.host.time().map(|t| t.seconds),
                 });
                 self.note_request(name, true, None);
                 Ok(Effect::Waiting {
@@ -203,8 +210,8 @@ impl Runtime {
 
     /// The host's answer to a request it took for later. A value is stored where the action
     /// said and the actions after it run; a failure is recorded and drops them. An unknown
-    /// ticket (answered already, or replaced by a newer request of the same name) does
-    /// nothing.
+    /// ticket (answered already, replaced by a newer request of the same name, timed out or
+    /// cancelled) does nothing.
     pub fn settle(&self, ticket: u64, answer: Result<Value, HostError>) -> Vec<Effect> {
         let w = {
             let mut r = self.requests.borrow_mut();

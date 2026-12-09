@@ -118,19 +118,49 @@ A view is markup. Tags are components, attributes are props.
   <If when={request.orders.error}><Callout tone="danger">{request.orders.error}</Callout></If>.
 - bind={local.x} or bind={shared.x} connects an input to state both ways. Inside <For>,
   bind={item.done} edits that item in its stored list.
-- Fields (TextField, TextArea, NumberInput, Select, DatePicker) take description="help text",
-  required (a mark after the label) and error. The view checks its own values: write the rule
-  as a formula, error={local.tried && local.name == "" ? "Enter a name." : null}, and set
-  local.tried in the button that submits. Null or "" means nothing is wrong. RadioGroup,
-  Rating and SegmentedControl take the same three; Checkbox and Switch take description and
-  error. Use isEmail(text) in an error rule for an address.
+- Fields (TextField, TextArea, NumberInput, Select, DatePicker, TimePicker, MonthPicker,
+  TagInput, ColorPicker, CodeInput) take description="help text",
+  required (a mark after the label) and error={formula that gives the text}; null or ""
+  means nothing is wrong. RadioGroup, Rating and SegmentedControl take the same three;
+  Checkbox and Switch too, where required means it must be on.
 - Pick one of a few options with <RadioGroup bind={local.plan} options={[{label: "Monthly",
   value: "m", description: "Cancel any time."}]} />; a row of stars with <Rating bind={local.stars} />.
   TextField type="password" hides what is typed, type="email" asks for an address, and
   type="search" leads with a search icon.
+- <Select multiple bind={local.days} options={[...]} /> picks several: the bound value is a
+  list of the chosen values, and event in onChange is that list. For a long list use
+  <Combobox bind={local.city} options={[...]} />: its dropdown has a search box. It takes
+  multiple too, and empty="No match." for a search that finds nothing.
+- <DatePicker range bind={local.days} /> picks a first and a last day and stores
+  {start, end}; min="2027-03-01" and max bound the days. <TimePicker bind={local.at}
+  step={15} /> stores text like "09:30" (declare a time to start from).
+  <DatePicker time bind={local.send} /> picks a day and a time of day and stores text like
+  "2027-03-14T09:30"; <MonthPicker bind={local.month} /> stores text like "2027-03". Both
+  compare with < and >. Show them with formatDate(local.send, "MMM d"),
+  formatTime(local.send, "h:mm a") and formatDate(local.month, "MMMM yyyy").
+  <TagInput bind={local.labels} /> stores the list of short texts the reader types.
+  <ColorPicker bind={local.color} colors={["blue", "green", "red"]} /> stores a palette
+  name, ready for any color prop. <CodeInput bind={local.code} length={6}
+  onComplete={...} /> takes a one-time code as text of digits; a Form wants all of them.
+- Put fields in a <Form onSubmit={...}> with a <Button type="submit">. The form checks its
+  fields before it submits: required, minLength={2} and maxLength={80} on text, min and max
+  on a NumberInput, and an address in type="email". A field that breaks a rule says so under
+  it after the first try, so no flag in state is needed. Write any other rule as a formula:
+  error={local.end < local.start ? "Ends before it starts." : null} also stops the submit.
+  <Button type="reset"> puts fields bound to local state back to their declared values.
+  Outside a Form nothing is checked; use isEmail(text) in an error formula there. A Dialog
+  or Popover inside a Form is not part of it: give a dialog its own Form.
 - Event props (onClick, onChange, onSubmit) take actions: onClick={set(local.n, local.n + 1); toggle(local.open)}.
   In onChange and onSubmit the value is `event`. onSubmit runs on Enter in a TextField or
   NumberInput, and on Ctrl+Enter or Cmd+Enter in a TextArea.
+- <View onKey={...} keys={["ctrl+k", "escape"]}> runs when the reader presses one of those
+  keys; `event` is the key's name. Write modifiers ctrl, alt, shift and meta before the key,
+  joined by +; a character that is no letter is written as Shift makes it type, "?" or
+  "ctrl+?", never "shift+/". With alt write the key, "alt+/", not what Option types ("÷").
+  Without keys every key but one that types runs it. onFocus and onBlur on a
+  TextField, TextArea or NumberInput get its value as `event`. onHover on a Card, Row, Col
+  or Button gets true when the pointer comes over it and false when it leaves; it follows the
+  onLoad rule below.
 - today() is the reader's date and now() is seconds since 1970; both come from the host and
   are null without its clock. Show them with formatDate(today()) and formatTime(now(), "h:mm a");
   duration(seconds) gives 4:05. A value that uses them is fresh in every frame, and a
@@ -149,5 +179,5 @@ A view is markup. Tags are components, attributes are props.
 const LIMITS: &str = r#"
 LIMITS (a view that exceeds them is cut, not rejected)
   2000 nodes, 32 levels of nesting, 256 KB of source, 16 KB per text, 500 list items,
-  20000 steps per expression, 8 ms of rendering per frame.
+  100000 steps per expression, 10000 elements and 50 ms of rendering per frame.
 "#;

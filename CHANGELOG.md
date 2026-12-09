@@ -1,0 +1,85 @@
+# Changelog
+
+All notable changes to Isonomic Views. Versions follow semantic versioning; every crate in the
+workspace shares one version.
+
+## Unreleased
+
+### Added
+
+- `cancel(name)` action, `Effect::Cancelled`, `Host::cancel(ticket)` (does nothing by
+  default), `Runtime::set_request_timeout` and `ViewPane::set_request_timeout`: a request
+  stops waiting when cancelled, when it times out, or when the node that started it leaves.
+- `Artifact::dropped`: bytes streamed past the source limit and not kept.
+- `wrong-bracket` error for an expression closed by the wrong bracket; the rest of the
+  document is parsed. `markup::Stream::open_end`.
+- A `duplicate-key` warning on a `For` whose rows repeat a key, also inside another loop.
+- `cargo xtask deps` fails when a test reads the real clock, sleeps or opens a socket.
+- `Limits::max_render_elements` (default 10,000): the elements one frame may build. A cut
+  falls at the same place on every machine. Limits saved without it read with the default.
+- A `For` over a list longer than the list limit says so under its items; a `Stat` whose
+  value failed says it could not be worked out.
+
+### Changed
+
+- `sortBy` orders keys of mixed kinds (numbers, text, dates, true/false, other) with null
+  and NaN keys last, where it could panic before.
+- Dates a formula makes stay in years 0001 to 9999: `date(y, m, d)`, `addDays`, `addMonths`,
+  `date ± n` and `today()` give null outside them, where huge numbers could panic or wrap.
+- `Artifact::append` keeps no more source than the source limit; `apply_edits` after such a
+  cut keeps it, `replace_source` ends it.
+- `FixtureHost` has a public `cancelled` field.
+- A run of an action list clears the `action` warning left by its last run.
+- `Limits::max_render_us` defaults to 50 ms (was 8 ms) and only guards against a frame that
+  would hold the app up; `max_expr_steps` defaults to 100,000 (was 20,000), so a pass over a
+  host list of 10,000 items fits.
+- The view pane scrolls vertically when the view is taller than it.
+- A second click of the reader on the same button before the view has drawn again is
+  dropped; `ViewPane::press` always runs.
+- A `Stat` value stays on one line and ends in an ellipsis when too narrow.
+- Notifications are no wider than the narrowest window between its margins.
+- `examples/host-demo`: Tab works from a window with nothing focused, the stat cards wrap
+  in a narrow window, an approved order's button is disabled until the list reloads, and
+  the status line says "1 problem".
+- `apply_edits` counts overlapping matches of a find, so `aa` in `aaa` is ambiguous.
+- An element not closed yet keeps its ID when a same-tag sibling is added or removed before
+  it.
+- `apply` ignores `Move` and `Insert` patches that name an unknown node or parent.
+- A no-break space in text (`&nbsp;` or the character) is kept and does not collapse.
+- A self-closing tag past the nesting limit is ignored with `too-deep`.
+- An opening tag cut by the end of the input spans its name and complete attributes.
+- Reading a tag is linear in its number of attributes.
+
+## 1.0.0-rc.1 (2026-12-08)
+
+The first release candidate: the engine is ready to embed in an app. The surface an app uses
+is described in [docs/integration.md](docs/integration.md) and shown working in
+`examples/host-demo`.
+
+### Added
+
+- `views-gpui` re-exports every type an app needs (`Host`, `HostError`, `Reply`, `Request`,
+  `SharedStore`, `MemoryStore`, `Value`, `Effect`, `Edit`, `EditError`, `Diagnostic`,
+  `Limits` and the rest), so an app depends on that one crate.
+- `ViewEvent::Acted(effects)`: a pane tells the app what each list of actions did.
+- `ViewPane::reload_data` and `Runtime::reload_data`: the host's data changed, so the view
+  asks for it again and keeps its state.
+- `ViewPane::state` and `set_state` (and the same on `Runtime`): read any scope and write
+  `local` or `shared` by a dotted path.
+- `ViewPane::shared_changed` and `ViewPane::waiting`.
+- `set_appearance` and `appearance` switch every view between light and dark.
+- `Edit::new`; `EditError` and `HostError` implement `Display` and `std::error::Error`.
+- `examples/host-demo`: an app that loads a view, gives it data, answers its action, reloads
+  the data and switches theme, with a headless smoke test that runs in CI.
+- `docs/integration.md`: the guide to embedding a view.
+
+### Changed
+
+- `Effect` is `#[non_exhaustive]`; a match on it needs a `_` arm.
+- Accessors of `ViewPane` that only tests use (widget state entities, frame counters, the
+  render clock) are hidden from the documentation. They still exist and may change.
+
+### Before 1.0.0-rc.1
+
+Milestones 0 and 1 and the parity steps since: see [docs/status.md](docs/status.md) and the
+files it points to.

@@ -7,8 +7,8 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use ui::{
-    AnyElement, Context, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    SharedString, StatefulInteractiveElement, Styled, Window,
+    AnyElement, Context, ElementId, FontWeight, IntoElement, ParentElement, SharedString, Styled,
+    Window,
     component::{
         accordion::Accordion,
         h_flex,
@@ -17,7 +17,7 @@ use ui::{
         text::TextView,
         v_flex,
     },
-    div, px,
+    div,
 };
 use views_expr::Value;
 use views_ir::{Kind, NodeId};
@@ -26,6 +26,20 @@ use views_runtime::{Chain, Frame};
 use crate::{ViewPane, style};
 
 impl ViewPane {
+    /// Start the budget of a surface: its clock and its count of elements.
+    pub(crate) fn start_budget(&mut self) {
+        self.clock.start();
+        self.built = 0;
+    }
+
+    /// Count one more element; true when the surface has built as many as it may, or ran
+    /// out of time.
+    fn over_budget(&mut self) -> bool {
+        self.built += 1;
+        let limits = self.rt.limits();
+        self.built > limits.max_render_elements || self.clock.elapsed_us() > limits.max_render_us
+    }
+
     /// Elements for a list of sibling nodes. `If`, `Else` and `For` expand in place.
     pub(crate) fn children_of_list(
         &mut self,
@@ -35,6 +49,19 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let mut out = Vec::new();
+        self.children_into(ids, frame, window, cx, &mut out);
+        out.into_iter().map(|(_, e)| e).collect()
+    }
+
+    /// The elements of `ids` as `children_of_list` makes them, each with its node.
+    pub(crate) fn children_into(
+        &mut self,
+        ids: &[NodeId],
+        frame: &Frame,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        out: &mut Vec<(NodeId, AnyElement)>,
+    ) {
         let mut chain = Chain::default();
         for &id in ids {
             let Some(n) = self.rt.doc().node(id) else {
@@ -43,24 +70,28 @@ impl ViewPane {
             if let Some(shown) = self.rt.branch(id, frame, &mut chain) {
                 if shown {
                     let kids = n.children.clone();
-                    out.extend(self.children_of_list(&kids, frame, window, cx));
+                    self.children_into(&kids, frame, window, cx, out);
                 }
                 continue;
             }
             match (n.kind, n.tag.as_str()) {
                 (Kind::Element, "For") => {
                     let kids = n.children.clone();
-                    for f in self.rt.for_frames(id, frame) {
-                        out.extend(self.children_of_list(&kids, &f, window, cx));
+                    let (frames, cut) = self.rt.for_items(id, frame);
+                    for f in frames {
+                        self.children_into(&kids, &f, window, cx, out);
+                    }
+                    // A list longer than the list limit says that it shows only part.
+                    if let Some(all) = cut {
+                        out.push((id, self.cut_note(id, frame, all, cx)));
                     }
                 }
                 (Kind::Element, "Dialog") => self.dialog_met(id, frame),
                 // A timer draws nothing; naming it to the runtime keeps it running.
                 (Kind::Element, "Timer") => self.rt.timer(id, frame),
-                _ => out.push(self.element(id, frame, window, cx)),
+                _ => out.push((id, self.element(id, frame, window, cx))),
             }
         }
-        out
     }
 
     pub(crate) fn kids(
@@ -111,6 +142,15 @@ impl ViewPane {
         }
     }
 
+    /// The `min` and `max` of a numeric control, low first. A bound that is not a finite
+    /// number is no bound (`lo` or `hi` stands in), and crossed bounds are swapped, so the
+    /// range is always one a value can be clamped to.
+    pub(crate) fn range(&self, id: NodeId, frame: &Frame, lo: f64, hi: f64) -> (f64, f64) {
+        let bound = |prop| self.num(id, prop, frame).filter(|n| n.is_finite());
+        let (a, b) = (bound("min").unwrap_or(lo), bound("max").unwrap_or(hi));
+        if a > b { (b, a) } else { (a, b) }
+    }
+
     pub(crate) fn flag(&self, id: NodeId, prop: &str, frame: &Frame) -> bool {
         match self.rt.eval(id, prop, frame) {
             Value::Str(s) => &*s == "true",
@@ -118,12 +158,13 @@ impl ViewPane {
         }
     }
 
+    /// The node's class words that hold at the pane's width, without their prefixes.
     pub(crate) fn class(&self, id: NodeId) -> Option<String> {
         self.rt
             .doc()
             .node(id)
             .and_then(|n| n.prop("class"))
-            .map(str::to_string)
+            .map(|c| views_catalog::resolve_class(c, self.width))
     }
 
     pub(crate) fn note(&mut self, id: NodeId, frame: &Frame, text: &str) {
@@ -143,7 +184,7 @@ impl ViewPane {
     ) {
         if self.rt.has(id, prop) {
             let effects = self.rt.dispatch(id, prop, frame, event);
-            self.took(effects);
+            self.took(effects, cx);
         }
         cx.notify();
     }
@@ -155,7 +196,7 @@ impl ViewPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        if self.clock.elapsed_us() > self.rt.limits().max_render_us {
+        if self.over_budget() {
             self.truncated = true;
             return div().into_any_element();
         }
@@ -215,9 +256,8 @@ impl ViewPane {
                 if self.flag(id, "wrap", frame) {
                     e = e.flex_wrap();
                 }
-                style::apply(e, class.as_deref(), cx)
-                    .children(kids)
-                    .into_any_element()
+                let e = style::apply(e, class.as_deref(), cx).children(kids);
+                self.hovered(e, id, frame, cx)
             }
             "Col" => {
                 let kids = self.kids(id, frame, window, cx);
@@ -229,21 +269,12 @@ impl ViewPane {
                     _ => e,
                 };
                 e = justify(e, self.s(id, "justify", frame).as_deref());
-                style::apply(e, class.as_deref(), cx)
-                    .children(kids)
-                    .into_any_element()
+                let e = style::apply(e, class.as_deref(), cx).children(kids);
+                self.hovered(e, id, frame, cx)
             }
-            "Grid" => {
-                let kids = self.kids(id, frame, window, cx);
-                let cols = self.num(id, "cols", frame).unwrap_or(2.0).clamp(1.0, 6.0) as u16;
-                style::apply(
-                    div().grid().grid_cols(cols).gap_3().w_full(),
-                    class.as_deref(),
-                    cx,
-                )
-                .children(kids)
-                .into_any_element()
-            }
+            "Form" => self.form_el(id, frame, class.as_deref(), window, cx),
+            "Grid" => self.grid_el(id, frame, class.as_deref(), window, cx),
+            "Stack" => self.stack_el(id, frame, class.as_deref(), window, cx),
             "Card" => {
                 let kids = self.kids(id, frame, window, cx);
                 let mut e = v_flex()
@@ -269,9 +300,8 @@ impl ViewPane {
                     }
                     e = e.child(head);
                 }
-                style::apply(e, class.as_deref(), cx)
-                    .children(kids)
-                    .into_any_element()
+                let e = style::apply(e, class.as_deref(), cx).children(kids);
+                self.hovered(e, id, frame, cx)
             }
             "Tabs" => self.tabs_el(id, frame, window, cx),
             "Accordion" => self.accordion_el(id, frame, window, cx),
@@ -286,17 +316,12 @@ impl ViewPane {
             }
             .into_any_element(),
             "Spacer" => div().flex_1().into_any_element(),
-            "ScrollArea" => {
+            "ScrollArea" => self.scroll_el(id, frame, class.as_deref(), window, cx),
+            "Sticky" => {
                 let kids = self.kids(id, frame, window, cx);
-                let h =
-                    views_catalog::size_px(self.s(id, "height", frame).as_deref().unwrap_or("md"));
-                let e = div()
-                    .id(self.eid(id, frame))
-                    .h(px(h))
-                    .w_full()
-                    .overflow_y_scroll()
-                    .child(v_flex().gap_2().children(kids));
-                style::apply(e, class.as_deref(), cx).into_any_element()
+                style::apply(v_flex().gap_2(), class.as_deref(), cx)
+                    .children(kids)
+                    .into_any_element()
             }
             "Heading" => {
                 let clamp = self.clamp(id, frame, cx);
@@ -441,18 +466,24 @@ impl ViewPane {
             .filter(|c| self.rt.doc().node(*c).is_some_and(|n| n.is("Section")))
             .collect();
         let key = self.key(id, frame);
-        if !self.open.contains_key(&key) {
-            let initial = sections
+        // The sections marked `open` until the reader presses one, read on every frame, so a
+        // section that streams in after the first frame opens too. Then the reader's choice.
+        let open = match self.open.get(&key) {
+            Some(open) => open.clone(),
+            None => sections
                 .iter()
                 .enumerate()
                 .filter(|(_, s)| self.flag(**s, "open", frame))
                 .map(|(i, _)| i)
-                .collect();
-            self.open.insert(key.clone(), initial);
-        }
-        let open = self.open.get(&key).cloned().unwrap_or_default();
-        let mut acc =
-            Accordion::new(self.eid(id, frame)).multiple(self.flag(id, "multiple", frame));
+                .collect(),
+        };
+        // The box is drawn here, as a Card's is: a border paints over the sections, so its
+        // rounded corners stay whole, and the sections show the box's surface through.
+        let theme = style::tokens(cx);
+        let mut acc = Accordion::new(self.eid(id, frame))
+            .multiple(self.flag(id, "multiple", frame))
+            .bordered(false);
+        let clear = theme.clear;
         for (i, s) in sections.iter().enumerate() {
             let title = self.s(*s, "title", frame).unwrap_or_default();
             let is_open = open.contains(&i);
@@ -462,7 +493,7 @@ impl ViewPane {
                 None
             };
             acc = acc.item(move |item| {
-                let item = item.title(title).open(is_open);
+                let item = item.title(title).open(is_open).bg(clear);
                 match body {
                     Some(b) => item.child(b),
                     None => item,
@@ -475,7 +506,7 @@ impl ViewPane {
             cx.notify();
         }));
         let class = self.class(id);
-        style::apply(div().w_full(), class.as_deref(), cx)
+        style::apply(style::accordion_box(div(), &theme), class.as_deref(), cx)
             .child(acc)
             .into_any_element()
     }

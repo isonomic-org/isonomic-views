@@ -8,6 +8,13 @@ component state of every rendered node. Feed it source three ways: `set_source` 
 and edits re-parse aligned with the previous node map; either way IDs and therefore component
 state survive (see [ir.md](ir.md)).
 
+An app embeds a pane through the surface in [../integration.md](../integration.md), all of it
+re-exported from `views-gpui`. Every list of actions the pane runs (a press, a change, a
+submit, `onLoad`, a timer, a settled request, an answered question) is emitted as
+`ViewEvent::Acted(effects)`. `reload_data`, `state`, `set_state`, `shared_changed`, `waiting`
+and `settle` let the app change the view from outside; each draws again. Accessors that only
+tests use are hidden from the documentation.
+
 ## The keyed reconciler
 
 Each frame walks the node map from the root and builds elements through the `ui` crate.
@@ -20,8 +27,11 @@ Each frame walks the node map from the root and builds elements through the `ui`
 | TextArea | textarea entity |
 | Slider | slider entity |
 | Select | select entity (rebuilt only when the options change) |
-| DatePicker | date picker entity |
-| Tabs, Accordion | selected tab, open sections |
+| DatePicker | date picker entity (rebuilt only when `range`, `time` or `hours` changes) |
+| TimePicker | time picker entity (rebuilt only when `step` or `hours` changes) |
+| MonthPicker | whether its grid is open, and the year the grid shows |
+| TagInput | input entity of the box the reader types in |
+| Tabs, Accordion | selected tab; the open sections once the reader has pressed one |
 
 State for a node is dropped when the node leaves the document, and for loop instances that
 were not rendered in the frame. Bound values flow in every render (the widget is updated only
@@ -35,6 +45,31 @@ fields also take the library's invalid ring while there is an error. The pane ke
 drew per node (`ViewPane::field`) for tests. A `NumberInput` leaves the text alone while it
 has the focus and the text is not a number, so a lone minus sign can be typed.
 `Checkbox` and `Switch` keep their label beside the box and take only the line under it.
+A field's `placeholder`, and a `TextArea`'s `rows`, follow the source after the field is
+first drawn, so an edit or a value that streams in later shows; the text the reader typed
+stays. An `Accordion` opens the sections marked `open` on every frame until the reader
+presses one, so a section that streams in after the first frame opens too. Its box is drawn
+as a `Card`'s is, a rounded border in the border color over the sections, so the corners
+stay whole.
+
+Every form control's `label` is its accessible name. Controls that take a name themselves
+get it directly; a `RadioGroup`, `SegmentedControl`, `Rating`, `DatePicker`, `CodeInput` or
+`ColorPicker` sits in a group that carries it. A `MonthPicker`'s button says its label and
+the month it holds ("Start: March 2026").
+
+`Slider` and `NumberInput` read `min` and `max` through one rule: a bound that is not a
+finite number is no bound (the slider's 0 and 100 stand in), and crossed bounds are swapped,
+so a value is always clamped to a real range. The validator warns (`bad-value`) when both
+bounds are constants and crossed. A slider's `step` that is not a positive number is 1.
+
+The pane's root listens to key presses (`keys.rs`): it names the key and asks the runtime to
+run `onKey`, passing whether a control that takes typed text has the focus
+(`typing_has_focus`: a text, number, tags or code field, or a combobox; a button, checkbox or
+select does not count); the key always goes on to the control, and the pane draws again only
+when `onKey` did something. A left press anywhere in the view gives the pane the focus unless something in
+it took it. `Card`, `Row` and `Col` with `onHover` get an element ID of their own
+(`ViewPane::hover_id`) and the library's hover listener; a `Button` uses its own. The text and
+number fields run `onFocus` and `onBlur` from the input's focus events.
 
 `RadioGroup` and `Rating` are the library's controls (`widgets/pick.rs`), so they bring the
 pointing hand, the hover and pressed look and the focus ring; the arrow keys move a radio
@@ -45,10 +80,42 @@ one; the pane only moves the mask on such a change, so the reader's show/hide bu
 between frames. A field whose input is dropped (its row left the page) is masked afresh when
 it returns.
 
+A `Select` with `multiple` and a `Combobox` are the library's dropdown with a tick on each
+chosen option (`widgets/combo.rs`); the combobox has a search box above the options, and a
+list that takes several stays open while options are ticked. Each tick writes the bound
+value at once: one value, or the list of chosen values. In a list, what was held keeps its
+place, a cleared option leaves it and a newly ticked one goes to its end; a held value that
+is not among the options stays. Text and numbers that read alike are the same option, and
+of two options that read alike the first is the one shown as chosen. New options go into
+the control that is there, so an open list stays open; it is built again when `multiple` changes, and it shows what the state holds, also after
+a write that did not go through. The trigger shows the chosen labels in one line. With nothing chosen and no
+`placeholder` it says "Please select"; the field's `label` is its accessible name.
+
+A `DatePicker` (`widgets/date.rs`) shows what the bound value holds: a date or text that
+reads as one, or with `range` a record `{start, end}`; anything else leaves it empty. A
+whole range is written as that record, the first day alone writes nothing, and clearing
+writes null. `min` and `max` are handed to the calendar, which greys out the days outside
+them. A `TimePicker` (`widgets/time.rs`) writes `"HH:MM"` on every change and shows
+midnight while the bound value is no time. A `TagInput` (`widgets/tags.rs`) is a row of
+tags, each with a remove button named "Remove" and the tag, above a text box: Enter, a
+comma or leaving the box adds what is typed (trimmed, not blank, not there already, and
+not past `max`), and the box is disabled while the list is full. Enter in an empty box
+submits the form around it.
+
 Enter in a `TextField` or a `NumberInput` stores what the field holds and runs `onSubmit`
 with it as `event`; a number is first held to `min` and `max`. A `TextArea` does the same on
 Ctrl+Enter or Cmd+Enter, and a plain Enter stays a line break. A disabled field submits
-nothing. The pane calls `Runtime::load` at the start of every frame, so `onLoad` runs in
+nothing. Inside a `Form` (`form.rs`) a field without `onSubmit` submits the form instead; a
+`NumberInput` that holds nothing that reads as a number then stores null first, so a
+required one stops the submit, while its own `onSubmit` does not run without a number. A
+`Button` runs `onClick` and then submits or resets the form its `type` names; the pane
+notes the form around each field and button as it draws them. A field of a stopped
+form that breaks a rule shows the runtime's line for that rule as its error, unless the
+view's own `error` speaks or the field is disabled. The content of a `Dialog` or a
+`Popover` is drawn with no form around it, so a form reaches no field or button in one. A
+form stopped for having too many fields shows `Runtime::form_note` as a line under its
+fields. A required `Checkbox` or `Switch` has
+its mark after its own label. The pane calls `Runtime::load` at the start of every frame, so `onLoad` runs in
 the first frame in which the root's opening tag is whole, and what it shows (a
 notification, a question) appears with that frame.
 
@@ -113,11 +180,27 @@ there; both are `pressable` in the library's source.
 
 ## Mapping
 
-Layout maps to flex and grid containers; utility classes map to the theme's spacing scale,
+Layout maps to flex and grid containers. The pane measures its own width each paint (and
+draws again when it changed); a node's class words are resolved for that width before they
+are applied (`resolve_class`), so a pane dragged across a breakpoint keeps every node and
+its state. A `Grid` with `min` measures its own width to fit columns; one with `tracks`
+draws rows whose cells grow by their shares. A `Stack` is a box as wide as its container
+(as its first child when that child has a `w-N` class) with each later child over it in a
+layer aligned by `place-*`; only the child itself takes the pointer, so the topmost wins a
+press. A `ScrollArea` draws a `Sticky` first child above the part that scrolls; sideways,
+its content keeps its own width. The pane itself scrolls vertically when the view is taller
+than the space the app gives it, so a long view is reachable with the wheel. A `Stat` value
+stays on one line and ends in an ellipsis when its box is too narrow; its label wraps between
+words. Utility classes map to the theme's spacing scale,
 radii and colors (`style.rs`). Tones map to the theme's semantic colors, palette names to its
 named colors and chart series. Fields fill the width of a column and share the width of a row;
 buttons and toggles keep their natural size. An unknown tag renders as a visible placeholder.
-`Code` and `Markdown` keep line breaks; `Code` content is literal. Charts have their appear
+`Code` and `Markdown` keep line breaks; `Code` content is literal. One series of bars, a line
+or an area draws with the library's charts; several series, stacked charts and scatter charts
+draw on a canvas from the library's plot parts, with a legend under them. A sparkline is a
+canvas line per series with no axes. `format` and `xFormat` go through the runtime's
+`format_value`. `ProgressRing` is the library's progress circle with the node's children in
+its middle. Charts have their appear
 animation off (animation is out of scope for this milestone). `Kbd` key caps are drawn from
 theme tokens because the library's `Kbd` only accepts keys known at compile time.
 
@@ -125,7 +208,8 @@ theme tokens because the library's `Kbd` only accepts keys known at compile time
 
 `style.rs` is the only file that touches the library's theme or icon set. `style::tokens`
 copies the theme values the renderer uses into a `Tokens` struct, and every other file draws
-with `Tokens`; a theme rename in the library changes that one function. `style::icon` is the
+with `Tokens`; a theme rename in the library changes that one function. `set_appearance` and
+`appearance` switch every view between light and dark through the library's theme. `style::icon` is the
 one place catalog icon names meet the library's icon set: a catalog name is the library's file
 name for the icon. One test checks that every name in the catalog's icon list has a library
 icon, and another that the catalog covers the library's set apart from a counted number of
@@ -142,7 +226,8 @@ dialog with the two labels and, for `danger`, `warning` and `success`, an OK but
 tone. OK or Enter agrees; Cancel, Escape or the dialog closing in any other way declines, and
 each dialog answers once. A question whose dialog the host closed is declined on the next
 frame, so a view is never left waiting. The dialog and the notification are the library's, so
-their buttons keep its cursors, hover and pressed states.
+their buttons keep its cursors, hover and pressed states. A notification fits a narrow window
+([renderer-limits.md](renderer-limits.md)).
 
 `ViewPane::settle(ticket, answer, cx)` is how a host gives the answer to a request it took
 for later: the actions that waited run, their notifications and questions are shown, and the
@@ -194,8 +279,8 @@ playground grant `notes` and draw sample text (`fixtures::SampleSlots`).
 
 ## Limits
 
-The pane checks a `FrameClock` before each node. Past `Limits::max_render_us` the rest of the
-frame is skipped, a notice is shown, and `truncated()` is true. Tests inject a fake clock.
+The budget of a frame, what a cut list and a failed `Stat` show, and one press per
+frame: [renderer-limits.md](renderer-limits.md).
 
 ## Headless rendering
 

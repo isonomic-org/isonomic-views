@@ -1,0 +1,27 @@
+<View version="0.1" title="Orders" local={{ picked: null }} shared={{ orders: [
+  {id: "A-1041", customer: "Maya Chen", total: 1280, placed: "2026-11-02", status: "paid", flagged: false},
+  {id: "A-1042", customer: "Lars Holm", total: 86.5, placed: "2026-11-04", status: "open", flagged: false},
+  {id: "A-1043", customer: "Ana Ruiz", total: 432, placed: "2026-11-05", status: "paid", flagged: true},
+  {id: "A-1044", customer: "Tom Baker", total: 2150, placed: "2026-11-09", status: "late", flagged: false},
+  {id: "A-1045", customer: "Iris Novak", total: 64, placed: "2026-11-11", status: "open", flagged: false},
+  {id: "A-1046", customer: "Sam Osei", total: 990, placed: "2026-11-12", status: "paid", flagged: false},
+  {id: "A-1047", customer: "Noor Haddad", total: 310, placed: "2026-11-15", status: "late", flagged: true},
+  {id: "A-1048", customer: "Eli Brandt", total: 1740, placed: "2026-11-18", status: "open", flagged: false}
+] }}>
+  <Col class="gap-3 p-4">
+    <Heading>Orders</Heading>
+    <Text tone="muted" size="sm">Click a header to sort, a row to see the order.</Text>
+    <Table rows={shared.orders} sortable sort="-total" pageSize="5" key={row.id} onRowClick={set(local.picked, row)}>
+      <Column key="id" label="Order" />
+      <Column key="customer" label="Customer" />
+      <Column key="placed" label="Placed" format="date" />
+      <Column key="status" label="Status"><Badge tone={row.status == "paid" ? "success" : row.status == "late" ? "danger" : "info"}>{row.status}</Badge></Column>
+      <Column key="total" label="Total" format="currency" align="right" />
+      <Column label="Flag" sortable={false}><Switch bind={row.flagged} /></Column>
+    </Table>
+    <If when={local.picked != null}>
+      <Callout tone="info" title={"Order " + local.picked.id}>{local.picked.customer + " · " + currency(local.picked.total)}</Callout>
+    </If>
+    <Else><Text tone="muted" size="sm">No order picked.</Text></Else>
+  </Col>
+</View>

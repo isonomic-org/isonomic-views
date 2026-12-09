@@ -1,10 +1,10 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Text content and `For` expansion.
+//! Text content, and the items of `For` and the rows of `Table`.
 
 use std::{
-    collections::hash_map::DefaultHasher,
+    collections::{HashMap, hash_map::DefaultHasher},
     hash::{Hash, Hasher},
 };
 
@@ -61,20 +61,50 @@ impl Runtime {
     /// Frames for the items of a `For` node: `each`, `as` (default `item`), `index`
     /// (default `index`), optional `key`. At most `max_list` items.
     pub fn for_frames(&self, id: NodeId, frame: &Frame) -> Vec<Frame> {
-        let list = self.eval(id, "each", frame);
+        self.frames_over(id, "each", "item", frame).0
+    }
+
+    /// The frames of `for_frames`, and how many items the list holds when that is more than
+    /// it shows (`max_list`); None when it shows them all. `each` is worked out once.
+    pub fn for_items(&self, id: NodeId, frame: &Frame) -> (Vec<Frame>, Option<usize>) {
+        let (frames, len) = self.frames_over(id, "each", "item", frame);
+        (frames, (len > self.limits.max_list).then_some(len))
+    }
+
+    /// Frames for the rows of a `Table`, in the order of `rows`: each row as `row` (or the
+    /// table's `as`) and its position in `rows` as `index`, keyed by `key` when given. A row
+    /// keeps its frame, and the state of the components in its cells, when the table is
+    /// sorted or paged.
+    pub fn row_frames(&self, id: NodeId, frame: &Frame) -> Vec<Frame> {
+        self.frames_over(id, "rows", "row", frame).0
+    }
+
+    /// Frames for the items of list prop `prop` of `id`: each item under the node's `as`
+    /// name (default `item_name`) and its position under `index`, keyed by `key` when the
+    /// node has one. At most `max_list` items; also the length of the whole list.
+    pub(super) fn frames_over(
+        &self,
+        id: NodeId,
+        prop: &str,
+        item_name: &str,
+        frame: &Frame,
+    ) -> (Vec<Frame>, usize) {
+        let list = self.eval(id, prop, frame);
         let items = match &list {
             Value::List(l) => l.clone(),
-            _ => return vec![],
+            _ => Default::default(),
         };
-        let n = &self.doc.nodes[&id];
-        let item_name = n.prop("as").unwrap_or("item").to_string();
+        let Some(n) = self.doc.nodes.get(&id) else {
+            return (vec![], items.len());
+        };
+        let item_name = n.prop("as").unwrap_or(item_name).to_string();
         let index_name = n.prop("index").unwrap_or("index").to_string();
         let source = self
-            .parsed(id, "each")
+            .parsed(id, prop)
             .and_then(|p| p.expr.as_ref().ok().and_then(Expr::as_path))
             .and_then(|p| self.resolve(&p, frame));
         let mut deps = frame.deps.clone();
-        if let Some(p) = self.parsed(id, "each") {
+        if let Some(p) = self.parsed(id, prop) {
             deps.extend(self.state_deps(&p.deps, frame));
         }
         if items.len() > self.limits.max_list {
@@ -84,9 +114,10 @@ impl Runtime {
                 format!("only the first {} items are shown", self.limits.max_list),
             )
             .on(n);
-            self.errors.borrow_mut().insert((id, "each".into()), d);
+            self.errors.borrow_mut().insert((id, prop.into()), d);
         }
-        items
+        let mut seen: HashMap<String, usize> = HashMap::new();
+        let frames: Vec<Frame> = items
             .iter()
             .take(self.limits.max_list)
             .enumerate()
@@ -110,16 +141,105 @@ impl Runtime {
                     value: Value::Num(i as f64),
                     source: None,
                 });
-                let key = if n.has("key") {
-                    self.eval_in(id, "key", &f).to_text()
-                } else {
-                    i.to_string()
-                };
+                // A blank key counts as none, and a key seen before gets its count, so
+                // every item has its own instance and keeps it while the rest move.
+                let key = n
+                    .has("key")
+                    .then(|| self.eval_in(id, "key", &f).to_text())
+                    .filter(|k| !k.trim().is_empty());
                 let mut h = DefaultHasher::new();
-                (id, key).hash(&mut h);
+                match key {
+                    Some(k) => {
+                        let count = seen.entry(k.clone()).or_default();
+                        (id, "key", &k, *count).hash(&mut h);
+                        *count += 1;
+                    }
+                    None => (id, i.to_string()).hash(&mut h),
+                }
                 f.inst.0.push(h.finish());
                 f
             })
-            .collect()
+            .collect();
+        self.note_duplicate_keys(n, &seen, frame);
+        self.forget_gone_rows(id, frame, &frames);
+        (frames, items.len())
+    }
+
+    /// One `duplicate-key` warning on a loop whose `key` gives the same text to two rows.
+    /// The rows still keep their own values and instances. Inside another loop each row of
+    /// the outer loop counts on its own: the warning stays while any of them repeats a key.
+    fn note_duplicate_keys(
+        &self,
+        n: &views_ir::Node,
+        seen: &HashMap<String, usize>,
+        frame: &Frame,
+    ) {
+        let repeated = seen
+            .iter()
+            .filter(|(_, c)| **c > 1)
+            .map(|(k, _)| k)
+            .min()
+            .cloned();
+        {
+            let mut dups = self.dup_keys.borrow_mut();
+            let per = dups.entry(n.id).or_default();
+            match repeated {
+                Some(k) => {
+                    per.insert(frame.inst.clone(), k);
+                }
+                None => {
+                    per.remove(&frame.inst);
+                }
+            }
+        }
+        self.show_duplicate_key(n.id);
+    }
+
+    /// After the rows of loop `outer` in `frame` are built: forget what loops inside it noted
+    /// for rows that are no longer in the list.
+    fn forget_gone_rows(&self, outer: NodeId, frame: &Frame, rows: &[Frame]) {
+        let depth = frame.inst.0.len();
+        let inner: Vec<NodeId> = self
+            .dup_keys
+            .borrow()
+            .iter()
+            .filter(|(_, per)| !per.is_empty())
+            .map(|(id, _)| *id)
+            .filter(|id| *id != outer && self.doc.ancestors(*id).any(|a| a.id == outer))
+            .collect();
+        for id in inner {
+            if let Some(per) = self.dup_keys.borrow_mut().get_mut(&id) {
+                per.retain(|inst, _| {
+                    inst.0.len() <= depth
+                        || inst.0[..depth] != frame.inst.0[..]
+                        || rows.iter().any(|r| inst.0.starts_with(&r.inst.0))
+                });
+            }
+            self.show_duplicate_key(id);
+        }
+    }
+
+    /// Set or clear the `duplicate-key` warning of loop `id` from what its instances noted.
+    fn show_duplicate_key(&self, id: NodeId) {
+        let err_key = (id, "duplicate-key".to_string());
+        let first = self
+            .dup_keys
+            .borrow()
+            .get(&id)
+            .and_then(|per| per.values().min().cloned());
+        match (first, self.doc.nodes.get(&id)) {
+            (Some(k), Some(n)) => {
+                let d = Diagnostic::new(
+                    "duplicate-key",
+                    Severity::Warning,
+                    format!("key \"{k}\" is given to more than one row; give each row its own key"),
+                )
+                .on(n);
+                self.errors.borrow_mut().insert(err_key, d);
+            }
+            _ => {
+                self.errors.borrow_mut().remove(&err_key);
+            }
+        }
     }
 }

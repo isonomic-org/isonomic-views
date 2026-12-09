@@ -1,0 +1,18 @@
+<View version="0.1" title="Label colors" local={{ name: "Urgent", color: "red", labels: [{ name: "Design", color: "magenta" }] }}>
+  <Card title="Labels" description="Give each label a color from the palette.">
+    <Form onSubmit={append(local.labels, { name: local.name, color: local.color }); reset(local.name)}>
+      <TextField bind={local.name} label="Name" required maxLength={24} />
+      <ColorPicker bind={local.color} label="Color" colors={["blue", "green", "red", "yellow", "magenta", "cyan", "gray"]} required description="Shown on the label and in charts." />
+      <Row class="gap-2 items-center">
+        <Button type="submit" variant="primary" icon="plus">Add label</Button>
+      </Row>
+    </Form>
+    <Divider />
+    <For each={local.labels} as="label">
+      <Row class="gap-2 items-center">
+        <Icon name="tag" color={label.color} label={label.color} />
+        <Text>{label.name}</Text>
+      </Row>
+    </For>
+  </Card>
+</View>

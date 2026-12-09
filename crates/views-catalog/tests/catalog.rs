@@ -12,7 +12,7 @@ fn codes(src: &str) -> Vec<String> {
 }
 
 #[test]
-fn the_brief_example_is_valid() {
+fn the_first_example_is_valid() {
     let src = r#"<View version="0.1" shared={{ seats: 25, price: 49 }}>
   <Col class="gap-3 p-4">
     <Heading>Seat cost calculator</Heading>
@@ -29,7 +29,7 @@ fn the_brief_example_is_valid() {
 }
 
 #[test]
-fn catalog_covers_the_brief() {
+fn catalog_covers_the_first_component_list() {
     for tag in [
         "View",
         "Row",
@@ -58,6 +58,11 @@ fn catalog_covers_the_brief() {
         "Select",
         "SegmentedControl",
         "DatePicker",
+        "TimePicker",
+        "MonthPicker",
+        "TagInput",
+        "ColorPicker",
+        "CodeInput",
         "Stat",
         "Table",
         "List",
@@ -157,7 +162,7 @@ fn catches_what_a_model_gets_wrong() {
         .iter()
         .filter_map(|d| d.hint.clone())
         .collect();
-    assert!(hints.iter().any(|h| h.contains("<Col>")), "{hints:?}");
+    assert!(hints.iter().any(|h| h.contains("<Column>")), "{hints:?}");
     assert!(hints.iter().any(|h| h.contains("'star'")), "{hints:?}");
 }
 

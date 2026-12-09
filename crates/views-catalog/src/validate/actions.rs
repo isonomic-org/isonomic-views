@@ -13,7 +13,7 @@ use super::{closest, names_in};
 fn arity(name: &str) -> (usize, usize) {
     match name {
         "set" | "append" | "remove" => (2, 2),
-        "toggle" | "open" | "confirm" => (1, 1),
+        "toggle" | "open" | "confirm" | "cancel" => (1, 1),
         "reset" => (0, 1),
         "query" => (2, 3),
         "call" => (1, 3),
@@ -117,7 +117,9 @@ pub(super) fn check(n: &Node, prop: &str, src: &str, vars: &[String], out: &mut 
         let asked = seq[..i]
             .iter()
             .any(|c| matches!(c, Expr::Call(n, _) if n == "confirm"));
-        let alone = prop == views_runtime::ON_LOAD || (prop == "onTick" && n.is("Timer"));
+        let alone = prop == views_runtime::ON_LOAD
+            || prop == views_runtime::ON_HOVER
+            || (prop == "onTick" && n.is("Timer"));
         if alone && matches!(name.as_str(), "call" | "open") && !asked {
             out.push(
                 bad(

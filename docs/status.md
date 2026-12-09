@@ -1,280 +1,240 @@
 # Status
 
-What is built, newest first. Every deviation from the kickoff brief is stated here.
+What is built, newest first. Every deviation from the issues is stated here.
 
-## 2026-12-04 · Review fixes: masks, star counts, padding sizes, radio IDs
+## 2026-12-09 · Markup and edit edge cases
 
-- A password field in a row that is hidden and shown again stays masked: the pane now forgets
-  a field's mask when it drops the field's input, so the new input is masked afresh.
-- `Rating` ignores a `max` or a value that is not a finite number (`max="NaN"` panicked in
-  `clamp`); it falls back to five stars and zero.
-- `padStart` and `padEnd` count the bytes of the pad they would build, from the characters
-  taken from `fill`, with saturating arithmetic: `padStart("x", 10000000000000000000, "ab")`
-  is a size error instead of an overflow, and a long fill no longer counts as `need` copies of
-  itself, so `padStart("a", 40000, "xyz")` fits the text limit.
-- Each radio's help line has the element ID `help` under its radio, which the group numbers
-  by index, so every part of a radio group has its own ID.
+Fixes #61, #63, #65, #67, #70, #71, #73 and #78.
 
-## 2026-12-04 · Cursor audit, `Else` and four text functions
+- `apply_edits` counts overlapping places: `aa` in `aaa` is `Ambiguous { count: 2 }`. The
+  count is linear in the source and the find.
+- An element that is not closed yet keeps its ID when a sibling of the same tag is added or
+  removed before it: an old open node prefers a new node it could have grown into (same
+  finished children, text that continues its text, and same props once its opening tag
+  was complete) over one that only has its tag, and a new open node is never identical to
+  a finished one. While the source only grows the earliest such node still wins, as before.
+- `apply` ignores a `Move` of an unknown node, a `Move` to an unknown parent or into the
+  moved node itself, and an `Insert` under an unknown parent, so a patch list replayed out of
+  step leaves no dangling child or unreachable node.
+- `&nbsp;` in text stays U+00A0 and does not collapse; so does a literal no-break space
+  (U+00A0, U+2007, U+202F), which used to collapse too.
+- A self-closing tag past the nesting limit, or inside a tag that is ignored for it, is
+  ignored with `too-deep`, as the same tag with a closing tag is.
+- An expression closed by the wrong bracket (`{a)}`, `{max(a, b]}`) is dropped with a
+  `wrong-bracket` error, together with a `}` that follows the wrong bracket, and the rest of
+  the document is parsed. Brackets are now matched by
+  kind, so `{f(a]}` is caught as well. In an attribute, the attribute is dropped.
+- An opening tag cut by the end of the input spans its name and complete attributes in the
+  tree, and so do its open ancestors, as `Stream::cut` shows it; `Stream::open_end` gives
+  that end. `consumed` is unchanged.
+- Attributes are de-duplicated with a hash map, so a tag is read in linear time in its
+  number of attributes; a unit test counts name comparisons.
+- Tests: `crates/views-markup/tests/edges.rs`, `crates/views-ir/tests/edges.rs`, the unit
+  tests in `crates/views-markup/src/scan/attr.rs`, and the stress test for overlapping finds,
+  no longer ignored.
 
-The second batch from `FEATURES.md`: items 93 (cursors, hover and pressed states), 81 (`else`)
-and part of 88 (text functions). The checklist now reads 60 done, 11 partial, 29 missing.
+## 2026-12-09 · No panics in sorting and date arithmetic
 
-- Cursors: the new headless test `tests/cursors.rs` reads each element's cursor from the
-  library's snapshots. Every control a reader presses shows the pointing hand: button, link,
-  checkbox, switch, each segment, radio and tab, the accordion header, the menu and popover
-  buttons, and the link that opens clamped text. Disabled button, checkbox, switch and radios
-  show the arrow.
-- A link inside a sentence: the paragraph's element is now registered for lookup and asks for
-  the hand while one of its links is under the pointer. `ViewPane::link_look(link)` gives
-  `LinkLook::Rest`, `Hover` or `Pressed`, the same three steps the drawing uses. The test
-  walks the pointer onto the link, presses, releases (the link runs), and drags off a pressed
-  link (it goes back to rest and the release runs nothing).
-- `Else`: shows its children when the `If` right before it is hidden; with `when` it is an
-  else-if and a further `Else` may follow. Works in the page and among a menu's items. The
-  validator reports an `Else` that follows nothing as `else-without-if`. The runtime gives the
-  chain (`Runtime::branch`, `Chain`), so the renderer and the menu share it.
-- Formulas: `indexOf(text_or_list, x)` (-1 when absent), `padStart` and `padEnd(text, length,
-  fill?)`, `repeat(text, n)`. All count in characters, and a result longer than the text limit
-  is a size error, raised before the text is built.
-- Corpus: new view `invoice-status` (an `If`/`Else when`/`Else` chain, invoice numbers padded
-  with `padStart`, leader dots with `padEnd`). No other screenshot changed.
+Fixes #60, #69, #76 and #79.
 
-Deviations:
-- No `Switch`/`Case`: an `Else when` chain does the same job with one fewer tag.
-- A rating's stars and a date picker's field are not registered for lookup by the library, so
-  the cursor test cannot check them; the library's source makes both `pressable`.
-- The I-beam over selectable text is set while the text paints and is not in any snapshot, so
-  it is not checked.
-- Local builds again used an export of the library at `UI_REF` inside `target/`, with a
-  temporary path and a temporary workspace `exclude`; the committed manifests are unchanged.
+- `sortBy` uses an order that is total on any keys: numbers, text, dates, true/false, then
+  other values, each kind in its own order, with null and NaN keys last either way. Before,
+  keys that could not be compared counted as equal, which is no consistent order, and the
+  sort panicked on lists of about 21 items or more, in release builds too.
+- Dates a formula makes stay between 0001-01-01 and 9999-12-31: `date(y, m, d)`, `addDays`,
+  `addMonths`, `date + n`, `date - n` and `today()` give null outside that range and for NaN
+  or infinite counts. `daysBetween`, `date - date` and `weekday` work in floating point or
+  reduce first, so no date a host passes in can overflow them either. Before, huge numbers
+  panicked in a debug build and wrapped to a wrong date in a release build.
+- Tests: `crates/views-expr/tests/no_panics.rs` and the unit tests of `date.rs`.
 
-## 2026-12-04 · Radio groups, ratings, field types and help on every control
+## 2026-12-08 · Argument counts, the sum of nothing, menu items in the schema, long names
 
-Parity step 4, the next parts after 4a: `RadioGroup`, field types and rating. `Form` with
-rules (4b) is not in this batch.
+Fixes #93, #95, #96 and #97.
 
-- `RadioGroup`: one value from `options` (texts, or records with `label`, `value` and
-  `description`), `direction` vertical or horizontal, with `label`, `description`,
-  `required`, `error`, `disabled` and `onChange`. Pressing a radio or the arrow keys choose.
-- `Rating`: a row of `max` stars (1 to 10, default 5) storing a whole number; pressing the
-  last lit star lowers it by one.
-- `TextField type`: `password` (masked, with a show/hide button), `email` (an address for
-  autofill and assistive technology), `search` (a search icon, Escape clears).
-- `SegmentedControl` takes `label`, `description`, `required` and `error`; `Checkbox` and
-  `Switch` take `description` and `error`, drawn under the box.
-- Formulas: `isEmail(text)` (a shape check, no lookup) and `endsWith(text, suffix)`.
-- Every new control is the library's own, with the pointing hand, a hover and a pressed look
-  and the focus ring.
-- Corpus: new view `account-signup`. No other screenshot changed: a field with no help or
-  error is drawn as before.
-- `FEATURES.md`: a checklist of 100 features, each marked done, partial or missing.
+- Formulas: the argument count of every standard function is checked before its values, so
+  `abs(null, 1, 2)` or `keys(null, 1)` is a `Function` error while the data is missing, as it
+  is once the data arrives. `date` takes one or three arguments; `date(2026, 1)` is an error
+  ("date() takes 1 or 3 arguments, got 2"), not null.
+- `sum` of an empty or missing list is plain zero, not negative zero, so `text({total:
+  sum([])})` writes `0.0` like the literal `0`.
+- JSON Schema: the children of `If`, `Else` and `For` are a new `branch` definition, the
+  `child` definition plus `MenuItem`, so a menu item inside a branch or loop of a `Menu`, which
+  the validator accepts, is valid against the schema.
+- Validator hints: a candidate whose length differs from the written name by more than the
+  allowed distance is skipped before the edit distance is computed, and the name is lowercased
+  once. A 10,000 byte wrong icon name is ruled out by length before any edit distance is worked
+  out; no hint changes.
 
 Deviations:
-- No `Form` yet, so `required` still only draws the mark and `type="email"` checks nothing;
-  a view writes `error={!isEmail(local.mail) ? "..." : null}`.
-- `Checkbox` and `Switch` take no `required`: the mark would have to sit inside the library's
-  label. Asked of nobody yet; noted here.
-- `Rating` has no keyboard control: the library's stars take the pointer only. The rating
-  color is the library's.
-- The rating test presses the stars by position, because the library does not register them
-  for lookup by ID. Radios are found by ID.
-- A plain Tab press did not move the focus in the headless window; the test moves it with the
-  window's focus-next instead.
-- Local builds here used an export of the library at `UI_REF` inside `target/`, with a
-  temporary path; the committed manifests are unchanged.
+- The schema allows a `MenuItem` in an `If`, `Else` or `For` anywhere, not only inside a
+  `Menu`; the validator still reports one outside a menu as `misplaced`.
 
-## 2026-11-29 · Help text, required mark and error text on fields (#53)
+## 2026-12-08 · Negative positions in slice, the accordion's border
 
-Parity step 4a.
+Fixes #128 and #129.
 
-- `TextField`, `TextArea`, `NumberInput`, `Select` and `DatePicker` take `description`,
-  `required` and `error`. `Slider` takes `description`.
-- A field draws its label with a danger mark when required, and under the control the
-  error in the danger color, or else the description. Text fields show the invalid ring.
-- `error` is a formula: the view decides when to show it, for example only after a first
-  try (`local.tried && local.name == "" ? "Enter a name." : null`).
-- `NumberInput` no longer wipes text that is not yet a number while it is being typed (a
-  lone minus sign, a trailing point). The bound value stays the last number.
-- Corpus: new view `workspace-form`. No other screenshot changed.
+- `slice(list_or_text, start, end?)` counts a negative position from the end:
+  `slice([1, 2, 3], -1)` is `3`, `slice([1, 2, 3], 1, -1)` is `2` and
+  `slice("abc", -2)` is `bc`. Positions past either end are clamped and a fraction is cut
+  toward zero; NaN counts as 0 and an infinite position is clamped. Before, a negative position
+  counted as 0. The stress case for #128 runs by default now.
+- `Accordion`: the renderer draws its box as it draws a `Card`'s, a rounded border in the
+  border color painted over the sections on the accordion's surface, so the four corners are
+  whole in light and dark (`style::accordion_box`, tested in `tests/tokens.rs`). Before, the
+  corner arcs were missing and the edges stopped short.
 
-Deviations from the brief in #53:
-- `required` only draws the mark. Nothing is checked for the author until `Form` (4b).
-- `NumberInput`, `Select` and `DatePicker` show the error text but no ring: the library's
-  controls have no invalid state yet. Asked of the library.
-- `Checkbox`, `Switch` and `SegmentedControl` take none of the three props yet.
-- An error is not announced to assistive technology; the renderer has no such channel yet.
+## 2026-12-08 · Request ends, source cut while streaming
 
-## 2026-11-29 · today(), now() and timers (#51)
+- A request stops waiting without its answer when a list runs `cancel(name)`, when the node
+  that started it leaves the view, or when it waited past `set_request_timeout` (host time,
+  checked each frame; `request.NAME.error` says it timed out). The host hears each ticket
+  through `Host::cancel`, as it does for a request that a newer one of the same name
+  replaced; `cancel` and a timeout also give `Effect::Cancelled`, a node that left gives no
+  effect.
+- The height cap on formula trees (128, from #131) also refuses 16 KB chains of `+`, `.b`,
+  `[0]`, `&&` and `??`; a test parses, evaluates and drops them on a 256 KB stack.
+- `Artifact::append` keeps at most the source limit; the map still says `limit-source` as a
+  build of the whole stream would, and later chunks return no patches. `apply_edits` after a
+  cut edits the kept text and keeps the cut; `replace_source` ends it.
+- Rows of a `For` whose keys repeat keep their own values and state (they already did) and
+  the loop now warns `duplicate-key` once. Inside another loop the warning stays while any
+  outer row repeats a key and clears once none does or those rows leave the list.
+- `cargo xtask deps` also checks that no test reads the real clock, sleeps or opens a
+  socket: files under `tests/` whole, and the `#[cfg(test)]` items of source files.
+- `SECURITY.md` says what a view cannot do, what a host must do, and which tests hold each.
+- A request that began while the host gave no time counts its timeout from the first frame
+  that has one. A request started from a row of a `For` belongs to the template's node: taking
+  the row out of the list leaves it waiting (spec and test say so).
+- A run of an action list clears the `action` warning its last run left (a failure, a
+  refused call or a timeout); a failure in the new run puts it back.
+- Patches carry node changes only; the append that cuts the source already shows
+  `limit-source` in `doc().diagnostics` (tested with a host that mirrors patches).
 
-Parity step 3b.
+Deviations:
+- The timing checks for these limits are not tests here (rule 8): only the outcome is tested.
+- Inline tags inside `Callout` and `Badge` are not built: the alert component takes plain text.
 
-- The host gives the time: `Host::time()` (seconds since 1970 in UTC and the reader's
-  offset). The default host gives none. `FixtureHost` holds a time that tests move.
-- Formulas: `today()`, `now()`, `formatTime(t, pattern?)`, `duration(seconds)`. The runtime
-  reads the clock once per frame (`Runtime::tick`), so formulas stay pure and every binding
-  of a frame sees one time.
-- `Timer` (`every`, `running`, `repeat`, `onTick`): draws nothing, runs while it is shown,
-  fires once when late. At least 0.1 seconds apart; at most 16 at once.
-- The pane waits for the next timer and then asks for a frame. Tests use no real timer.
-- Corpus: new view `focus-timer`; `countdown` counts from today. The sample host's time is
-  fixed, so `countdown`'s screenshots are unchanged byte for byte.
+## 2026-12-08 · Stress and integration tests
 
-Deviations from the brief in #51:
-- No `after(ms, action)`: a `Timer` with `repeat` false inside an `If` does the same without an action that
-  takes an action.
-- Without a host clock a `Timer` never runs and `today()` is null. A host that wants
-  timers must implement `Host::time`; the chat project has been told.
-- `onTick` may not `call` or `open` without a `confirm`, as in `onLoad`.
-- `now()` is a number of seconds, not a date-time value; there is no such type yet.
-- The playground's clock is the system's in UTC: it does not know the local offset.
-- A formula with `now()` is only as fresh as the last frame; a view that shows a running
-  clock needs a `Timer` to make frames.
-- A screenshot cannot show a timer running, because the sample time stands still.
+Tests only; no product code changes. None of these tests reads real time: cost is checked
+as counts (evaluator steps, evaluations per click or batch, full reparses, held component
+state), and every pane they open, the demo app's included, times its frames on a stopped or
+pretend clock.
 
-## 2026-11-29 · Actions when a view is first shown, and Enter to submit (#49)
+- `stress.rs` in views-ir, views-expr and views-runtime: sources at the size limit, nesting far
+  past the depth limit, hostile bytes and token soup, hostile function arguments, a 2,000-edit
+  session, 10,000 clicks, lists at their limit, 100 viewers of one store, and answers that
+  come late, twice or never.
+- `views-gpui/tests/stress.rs`: every corpus view streamed in small chunks with a frame after
+  each, compared with the same view given whole; rapid source replacement; 40 windows; typed
+  text across streaming and edits; 300 clicks with resizes across breakpoints; rows that come
+  and go; Tab, Shift-Tab, Space and Enter on fields, a checkbox and a button.
+- `examples/host-demo/tests/integration.rs`: every order approved in turn, a call the app
+  refuses, 800 orders, 120 rounds of new orders and approvals, the view streamed with the
+  app's host, and two apps side by side.
 
-Parity step 3a.
+The cases for #123 to #127 (long operator chains, crossed slider bounds, a streamed
+accordion, placeholders, accessible names) run by default; every corpus view streams,
+`faq`, `photosynthesis-explainer` and `release-notes` included. `MonthPicker`'s name is its
+label and the month it holds. Cases that show an open issue are ignored and name it
+(`--ignored` runs them): #128 (`slice` and negative positions), #61 and #86. The
+screenshots show #129: an accordion's border is drawn without its corners.
 
-- `View` takes `onLoad`. `Runtime::load()` runs it once, when the root's opening tag has
-  fully arrived, and never again for streaming or edits. The pane calls it at the start of
-  each frame.
-- `TextField` and `NumberInput` take `onSubmit` (Enter); `TextArea` takes it on Ctrl+Enter
-  or Cmd+Enter. The value is `event`. A disabled field submits nothing.
-- A list the reader did not start may not `call` or `open`: the runtime refuses both
-  without asking the host, and the validator reports them in `onLoad` (`bad-action`). A
-  `confirm` the reader agrees to lifts this for what follows it. The rule holds across a
-  request answered later.
-- Corpus: new view `open-tickets`, which loads its table by itself.
 
-Deviations from the brief in #49:
-- The limit on `call` and `open` is the runtime's own and a host cannot lift it yet. It is
-  the careful choice for views written by a model; a host switch can follow if the chat
-  project needs one.
-- `onLoad` waits for the root's first child (or its closing tag), not for the `>` of the
-  opening tag: the tree does not record that moment.
-- An edit that adds or changes `onLoad` after the view has loaded does not run it.
-- Not checked: that a plain Enter adds a line in a `TextArea`. The headless test types by
-  setting the text, and a plain Enter there neither submitted nor changed the stored text.
-- Found, not fixed: a `NumberInput` puts back the stored number whenever its text is not a
-  number, so a lone minus sign cannot be typed first. To be handled with the forms step.
-- `onKey`, focus, blur and hover events are still missing.
+## 2026-12-08 · End-to-end checks of the demo app on every system
 
-## 2026-11-29 · Pending and error state of requests (#47)
+- `examples/host-demo/tests/e2e.rs` (cases in `tests/e2e_cases/` by area, driver and
+  runner in `tests/e2e_support/`) drives the demo app as a reader does: pointer, hover, right and double click, a text drag and copy, Tab, the focus
+  order, Enter and space, stray keys, the wheel, window sizes from 1 by 1 to 1600 by 1000,
+  bursts of presses, streamed and edited source, and 500 and 10 000 orders. 23 cases; part
+  of `cargo test`, with no wall-clock limits. The runner reads `cargo test`'s arguments
+  (filters, `--exact`, `--skip`, `--list`, `--ignored`, `--include-ignored`) and stops on a
+  flag it does not know.
+- With `HOST_DEMO_E2E_OUT` every step saves a frame and a line in `steps.txt`;
+  `qa/e2e/run.sh` runs the release build, turns the frames into one video per case and
+  writes `status.md`.
+- `.github/workflows/views-qa.yml` runs it nightly and by hand, as one matrix job over the
+  listed Linux, macOS and Windows machines and GitHub's Linux and Windows machines; each
+  machine's output is a run artifact.
+- `.gitattributes` keeps shell scripts LF for bash on Windows.
 
-Parity step 2d; step 2 is complete.
+Deviations:
+- Five cases waited on product bugs, each naming its issue; all five were fixed in #132 and
+  the cases run by default now: Tab
+  moves no focus (#114), the demo does not scroll (#115), 500 rows miss the draw budget
+  (#116), the open value of 10 000 orders shows a dash (#118), and a double press calls
+  the host twice (#119). Found on the screenshots, without a scripted check: #117 (Stat
+  text breaks mid-word when narrow), #121 (a toast past the window's left edge) and #120
+  ("1 problems").
+- Checked on Linux arm64 only. The workflow has not run yet: it does not start on pull
+  requests.
 
-- Runtime (`request.rs`): a host may take a `query` or `call` for later
-  (`Host::query_begin`, `Host::call_begin` returning `Reply::Later`) and answer through
-  `Runtime::settle(ticket, answer)`. Hosts that only implement `query` and `call` are
-  unchanged. The read-only `request` scope gives `request.NAME.pending` and
-  `request.NAME.error` for the latest request of each name.
-- The actions after a request wait for its answer. A newer request of the same name
-  replaces one still waiting. At most 16 wait at once.
-- Renderer: `ViewPane::settle` passes the answer on, shows what the waiting actions asked
-  for and draws the view again.
-- Validator and guide know the `request` scope; it cannot be bound or written.
-- Corpus: new view `sales-report`, shot while its request waits; `order-search` uses the
-  scope instead of a flag of its own.
 
-Deviations from the brief in #47:
-- **Behaviour change:** a failed `query` or `call` now runs none of the actions after it.
-  Before, the rest of the list ran even when the host refused, so a view could say "sent"
-  when nothing was sent.
-- State is per request name, not per call site: two buttons that run the same query share
-  one `pending` and one `error`.
-- No timeout and no way for the view to cancel; the host decides when to give up.
-- The playground's host answers at once, so pending is only seen in tests and screenshots.
+## 2026-12-08 · Fixes from the end-to-end run of the demo app
 
-## 2026-11-29 · Component library pin 5c64ff5 (#45)
+Issues #114 to #121.
 
-`UI_REF` moves from `a209149` to `5c64ff5`. Two limits of text selection recorded below are
-gone: a copy has one line break after a `Markdown` block, not an empty line, and a drag
-straight down the blank edge beside the text selects the lines it passes. The selection test
-covers both. No screenshot changed (all 120 compared byte for byte).
-## 2026-11-29 · Popover and Menu (#43)
+- #114, Tab: the window's Tab binding sits on its root, so with nothing focused no Tab reached
+  it. The demo app keeps a focus handle on its root and focuses it while nothing has the
+  focus; `docs/integration.md` tells a host to do the same. The engine does not take the
+  focus by itself, since a pane that grabbed it would get keys meant for the app.
+- #115, scrolling: the pane scrolls vertically when the view is taller than it.
+- #116, a 500-row list cut by the draw budget: the budget is now a count of elements
+  (`Limits::max_render_elements`, 10,000), the same on every machine, and the time limit
+  is a 50 ms guard. The rows are still all built each frame; building only the rows in
+  sight would drop the state of rows out of sight, so it is not done here.
+- #117, Stat text in a narrow window: a value stays on one line with an ellipsis; the demo's
+  stat row wraps and its cards grow to share each line.
+- #118, 10,000 orders: the step limit is 100,000, so the total is worked out; a cut list says
+  "Showing the first 500 of 10,000." under its items; a `Stat` whose value failed says
+  "Could not be worked out".
+- #119, a double press: a second click on the same button before the next frame is dropped;
+  a press from the host always runs.
+  The demo's Approve is also disabled for an order already in `shared.approved`, which
+  covers a frame drawn before the app's reload has landed.
+- #120: "1 problem".
+- #121, toasts in a narrow window: a notification is no wider than the window between its
+  margins, also when the window narrows while it is up. The library has one notification
+  width per app, so with several windows it fits the narrowest. It still covers the top of
+  the view, as a toast does.
 
-Parity step 2c.
+## Formula chains, key presses and tests of the built surface (8 December 2026)
 
-- Catalog: `Menu` (a button that opens a menu) with `MenuItem` children (`label`, `icon`,
-  `tone`, `checked`, `disabled`, `onClick`) and `Divider` between them; items may stand in
-  `If` and `For`. `Popover` (a button that opens a panel of view content) with an optional
-  `bind`. Both take `label`, `icon`, `variant`, `size`, `disabled` and `align`.
-- Validator: a `MenuItem` outside a `Menu`, anything else inside one, a `Popover` inside a
-  `Popover` and a `Dialog` inside a `Popover` are reported.
-- Renderer (`menu.rs`): the library's dropdown menu and popover on the library's button, so
-  cursors, hover, pressed state, arrow keys, Enter and Escape are the library's. Choosing an
-  item runs its actions with the loop variables of its row. A popover's content is built by
-  the pane while it is open and keeps its component state.
-- New corpus views `file-actions` and `order-filters`, shot with the popup open.
+Long formula chains, crossed bounds, streamed props and accessible names, key presses with
+hover and focus, and the tests for the built surface are in [status-v1-2.md](status-v1-2.md).
 
-Deviations from the brief in #43:
-- Neither asks the host: like a `Select`'s list, the popup belongs to its button. `Dialog`,
-  `notify` and `confirm`, which cover the window, still do.
-- The button is described by props (`label`, `icon`, ...), not given as a child element.
-- A menu's items are read when its button is drawn; a menu that is open does not change
-  until it is opened again.
-- No submenus, keyboard shortcut hints or context (right-press) menus yet.
+## Charts, value formats, layout and the host API (8 December 2026)
 
-## 2026-11-29 · Dialog bound to state (#41)
+Charts with several series, sparklines, value formats and a progress ring, `Stack` and grid
+layout, and the host API with the demo app and 1.0.0-rc.1 are in
+[status-v1-1.md](status-v1-1.md).
 
-Parity step 2b.
+## Tables, a palette color and days with a time (7 December 2026)
 
-- Catalog: `Dialog` with a required `bind`, `title`, `description`, `size`, `dismissible` and
-  `onClose`. A `Dialog` inside a `Dialog` is `misplaced`.
-- Runtime: `Host::dialog` denies by default; `Runtime::open_dialog` asks it, and a refusal
-  writes `false` back and leaves a diagnostic.
-- Renderer (`dialog.rs`): the library's dialog on the window, filled by the pane with the
-  node's content. The reader closing it writes `false` and runs `onClose`. State of the
-  content is kept while it is open, also in a loop. A node that is edited away or falls out
-  of the tree closes its dialog.
-- New corpus view `task-dialog`.
+Tables a reader sorts and pages, `ColorPicker` palette colors, `CodeInput`, `MonthPicker`
+and days with a time of day are in [status-forms-3.md](status-forms-3.md).
 
-Deviations from the brief in #41:
-- The window can only close its newest dialog. Closing a dialog closes the ones the pane
-  opened above it, and if the host opened a dialog of its own above the view's, that one is
-  closed instead. Closing one by identity needs a change in the library.
-- A `Dialog` inside the content of another is not opened at all (the validator rejects it).
-- The description is drawn as the first line of the content, not in the dialog's header.
+## Form controls, second part (6 and 7 December 2026)
 
-## 2026-11-29 · Markdown joins the text selection
+`Form` with one submit, a reset and rules, select several and the combobox, and time of
+day, a range of days and typed tags are in [status-forms-2.md](status-forms-2.md).
 
-`UI_REF` moves from `881f9dc` to `a209149`. The library can now number text from outside by
-where it paints, together with its own text views.
+## Form controls, first part (4 December 2026)
 
-- Renderer (`select.rs`): `Selectable` registers from paint in paint order, and no longer
-  carries the renderer's own count; `ViewPane` drops its reading counter.
-- `Markdown` is selectable again and takes its place between the text around it: one drag
-  runs through `Text`, `Markdown` and `Text`, and copy gives them in that order.
-- No screenshot changed with the new library commit (all 114 compared byte for byte).
+Radio groups, ratings, field types, help on every control, the cursor audit, `Else`, four
+text functions and that day's review fixes are in [status-forms-1.md](status-forms-1.md).
 
-This removes the deviation recorded under "Selecting and copying text (#34)" below. What is
-left: the library ends a Markdown block with its own line break, so a copy has an empty line
-after it.
+## Parity steps 2 to 4, first parts (29 November 2026)
 
-## 2026-11-29 · Notify and confirm actions (#38)
+Pending and error state of requests, `onLoad` and Enter to submit, `today()`, `now()` and
+timers, and help text, the required mark and error text on fields are in
+[status-parity-3.md](status-parity-3.md).
 
-Parity step 2a, the first part of overlays and feedback.
+## Parity step 2 (29 November 2026)
 
-- Runtime: `notify(text, tone?)` and `confirm(text | {title, text, ok, cancel, tone})`.
-  `confirm` holds the rest of the action list until `Runtime::answer`; the list keeps its loop
-  variables and `event`. `Host::notify` and `Host::confirm` deny by default; a refused
-  `confirm` runs nothing after it. At most 3 notifications per list, 240 characters each, one
-  open question per view.
-- Validator (`validate/actions.rs`): both actions, a tone constant outside the list
-  (`bad-value`), an unknown field of `confirm`, and a `confirm` that nothing follows
-  (warning). Every action's argument count is now checked (`bad-action`).
-- Renderer (`overlay.rs`): a notification in the window's list; the question as an alert
-  dialog. Enter agrees; Cancel, Escape or any other close declines.
-- Screenshots can be taken after a press with the window at a fixed height
-  (`<name>.drag`). New corpus views `team-members` and `profile-saved`.
-
-Deviations from the brief in #38:
-- The caps are constants in `views-runtime` (`MAX_NOTICES`, `MAX_NOTICE_CHARS`,
-  `MAX_LABEL_CHARS`), not fields of `Limits`, so the stored form of `Limits` is unchanged.
-- The library's alert dialog does not close on a press outside it, so that way of declining
-  does not exist.
-- A notification past the cap is dropped without a diagnostic.
+Notify and confirm, `Dialog`, `Popover` and `Menu`, Markdown in the text selection and the
+library pin of that day are in [status-parity-2.md](status-parity-2.md).
 
 ## Parity step 1 and the takeover (25 to 29 November 2026)
 

@@ -1,0 +1,27 @@
+<View version="0.1" title="Revenue by channel" local={{ months: [
+  {month: "Jan", web: 42, store: 30, partners: 12},
+  {month: "Feb", web: 48, store: 28, partners: 15},
+  {month: "Mar", web: 55, store: 33, partners: 14},
+  {month: "Apr", web: 51, store: 36, partners: 19},
+  {month: "May", web: 63, store: 34, partners: 22},
+  {month: "Jun", web: 70, store: 39, partners: 25}
+], deals: [
+  {days: 4, size: 12, won: 9},
+  {days: 9, size: 30, won: 21},
+  {days: 14, size: 22, won: 12},
+  {days: 21, size: 48, won: 40},
+  {days: 30, size: 41, won: 25},
+  {days: 38, size: 65, won: 51}
+] }}>
+  <Col class="gap-4 p-4">
+    <Heading>Revenue by channel</Heading>
+    <Grid cols={2} class="gap-4">
+      <Chart type="bar" label="Each channel" data={local.months} x="month" y={["web", "store", "partners"]} height="sm" />
+      <Chart type="bar" label="All channels" data={local.months} x="month" y={[{key: "web", label: "Web"}, {key: "store", label: "Store"}, {key: "partners", label: "Partners"}]} stacked height="sm" />
+      <Chart type="line" label="Trend" data={local.months} x="month" y={[{key: "web", label: "Web", color: "blue"}, {key: "store", label: "Store", color: "green"}]} height="sm" />
+      <Chart type="area" label="Stacked" data={local.months} x="month" y={["web", "store", "partners"]} stacked height="sm" />
+      <Chart type="donut" label="June" data={[{channel: "Web", value: 70}, {channel: "Store", value: 39}, {channel: "Partners", value: 25}]} x="channel" y="value" legend height="sm" />
+      <Chart type="scatter" label="Deal size against days open" data={local.deals} x="days" y={[{key: "size", label: "Asked"}, {key: "won", label: "Won"}]} height="sm" />
+    </Grid>
+  </Col>
+</View>

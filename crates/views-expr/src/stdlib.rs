@@ -84,7 +84,7 @@ fn text(v: &Value) -> String {
 fn date_of(name: &str, v: &Value) -> Result<i64, EvalError> {
     match v {
         Value::Date(d) => Ok(*d),
-        Value::Str(s) => date::parse_iso(s).ok_or_else(|| type_err(name, v)),
+        Value::Str(s) => date::parse_loose(s).ok_or_else(|| type_err(name, v)),
         _ => Err(type_err(name, v)),
     }
 }
@@ -139,10 +139,7 @@ fn higher(ev: &mut Evaluator<'_>, a: &Args<'_>) -> EvalResult {
             };
             ev.tick(items.len() as u64)?;
             let mut pairs: Vec<_> = mapped.into_iter().zip(items).collect();
-            pairs.sort_by(|x, y| {
-                let o = compare(&x.0, &y.0).unwrap_or(std::cmp::Ordering::Equal);
-                if desc { o.reverse() } else { o }
-            });
+            pairs.sort_by(|x, y| crate::eval::sort_order(&x.0, &y.0, desc));
             Value::list(pairs.into_iter().map(|(_, v)| v).collect())
         }
         _ => aggregate(a.name, &mapped)?,
@@ -153,7 +150,8 @@ fn aggregate(name: &str, items: &[Value]) -> EvalResult {
     let nums: Vec<f64> = items.iter().filter_map(Value::as_num).collect();
     Ok(match name {
         "count" => Value::Num(items.len() as f64),
-        "sum" => Value::Num(nums.iter().sum()),
+        // Start from plain zero: an empty `Iterator::sum` of floats is negative zero.
+        "sum" => Value::Num(nums.iter().fold(0.0, |t, x| t + x)),
         "avg" if nums.is_empty() => Value::Null,
         "avg" => Value::Num(nums.iter().sum::<f64>() / nums.len() as f64),
         "min" | "max" => {
@@ -180,6 +178,7 @@ fn aggregate(name: &str, items: &[Value]) -> EvalResult {
 fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
     let n = a.name;
     let one = |lo, hi| a.arity(lo, hi);
+    crate::arity::check(n, v.len())?;
     // Missing input gives a missing result rather than an error, so partial views render.
     let null_in = v.first().is_some_and(Value::is_null)
         && !matches!(
@@ -336,29 +335,18 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "slice" => {
             one(2, 3)?;
-            let start = num(n, &v[1])?.max(0.0) as usize;
+            let start = num(n, &v[1])?;
+            let end = v.get(2).and_then(Value::as_num);
             match &v[0] {
                 Value::Str(s) => {
                     let chars: Vec<char> = s.chars().collect();
-                    let end = v
-                        .get(2)
-                        .and_then(Value::as_num)
-                        .map_or(chars.len(), |e| e.max(0.0) as usize);
-                    Value::str(
-                        chars[start.min(chars.len())
-                            ..end.clamp(start.min(chars.len()), chars.len())]
-                            .iter()
-                            .collect::<String>(),
-                    )
+                    let (a, b) = slice_bounds(chars.len(), start, end);
+                    Value::str(chars[a..b].iter().collect::<String>())
                 }
                 other => {
                     let l = list(n, other)?;
-                    let end = v
-                        .get(2)
-                        .and_then(Value::as_num)
-                        .map_or(l.len(), |e| e.max(0.0) as usize);
-                    let s = start.min(l.len());
-                    Value::list(l[s..end.clamp(s, l.len())].to_vec())
+                    let (a, b) = slice_bounds(l.len(), start, end);
+                    Value::list(l[a..b].to_vec())
                 }
             }
         }
@@ -418,13 +406,13 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
             }
         }
         "date" => {
-            one(1, 3)?;
             if v.len() == 3 {
-                let (y, m, d) = (
-                    num(n, &v[0])? as i64,
-                    num(n, &v[1])? as u32,
-                    num(n, &v[2])? as u32,
-                );
+                let (y, m, d) = (num(n, &v[0])?.trunc(), num(n, &v[1])?, num(n, &v[2])?);
+                // A year outside 1 to 9999 is no date `date(text)` could read back: null.
+                if !(1.0..=9999.0).contains(&y) {
+                    return Ok(Value::Null);
+                }
+                let (y, m, d) = (y as i64, m as u32, d as u32);
                 if !(1..=12).contains(&m) || d == 0 || d > date::days_in_month(y, m) {
                     return Ok(Value::Null);
                 }
@@ -432,7 +420,7 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
             } else {
                 match &v[0] {
                     Value::Date(d) => Value::Date(*d),
-                    Value::Str(s) => date::parse_iso(s).map_or(Value::Null, Value::Date),
+                    Value::Str(s) => date::parse_loose(s).map_or(Value::Null, Value::Date),
                     _ => Value::Null,
                 }
             }
@@ -455,15 +443,15 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "addDays" => {
             one(2, 2)?;
-            Value::Date(date_of(n, &v[0])? + num(n, &v[1])? as i64)
+            date::add_days(date_of(n, &v[0])?, num(n, &v[1])?).map_or(Value::Null, Value::Date)
         }
         "addMonths" => {
             one(2, 2)?;
-            Value::Date(date::add_months(date_of(n, &v[0])?, num(n, &v[1])? as i64))
+            date::add_months(date_of(n, &v[0])?, num(n, &v[1])?).map_or(Value::Null, Value::Date)
         }
         "daysBetween" => {
             one(2, 2)?;
-            Value::Num((date_of(n, &v[1])? - date_of(n, &v[0])?) as f64)
+            Value::Num(date::days_between(date_of(n, &v[0])?, date_of(n, &v[1])?))
         }
         "number" => {
             one(1, 2)?;
@@ -486,7 +474,9 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         "today" | "now" => {
             one(0, 0)?;
             match (n, time::read(ev.outer(time::CLOCK))) {
-                ("today", Some((t, off))) => Value::Date(time::day(t, off)),
+                ("today", Some((t, off))) => {
+                    date::in_range(time::day(t, off)).map_or(Value::Null, Value::Date)
+                }
                 (_, Some((t, _))) => Value::Num(t),
                 _ => Value::Null,
             }
@@ -495,7 +485,12 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
             one(1, 2)?;
             let pat = v.get(1).map_or("HH:mm".to_string(), text);
             let off = time::read(ev.outer(time::CLOCK)).map_or(0.0, |c| c.1);
-            Value::str(time::format(num(n, &v[0])?, off, &pat))
+            // Text is a time of day as a picker stores it: shown as written, in no zone.
+            match v[0].as_str().map(time::seconds_of) {
+                Some(Some(t)) => Value::str(time::format(t, 0.0, &pat)),
+                Some(None) => return Err(type_err(n, &v[0])),
+                None => Value::str(time::format(num(n, &v[0])?, off, &pat)),
+            }
         }
         "duration" => {
             one(1, 1)?;
@@ -535,7 +530,7 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
 
 /// A plain shape check for an address: one `@`, a name before it, and a domain after it of
 /// dot-separated parts with a last part of two letters or more. No spaces anywhere.
-pub(crate) fn is_email(s: &str) -> bool {
+pub fn is_email(s: &str) -> bool {
     let Some((name, domain)) = s.split_once('@') else {
         return false;
     };
@@ -546,4 +541,16 @@ pub(crate) fn is_email(s: &str) -> bool {
         && parts.len() >= 2
         && parts.iter().all(|p| !p.is_empty())
         && parts.last().is_some_and(|t| t.chars().count() >= 2)
+}
+
+/// Positions for `slice`: a negative one counts from the end; both are clamped to the length and `end` never precedes `start`.
+fn slice_bounds(len: usize, start: f64, end: Option<f64>) -> (usize, usize) {
+    let at = |p: f64| -> usize {
+        let p = if p.is_nan() { 0.0 } else { p.trunc() };
+        let p = if p < 0.0 { len as f64 + p } else { p };
+        p.clamp(0.0, len as f64) as usize
+    };
+    let a = at(start);
+    let b = end.map_or(len, at);
+    (a, b.max(a))
 }

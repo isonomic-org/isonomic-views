@@ -2,10 +2,16 @@
 
 A successor session can resume from this file alone.
 
-## Where things stand (4 December 2026)
+## Where things stand (8 December 2026)
 
 Milestones 0 and 1 are merged. The build log, with every deviation, is docs/status.md
-(Milestone 0 in docs/status-milestone-0.md, Milestone 1 in docs/status-milestone-1.md).
+(Milestone 0 in docs/status-milestone-0.md, Milestone 1 in docs/status-milestone-1.md, parity
+steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md, the entries of
+29 November for steps 2 to 4 in docs/status-parity-3.md, those of 4 December in
+docs/status-forms-1.md, those of 6 and 7 December in docs/status-forms-2.md and the
+remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 December in
+docs/status-v1-1.md and the next ones in docs/status-v1-2.md). When docs/status.md nears
+20 KB, move its oldest entries into a file of their own and leave a pointer, as those files do.
 
 | Step | Issue | State |
 | --- | --- | --- |
@@ -33,10 +39,37 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 | Parity 4c: `RadioGroup`, `Rating`, `TextField type`, help on every control | | branch feat/feature-complete-push-1, not pushed |
 | Cursor audit, `Else`, `indexOf`/`padStart`/`padEnd`/`repeat` (FEATURES.md 93, 81, 88) | | same branch, not pushed |
 | Review fixes: password mask after a row returns, `Rating max="NaN"`, pad sizes, radio IDs | | same branch, not pushed |
+| Parity 4b: `Form` with one submit, a reset and rules | #55 | merged (#100) |
+| `Select multiple` and `Combobox` (FEATURES.md 49) | | merged (#101) |
+| `TimePicker`, `DatePicker range`, `TagInput` (FEATURES.md 49, 50) | | merged (#102) |
+| `MonthPicker`, `DatePicker time`, limits checked by the validator (FEATURES.md 50) | | merged (#103) |
+| `ColorPicker`, `CodeInput` (FEATURES.md 51); a broken time is no moment | | merged (#105) |
+| `Table` sort, pages, row click and `Column` cells (FEATURES.md 70) | | merged (#104) |
+| Charts: several series, stacked, donut, scatter, legend (FEATURES.md 72); table page and row IDs | | merged (#107) |
+| Sparklines, value formats, `ProgressRing`, null `Stat` and `Progress` (FEATURES.md 71 to 73) | | merged (#108) |
+| Layout: `Stack`, responsive prefixes, grid tracks, sideways and capped scroll (FEATURES.md 54 to 58) | | merged (#109) |
+| Ready to embed: host API, `docs/integration.md`, `examples/host-demo`, 1.0.0-rc.1 | | merged (#110) |
+| Tests for the built surface; CR LF and byte-order mark; rules 5 and 6 as tests | | merged (#111) |
+| Key presses, hover and focus events (FEATURES.md 82); an empty color list reported | | merged (#106) |
+| Long formula chains, crossed slider bounds, streamed accordion and placeholder, accessible names | #123 to #127 | merged (#131) |
+| End-to-end checks of the demo app (`tests/e2e.rs`, `qa/e2e/`, `views-qa.yml`) | #114 to #121 | merged (#122) |
+| Fixes from the demo app's end-to-end run: Tab, scrolling, element budget, Stat text, long lists, double press, toasts | #114 to #121 | merged (#132) |
+| Stress and integration tests | | merged (#130) |
+| Request cancel and timeout, source cut while streaming, `duplicate-key`, hermetic test check | | merged (#113) |
+| `slice` counts negative positions from the end; an `Accordion`'s rounded border drawn whole | #128, #129 | merged (#133) |
+| Argument counts with null data, the sum of nothing, menu items in the schema, long wrong names | #93, #95 to #97 | merged (#134) |
+| No panics in `sortBy` and date arithmetic; dates kept in years 0001 to 9999 | #60, #69, #76, #79 | this pull request |
+| Markup and edit edge cases: no-break spaces, self-closing tags past the depth limit, wrongly closed expressions, cut tag spans, many attributes, overlapping finds, open elements' IDs, unknown IDs in patches | #61, #63, #65, #67, #70, #71, #73, #78 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
 
+0. Embedding in the apps (from 9 December 2026): the host surface is `docs/integration.md`,
+   versioned 1.0.0-rc.1 (`CHANGELOG.md`). Keep it small and documented; a change to it goes
+   in the changelog. `examples/host-demo` and its smoke test must keep passing.
+   Its end-to-end cases (`qa/e2e/README.md`) all run: the five that waited on #114, #115,
+   #116, #118 and #119 run by default since those were fixed (#132). Run `views-qa.yml` by hand once
+   the machines are listed in `ISONOMIC_QA_MACHINES`.
 1. Done 29 November: macOS green on a manual run; `UI_REF` at isonomic-ui `881f9dc`
    (moved to `a209149` and then `5c64ff5` later that day for text selection, Linux checks only); the
    catalog's icons widened to the library's whole set (2,380 names, see status.md). When
@@ -51,14 +84,29 @@ Milestones 0 and 1 are merged. The build log, with every deviation, is docs/stat
 5. The 2,000-node view draws in 24.2 ms on the software renderer. Measure on a real Mac (the
    test machine is a 2020 Intel MacBook Pro) before optimizing.
 6. Parity with HTML blocks: work down "Order of work" in docs/parity.md, one issue per step
-   or part of a step, written as a brief. Step 1 is everyday content (inline spans in `Text`,
-   `Image`, text selection, line clamp). All four parts are done (#30, #32, #34, #36). Step 2, overlays and
-   feedback, is done too: `notify` and `confirm` (#38), `Dialog` (#41), `Popover` and `Menu`
-   (#43), pending and error state of `query` and `call` (#47). Step 3 has `onLoad`, Enter
-   and timers (#49, #51); `onKey`, focus and hover events remain. Step 4: 4a (#53) and
-   `RadioGroup`, `Rating` and field types are done; next is `Form` with rules (4b), then
-   multi-select and combobox. FEATURES.md is the checklist of all of it. Step 7's interaction-state
-   audit is done (`tests/cursors.rs`) and step 8's `else` is done (`Else`).
+   or part of a step. FEATURES.md is the checklist of all of it.
+   - Step 1, everyday content, is done: inline spans in `Text`, `Image`, text selection
+     and line clamp (#30, #32, #34, #36).
+   - Step 2, overlays and feedback, is done: `notify` and `confirm` (#38), `Dialog` (#41),
+     `Popover` and `Menu` (#43), pending and error state of `query` and `call` (#47).
+   - Step 3 is done: `onLoad`, Enter and timers (#49, #51), and `onKey` with `keys`,
+     `onHover`, `onFocus` and `onBlur`.
+   - Step 4: 4a (#53), `RadioGroup`, `Rating` and field types, `Form` with rules (4b,
+     #55), multi-select and combobox, the tag input (FEATURES.md 49), and the time, range,
+     date-with-time and month pickers (FEATURES.md 50), the color picker and the one-time
+     code (FEATURES.md 51) are done. Next is the invalid ring on number, select, date,
+     color and code fields (FEATURES.md 48), which needs an invalid state in the library
+     first; until then, the file through the host (FEATURES.md 52).
+   - Step 5: table sorting, paging, row clicks and cells (#104) and charts with several
+     series, stacked, donut, scatter and a legend (FEATURES.md 72) are done, and so are
+     sparklines, value formats and the progress ring. A value under the pointer on
+     charts drawn on the canvas, keyboard focus and a label on sortable table headers
+     remain.
+   - Step 6, layout: responsive prefixes, grid tracks and spans, `Stack`, sideways and
+     capped scroll areas and a `Sticky` header are done. A sticky `Table` header, a pinned
+     end while streaming, scrolling to an item, dense grids and `Split` remain.
+   - Step 7's interaction-state audit is done (`tests/cursors.rs`) and step 8's `else` is
+     done (`Else`).
 
 ## Working rules from Omar
 

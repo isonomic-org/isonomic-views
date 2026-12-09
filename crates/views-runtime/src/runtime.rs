@@ -15,6 +15,7 @@ use views_ir::{Diagnostic, Doc, Limits, NodeId, Severity};
 
 use crate::{Host, SharedHandle};
 
+mod reload;
 mod runs;
 mod text;
 
@@ -53,6 +54,13 @@ impl Frame {
             .find(|v| v.name == name)
             .map(|v| &v.value)
     }
+
+    /// The item of the innermost `For` or the row of the innermost `Table` this frame is
+    /// for, whatever name it goes by; nothing at the root.
+    pub fn item(&self) -> Option<&Value> {
+        let at = self.vars.len().checked_sub(2)?;
+        self.vars.get(at).map(|v| &v.value)
+    }
 }
 
 pub(crate) struct Parsed {
@@ -79,12 +87,15 @@ pub struct Runtime {
     pub(crate) local: RefCell<Value>,
     pub(crate) local_init: RefCell<Value>,
     pub(crate) shared_init: RefCell<Value>,
-    data: RefCell<BTreeMap<String, Value>>,
+    pub(crate) data: RefCell<BTreeMap<String, Value>>,
     parsed: RefCell<HashMap<(NodeId, String), Rc<Parsed>>>,
     cache: RefCell<HashMap<Key, Cached>>,
     seen_version: Cell<u64>,
     evals: Cell<u64>,
     pub(crate) errors: RefCell<BTreeMap<(NodeId, String), Diagnostic>>,
+    /// For each loop, the instances (one per row of the loops around it) whose rows repeat a
+    /// key, with the first key repeated.
+    pub(crate) dup_keys: RefCell<BTreeMap<NodeId, BTreeMap<Inst, String>>>,
     /// The action list held by an open `confirm`.
     pub(crate) paused: RefCell<Option<crate::ask::Paused>>,
     /// Requests to the host: those waiting for an answer and what the view can read of each.
@@ -95,6 +106,8 @@ pub struct Runtime {
     pub(crate) unasked: Cell<bool>,
     /// The time of this frame and the timers that are shown.
     pub(crate) clock: RefCell<crate::clock::Clock>,
+    /// The forms whose last submit was stopped, by a field or by having too many fields.
+    pub(crate) stopped: RefCell<crate::form::Stopped>,
     /// What the host answered for each image name.
     pub(crate) images: RefCell<BTreeMap<String, Result<ImageBytes, crate::HostError>>>,
 }
@@ -119,11 +132,13 @@ impl Runtime {
             seen_version: Cell::new(0),
             evals: Cell::new(0),
             errors: RefCell::new(BTreeMap::new()),
+            dup_keys: RefCell::default(),
             paused: RefCell::new(None),
             requests: RefCell::default(),
             loaded: Cell::new(false),
             unasked: Cell::new(false),
             clock: RefCell::default(),
+            stopped: RefCell::default(),
             images: RefCell::new(BTreeMap::new()),
         };
         let mut rt = rt;
@@ -138,6 +153,10 @@ impl Runtime {
         self.errors
             .borrow_mut()
             .retain(|(id, _), _| self.doc.nodes.contains_key(id));
+        self.end_orphaned();
+        self.dup_keys
+            .borrow_mut()
+            .retain(|id, _| self.doc.nodes.contains_key(id));
         let removed: Vec<NodeId> = self
             .parsed
             .borrow()
@@ -188,7 +207,7 @@ impl Runtime {
     }
 
     /// Ask the host for every `data.<name>` the view reads that is not loaded yet.
-    fn fetch_data(&self) {
+    pub(crate) fn fetch_data(&self) {
         let mut names = BTreeSet::new();
         for n in self.doc.nodes.values() {
             for prop in n.bindings.keys() {
@@ -261,6 +280,11 @@ impl Runtime {
     /// Runtime problems: expression errors and denied host requests.
     pub fn diagnostics(&self) -> Vec<Diagnostic> {
         self.errors.borrow().values().cloned().collect()
+    }
+
+    /// Whether the last evaluation of `prop` on `id` failed with an error.
+    pub fn failed(&self, id: NodeId, prop: &str) -> bool {
+        self.errors.borrow().contains_key(&(id, prop.to_string()))
     }
 
     pub(crate) fn parsed(&self, id: NodeId, prop: &str) -> Option<Rc<Parsed>> {

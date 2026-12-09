@@ -1,0 +1,17 @@
+<View version="0.1" title="Report schedule" local={{ month: "2027-03", send: "2027-04-02T09:30", sent: 0 }}>
+  <Card title="Schedule the monthly report" description="Choose the month the report covers and when it goes out.">
+    <Form onSubmit={set(local.sent, local.sent + 1); notify("Report scheduled", "success")}>
+      <Row class="gap-3 items-start">
+        <MonthPicker bind={local.month} label="Month covered" min="2026-07" max="2027-06" required description="The last twelve months are kept." />
+        <DatePicker time bind={local.send} label="Send on" hours="12" min="2027-04-01T08:00" required description="Not before April 1 at 8:00 AM." error={local.send && date(local.send) < addMonths(date(local.month), 1) ? "Send it after the month has ended." : null} />
+      </Row>
+      <Callout tone="info">
+        {"The report for " + formatDate(local.month, "MMMM yyyy") + " goes out on " + formatDate(local.send, "EEEE, MMMM d") + " at " + formatTime(local.send, "h:mm a") + "."}
+      </Callout>
+      <Row class="gap-2 items-center">
+        <Button type="submit" variant="primary" icon="send">Schedule</Button>
+        <Button type="reset" variant="ghost">Start over</Button>
+      </Row>
+    </Form>
+  </Card>
+</View>

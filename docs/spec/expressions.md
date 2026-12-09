@@ -14,7 +14,10 @@ JavaScript-like, deliberately small:
 - Calls to named functions only. Lambdas `x => ...` and `(a, b) => ...` only as arguments.
 - Action lists: `;`-separated calls (`parse_seq`).
 
-Parsing never recurses deeper than 48 levels. A parse error says whether the input simply
+Parsing never recurses deeper than 48 levels, and no expression tree is taller than 128 levels
+(`MAX_HEIGHT`). The height counts each operator of a chain such as `1 + 1 + 1` or `a.b.c`, so a
+formula too long to evaluate safely is a parse error ("expression nested too deeply"), never a
+stack overflow. A parse error says whether the input simply
 ended early (`incomplete`), so a streaming caller holds the expression back instead of
 reporting it.
 
@@ -26,6 +29,8 @@ reporting it.
 - Values: null, boolean, number (f64), text, list, record, date (days since 1970-01-01).
 - Missing data is forgiving: a missing field is null, arithmetic with null is null, and most
   functions return null for null input, so a half-streamed view shows blanks, not errors.
+  A wrong number of arguments is a fault of the formula, so it is an error whatever the
+  values are: `abs(null, 1)` fails as `abs(1, 1)` does. `date` takes one argument or three.
 - `+` concatenates when either side is text; dates take `date + n` and `date - date`.
 - Formatting is fixed to English conventions in this milestone (`1,234.50`, `$`, `Nov 14, 2026`).
 
@@ -39,10 +44,32 @@ authoring guide.
 nothing is found, as a position a view can compare. A pad or a repeat longer than
 `max_text` is a size error, checked before the text is built.
 
+`slice(list_or_text, start, end?)` counts in items or characters: a negative position counts
+from the end (`slice(l, -1)` is the last item), positions past either end are clamped, a
+fraction is cut toward zero, NaN counts as 0, and an `end` at or before `start` gives an empty
+part.
+
 `today()`, `now()` and `formatTime()` read the scope name `$clock` (`views_expr::CLOCK`,
 built with `clock_value(seconds, offset_minutes)`), which no view can write. A formula is
 still a pure function of its scope: without that name the first two are null. `now()` is
 seconds since 1970, so two of them subtract to a length of time, which `duration()` shows.
+
+The pickers store text that compares with `<` and `>`: a time of day (`"09:30"`), a day
+with a time (`"2027-03-14T09:30"`) and a month (`"2027-03"`). `formatTime()` takes the
+first two as well as seconds and shows them as written, in no time zone (`parse_clock`,
+`parse_stamp`); other text is a type error. The date functions read the day of a day with
+a time, and a month as its first day (`parse_month`), so `formatDate(m, "MMMM yyyy")`
+shows a month and `addMonths(date(m), 1)` is the first day of the next.
+
+Dates run from 0001-01-01 to 9999-12-31, the years `date(text)` reads. `date(y, m, d)`,
+`addDays`, `addMonths`, `date + n`, `date - n` and `today()` give null for a day outside
+that range, and for a count that is NaN or infinite; a fraction of a day or month is cut
+toward zero. No date arithmetic can overflow, also on a date a host passes in.
+
+`sortBy(list, x => key, desc?)` orders keys of any kind and never fails: numbers, then text,
+dates, true and false, then other values (lists and records, kept in their order), each kind
+in its own order. `desc` reverses that order. A key that is null or NaN, a missing field,
+comes last either way. Items with equal keys keep their order.
 
 ## Dependencies
 
