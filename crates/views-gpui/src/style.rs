@@ -61,6 +61,10 @@ pub struct Tokens {
     pub chart: [Hsla; 5],
     /// The grid lines behind a chart.
     pub chart_grid: Hsla,
+    /// An accordion's surface.
+    pub accordion: Hsla,
+    /// No color at all, for the parts drawn on a surface.
+    pub clear: Hsla,
     pub blue: Hsla,
     pub green: Hsla,
     pub red: Hsla,
@@ -100,6 +104,17 @@ pub fn appearance(cx: &App) -> Appearance {
     }
 }
 
+/// An `Accordion`'s box, drawn around its sections as a `Card`'s is: full width, a one-pixel
+/// rounded border in the border color, on the accordion's surface. The border is painted over
+/// the sections, so its corners stay whole.
+pub fn accordion_box<E: Styled>(e: E, t: &Tokens) -> E {
+    e.w_full()
+        .border_1()
+        .border_color(t.border)
+        .rounded(t.radius_lg)
+        .bg(t.accordion)
+}
+
 /// The current theme as tokens.
 pub fn tokens(cx: &App) -> Tokens {
     let t = cx.theme();
@@ -131,6 +146,8 @@ pub fn tokens(cx: &App) -> Tokens {
         table_foot_foreground: t.table_foot_foreground,
         chart: [t.chart_1, t.chart_2, t.chart_3, t.chart_4, t.chart_5],
         chart_grid: t.chart_grid,
+        accordion: *t.tokens.accordion,
+        clear: t.transparent,
         blue: t.blue,
         green: t.green,
         red: t.red,

@@ -300,3 +300,38 @@ fn text_positions_padding_and_repeats() {
         ErrorKind::Function
     );
 }
+
+#[test]
+fn slice_counts_negative_positions_from_the_end() {
+    assert_eq!(text("slice([1, 2, 3], -1)"), "3");
+    assert_eq!(text("slice([1, 2, 3], 1, -1)"), "2");
+    assert_eq!(text("slice('abc', -2)"), "bc");
+    assert_eq!(text("slice('abc', -5)"), "abc");
+    assert_eq!(text("slice([1, 2, 3], -1, -2)"), "");
+    assert_eq!(text("slice([1, 2, 3], 1.7, 9)"), "2, 3");
+    assert_eq!(text("slice('héllo', -4, -1)"), "éll");
+    assert_eq!(text("slice([1, 2, 3], 1, null)"), "2, 3");
+    assert_eq!(text("slice([1, 2, 3], 1, 'x')"), "2, 3");
+}
+
+#[test]
+fn slice_with_positions_that_are_no_finite_numbers() {
+    // NaN counts as 0; an infinite position is past that end and is clamped.
+    assert_eq!(text("slice([1, 2, 3], num('NaN'))"), "1, 2, 3");
+    assert_eq!(text("slice([1, 2, 3], 1, num('NaN'))"), "");
+    assert_eq!(text("slice('abc', sqrt(-1), 2)"), "ab");
+    assert_eq!(text("slice('abc', num('inf'))"), "");
+    assert_eq!(text("slice('abc', -num('inf'))"), "abc");
+    assert_eq!(text("slice([1, 2, 3], 0, num('inf'))"), "1, 2, 3");
+    assert_eq!(text("slice([1, 2, 3], 0, -num('inf'))"), "");
+    assert_eq!(text("slice([1, 2, 3], -num('inf'), num('inf'))"), "1, 2, 3");
+}
+
+#[test]
+fn slice_of_nothing_with_negative_positions() {
+    assert_eq!(text("slice([], -1)"), "");
+    assert_eq!(text("slice([], -3, -1)"), "");
+    assert_eq!(text("slice('', -1)"), "");
+    assert_eq!(text("slice('', -2, 5)"), "");
+    assert_eq!(text("len(slice([], -1))"), "0");
+}

@@ -56,6 +56,7 @@ move its oldest entries into a file of their own and leave a pointer, as those f
 | Fixes from the demo app's end-to-end run: Tab, scrolling, element budget, Stat text, long lists, double press, toasts | #114 to #121 | merged (#132) |
 | Stress and integration tests | | merged (#130) |
 | Request cancel and timeout, source cut while streaming, `duplicate-key`, hermetic test check | | merged (#113) |
+| `slice` counts negative positions from the end; an `Accordion`'s rounded border drawn whole | #128, #129 | merged (#133) |
 | Argument counts with null data, the sum of nothing, menu items in the schema, long wrong names | #93, #95 to #97 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 

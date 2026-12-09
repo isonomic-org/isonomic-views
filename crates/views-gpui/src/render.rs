@@ -477,8 +477,13 @@ impl ViewPane {
                 .map(|(i, _)| i)
                 .collect(),
         };
-        let mut acc =
-            Accordion::new(self.eid(id, frame)).multiple(self.flag(id, "multiple", frame));
+        // The box is drawn here, as a Card's is: a border paints over the sections, so its
+        // rounded corners stay whole, and the sections show the box's surface through.
+        let theme = style::tokens(cx);
+        let mut acc = Accordion::new(self.eid(id, frame))
+            .multiple(self.flag(id, "multiple", frame))
+            .bordered(false);
+        let clear = theme.clear;
         for (i, s) in sections.iter().enumerate() {
             let title = self.s(*s, "title", frame).unwrap_or_default();
             let is_open = open.contains(&i);
@@ -488,7 +493,7 @@ impl ViewPane {
                 None
             };
             acc = acc.item(move |item| {
-                let item = item.title(title).open(is_open);
+                let item = item.title(title).open(is_open).bg(clear);
                 match body {
                     Some(b) => item.child(b),
                     None => item,
@@ -501,7 +506,7 @@ impl ViewPane {
             cx.notify();
         }));
         let class = self.class(id);
-        style::apply(div().w_full(), class.as_deref(), cx)
+        style::apply(style::accordion_box(div(), &theme), class.as_deref(), cx)
             .child(acc)
             .into_any_element()
     }

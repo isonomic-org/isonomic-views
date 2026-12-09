@@ -338,29 +338,18 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "slice" => {
             one(2, 3)?;
-            let start = num(n, &v[1])?.max(0.0) as usize;
+            let start = num(n, &v[1])?;
+            let end = v.get(2).and_then(Value::as_num);
             match &v[0] {
                 Value::Str(s) => {
                     let chars: Vec<char> = s.chars().collect();
-                    let end = v
-                        .get(2)
-                        .and_then(Value::as_num)
-                        .map_or(chars.len(), |e| e.max(0.0) as usize);
-                    Value::str(
-                        chars[start.min(chars.len())
-                            ..end.clamp(start.min(chars.len()), chars.len())]
-                            .iter()
-                            .collect::<String>(),
-                    )
+                    let (a, b) = slice_bounds(chars.len(), start, end);
+                    Value::str(chars[a..b].iter().collect::<String>())
                 }
                 other => {
                     let l = list(n, other)?;
-                    let end = v
-                        .get(2)
-                        .and_then(Value::as_num)
-                        .map_or(l.len(), |e| e.max(0.0) as usize);
-                    let s = start.min(l.len());
-                    Value::list(l[s..end.clamp(s, l.len())].to_vec())
+                    let (a, b) = slice_bounds(l.len(), start, end);
+                    Value::list(l[a..b].to_vec())
                 }
             }
         }
@@ -552,4 +541,16 @@ pub fn is_email(s: &str) -> bool {
         && parts.len() >= 2
         && parts.iter().all(|p| !p.is_empty())
         && parts.last().is_some_and(|t| t.chars().count() >= 2)
+}
+
+/// Positions for `slice`: a negative one counts from the end; both are clamped to the length and `end` never precedes `start`.
+fn slice_bounds(len: usize, start: f64, end: Option<f64>) -> (usize, usize) {
+    let at = |p: f64| -> usize {
+        let p = if p.is_nan() { 0.0 } else { p.trunc() };
+        let p = if p < 0.0 { len as f64 + p } else { p };
+        p.clamp(0.0, len as f64) as usize
+    };
+    let a = at(start);
+    let b = end.map_or(len, at);
+    (a, b.max(a))
 }

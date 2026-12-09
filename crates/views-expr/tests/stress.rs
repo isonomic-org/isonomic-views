@@ -249,7 +249,6 @@ fn compact_moves_to_the_next_unit_when_rounding_reaches_it() {
 }
 
 #[test]
-#[ignore = "negative positions in slice are ignored: https://github.com/isonomic-org/isonomic-views/issues/128"]
 fn slice_counts_negative_positions_from_the_end() {
     assert_eq!(text("slice([1, 2, 3], -1)"), "3");
     assert_eq!(text("slice([1, 2, 3], 1, -1)"), "2");
