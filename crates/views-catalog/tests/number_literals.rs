@@ -39,3 +39,13 @@ fn props_with_their_own_checks_report_a_word_once() {
         }
     }
 }
+
+#[test]
+fn a_word_in_a_binding_is_a_name_not_a_number() {
+    for body in [
+        r#"<TagInput bind={local.t} max={inf} />"#,
+        r#"<Text lines={NaN}>a</Text>"#,
+    ] {
+        assert_eq!(codes(body), ["unknown-name"], "{body}");
+    }
+}

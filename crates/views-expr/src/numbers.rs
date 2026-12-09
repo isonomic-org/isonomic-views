@@ -28,14 +28,17 @@ pub(crate) fn of_text(text: &str) -> Option<f64> {
 }
 
 /// `abs` (not negative) as decimal text with `decimals` places, a half away from zero. The
-/// rounding works on the exact decimal expansion, so `0.125` is a tie and `0.1` (just above
-/// `0.1000…`) is not.
+/// rounding works on the shortest decimal text of the number, the one `fmt_num` shows, so
+/// `1.45` is a tie that rounds to `1.5` although the stored value is just below `1.45`.
 pub(crate) fn fixed(abs: f64, decimals: usize) -> String {
-    // 60 places hold every digit that can decide a rounding to at most 10 places.
-    let exact = format!("{abs:.60}");
-    let point = exact.find('.').unwrap_or(exact.len());
-    let mut digits: Vec<u8> = exact.bytes().filter(|b| *b != b'.').collect();
+    // The shortest text that reads back as the same number; never in exponent form.
+    let shortest = format!("{abs}");
+    let point = shortest.find('.').unwrap_or(shortest.len());
+    let mut digits: Vec<u8> = shortest.bytes().filter(|b| *b != b'.').collect();
     let keep = point + decimals;
+    if digits.len() < keep + 1 {
+        digits.resize(keep + 1, b'0');
+    }
     let up = digits.get(keep).is_some_and(|d| *d >= b'5');
     digits.truncate(keep);
     let mut int_len = point;
@@ -73,7 +76,10 @@ mod tests {
         assert_eq!(fixed(2.5, 0), "3");
         assert_eq!(fixed(0.125, 2), "0.13");
         assert_eq!(fixed(0.1, 3), "0.100");
-        assert_eq!(fixed(9.995, 2), "9.99");
+        assert_eq!(fixed(9.995, 2), "10.00");
+        assert_eq!(fixed(1.45, 1), "1.5");
+        assert_eq!(fixed(3.0, 2), "3.00");
+        assert_eq!(fixed(1e-7, 2), "0.00");
         assert_eq!(fixed(99.5, 0), "100");
         assert_eq!(fixed(0.0, 2), "0.00");
         assert_eq!(fixed(1e300, 0).len(), 301);

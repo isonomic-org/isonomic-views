@@ -16,11 +16,17 @@ pub(super) fn number(s: &str) -> Option<f64> {
 }
 
 /// `prop` written as a number: a literal one that is finite (any other literal is already
-/// reported as no number), or a binding that is a number as it is written.
+/// reported as no number), or a binding of digits, like `max={12}`. A word in a binding,
+/// like `max={inf}`, is a name and is reported as one.
 pub(super) fn written(n: &Node, prop: &str) -> Option<f64> {
     match n.props.get(prop) {
         Some(s) => number(s),
-        None => n.bindings.get(prop)?.trim().parse().ok(),
+        None => {
+            let s = n.bindings.get(prop)?.trim();
+            let digits =
+                |b: u8| b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'.' | b'e' | b'E');
+            s.bytes().all(digits).then(|| s.parse().ok()).flatten()
+        }
     }
 }
 

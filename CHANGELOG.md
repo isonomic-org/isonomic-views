@@ -20,8 +20,9 @@ workspace shares one version.
 
 ### Changed
 
-- `number`, `currency`, `percent` and `round` round a half away from zero by one rule, so
-  they agree; `round` of a very large number stays finite.
+- `number`, `currency`, `percent` and `round` round by one rule, so they agree: the
+  shortest decimal text of the number, a half away from zero (`round(1.45, 1)` is 1.5,
+  `number(2.5)` is `3`); `round` of a very large number stays finite.
 - `compact` moves to the next unit when rounding reaches it (`1M`, not `1000K`) and shows
   infinity as `∞`; `currency` keeps the sign of negative infinity.
 - `num` of `NaN`, `inf`, `infinity` or a number too large to hold is null.

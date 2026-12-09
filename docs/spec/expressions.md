@@ -49,9 +49,10 @@ from the end (`slice(l, -1)` is the last item), positions past either end are cl
 fraction is cut toward zero, NaN counts as 0, and an `end` at or before `start` gives an empty
 part.
 
-`round`, `number`, `currency` and `percent` round a half away from zero, by one rule on the
-exact value, so they agree: `round(2.5)` is 3, `number(2.5)` is `3`, `currency(0.125)` is
-`$0.13`. A number too large to have a fraction is already rounded and comes back unchanged.
+`round`, `number`, `currency` and `percent` round by one rule, so they agree: the shortest
+decimal text of the number (what `fmt_num` shows) is rounded a half away from zero.
+`round(2.5)` is 3, `round(1.45, 1)` is 1.5, `round(1.005, 2)` is 1.01, `number(2.5)` is `3`,
+`currency(0.125)` is `$0.13`. A number too large to have a fraction is already rounded and comes back unchanged.
 `compact` takes the unit of the rounded value (`999999` is `1M`, not `1000K`). Every format
 writes an infinite number as `∞` with its sign: `compact` gives `-∞`, `currency` `-$∞`.
 `num(text)` reads digits with an optional sign, point, exponent and thousands commas; other

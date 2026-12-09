@@ -39,8 +39,10 @@ fn formats_round_half_away_from_zero() {
     assert_eq!(currency(2.5, "JPY", None), "¥3");
     assert_eq!(percent(0.125, 0), "13%");
     assert_eq!(percent(0.0625, 1), "6.3%");
-    // Not a tie: 1.005 is stored just below 1.005.
-    assert_eq!(grouped(1.005, 2), "1.00");
+    // The number as it is written is rounded, not the binary value just below it.
+    assert_eq!(grouped(1.005, 2), "1.01");
+    assert_eq!(grouped(1.45, 1), "1.5");
+    assert_eq!(grouped(2.675, 2), "2.68");
 }
 
 #[test]
@@ -57,6 +59,15 @@ fn round_and_number_agree() {
         assert_eq!(rounded, text(&format!("number({x}, {d})")), "{x} to {d}");
     }
     assert_eq!(text("round(2.5)"), "3");
+    assert_eq!(text("round(0.125, 2)"), "0.13");
+    assert_eq!(text("round(0.15, 1)"), "0.2");
+    assert_eq!(text("round(1.45, 1)"), "1.5");
+    assert_eq!(text("round(4.35, 1)"), "4.4");
+    assert_eq!(text("round(2.675, 2)"), "2.68");
+    assert_eq!(text("round(1.005, 2)"), "1.01");
+    assert_eq!(text("round(-1.45, 1)"), "-1.5");
+    assert_eq!(text("number(1.45, 1)"), "1.5");
+    assert_eq!(text("number(0.15, 1)"), "0.2");
     assert_eq!(text("round(-0.125, 2)"), "-0.13");
 }
 
