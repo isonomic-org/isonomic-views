@@ -126,6 +126,7 @@ impl ViewPane {
                     || (cut && !rows.gone(doc, k)))
         };
         self.held.retain(|k, _| live(k));
+        self.visits.retain(live);
         self.markdown.retain(|k, _| live(k));
         let keep = |id: NodeId, inst: &Inst| live(&(id, inst.clone()));
         match cut {

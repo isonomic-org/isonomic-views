@@ -5,10 +5,13 @@
 //!
 //! A submit first looks at every field the form shows, through `If`, `Else` and `For`. A
 //! field that breaks a rule (see `rules.rs`), or whose `error` is not empty, stops it, and
-//! the form remembers that it was stopped so that those fields can say what is wrong. A reset puts
-//! the fields bound to `local` state back to what the view declared.
+//! the form remembers that it was stopped so that those fields can say what is wrong. A
+//! submit that goes through gives `onSubmit` the fields' values as `event`, and while a
+//! request it started waits for its answer the form is pending and takes no other submit.
+//! A reset puts the fields bound to `local` state back to what the view declared, and with
+//! `resetShared` also those bound to `shared` state.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use views_expr::Value;
 use views_ir::{Kind, NodeId};
@@ -144,19 +147,69 @@ impl Runtime {
     pub fn form_problems(&self, form: NodeId, frame: &Frame) -> Vec<NodeId> {
         self.form_fields(form, frame)
             .into_iter()
-            .filter(|(id, f)| {
-                !self.flag(*id, "disabled", f)
-                    && (self.field_problem(*id, f).is_some() || !blank(&self.eval(*id, "error", f)))
-            })
+            .filter(|(id, f)| self.stops(*id, f))
             .map(|(id, _)| id)
             .collect()
     }
 
-    /// Submit the form: run its `onSubmit` unless a field stops it or it has more than
+    /// The first field in document order that stops a submit of the form now, with its
+    /// frame: the one a stopped submit puts the focus in.
+    pub fn form_first_problem(&self, form: NodeId, frame: &Frame) -> Option<(NodeId, Frame)> {
+        self.form_fields(form, frame)
+            .into_iter()
+            .find(|(id, f)| self.stops(*id, f))
+    }
+
+    /// Whether the field `id` stops a submit: it is not disabled, and it breaks a rule or
+    /// carries an error.
+    fn stops(&self, id: NodeId, f: &Frame) -> bool {
+        !self.flag(id, "disabled", f)
+            && (self.field_problem(id, f).is_some() || !blank(&self.eval(id, "error", f)))
+    }
+
+    /// The state path the field `id` is bound to, if its `bind` is a path.
+    fn bound_path(&self, id: NodeId, frame: &Frame) -> Option<Vec<String>> {
+        self.parsed(id, "bind")
+            .and_then(|p| p.expr.as_ref().ok().and_then(views_expr::Expr::as_path))
+            .and_then(|p| self.resolve(&p, frame).ok())
+    }
+
+    /// The values of the form's fields as one record, each under the last part of the path
+    /// its field is bound to (`local.email` gives `email`). When two fields end in the same
+    /// name the first keeps it. Disabled fields are left out.
+    pub fn form_values(&self, form: NodeId, frame: &Frame) -> Value {
+        let mut out = BTreeMap::new();
+        for (id, f) in self.form_fields(form, frame) {
+            if self.flag(id, "disabled", &f) {
+                continue;
+            }
+            if let Some(name) = self.bound_path(id, &f).and_then(|p| p.last().cloned()) {
+                out.entry(name).or_insert_with(|| self.eval(id, "bind", &f));
+            }
+        }
+        Value::map(out)
+    }
+
+    /// Whether a request that the form's `onSubmit` started still waits for its answer.
+    /// While it does, the form takes no other submit and its submit buttons are busy.
+    pub fn form_pending(&self, form: NodeId, frame: &Frame) -> bool {
+        self.requests
+            .borrow()
+            .waiting
+            .iter()
+            .any(|w| w.id == Some(form) && w.prop == "onSubmit" && w.frame.inst == frame.inst)
+    }
+
+    /// Submit the form: run its `onSubmit`, with the fields' values
+    /// ([`Runtime::form_values`]) as `event`, unless a field stops it or it has more than
     /// [`MAX_FORM_FIELDS`] fields. Returns no effects when it was stopped;
     /// [`Runtime::form_stopped`] then says so, and [`Runtime::form_note`] gives the reason
-    /// when it was not a field.
+    /// when it was not a field. While the form is pending ([`Runtime::form_pending`]) a
+    /// submit does nothing.
     pub fn submit(&self, form: NodeId, frame: &Frame) -> Vec<Effect> {
+        if self.form_pending(form, frame) {
+            return vec![];
+        }
         let key = (form, frame.inst.clone());
         let stop = if self.form_fields(form, frame).len() > MAX_FORM_FIELDS {
             Some(Stop::TooManyFields)
@@ -170,23 +223,28 @@ impl Runtime {
             return vec![];
         }
         self.stopped.borrow_mut().remove(&key);
-        self.dispatch(form, "onSubmit", frame, Value::Null)
+        let values = self.form_values(form, frame);
+        self.dispatch(form, "onSubmit", frame, values)
     }
 
     /// Reset the form: every field bound to `local` state goes back to the value the view
     /// declared for it, the form is no longer stopped, and its `onReset` runs. A field of a
-    /// list row the view did not declare (one added later) keeps what it holds.
+    /// list row the view did not declare (one added later) keeps what it holds. A field
+    /// bound to `shared` state keeps what it holds unless the form has `resetShared`; then
+    /// it goes back to what the view declared, a write the store may refuse like any other.
     pub fn reset(&self, form: NodeId, frame: &Frame) -> Vec<Effect> {
+        let shared = self.flag(form, "resetShared", frame);
         for (id, f) in self.form_fields(form, frame) {
-            let path = self
-                .parsed(id, "bind")
-                .and_then(|p| p.expr.as_ref().ok().and_then(views_expr::Expr::as_path))
-                .and_then(|p| self.resolve(&p, &f).ok());
-            if let Some(path) = path.filter(|p| p.first().is_some_and(|r| r == "local")) {
-                let first = declared(&self.local_init.borrow(), &path[1..]);
-                if let Some(first) = first {
-                    let _ = self.set(&path, first);
-                }
+            let Some(path) = self.bound_path(id, &f) else {
+                continue;
+            };
+            let first = match path.first().map(String::as_str) {
+                Some("local") => declared(&self.local_init.borrow(), &path[1..]),
+                Some("shared") if shared => declared(&self.shared_init.borrow(), &path[1..]),
+                _ => None,
+            };
+            if let Some(first) = first {
+                let _ = self.set(&path, first);
             }
         }
         self.stopped

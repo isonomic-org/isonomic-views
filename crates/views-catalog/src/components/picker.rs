@@ -5,7 +5,7 @@
 //! code.
 
 use super::layout_text::{
-    DESCRIPTION, DISABLED, ERROR, LABEL, ON_CHANGE, PLACEHOLDER, REQUIRED, p,
+    DESCRIPTION, DISABLED, ERROR, LABEL, MESSAGES, ON_CHANGE, PLACEHOLDER, REQUIRED, p,
 };
 use crate::{Category as C, Children, Component, Type::*};
 
@@ -26,6 +26,7 @@ pub const TIME_PICKER: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
+        MESSAGES,
         p(
             "step",
             Number,
@@ -69,6 +70,7 @@ pub const MONTH_PICKER: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
+        MESSAGES,
         PLACEHOLDER,
         p(
             "min",
@@ -99,6 +101,7 @@ pub const TAG_INPUT: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
+        MESSAGES,
         PLACEHOLDER,
         p(
             "max",
@@ -133,6 +136,7 @@ pub const COLOR_PICKER: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
+        MESSAGES,
         DISABLED,
         ON_CHANGE,
     ],
@@ -167,6 +171,7 @@ pub const CODE_INPUT: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
+        MESSAGES,
         DISABLED,
         ON_CHANGE,
         p(

@@ -4,7 +4,7 @@
 //! Choice inputs beyond the first ten: a radio group, a star rating and a combobox.
 
 use super::layout_text::{
-    DESCRIPTION, DISABLED, ERROR, LABEL, ON_CHANGE, PLACEHOLDER, REQUIRED, p,
+    DESCRIPTION, DISABLED, ERROR, LABEL, MESSAGES, ON_CHANGE, PLACEHOLDER, REQUIRED, p,
 };
 use crate::{Category as C, Children, Component, Type::*};
 
@@ -27,6 +27,7 @@ pub const RADIO_GROUP: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
+        MESSAGES,
         p(
             "direction",
             Enum(&["vertical", "horizontal"]),
@@ -52,6 +53,7 @@ pub const RATING: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
+        MESSAGES,
         DISABLED,
         ON_CHANGE,
     ],
@@ -81,6 +83,7 @@ pub const COMBOBOX: Component = Component {
         DESCRIPTION,
         REQUIRED,
         ERROR,
+        MESSAGES,
         PLACEHOLDER,
         p(
             "empty",

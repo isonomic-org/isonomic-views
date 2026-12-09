@@ -109,6 +109,8 @@ impl ViewPane {
         v: Value,
         cx: &mut Context<Self>,
     ) {
+        // A field disabled while it had the focus still forgets the value it took it with.
+        self.visited(id, f, on);
         if self.flag(id, "disabled", f) {
             return;
         }

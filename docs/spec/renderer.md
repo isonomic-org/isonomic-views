@@ -109,8 +109,14 @@ nothing. Inside a `Form` (`form.rs`) a field without `onSubmit` submits the form
 required one stops the submit, while its own `onSubmit` does not run without a number. A
 `Button` runs `onClick` and then submits or resets the form its `type` names; the pane
 notes the form around each field and button as it draws them. A field of a stopped
-form that breaks a rule shows the runtime's line for that rule as its error, unless the
-view's own `error` speaks or the field is disabled. The content of a `Dialog` or a
+form that breaks a rule shows `Runtime::field_line` as its error, unless the view's own
+`error` speaks or the field is disabled. So does a text field, text area or number field
+the reader changed and then left (the value when it lost the focus differs from the one it
+had when it took it), before any submit; a field only visited says nothing, and a reset
+forgets the visits of its form's fields, also of the one that has the focus. A stopped submit puts the focus in the first field that stops it, in the next
+frame, when that field is a text field, a text area or a number field (other controls keep
+the focus where it was). While the form is pending (`Runtime::form_pending`), its submit
+buttons are drawn busy and disabled, and Enter in its fields submits nothing. The content of a `Dialog` or a
 `Popover` is drawn with no form around it, so a form reaches no field or button in one. A
 form stopped for having too many fields shows `Runtime::form_note` as a line under its
 fields. A required `Checkbox` or `Switch` has

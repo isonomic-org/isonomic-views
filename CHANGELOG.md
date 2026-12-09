@@ -7,6 +7,16 @@ workspace shares one version.
 
 ### Added
 
+- `pattern` on `TextField` and `TextArea` (`digits`, `letters`, `alphanumeric`, `slug`,
+  `phone`), checked by a `Form` in one pass over the text; `views_runtime::PATTERNS`,
+  `pattern_holds` and `pattern_text`.
+- `messages` on every form field: the view's own words for a rule; `Runtime::field_line`.
+- A `Form`'s `onSubmit` gets the fields' values as `event` (`Runtime::form_values`).
+- `Runtime::form_pending`: while a request a form's submit started waits, the form takes
+  no submit and its submit buttons are busy and disabled.
+- `resetShared` on `Form`: a reset also puts fields bound to shared state back.
+- A text field, text area or number field changed and left shows its broken rule before
+  any submit; a stopped submit puts the focus in the first wrong field (`Runtime::form_first_problem`).
 - A frame cut by its budget gives a `limit` warning on the first node it did not draw.
 - `cargo xtask deps` fails when a package other than `ui` names the component library or the
   framework in code or in a manifest.

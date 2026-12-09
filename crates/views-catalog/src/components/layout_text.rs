@@ -26,6 +26,11 @@ pub(crate) const ERROR: Prop = p(
     Text,
     "What is wrong with the value, shown under the field in place of the help text. Null or empty means nothing is wrong.",
 );
+pub(crate) const MESSAGES: Prop = p(
+    "messages",
+    Record,
+    "Own words for a Form rule, by its prop: {required: \"Tell us your name.\"}.",
+);
 pub(crate) const DISABLED: Prop = p("disabled", Bool, "Not interactive.");
 pub(crate) const ON_CHANGE: Prop = p(
     "onChange",
