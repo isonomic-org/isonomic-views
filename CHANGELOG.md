@@ -11,6 +11,10 @@ workspace shares one version.
 - Spec text (`docs/spec/renderer-tables.md`) and tests for a table's default columns, the
   `percent` and `date` column formats and how a `List` draws its items; corpus view
   `campaign-results`.
+- `Runtime::open_link` and `Runtime::text_images`: a followed link and the pictures in a
+  text body go to the host as the `open` action and an `Image` do. `text_images` takes the
+  instance of the body, so each instance inside a `For` has its own picture warning, and
+  `Runtime::keep_text_images` drops those of instances no longer drawn.
 - `ViewPane::title`: the view's `title` for the host; it is also the accessible name of the
   view's root.
 - A `Grid cols` constant outside 1 to 6, or a fraction, is a `bad-value` warning.
@@ -40,6 +44,15 @@ workspace shares one version.
 ### Changed
 
 - A `List` record with a description and no title shows the description alone.
+- A link in `Markdown` opens through `Host::open` only, never through the system, and a
+  refusal warns as a refused `open` does. A refused `Link to` now warns too.
+- A picture in `Markdown` is an asset name the host provides, as for `Image`; a URL or path is
+  refused without asking. A refused picture is not loaded; the body is drawn as written and the
+  text view draws no picture in its place. Nothing in a body is loaded from an address.
+- `views_runtime::is_location` ignores case and also refuses `file:`, `blob:`, `mailto:`,
+  `javascript:` and similar addresses, `~/` paths and drive letters (`C:/x`, `a:`). Catalog
+  validation now reports `url-not-allowed` (an error) for `asset` values it used to accept:
+  such addresses, schemes in any case (`HTTPS://`, `Data:`), drive letters and `~/` paths.
 - A button, a link, a `Menu` or `Popover` opener or a toggle (`Checkbox`, `Switch`,
   `SegmentedControl`, `Rating`, `ColorPicker`, `CodeInput`) in a `View`, `Col`, `Card`, `Tab`,
   `Section`, `Form`, `Sticky`, `ScrollArea`, `Dialog` or a `Popover`'s body keeps its natural
