@@ -213,16 +213,24 @@ fn pick(list: &'static [&'static str], v: &str) -> Option<&'static str> {
     list.iter().copied().find(|x| *x == v)
 }
 
+/// A number written as the guide lists it: digits only, no sign, no leading zero.
+fn plain<T: std::str::FromStr>(v: &str) -> Option<T> {
+    let digits = !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit());
+    (digits && (v == "0" || !v.starts_with('0')))
+        .then(|| v.parse().ok())
+        .flatten()
+}
+
 fn step(v: &str) -> Option<u8> {
-    v.parse::<u8>().ok().filter(|n| SPACING.contains(n))
+    plain::<u8>(v).filter(|n| SPACING.contains(n))
 }
 
 fn size(v: &str) -> Option<u16> {
-    v.parse::<u16>().ok().filter(|n| SIZES.contains(n))
+    plain::<u16>(v).filter(|n| SIZES.contains(n))
 }
 
 fn cols(v: &str) -> Option<u8> {
-    v.parse::<u8>().ok().filter(|n| (1..=6).contains(n))
+    plain::<u8>(v).filter(|n| (1..=6).contains(n))
 }
 
 fn one(w: &str) -> Option<Utility> {
@@ -256,7 +264,7 @@ fn one(w: &str) -> Option<Utility> {
         _ => {
             let (k, v) = w.rsplit_once('-')?;
             match k {
-                "line-clamp" => LineClamp(v.parse::<u8>().ok().filter(|n| (1..=6).contains(n))?),
+                "line-clamp" => LineClamp(cols(v)?),
                 "gap" => Gap(step(v)?),
                 "gap-x" => GapX(step(v)?),
                 "gap-y" => GapY(step(v)?),
