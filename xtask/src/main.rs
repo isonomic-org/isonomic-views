@@ -5,6 +5,7 @@
 
 mod hermetic;
 mod host;
+mod theme;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -183,11 +184,28 @@ fn guide() -> bool {
 
 /// The headless crates' dependency closure must stay inside the allow-list, and their source
 /// must not touch the network, files or processes. No test reads the real clock (rule 8).
+/// Inside the renderer only `style.rs` reads the theme or names icons (rule 5).
 fn deps() -> bool {
     let mut ok = host::pin_agrees(&root());
     ok &= hermetic_tests();
     ok &= headless_deps();
+    ok &= theme_reads();
     ok
+}
+
+/// No renderer file but `style.rs` reads the library's theme or names its icon set.
+fn theme_reads() -> bool {
+    let bad = theme::check(&root());
+    for found in &bad {
+        eprintln!("{found} (rule 5: draw with style::Tokens, ask style for icons)");
+    }
+    if bad.is_empty() {
+        println!(
+            "renderer: {} files, only style.rs reads the theme",
+            theme::renderer_files(&root()).len()
+        );
+    }
+    bad.is_empty()
 }
 
 /// Every test file is free of the network, the real clock and real waiting.
