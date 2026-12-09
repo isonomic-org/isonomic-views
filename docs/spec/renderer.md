@@ -31,7 +31,7 @@ Each frame walks the node map from the root and builds elements through the `ui`
 | TimePicker | time picker entity (rebuilt only when `step` or `hours` changes) |
 | MonthPicker | whether its grid is open, and the year the grid shows |
 | TagInput | input entity of the box the reader types in |
-| Tabs, Accordion | selected tab; the open sections once the reader has pressed one |
+| Tabs, Accordion | selected tab; the open sections (by section) once the reader has pressed one |
 
 State for a node is dropped when the node leaves the document, and for loop instances that
 were not rendered in the frame. Bound values flow in every render (the widget is updated only
@@ -47,10 +47,9 @@ has the focus and the text is not a number, so a lone minus sign can be typed.
 `Checkbox` and `Switch` keep their label beside the box and take only the line under it.
 A field's `placeholder`, and a `TextArea`'s `rows`, follow the source after the field is
 first drawn, so an edit or a value that streams in later shows; the text the reader typed
-stays. An `Accordion` opens the sections marked `open` on every frame until the reader
-presses one, so a section that streams in after the first frame opens too. Its box is drawn
-as a `Card`'s is, a rounded border in the border color over the sections, so the corners
-stay whole.
+stays. An `Accordion`'s box is drawn as a `Card`'s is, a rounded border in the border color
+over the sections, so the corners stay whole; its sections, `Tabs`, rows, columns, grid
+columns and the view's title: [renderer-layout.md](renderer-layout.md).
 
 Every form control's `label` is its accessible name. Controls that take a name themselves
 get it directly; a `RadioGroup`, `SegmentedControl`, `Rating`, `DatePicker`, `CodeInput` or

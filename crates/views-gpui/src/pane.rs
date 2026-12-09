@@ -75,9 +75,11 @@ pub struct ViewPane {
     pub(crate) held: HashMap<StateKey, Held>,
     pub(crate) seen: HashSet<StateKey>,
     /// UI-only state: selected tab index and, once the reader has pressed one, the open
-    /// accordion sections, per instance.
+    /// accordion sections (by node), per instance.
     pub(crate) tabs: HashMap<StateKey, usize>,
-    pub(crate) open: HashMap<StateKey, Vec<usize>>,
+    pub(crate) open: HashMap<StateKey, Vec<NodeId>>,
+    /// The focus of each accordion section's header.
+    pub(crate) heads: HashMap<StateKey, FocusHandle>,
     /// The link inside a paragraph that the pointer is over, and the one it is pressing.
     pub(crate) link_hover: Option<crate::inline::LinkAt>,
     pub(crate) link_down: Option<crate::inline::LinkAt>,
@@ -177,6 +179,7 @@ impl ViewPane {
             seen: HashSet::new(),
             tabs: HashMap::new(),
             open: HashMap::new(),
+            heads: HashMap::new(),
             link_hover: None,
             link_down: None,
             no_select: false,
@@ -470,6 +473,7 @@ impl Render for ViewPane {
         self.given.retain(|k, _| held.contains_key(k));
         self.tabs.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.open.retain(|k, _| doc.nodes.contains_key(&k.0));
+        self.heads.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.tables.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.expanded.retain(|k| doc.nodes.contains_key(&k.0));
         self.cut.retain(|k| doc.nodes.contains_key(&k.0));
