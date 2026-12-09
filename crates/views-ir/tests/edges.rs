@@ -291,9 +291,31 @@ fn growing_next_to_a_keyed_sibling_keeps_every_id_in_place() {
             r#"<View><Row key="q" /><Col><Text>c</Text></Col><Col><Text>c</Te"#,
             r#"<View><Row key="q" /><Col><Text>c</Text></Col><Col><Text>c</Text></Col><Col><Text>c</"#,
         ),
+        (
+            r#"<View><Col></Col><Row key="q" /><Col>"#,
+            r#"<View><Col></Col><Row key="q" /><Col></Col><Col>"#,
+        ),
+        (
+            r#"<View><Col><Text>c</Text></Col><Row key="q" /><Col><Text>c</Te"#,
+            r#"<View><Col><Text>c</Text></Col><Row key="q" /><Col><Text>c</Text></Col><Col><Text>c</"#,
+        ),
     ] {
         let (old, re, app) = grown_ids(prev, next);
         assert_eq!(&re[..old.len()], &old[..], "reparse: {next}");
         assert_eq!(app, re, "append and reparse differ: {next}");
     }
+}
+
+#[test]
+fn finished_siblings_that_swap_after_a_keyed_one_keep_their_ids() {
+    let src = r#"<View><Col></Col><Col key="k1"><Text>x</Text></Col><Col><Text>x</Text><Text>a</Text></Col><Col><Text>c</Text><Text>c</Text></Col><Col "#;
+    let after = r#"<View><Col></Col><Col key="k1"><Text>x</Text></Col><Col><Text>c</Text><Text>c</Text></Col><Col><Text>x</Text><Text>a</Text></Col><Col /></View>"#;
+    let d = Doc::parse(src, &lim());
+    let old = d.root_node().unwrap().children.clone();
+    let (re, _) = d.reparse(after, &lim());
+    let new = re.root_node().unwrap().children.clone();
+    assert_eq!(&new[..2], &old[..2]);
+    assert_eq!(new[2], old[3], "the Col with c, c");
+    assert_eq!(new[3], old[2], "the Col with x, a");
+    assert_eq!(re.nodes[&new[3]].children, d.nodes[&old[2]].children);
 }

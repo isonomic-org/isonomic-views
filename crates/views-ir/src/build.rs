@@ -406,58 +406,51 @@ fn align(prev: Option<&Doc>, old: &[&Node], new: &[Tmp]) -> Vec<Option<NodeId>> 
     let new_before = before(&out.iter().map(Option::is_some).collect::<Vec<_>>());
     let old_seg: Vec<usize> = oi.iter().map(|&i| old_before[i]).collect();
     let new_seg: Vec<usize> = nj.iter().map(|&j| new_before[j]).collect();
-    // A finished new node identical to a finished old one on the other side of a keyed match
-    // moved there; it is left to that one (in the move pass below), so the open element is
-    // charged for taking it too. A source that only grows moves nothing across a keyed match,
-    // so streaming is not charged. Both charges apply only where a keyed child was matched.
-    let has_twin: Vec<bool> = (0..nj.len())
-        .map(|b| (0..oi.len()).any(|a| identical(a, b) && old_seg[a] != new_seg[b]))
-        .collect();
     let any_keyed = used.iter().any(|&u| u);
     let scale = (oi.len().min(nj.len()) + 1) as i64;
-    let score = |a: usize, b: usize| -> i64 {
+    let base = |a: usize, b: usize| -> i64 {
         if !compatible(a, b) {
-            return -1;
-        }
-        let base = if identical(a, b) {
+            -1
+        } else if identical(a, b) {
             3
         } else if grows.get(a).and_then(|g| g.get(b)) == Some(&true) {
             2
         } else {
             1
-        };
-        let charged =
-            any_keyed && !old[oi[a]].complete && (old_seg[a] != new_seg[b] || has_twin[b]);
-        base * scale - i64::from(charged)
+        }
     };
-    // Weighted longest common subsequence over suffixes, read forward so ties keep the
-    // earliest pairs.
-    let (h, w) = (oi.len(), nj.len());
-    let at = |a: usize, b: usize| a * (w + 1) + b;
-    let mut dp = vec![0i64; (h + 1) * (w + 1)];
-    for a in (0..h).rev() {
-        for b in (0..w).rev() {
-            let mut best = dp[at(a + 1, b)].max(dp[at(a, b + 1)]);
-            let s = score(a, b);
-            if s > 0 {
-                best = best.max(dp[at(a + 1, b + 1)] + s);
+    let open = |a: usize| !old[oi[a]].complete;
+    // A finished new node whose content the finished old nodes hold at least as often as the
+    // finished new ones do can get its ID from one of them (here or in the move pass below),
+    // so the open element is charged for taking it. When the source only grew, the open
+    // element's finished copy is one more than the old ones hold, and nothing is charged.
+    let mut twin = vec![false; nj.len()];
+    if any_keyed && (0..oi.len()).any(open) {
+        let mut held: HashMap<u64, isize> = HashMap::new();
+        for a in (0..oi.len()).filter(|&a| old[oi[a]].complete) {
+            *held.entry(ofp[a]).or_default() += 1;
+        }
+        for &j in &nj {
+            if new[j].complete {
+                *held.entry(new[j].fp).or_default() -= 1;
             }
-            dp[at(a, b)] = best;
+        }
+        for (b, t) in twin.iter_mut().enumerate() {
+            let n = &new[nj[b]];
+            *t = n.complete && held.get(&n.fp).is_some_and(|&d| d >= 0);
         }
     }
-    let (mut a, mut b) = (0, 0);
-    while a < h && b < w {
-        let s = score(a, b);
-        let here = dp[at(a, b)];
-        if s > 0 && here == dp[at(a + 1, b + 1)] + s {
-            out[nj[b]] = Some(old[oi[a]].id);
-            a += 1;
-            b += 1;
-        } else if here == dp[at(a, b + 1)] {
-            b += 1;
-        } else {
-            a += 1;
+    let score = |a: usize, b: usize| -> i64 {
+        let s = base(a, b);
+        if s < 0 {
+            return s;
         }
+        let charged = any_keyed && open(a) && (old_seg[a] != new_seg[b] || twin[b]);
+        s * scale - i64::from(charged)
+    };
+    let (h, w) = (oi.len(), nj.len());
+    for (a, b) in lcs(h, w, score) {
+        out[nj[b]] = Some(old[oi[a]].id);
     }
     // Moved subtrees: identical content out of order.
     let taken: std::collections::HashSet<NodeId> = out.iter().flatten().copied().collect();
@@ -508,4 +501,38 @@ fn grows_into(prev: &Doc, o: &Node, n: &Tmp, memo: &mut HashMap<NodeId, u64>) ->
             grows_into(prev, c, nc, memo)
         }
     })
+}
+
+/// Weighted longest common subsequence of `h` old and `w` new nodes under `score` (a pair
+/// with a score of 0 or less never matches), over suffixes and read forward, so ties keep
+/// the earliest pairs.
+fn lcs(h: usize, w: usize, score: impl Fn(usize, usize) -> i64) -> Vec<(usize, usize)> {
+    let at = |a: usize, b: usize| a * (w + 1) + b;
+    let mut dp = vec![0i64; (h + 1) * (w + 1)];
+    for a in (0..h).rev() {
+        for b in (0..w).rev() {
+            let mut best = dp[at(a + 1, b)].max(dp[at(a, b + 1)]);
+            let s = score(a, b);
+            if s > 0 {
+                best = best.max(dp[at(a + 1, b + 1)] + s);
+            }
+            dp[at(a, b)] = best;
+        }
+    }
+    let (mut a, mut b) = (0, 0);
+    let mut pairs = Vec::new();
+    while a < h && b < w {
+        let s = score(a, b);
+        let here = dp[at(a, b)];
+        if s > 0 && here == dp[at(a + 1, b + 1)] + s {
+            pairs.push((a, b));
+            a += 1;
+            b += 1;
+        } else if here == dp[at(a, b + 1)] {
+            b += 1;
+        } else {
+            a += 1;
+        }
+    }
+    pairs
 }
