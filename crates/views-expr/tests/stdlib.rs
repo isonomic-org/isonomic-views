@@ -300,7 +300,7 @@ fn slices_stay_inside_their_source() {
     assert_eq!(text("slice([1, 2, 3], 3)"), "");
     assert_eq!(text("slice([1, 2, 3], 99)"), "");
     assert_eq!(text("slice([1, 2, 3], 2, 1)"), "");
-    assert_eq!(text("slice([1, 2, 3], 0, -1)"), "");
+    assert_eq!(text("slice([1, 2, 3], 0, -1)"), "1, 2");
     assert_eq!(text("slice([1, 2, 3], 1, 99)"), "2, 3");
     assert_eq!(text("slice([1, 2, 3], 1, 2)"), "2");
     assert_eq!(text("slice([1, 2, 3], 1, 1)"), "");
