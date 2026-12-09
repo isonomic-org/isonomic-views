@@ -407,7 +407,7 @@ impl ViewPane {
             }))
             .into_any_element();
         let el = self.anchored(key.clone(), el);
-        if text.is_empty() || self.contain.tip.as_ref() != Some(&key) {
+        if text.trim().is_empty() || self.contain.tip.as_ref() != Some(&key) {
             return el;
         }
         let Some(p) = self.place(&key) else {
