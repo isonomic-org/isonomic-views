@@ -39,7 +39,8 @@ pub(crate) fn call(ev: &mut Evaluator<'_>, name: &str, args: &[Expr]) -> EvalRes
     for e in args {
         v.push(ev.eval(e)?);
     }
-    plain(ev, &a, &v)
+    let out = plain(ev, &a, &v)?;
+    crate::bounded::result(ev, out)
 }
 
 fn is_lambda(e: &Expr) -> bool {
@@ -243,19 +244,19 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         }
         "upper" => {
             one(1, 1)?;
-            Value::str(text(&v[0]).to_uppercase())
+            Value::str(crate::bounded::text(ev, &v[0])?.to_uppercase())
         }
         "lower" => {
             one(1, 1)?;
-            Value::str(text(&v[0]).to_lowercase())
+            Value::str(crate::bounded::text(ev, &v[0])?.to_lowercase())
         }
         "trim" => {
             one(1, 1)?;
-            Value::str(text(&v[0]).trim())
+            Value::str(crate::bounded::text(ev, &v[0])?.trim())
         }
         "text" => {
             one(1, 1)?;
-            Value::str(text(&v[0]))
+            Value::str(crate::bounded::text(ev, &v[0])?)
         }
         "contains" => {
             one(2, 2)?;

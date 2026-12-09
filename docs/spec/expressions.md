@@ -42,7 +42,10 @@ authoring guide.
 
 `indexOf`, `padStart`, `padEnd` and `repeat` count in characters. `indexOf` gives -1 when
 nothing is found, as a position a view can compare. A pad or a repeat longer than
-`max_text` is a size error, checked before the text is built.
+`max_text` is a size error, checked before the text is built. Every other function that
+gives text (`text`, `upper`, `lower`, `trim` of a list or record, `formatDate`, `formatTime`,
+`plural`, `currency`, ...) gives a size error for a result longer than `max_text`, and a list
+or record shown as text stops being built once it passes the limit.
 
 `slice(list_or_text, start, end?)` counts in items or characters: a negative position counts
 from the end (`slice(l, -1)` is the last item), positions past either end are clamped, a
@@ -60,6 +63,10 @@ first two as well as seconds and shows them as written, in no time zone (`parse_
 `parse_stamp`); other text is a type error. The date functions read the day of a day with
 a time, and a month as its first day (`parse_month`), so `formatDate(m, "MMMM yyyy")`
 shows a month and `addMonths(date(m), 1)` is the first day of the next.
+
+`date(text)` reads `YYYY-MM-DD`: four, two and two digits, nothing else (no sign, no
+one-digit month or day); what follows the day, such as a time, is ignored unless it is
+another digit. Other text gives null.
 
 Dates run from 0001-01-01 to 9999-12-31, the years `date(text)` reads. `date(y, m, d)`,
 `addDays`, `addMonths`, `date + n`, `date - n` and `today()` give null for a day outside

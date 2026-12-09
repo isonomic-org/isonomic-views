@@ -1,0 +1,72 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Every function that builds text keeps to the text limit, and date text is read strictly.
+
+use views_expr::{Empty, ErrorKind, Limits, Value, evaluate, parse, parse_date};
+
+fn ev(src: &str) -> Result<Value, views_expr::EvalError> {
+    evaluate(&parse(src).unwrap(), &Empty, Limits::default())
+}
+
+#[test]
+fn no_function_returns_text_longer_than_max_text() {
+    for src in [
+        "text(map(range(1000), i => repeat('a', 100)))",
+        "upper([repeat('a', 40000), repeat('b', 40000)])",
+        "lower([repeat('a', 40000), repeat('b', 40000)])",
+        "trim([repeat('a', 40000), repeat('b', 40000)])",
+        "text(map(range(20), i => [repeat('a', 30000), [repeat('b', 30000)]]))",
+        "upper(repeat('ŉ', 32768))",
+        "formatDate(date('2026-09-01'), repeat('MMMM', 16384))",
+        "formatTime(0, repeat('HH', 40000))",
+        "plural(2, 'a', repeat('a', 65536))",
+        "currency(1, repeat('a', 65536))",
+        "text({a: repeat('a', 65536)})",
+    ] {
+        match ev(src) {
+            Ok(v) => panic!("{src}: {} bytes, no error", v.to_text().len()),
+            Err(e) => assert_eq!(e.kind, ErrorKind::Size, "{src}: {e}"),
+        }
+    }
+}
+
+#[test]
+fn text_within_the_limit_is_unchanged() {
+    assert_eq!(
+        ev("text([1, 'a', [true, null]])").unwrap(),
+        Value::str("1, a, true, ")
+    );
+    assert_eq!(
+        ev("text({a: 1, b: 'x'})").unwrap(),
+        Value::str(r#"{"a":1.0,"b":"x"}"#)
+    );
+    assert_eq!(ev("upper(['a', 'b'])").unwrap(), Value::str("A, B"));
+    assert_eq!(
+        ev("len(text(repeat('a', 65536)))").unwrap(),
+        Value::Num(65536.0)
+    );
+}
+
+#[test]
+fn malformed_date_text_is_not_a_date() {
+    for s in [
+        "2024-01-059",
+        "2024-01-0512",
+        "2024-+1-05",
+        "+2024-01-05",
+        "2024-01-+5",
+        "24-01-05",
+        "2024-1-05",
+        "2024-01-5",
+        "2024-01-",
+        "2024",
+        "２０２４-01-05",
+    ] {
+        assert_eq!(parse_date(s), None, "{s}");
+        assert_eq!(ev(&format!("date('{s}')")).unwrap(), Value::Null, "{s}");
+    }
+    assert!(parse_date("2024-01-05").is_some());
+    assert!(parse_date(" 2024-01-05 ").is_some());
+    assert_eq!(parse_date("2024-01-05T10:00"), parse_date("2024-01-05"));
+}

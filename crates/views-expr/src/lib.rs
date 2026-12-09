@@ -8,6 +8,7 @@
 //! move to its own repository when the data grid needs it.
 
 mod arity;
+mod bounded;
 mod date;
 mod deps;
 mod eval;
