@@ -1,0 +1,204 @@
+// Copyright 2026 Anud Inc.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The hover and pressed looks of the controls, as drawn: every control a reader presses
+//! looks different under the pointer, and different again while the button is held on it;
+//! a disabled control has no hover look; a link in a sentence is drawn lighter under the
+//! pointer and lighter still pressed. The looks of the controls are the component library's;
+//! the link's come from the link tokens.
+//!
+//! The UI platform must be created on the main thread, so this file has its own `main`.
+
+mod field_support;
+mod runner;
+
+use field_support::*;
+use ui::{Bounds, MouseButton, Pixels, Point, point, px};
+use views_gpui::LinkLook;
+
+fn view(body: &str) -> String {
+    format!(
+        "<View version=\"0.1\" local={{{{ on: false, seg: \"x\", plan: \"m\", n: 0 }}}}>{body}</View>"
+    )
+}
+
+/// A digest of every pixel of the window as drawn now.
+fn picture(s: &mut Shown) -> u64 {
+    let img = s.cx.capture_screenshot(s.h).expect("capture");
+    img.pixels().fold(17u64, |h, p| {
+        h.wrapping_mul(1_000_003)
+            .wrapping_add(u64::from(u32::from_le_bytes(p.0)))
+    })
+}
+
+fn middle(b: Bounds<Pixels>) -> Point<Pixels> {
+    point(
+        b.origin.x + b.size.width / 2.,
+        b.origin.y + b.size.height / 2.,
+    )
+}
+
+/// Each control on its own, with the part the pointer goes to (`None`: the control itself).
+const CONTROLS: &[(&str, &str, Option<u8>)] = &[
+    (
+        "Button",
+        "<Button onClick={set(local.n, 1)}>Save</Button>",
+        None,
+    ),
+    ("Link", "<Link onClick={set(local.n, 2)}>Terms</Link>", None),
+    (
+        "Checkbox",
+        "<Checkbox bind={local.on} label=\"Remember me\" />",
+        None,
+    ),
+    (
+        "Switch",
+        "<Switch bind={local.on} label=\"Alerts\" />",
+        None,
+    ),
+    (
+        "SegmentedControl",
+        "<SegmentedControl bind={local.seg} options={[\"x\", \"y\"]} />",
+        Some(1),
+    ),
+    (
+        "RadioGroup",
+        "<RadioGroup bind={local.plan} options={[\"m\", \"y\"]} />",
+        Some(1),
+    ),
+    (
+        "Tabs",
+        "<Tabs><Tab label=\"One\"><Text>1</Text></Tab><Tab label=\"Two\"><Text>2</Text></Tab></Tabs>",
+        Some(1),
+    ),
+    (
+        "Accordion",
+        "<Accordion><Section title=\"More\"><Text>m</Text></Section></Accordion>",
+        Some(0),
+    ),
+    (
+        "Menu",
+        "<Menu label=\"Actions\"><MenuItem label=\"Rename\" /></Menu>",
+        None,
+    ),
+    (
+        "Popover",
+        "<Popover label=\"Info\"><Text>p</Text></Popover>",
+        None,
+    ),
+];
+
+/// Where the pointer goes on the control: its middle, or the middle of its part.
+fn target(s: &mut Shown, tag: &str, part: Option<u8>) -> Point<Pixels> {
+    let b = match (tag, part) {
+        (_, None) => s.bounds(tag, 0),
+        ("Accordion", Some(i)) => s
+            .snap_part(
+                tag,
+                0,
+                ui::ElementId::NamedInteger("trigger".into(), i.into()),
+            )
+            .bounds(),
+        (_, Some(i)) => s.snap_part(tag, 0, usize::from(i)).bounds(),
+    };
+    middle(b)
+}
+
+/// The three looks of a control: at rest, under the pointer, and pressed with the pointer
+/// still on it. The button is let go away from every control afterwards.
+fn looks(src: &str, tag: &str, part: Option<u8>) -> [u64; 3] {
+    let mut s = Shown::of(src);
+    let at = target(&mut s, tag, part);
+    let away = point(px(WIDTH - 4.), px(HEIGHT - 4.));
+    s.move_to(away, None);
+    let rest = picture(&mut s);
+    s.move_to(at, None);
+    let hover = picture(&mut s);
+    s.down(at);
+    let pressed = picture(&mut s);
+    s.move_to(away, Some(MouseButton::Left));
+    s.up(away);
+    [rest, hover, pressed]
+}
+
+fn every_control_has_a_hover_and_a_pressed_look() {
+    let mut missing = Vec::new();
+    for (tag, body, part) in CONTROLS {
+        let [rest, hover, pressed] = looks(&view(body), tag, *part);
+        if hover == rest {
+            missing.push(format!("{tag}: no hover look"));
+        }
+        if pressed == hover {
+            missing.push(format!("{tag}: no pressed look"));
+        }
+    }
+    assert!(missing.is_empty(), "{missing:?}");
+}
+
+fn a_disabled_control_has_no_hover_look() {
+    for (tag, body) in [
+        ("Button", "<Button disabled>Locked</Button>"),
+        (
+            "Checkbox",
+            "<Checkbox bind={local.on} label=\"Locked\" disabled />",
+        ),
+        (
+            "Switch",
+            "<Switch bind={local.on} label=\"Locked\" disabled />",
+        ),
+    ] {
+        let [rest, hover, pressed] = looks(&view(body), tag, None);
+        assert_eq!(rest, hover, "{tag}: a hover look while disabled");
+        assert_eq!(hover, pressed, "{tag}: a pressed look while disabled");
+    }
+}
+
+/// A link in a sentence: lighter under the pointer, lighter still pressed, and back to rest
+/// once the pointer leaves it.
+fn a_sentence_link_is_drawn_lighter_on_hover_and_press() {
+    let mut s = Shown::of(view(
+        "<Text>See <Link onClick={set(local.n, 3)}>the terms</Link> now.</Text>",
+    ));
+    let link = s.node("Link", 0);
+    let b = s.bounds("Text", 0);
+    let line = |x: f32| point(b.origin.x + px(x), b.origin.y + px(8.));
+    s.move_to(line(1.), None);
+    let rest = picture(&mut s);
+    let at = (0..60)
+        .map(|i| line(4. + i as f32 * 4.))
+        .find(|p| {
+            s.move_to(*p, None);
+            s.read(|pane, _| pane.link_look(link)) == LinkLook::Hover
+        })
+        .expect("the pointer reaches the link");
+    let hover = picture(&mut s);
+    s.down(at);
+    assert_eq!(s.read(|pane, _| pane.link_look(link)), LinkLook::Pressed);
+    let pressed = picture(&mut s);
+    assert_ne!(rest, hover, "a hover look");
+    assert_ne!(hover, pressed, "a pressed look");
+    assert_ne!(rest, pressed, "pressed is not the rest look");
+    s.move_to(line(1.), Some(MouseButton::Left));
+    s.up(line(1.));
+    assert_eq!(picture(&mut s), rest, "back to rest");
+}
+
+fn main() {
+    runner::run(
+        "control_looks",
+        &[
+            (
+                "every_control_has_a_hover_and_a_pressed_look",
+                every_control_has_a_hover_and_a_pressed_look,
+            ),
+            (
+                "a_disabled_control_has_no_hover_look",
+                a_disabled_control_has_no_hover_look,
+            ),
+            (
+                "a_sentence_link_is_drawn_lighter_on_hover_and_press",
+                a_sentence_link_is_drawn_lighter_on_hover_and_press,
+            ),
+        ],
+    );
+}

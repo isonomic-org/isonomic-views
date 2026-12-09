@@ -89,6 +89,7 @@ files do.
 | Every form control named on its own node (component library pin moved forward) | | this pull request |
 | Playground tests (diagnostics list, examples, replay pace, clock in UTC); `report` in the required checks; digests of the generated guide checked | | merged (#164) |
 | Edits merge state at every depth; row binds follow their key; one row write re-evaluates one row; `bad-bind` for loop positions and computed-list items; `shadowed-name` | | this pull request (open) |
+| Text cursor over every text field (`CodeInput` fixed); hover and pressed looks of the controls and of a sentence link tested | | this pull request (open) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

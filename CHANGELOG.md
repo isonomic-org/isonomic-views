@@ -28,6 +28,8 @@ workspace shares one version.
 
 ### Fixed
 
+- The pointer is the text cursor over the boxes of a `CodeInput`, as over other text fields;
+  a disabled one keeps the arrow.
 - An edit adds new starting fields inside records the state already holds, in `local` and
   `shared`, and keeps every value held, null included.
 - A write through a loop item in a keyed list finds its row by key, so it lands on the row the

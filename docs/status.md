@@ -2,6 +2,23 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Text cursor over every text field; hover and pressed looks tested
+
+- Fixed: a `CodeInput` showed the arrow over its boxes, the one text field without the text
+  cursor. The row of its boxes now asks for the text cursor while it takes digits; a disabled
+  code keeps the arrow.
+- Tests: `crates/views-gpui/tests/cursors.rs`. A `TextField`, a password field, a `TextArea`,
+  the input of a `NumberInput`, a `TagInput` and a `CodeInput` ask for the text cursor, a
+  disabled field does not; selectable text takes a press (under the text cursor it paints)
+  and text in or under `select-none` does not; a sentence link's colours are the link token,
+  lighter under the pointer and lighter still pressed, of one hue, with a fainter underline
+  at rest.
+- Tests: `crates/views-gpui/tests/control_looks.rs` (takes screenshots, so it runs where the
+  screenshots do). Each pressable control (button, link, checkbox, switch, segment, radio,
+  tab, accordion header, menu and popover buttons) is drawn differently under the pointer
+  and again while pressed; a disabled button, checkbox and switch are drawn the same; a link
+  in a sentence is drawn rest, hover and pressed, and at rest again once the pointer leaves.
+
 ## 2026-12-09 · Edits merge state at every depth; row binds follow their key
 
 - Fixed: when the document changes, a field added inside a record the state already holds
