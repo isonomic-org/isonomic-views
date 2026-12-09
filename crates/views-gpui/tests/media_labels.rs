@@ -211,6 +211,93 @@ fn a_granted_slot_is_a_group_named_by_its_label() {
     assert_eq!(named(&mut s, Role::Group), ["Minutes"]);
 }
 
+/// The accessible name and the size in whole pixels of each element of `role`, sorted.
+fn sized(s: &mut Shown, role: Role) -> Vec<(String, (i32, i32))> {
+    let mut out: Vec<(String, (i32, i32))> =
+        s.cx.update_window(s.h, |_, window, _| {
+            ui::base::test_support::snapshots(window)
+                .into_iter()
+                .filter(|e| e.role() == Some(role))
+                .map(|e| {
+                    let b = e.bounds();
+                    let whole = |p: ui::Pixels| f32::from(p).round() as i32;
+                    (
+                        e.label().unwrap_or_default().to_string(),
+                        (whole(b.size.width), whole(b.size.height)),
+                    )
+                })
+                .collect()
+        })
+        .expect("window");
+    out.sort();
+    out
+}
+
+/// Press the `nth` button of the view and draw.
+fn press(s: &mut Shown, nth: usize) {
+    let pane = s.pane.clone();
+    let button = s.nodes("Button")[nth];
+    let id = s.cx.update(|cx| {
+        pane.read(cx)
+            .opener_id(button, &views_runtime::Frame::root())
+    });
+    s.cx.update_window(s.h, |_, window, cx| {
+        ui::test::TestWindowExt::click(window, id, cx)
+    })
+    .expect("click");
+    s.frames();
+}
+
+/// Given only icons without a label, when drawn, then no element is an image at all.
+fn unlabelled_icons_are_not_images() {
+    let src = r#"<View version="0.1"><Row><Icon name="check" /><Icon name="star" size="lg" tone="info" /></Row></View>"#;
+    let mut s = Shown::new(src, Rc::new(DenyAll));
+    assert!(sized(&mut s, Role::Image).is_empty());
+    assert!(s.alternatives().is_empty());
+}
+
+/// Given an icon with a wrong name from an expression under an `If`, when the `If` turns
+/// false, then the icon's warning goes with it.
+fn a_hidden_icon_takes_its_warning_with_it() {
+    let src = r#"<View version="0.1" local={{ on: true, i: "nope" }}>
+  <If when={local.on}><Icon name={local.i} /></If>
+  <Button onClick={set(local.on, false)}>Hide</Button>
+</View>"#;
+    let mut s = Shown::new(src, Rc::new(DenyAll));
+    assert_eq!(s.codes(), ["bad-value"]);
+    press(&mut s, 0);
+    assert!(s.codes().is_empty(), "{:?}", s.codes());
+}
+
+/// Given labelled slots with layout classes, one spanning both columns of a grid and one
+/// `w-64` in a row, when drawn, then the named group is the slot itself and the classes
+/// place it: the first is as wide as the two columns, the second 256 pixels wide.
+fn a_labelled_slot_keeps_its_layout_classes() {
+    let src = r#"<View version="0.1">
+  <Grid cols={2} class="gap-2"><Slot name="wide" label="Wide" class="col-span-2" /><Slot name="a" label="One" /><Slot name="b" label="Two" /></Grid>
+  <Row><Slot name="fixed" label="Fixed" class="w-64" /><Text>after</Text></Row>
+</View>"#;
+    let mut s = Shown::new(src, Rc::new(DenyAll));
+    let got = sized(&mut s, Role::Group);
+    let width = |n: &str| got.iter().find(|g| g.0 == n).map(|g| g.1.0).expect(n);
+    assert_eq!(width("Fixed"), 256, "{got:?}");
+    assert_eq!(width("One"), width("Two"), "{got:?}");
+    assert_eq!(width("Wide"), 2 * width("One") + 8, "{got:?}");
+}
+
+/// Given a slot label with runs of spaces and a line break, when the slot is denied, then
+/// the notice and the group's name read it with single spaces.
+fn a_slot_label_reads_with_single_spaces() {
+    let src = "<View version=\"0.1\"><Slot name=\"x\" label=\"  Private \n  draft \" /></View>";
+    let mut s = Shown::new(src, Rc::new(DenyAll));
+    let slot = s.nodes("Slot")[0];
+    assert_eq!(
+        s.shown(slot).as_deref(),
+        Some("Private draft is not available here.")
+    );
+    assert_eq!(named(&mut s, Role::Group), ["Private draft"]);
+}
+
 fn main() {
     icon_support::run(
         "media_labels",
@@ -250,6 +337,22 @@ fn main() {
             (
                 "a_granted_slot_is_a_group_named_by_its_label",
                 a_granted_slot_is_a_group_named_by_its_label,
+            ),
+            (
+                "unlabelled_icons_are_not_images",
+                unlabelled_icons_are_not_images,
+            ),
+            (
+                "a_hidden_icon_takes_its_warning_with_it",
+                a_hidden_icon_takes_its_warning_with_it,
+            ),
+            (
+                "a_labelled_slot_keeps_its_layout_classes",
+                a_labelled_slot_keeps_its_layout_classes,
+            ),
+            (
+                "a_slot_label_reads_with_single_spaces",
+                a_slot_label_reads_with_single_spaces,
             ),
         ],
     );

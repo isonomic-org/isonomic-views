@@ -116,7 +116,7 @@ guide list all of them.
 | `bad-attribute` | a character in a tag that starts no attribute |
 | `bad-bind` | bind names something that is not writable local or shared state |
 | `bad-class` | a class word that is not an allowed utility |
-| `bad-value` | a literal outside its prop's type, range or options |
+| `bad-value` | a literal outside its prop's type, range or options, or an icon name from an expression outside the icon set |
 | `bare-text` | text directly inside a container; wrap it in <Text> |
 | `duplicate-attribute` | an attribute set twice on one tag; the last one wins |
 | `duplicate-key` | rows of a For repeat a key |

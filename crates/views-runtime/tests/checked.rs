@@ -139,3 +139,17 @@ fn a_number_is_checked_as_its_text() {
     );
     assert_eq!(rt.diagnostics().len(), 1);
 }
+
+/// Given an icon with a wrong name from an expression, as under an `If` that turns false,
+/// when a frame checks it and the next frame does not draw it, then the warning stays after
+/// the first frame and goes after the second.
+#[test]
+fn a_warning_goes_when_its_node_is_not_drawn() {
+    let rt = runtime(r#"<View version="0.1" local={{ i: "nope" }}><Icon name={local.i} /></View>"#);
+    let id = nodes(&rt, "Icon")[0];
+    rt.checked_text(id, "name", &Frame::root(), known);
+    rt.keep_text_images(|_, _| true);
+    assert_eq!(rt.diagnostics().len(), 1, "checked this frame");
+    rt.keep_text_images(|_, _| true);
+    assert!(rt.diagnostics().is_empty(), "{:?}", rt.diagnostics());
+}

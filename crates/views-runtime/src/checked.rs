@@ -46,9 +46,10 @@ impl Runtime {
     /// The text of `prop` on `id` in `frame`; None when it is missing or null. When the prop
     /// is an expression and `problem` finds its text wrong, giving a message and a hint, that
     /// is a `bad-value` warning on the node: one per loop instance, replaced as the value
-    /// changes, and gone when the value is right again, is null, or the instance is no longer
-    /// drawn ([`Runtime::keep_text_images`]). A literal prop is never checked here: the
-    /// validator reports it.
+    /// changes, and gone when the value is right again or is null. A warning that was not
+    /// checked again before the renderer's next [`Runtime::keep_text_images`] goes then: its
+    /// node or loop instance was not drawn (under an `If` that turned false, an item that
+    /// left its `For`). A literal prop is never checked here: the validator reports it.
     pub fn checked_text(
         &self,
         id: NodeId,
@@ -65,6 +66,7 @@ impl Runtime {
             return text;
         };
         let key = (id, checked_key(prop, &frame.inst));
+        self.checked_now.borrow_mut().insert(key.clone());
         let found = text
             .as_deref()
             .filter(|_| node.bindings.contains_key(prop))

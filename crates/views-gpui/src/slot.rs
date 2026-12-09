@@ -5,7 +5,7 @@
 //! whether the slot may be shown; the pane then asks its [`SlotContent`] for the element.
 
 use ui::{
-    AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement, Role,
+    AnyElement, App, Context, Div, InteractiveElement, IntoElement, ParentElement, Role,
     StatefulInteractiveElement, Styled, TestSupportExt, Window, component::skeleton::Skeleton, div,
     px,
 };
@@ -48,7 +48,10 @@ impl ViewPane {
         let theme = style::tokens(cx);
         let height = self.s(id, "height", frame).unwrap_or_else(|| "sm".into());
         let class = self.class(id);
-        let label = self.name(id, frame).map(|l| l.trim().to_string());
+        // Runs of spaces and line breaks read as one space, in the name and the notice.
+        let label = self
+            .name(id, frame)
+            .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "));
         let req = match self.rt.slot(id, frame) {
             Ok(r) => r,
             Err(_) => {
@@ -64,7 +67,7 @@ impl ViewPane {
                     .text_sm()
                     .text_color(theme.muted_foreground)
                     .child(notice);
-                let e = style::apply(e, class.as_deref(), cx).into_any_element();
+                let e = style::apply(e, class.as_deref(), cx);
                 return self.slot_group(id, frame, label, e);
             }
         };
@@ -81,32 +84,29 @@ impl ViewPane {
                 .rounded(theme.radius)
                 .into_any_element(),
         };
-        let e = style::apply(div().w_full(), class.as_deref(), cx)
-            .child(body)
-            .into_any_element();
+        let e = style::apply(div().w_full(), class.as_deref(), cx).child(body);
         self.slot_group(id, frame, label, e)
     }
 
-    /// `el` in a group named by the slot's `label`, granted or denied, so a screen reader
-    /// names the content before reading it; `el` alone when there is no label.
+    /// The slot's own element `e`, which carries its class, named as a group by the slot's
+    /// `label`, granted or denied, so a screen reader names the content before reading it.
+    /// No wrapper is added, so layout classes still place the slot itself.
     fn slot_group(
         &self,
         id: views_ir::NodeId,
         frame: &Frame,
         label: Option<String>,
-        el: AnyElement,
+        e: Div,
     ) -> AnyElement {
-        let Some(label) = label else {
-            return el;
-        };
-        div()
-            .w_full()
-            .id(self.eid_as("slot", id, frame))
-            .test_support()
-            .role(Role::Group)
-            .aria_label(label)
-            .child(el)
-            .into_any_element()
+        match label {
+            Some(label) => e
+                .id(self.eid_as("slot", id, frame))
+                .test_support()
+                .role(Role::Group)
+                .aria_label(label)
+                .into_any_element(),
+            None => e.into_any_element(),
+        }
     }
 }
 
