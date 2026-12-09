@@ -1,2 +1,4 @@
 # Shell scripts run under bash on Windows too.
 *.sh text eol=lf
+# Views are the same bytes on every system, so edits and IDs match everywhere.
+*.view text eol=lf
