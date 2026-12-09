@@ -218,6 +218,10 @@ pub fn component(tag: &str) -> Option<&'static Component> {
 pub fn closest<'a>(word: &str, candidates: impl Iterator<Item = &'a str>) -> Option<&'a str> {
     let word = word.to_lowercase();
     let len = word.chars().count();
+    // A name of one or two letters is near too many names for a hint to help.
+    if len < 3 {
+        return None;
+    }
     candidates
         // The distance is at least the difference in length, so a candidate far shorter or
         // longer than the word is skipped without computing it.

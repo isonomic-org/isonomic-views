@@ -10,6 +10,9 @@ workspace shares one version.
 - Tests and spec text for text, date and clock edges: characters as Unicode scalars, empty
   finds and separators, null arguments, the `isEmail` rule, truthiness, division by zero,
   mixed-kind comparison, nonexistent days, month clamping and the widest offsets.
+- Tests for timer props written as text, pauses between frames, the timer limit, the clock
+  scope, dialog grants, failing requests, data denials across edits, shared changes next to
+  an own write, the node limit, nearest-name hints and the root of a view.
 
 ### Changed
 
@@ -17,6 +20,14 @@ workspace shares one version.
   each keeps the wait it had left, measured from the last time known. A request's timeout
   counts from the time of the frame it started in. A `$clock` offset that is not a finite
   number reads as UTC.
+- `Timer` reads `every`, `repeat` and `running` written as text, a pause holds before a due
+  run, and a finished one-shot timer frees its place. A loop variable named `$clock` no
+  longer hides the host's time.
+- A denied data name keeps its diagnostic through edits; a later dialog grant clears the
+  refusal; a title-only question reaches the host by its title; a request that fails at once
+  drops the rest of its list; an own `shared` write picks up other viewers' changes.
+- The node limit is reported once, not once per dropped node. Names of one or two letters get
+  no nearest-name hint.
 
 ## 1.0.0-rc.2 (2026-12-09)
 

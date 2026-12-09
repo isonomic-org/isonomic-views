@@ -88,6 +88,7 @@ pub fn build(src: &str, prev: Option<&Doc>, limits: &Limits) -> Doc {
         }
     }
     let root_tmp = root_el.map(|e| lower_el(e, 0, limits, &mut budget, &mut diagnostics));
+    node_limit_once(&mut diagnostics);
 
     let mut doc = Doc {
         root: None,
@@ -103,6 +104,18 @@ pub fn build(src: &str, prev: Option<&Doc>, limits: &Limits) -> Doc {
         doc.root = Some(id);
     }
     doc
+}
+
+/// Keep the first `limit-nodes` diagnostic only: the node limit is crossed once, however
+/// many nodes it drops.
+pub(crate) fn node_limit_once(diags: &mut Vec<Diagnostic>) {
+    let mut seen = false;
+    diags.retain(|d| {
+        if d.code != "limit-nodes" {
+            return true;
+        }
+        !std::mem::replace(&mut seen, true)
+    });
 }
 
 /// The diagnostic for a node dropped because the node budget is spent.

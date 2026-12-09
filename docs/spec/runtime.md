@@ -214,13 +214,21 @@ A `Timer` runs while the renderer names it in each frame (`Runtime::timer(id, fr
 in a hidden branch stops and starts afresh when shown again. It first fires `every` seconds
 after it was first named, then every `every` seconds counted from the frame in which it
 fired; one that is several periods late fires once. `repeat` false fires a single time; `running`
-false stops it. `event` in `onTick` counts the runs from 1. The period is at least
+false stops it. Written as text, `every="2"` is the period and `repeat="false"` and
+`running="false"` are false. A pause written between frames holds before that frame's run, and
+a one-shot timer that has run keeps no place under the limit. `event` in `onTick` counts the runs from 1. The period is at least
 `MIN_TIMER_SECONDS` (0.1), at most `MAX_TIMERS` (16) run at once (more leave a `limit`
 diagnostic), and without a clock none runs. `onTick` stands as `onLoad` does: no `call`
 and no `open` without a `confirm`. `Runtime::next_tick()` is the wait until the next timer.
 
 `Runtime::open_dialog(id, frame)` asks `Host::dialog` for a `Dialog` node whose value turned
-true. A refusal writes `false` back to the bound path and leaves a diagnostic on the node.
+true. A refusal writes `false` back to the bound path and leaves a diagnostic on the node; a
+later grant clears it. `confirm` asks `Host::confirm` with its text, or its title when it has
+no text. A `query` or `call` that fails at once, by a refusal or an error of its own, drops the
+actions after it. `$clock` is always the host's time: a loop variable of that name does not
+stand in for it. A diagnostic of a denied data name lasts through edits and streamed chunks,
+and the name is not asked again. A viewer's own write to `shared` also picks up a change
+another viewer made before it.
 
 ## The host
 

@@ -176,3 +176,7 @@ is `bad-value`; a `confirm` that nothing follows is a warning.
 A `Number` prop written as a literal is a finite number: `max="NaN"`, `"inf"`, `"infinity"`
 and `"1e400"` are `bad-value` ("'NaN' is not a number"), and the renderer reads such text as
 no value.
+
+The root is one `View` (`root-not-view`); a second root is `extra-root`, content outside it
+`outside-root`, and a `View` inside another `nested-view`. A name of one or two letters gets
+no nearest-name hint.
