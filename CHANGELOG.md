@@ -7,6 +7,11 @@ workspace shares one version.
 
 ### Added
 
+- Corpus views `sprint-board` and `storage-plan`; the corpus now uses every palette name,
+  height word and kind of layout, text, surface and radius class, and a test holds that.
+- Window tests that measure what the utility classes and the height words draw.
+- `cargo xtask deps` fails when a renderer file other than `style.rs` reads the component
+  library's theme or names its icon set.
 - `views_ir::CODES`, `is_code` and `code_meaning`: every diagnostic code with its meaning, a
   stable list; the authoring guide and the specification list it.
 - `views_ir::cap` and `MAX_PER_CODE`: one mistake repeated is reported once with a count, and

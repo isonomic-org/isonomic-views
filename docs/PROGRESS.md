@@ -11,7 +11,7 @@ steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md, the entrie
 docs/status-forms-1.md, those of 6 and 7 December in docs/status-forms-2.md and the
 remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 December in
 docs/status-v1-1.md, the next ones in docs/status-v1-2.md and the last ones in
-docs/status-v1-3.md). When docs/status.md nears
+docs/status-v1-3.md, the first ones of 9 December in docs/status-v1-4.md). When docs/status.md nears
 20 KB, move its oldest entries into a file of their own and leave a pointer, as those files do.
 
 | Step | Issue | State |
@@ -73,7 +73,8 @@ docs/status-v1-3.md). When docs/status.md nears
 | Function and clock edges: characters, edge inputs, `isEmail`, truthiness, date edges, the clock set back or given late | | merged (#149) |
 | Formula language and function edges: literals, names, index access, equality, arithmetic, cut input, `clamp`, `coalesce` and the rounding functions | | merged (#149) |
 | State, host, timer and catalog edges: timer props as text, pauses, one-shot places, `$clock`, lasting data denials, dialog grants, failing requests, node limit once, short-name hints | | merged (#148) |
-| Markup values, comments in text, patches that replay in order, checked JSON maps | | this pull request |
+| Markup values, comments in text, patches that replay in order, checked JSON maps | | merged (#150) |
+| Every palette name, height word and utility class used by the corpus and measured as drawn; `xtask deps` holds that only `style.rs` reads the theme | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

@@ -51,7 +51,8 @@ Only `ui` names the component library. It re-exports Isonomic UI (`isonomic-ui`)
 commit in `UI_REF`; an app may patch that git source to its own checkout. Moving `UI_REF` is a
 deliberate change made together with the rev in `crates/ui/Cargo.toml` and `Cargo.lock` (`cargo
 xtask deps` checks the two pins agree). Inside the renderer, only `views-gpui/src/style.rs`
-reads the library's theme or names its icons.
+reads the library's theme or names its icons; every other file draws with `style::Tokens`, and
+`cargo xtask deps` fails on a file that does otherwise.
 
 ## Decisions
 
