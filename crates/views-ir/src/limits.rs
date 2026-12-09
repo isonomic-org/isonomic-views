@@ -26,10 +26,32 @@ pub struct Limits {
     /// Rendering time per frame, in microseconds: a guard against a frame that would hold
     /// the app up. Past it the rest of the view is skipped.
     pub max_render_us: u64,
+    /// Values one stored scope (`local`, or `shared`) may hold after a write, counting every
+    /// list, record and item in it. A write past it is refused.
+    #[serde(default = "default_state_values")]
+    pub max_state_values: usize,
+    /// Bytes of text and of field names one stored scope may hold after a write.
+    #[serde(default = "default_state_text")]
+    pub max_state_text: usize,
+    /// Fields of one stored record. A write that would make a record wider is refused.
+    #[serde(default = "default_record_fields")]
+    pub max_record_fields: usize,
 }
 
 fn default_render_elements() -> usize {
     Limits::default().max_render_elements
+}
+
+fn default_state_values() -> usize {
+    Limits::default().max_state_values
+}
+
+fn default_state_text() -> usize {
+    Limits::default().max_state_text
+}
+
+fn default_record_fields() -> usize {
+    Limits::default().max_record_fields
 }
 
 impl Default for Limits {
@@ -43,6 +65,9 @@ impl Default for Limits {
             max_expr_steps: 100_000,
             max_render_elements: 10_000,
             max_render_us: 50_000,
+            max_state_values: 50_000,
+            max_state_text: 1024 * 1024,
+            max_record_fields: 500,
         }
     }
 }

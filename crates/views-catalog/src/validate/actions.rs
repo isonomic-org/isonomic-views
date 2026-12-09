@@ -5,21 +5,13 @@
 
 use views_expr::{Expr, Value};
 use views_ir::{Diagnostic, Node, Severity};
-use views_runtime::{ACTIONS, Tone};
+use views_runtime::{ACTIONS, Tone, action_arity};
 
 use super::{closest, names_in};
 
-/// Fewest and most arguments each action takes.
+/// Fewest and most arguments each action takes; the runtime refuses the same counts.
 fn arity(name: &str) -> (usize, usize) {
-    match name {
-        "set" | "append" | "remove" => (2, 2),
-        "toggle" | "open" | "confirm" | "cancel" => (1, 1),
-        "reset" => (0, 1),
-        "query" => (2, 3),
-        "call" => (1, 3),
-        "notify" => (1, 2),
-        _ => (0, usize::MAX),
-    }
+    action_arity(name).unwrap_or((0, usize::MAX))
 }
 
 fn bad(n: &Node, message: String) -> Diagnostic {

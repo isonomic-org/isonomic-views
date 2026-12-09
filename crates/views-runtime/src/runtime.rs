@@ -18,6 +18,7 @@ use crate::{Host, SharedHandle};
 mod paths;
 mod reload;
 mod runs;
+mod size;
 mod text;
 
 pub use runs::{INLINE_TAGS, Run, RunStyle};
@@ -111,6 +112,8 @@ pub struct Runtime {
     pub(crate) stopped: RefCell<crate::form::Stopped>,
     /// What the host answered for each image name.
     pub(crate) images: RefCell<BTreeMap<String, Result<ImageBytes, crate::HostError>>>,
+    /// The last write was refused by a limit on the size of state (see `size.rs`).
+    pub(crate) over_cap: Cell<bool>,
 }
 
 type ImageBytes = std::sync::Arc<[u8]>;
@@ -141,6 +144,7 @@ impl Runtime {
             clock: RefCell::default(),
             stopped: RefCell::default(),
             images: RefCell::new(BTreeMap::new()),
+            over_cap: Cell::new(false),
         };
         let mut rt = rt;
         rt.set_doc(doc);
@@ -467,20 +471,20 @@ impl Runtime {
 
     /// Write state at a path. Only `local` and `shared` are writable.
     pub fn set(&self, path: &[String], value: Value) -> Result<(), String> {
-        let list_len = value.as_list().map_or(0, <[Value]>::len);
-        if list_len > self.limits.max_list {
-            return Err(format!(
-                "a list may hold at most {} items",
-                self.limits.max_list
-            ));
-        }
         self.writable(path)?;
         match path.first().map(String::as_str) {
             Some("local") => {
-                let next = self.local.borrow().with_path(&path[1..], value);
+                let next = self.local.borrow().with_path(&path[1..], value.clone());
+                self.check_size(path, &value, &next)?;
                 *self.local.borrow_mut() = next;
             }
             Some("shared") => {
+                let next = self
+                    .store
+                    .borrow()
+                    .get()
+                    .with_path(&path[1..], value.clone());
+                self.check_size(path, &value, &next)?;
                 self.store.borrow_mut().set(&path[1..], value);
                 self.seen_version.set(self.store.borrow().version());
             }
