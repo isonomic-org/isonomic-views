@@ -179,4 +179,5 @@ no value.
 
 The root is one `View` (`root-not-view`); a second root is `extra-root`, content outside it
 `outside-root`, and a `View` inside another `nested-view`. A name of one or two letters gets
-no nearest-name hint.
+no nearest-name hint, unless it differs from a valid name only in case (`size="LG"` hints
+`lg`).

@@ -8,7 +8,7 @@
 use std::rc::Rc;
 
 use views_ir::{Doc, Limits, NodeId};
-use views_runtime::{FixtureHost, Frame, MAX_TIMERS, MemoryStore, Runtime, Value};
+use views_runtime::{Effect, FixtureHost, Frame, MAX_TIMERS, MemoryStore, Runtime, Value};
 
 /// 2026-11-14 23:30:00 UTC.
 const T0: f64 = 1_794_699_000.0;
@@ -176,11 +176,42 @@ fn a_loop_variable_cannot_stand_in_for_the_clock() {
 }
 
 #[test]
-fn the_clock_is_not_writable() {
-    let rt = rt(r#"<View />"#, clocked());
-    rt.tick();
-    assert!(
-        rt.set(&["$clock".into(), "now".into()], Value::Num(0.0))
-            .is_err()
+fn an_action_cannot_write_the_clock() {
+    let rt = rt(
+        r#"<View><Button onClick={set($clock.now, 0)}>Go</Button><Text>{formatDate(today(), "yyyy-MM-dd")}</Text></View>"#,
+        clocked(),
     );
+    rt.tick();
+    let button = nodes(&rt, "Button")[0];
+    let effects = rt.dispatch(button, "onClick", &Frame::root(), Value::Null);
+    assert!(
+        effects.iter().any(|e| matches!(e, Effect::Error(_))),
+        "{effects:?}"
+    );
+    assert_eq!(rt.text(nodes(&rt, "Text")[0], &Frame::root()), "2026-11-14");
+}
+
+#[test]
+fn a_timer_that_later_gets_a_place_loses_its_limit_warning() {
+    let host = clocked();
+    let once = r#"<Timer every={1} repeat={false} onTick={set(local.once, local.once + 1)} />"#
+        .repeat(MAX_TIMERS);
+    let src = format!(
+        r#"<View local={{{{ once: 0, live: 0 }}}}>{once}<Timer every={{1}} onTick={{set(local.live, local.live + 1)}} /></View>"#
+    );
+    let rt = rt(&src, host.clone());
+    frame(&rt);
+    let limit = |rt: &Runtime| {
+        rt.diagnostics()
+            .iter()
+            .filter(|d| d.code == "limit")
+            .count()
+    };
+    assert_eq!(limit(&rt), 1, "the 17th waits for a place");
+    for _ in 0..3 {
+        host.advance(1.0);
+        frame(&rt);
+    }
+    assert!(local(&rt, "live").as_num().is_some_and(|n| n >= 1.0));
+    assert_eq!(limit(&rt), 0, "{:?}", rt.diagnostics());
 }

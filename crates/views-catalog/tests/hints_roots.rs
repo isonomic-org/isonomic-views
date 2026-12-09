@@ -92,3 +92,9 @@ fn a_location_outside_the_view_is_not_allowed() {
         );
     }
 }
+
+#[test]
+fn a_short_name_that_differs_only_in_case_keeps_its_hint() {
+    let h = hint(r#"<Avatar name="A" size="LG" />"#, "bad-value");
+    assert!(h.as_deref().is_some_and(|h| h.contains("lg")), "{h:?}");
+}

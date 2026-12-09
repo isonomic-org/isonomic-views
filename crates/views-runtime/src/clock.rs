@@ -173,6 +173,8 @@ impl Runtime {
             self.errors.borrow_mut().insert((id, "every".into()), d);
             return;
         }
+        // A timer that has a place now no longer carries the warning that it had none.
+        self.errors.borrow_mut().remove(&(id, "every".to_string()));
         c.timers.insert(
             key,
             Running {
