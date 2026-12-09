@@ -44,12 +44,11 @@ builds the release profile (`QA_E2E_PROFILE=debug` for the other), runs the case
 
 ## On every system
 
-`.github/workflows/views-qa.yml` runs `run.sh` nightly and by hand on the machines in the
-repository variable `ISONOMIC_QA_MACHINES` (Linux, macOS and Windows, as JSON:
-`[{"name": "mac-1", "os": "macos", "labels": ["self-hosted", "mac-1"]}]`), and on GitHub's Linux and Windows machines for a system with none
-listed. Each machine's output folder is a run artifact for 7 days, and the Report job
-shows every machine's table in the run's summary. All machines run the same job, so the
-steps cannot drift apart between them.
+`.github/workflows/ci-ui-qa.yml` runs `run.sh` on GitHub's Linux and Windows machines,
+nightly and by hand, through the organisation's shared UI QA workflow. Each system's output
+folder is a run artifact (`ui-qa-linux`, `ui-qa-windows`). All systems run the same command,
+so the steps cannot drift apart between them. Videos are made where `ffmpeg` is installed
+(the Linux job installs it).
 
 Where no headless renderer starts, the cases still run and `steps.txt` is written, but no
 frames or videos.
