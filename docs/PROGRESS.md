@@ -77,6 +77,7 @@ pointer, as those files do.
 | Markup values, comments in text, patches that replay in order, checked JSON maps | | merged (#150) |
 | 1.0.0-rc.3: version, changelog section, the integration guide pins the tag | | merged (#151) |
 | Form controls: number steps, decimal slider values, `onChange` only on a change, tests of their props | | this pull request |
+| Layout containers: natural-size buttons, accordion keys, tabs `onChange` on a change, grid `cols` range, view title | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

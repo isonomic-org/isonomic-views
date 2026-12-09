@@ -2,6 +2,30 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Layout containers: buttons, accordion keys, tabs, grid columns, view title
+
+- Changed: a button or a toggle (`Checkbox`, `Switch`, `SegmentedControl`, `Rating`,
+  `ColorPicker`, `CodeInput`) directly in a container that stacks its children (`View`, `Col`,
+  `Card`, `Tab`, `Section`, `Form`, `Sticky`, `ScrollArea`, `Dialog`) keeps its natural width
+  and stands at the start; before, it stretched to the container's width. A `Col` with
+  `align` places it as it says, and a width class on it still wins.
+- Changed: the title of each `Accordion` header takes the keyboard focus, and Enter or Space
+  on it opens or closes its section. Open sections are kept by section, not by position, so a
+  section added before an open one no longer opens in its place.
+- Changed: a press on the tab already selected no longer writes the value or runs the
+  `Tabs` `onChange`.
+- Added: a `Grid cols` constant outside 1 to 6, or a fraction, is a `bad-value` warning; the
+  grid still keeps it to that range when drawn.
+- Added: `ViewPane::title` gives the host the view's `title`, and the title is the accessible
+  name of the view's root.
+- Tests for `Row wrap`, `Col justify`, how fields and buttons take width, `Divider vertical`
+  in a row, `Tabs` `onChange`, the accordion's keys and open sections, and the view title:
+  `flex_layout.rs` and `containers.rs` in views-gpui, `layout_ranges.rs` in views-catalog.
+  Spec: `docs/spec/renderer-layout.md`.
+- Not built: the focus look of an accordion header is the accent surface on its title, not
+  the library's focus ring, since the library's header does not take the focus itself. The
+  host is not told when the title changes; it reads `ViewPane::title` after a frame.
+
 ## 2026-12-09 · Form controls: steps, decimal sliders, changes only on a change
 
 - Changed: a `NumberInput` steps by its `step` on a press of its up or down button and on the

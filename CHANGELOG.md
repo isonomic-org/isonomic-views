@@ -7,12 +7,23 @@ workspace shares one version.
 
 ### Added
 
+- `ViewPane::title`: the view's `title` for the host; it is also the accessible name of the
+  view's root.
+- A `Grid cols` constant outside 1 to 6, or a fraction, is a `bad-value` warning.
+- Enter and Space on a focused `Accordion` header open or close its section.
+- Tests and spec text (`docs/spec/renderer-layout.md`) for rows, columns, `Divider vertical`,
+  `Tabs` `onChange`, accordion sections and the view title.
 - Tests and spec text (`docs/spec/renderer-fields.md`) for the form controls' `onChange`,
   `disabled`, `min`, `max`, `step`, `placeholder`, help text and errors, a text area's
   `minLength`, and the editing keys inside a text field.
 
 ### Changed
 
+- A button or a toggle in a column, a card, a form or at the root of a view keeps its natural
+  width instead of stretching across it.
+- An `Accordion` keeps its open sections by section, so a section added before an open one
+  does not open in its place.
+- A press on the tab already selected no longer writes the value or runs `onChange`.
 - A `NumberInput` steps by its `step` on its buttons and the Up and Down keys, held to `min`
   and `max`, in decimals (three steps of 0.1 store 0.3); before, it stepped by 1. A `step`
   that is not a positive finite number is 1.
