@@ -7,6 +7,7 @@
 //! evaluation runs under a step limit. This crate depends on no other Views crate so it can
 //! move to its own repository when the data grid needs it.
 
+mod arity;
 mod date;
 mod deps;
 mod eval;

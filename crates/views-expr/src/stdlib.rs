@@ -153,7 +153,8 @@ fn aggregate(name: &str, items: &[Value]) -> EvalResult {
     let nums: Vec<f64> = items.iter().filter_map(Value::as_num).collect();
     Ok(match name {
         "count" => Value::Num(items.len() as f64),
-        "sum" => Value::Num(nums.iter().sum()),
+        // Start from plain zero: an empty `Iterator::sum` of floats is negative zero.
+        "sum" => Value::Num(nums.iter().fold(0.0, |t, x| t + x)),
         "avg" if nums.is_empty() => Value::Null,
         "avg" => Value::Num(nums.iter().sum::<f64>() / nums.len() as f64),
         "min" | "max" => {
@@ -180,6 +181,7 @@ fn aggregate(name: &str, items: &[Value]) -> EvalResult {
 fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
     let n = a.name;
     let one = |lo, hi| a.arity(lo, hi);
+    crate::arity::check(n, v.len())?;
     // Missing input gives a missing result rather than an error, so partial views render.
     let null_in = v.first().is_some_and(Value::is_null)
         && !matches!(
@@ -407,7 +409,6 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
             }
         }
         "date" => {
-            one(1, 3)?;
             if v.len() == 3 {
                 let (y, m, d) = (
                     num(n, &v[0])? as i64,

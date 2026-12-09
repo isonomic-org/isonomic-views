@@ -29,6 +29,8 @@ reporting it.
 - Values: null, boolean, number (f64), text, list, record, date (days since 1970-01-01).
 - Missing data is forgiving: a missing field is null, arithmetic with null is null, and most
   functions return null for null input, so a half-streamed view shows blanks, not errors.
+  A wrong number of arguments is a fault of the formula, so it is an error whatever the
+  values are: `abs(null, 1)` fails as `abs(1, 1)` does. `date` takes one argument or three.
 - `+` concatenates when either side is text; dates take `date + n` and `date - date`.
 - Formatting is fixed to English conventions in this milestone (`1,234.50`, `$`, `Nov 14, 2026`).
 

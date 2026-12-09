@@ -36,6 +36,11 @@ pub fn json_schema() -> Value {
                 json!({"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/text"}, {"$ref": "#/$defs/expr"}]}})
             }
             Children::Inline => json!({"type": "array", "items": {"$ref": "#/$defs/inline"}}),
+            // A menu's items may stand inside `If`, `Else` and `For` in the menu, so their
+            // children also allow a `MenuItem`; the validator checks that a menu is around it.
+            Children::Any if matches!(c.tag, "If" | "Else" | "For") => {
+                json!({"type": "array", "items": {"$ref": "#/$defs/branch"}})
+            }
             Children::Any => json!({"type": "array", "items": {"$ref": "#/$defs/child"}}),
             Children::Only(tags) => {
                 json!({"type": "array", "items": {"anyOf": tags.iter().map(|t| json!({"$ref": format!("#/$defs/{t}")})).collect::<Vec<_>>()}})
@@ -60,7 +65,10 @@ pub fn json_schema() -> Value {
     }
     any_node.push(json!({"$ref": "#/$defs/text"}));
     any_node.push(json!({"$ref": "#/$defs/expr"}));
+    let mut branch = any_node.clone();
+    branch.insert(0, json!({"$ref": "#/$defs/MenuItem"}));
     defs.insert("child".into(), json!({"anyOf": any_node}));
+    defs.insert("branch".into(), json!({"anyOf": branch}));
     let mut inline: Vec<Value> = crate::INLINE_TAGS
         .iter()
         .map(|t| json!({"$ref": format!("#/$defs/{t}")}))

@@ -10,8 +10,8 @@ steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md, the entrie
 29 November for steps 2 to 4 in docs/status-parity-3.md, those of 4 December in
 docs/status-forms-1.md, those of 6 and 7 December in docs/status-forms-2.md and the
 remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 December in
-docs/status-v1-1.md). When docs/status.md nears 20 KB,
-move its oldest entries into a file of their own and leave a pointer, as those files do.
+docs/status-v1-1.md and the next ones in docs/status-v1-2.md). When docs/status.md nears
+20 KB, move its oldest entries into a file of their own and leave a pointer, as those files do.
 
 | Step | Issue | State |
 | --- | --- | --- |
@@ -56,7 +56,8 @@ move its oldest entries into a file of their own and leave a pointer, as those f
 | Fixes from the demo app's end-to-end run: Tab, scrolling, element budget, Stat text, long lists, double press, toasts | #114 to #121 | merged (#132) |
 | Stress and integration tests | | merged (#130) |
 | Request cancel and timeout, source cut while streaming, `duplicate-key`, hermetic test check | | merged (#113) |
-| `slice` counts negative positions from the end; an `Accordion`'s rounded border drawn whole | #128, #129 | this pull request |
+| `slice` counts negative positions from the end; an `Accordion`'s rounded border drawn whole | #128, #129 | merged (#133) |
+| Argument counts with null data, the sum of nothing, menu items in the schema, long wrong names | #93, #95 to #97 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
