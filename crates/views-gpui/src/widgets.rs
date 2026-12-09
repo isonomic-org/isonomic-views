@@ -70,6 +70,62 @@ impl ViewPane {
     }
 }
 
+/// The containers that stack their children top to bottom and stretch them across.
+const COLUMNS: &[&str] = &[
+    "View",
+    "Col",
+    "Card",
+    "Tab",
+    "Section",
+    "Form",
+    "Sticky",
+    "ScrollArea",
+    "Dialog",
+    "Popover",
+];
+
+impl ViewPane {
+    /// The ancestor that draws the node's box: its parent, past `If`, `Else` and `For`, which
+    /// draw nothing of their own.
+    pub(crate) fn drawn_parent(&self, id: NodeId) -> Option<(NodeId, String)> {
+        let doc = self.rt.doc();
+        let mut p = doc.node(id)?.parent;
+        while let Some(n) = p.and_then(|p| doc.node(p)) {
+            if !matches!(n.tag.as_str(), "If" | "Else" | "For") {
+                return Some((n.id, n.tag.clone()));
+            }
+            p = n.parent;
+        }
+        None
+    }
+
+    /// Whether a control of natural size holds itself to the start: the container that
+    /// draws it stacks its children and stretches them across, and neither its `align` nor
+    /// an `items-*` class (on a `View`, `Col`, `Card`, `Form` or `Sticky`) places them.
+    pub(crate) fn holds_start(&self, id: NodeId) -> bool {
+        let Some((p, tag)) = self.drawn_parent(id) else {
+            return false;
+        };
+        // Only these containers apply their class to the box that stacks the children.
+        let classed = matches!(tag.as_str(), "View" | "Col" | "Card" | "Form" | "Sticky");
+        let placed = (tag == "Col" && self.rt.has(p, "align"))
+            || (classed
+                && self
+                    .class(p)
+                    .is_some_and(|c| c.split_whitespace().any(|w| w.starts_with("items-"))));
+        COLUMNS.contains(&tag.as_str()) && !placed
+    }
+
+    /// `el`, the control of node `id`, held to the start where [`Self::holds_start`] says.
+    pub(crate) fn natural(&self, id: NodeId, el: AnyElement) -> AnyElement {
+        if self.holds_start(id) {
+            div().self_start().child(el).into_any_element()
+        } else {
+            el
+        }
+    }
+}
+
 pub type SelectEntity = SelectState<SearchableVec<SharedString>>;
 
 impl ViewPane {
@@ -194,14 +250,17 @@ impl ViewPane {
         };
         // Fields fill the width of a column and share the width of a row; buttons and toggles
         // keep their natural size.
-        let in_row = n
-            .parent
-            .and_then(|p| self.rt.doc().node(p))
-            .is_some_and(|p| p.is("Row"));
+        // A width class on a field in a row wins over its share of the row.
+        let in_row = self.drawn_parent(id).is_some_and(|p| p.1 == "Row");
+        let sized = class
+            .as_deref()
+            .is_some_and(|c| c.split_whitespace().any(|w| w.starts_with("w-")));
         let wrap = match (field, in_row) {
+            (true, true) if sized => div(),
             (true, true) => div().flex_1().min_w_0(),
             (true, false) => div().w_full(),
-            _ => div(),
+            (false, _) if self.holds_start(id) => div().self_start(),
+            (false, _) => div(),
         };
         style::apply(wrap, class.as_deref(), cx)
             .child(el)

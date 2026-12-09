@@ -135,7 +135,8 @@ ratios `Image ratio` takes), `row-span-N` and `place-*` (where a child of a `Sta
 `md:` or `lg:` (`BREAKPOINTS`: 480, 720 and 1024 px); it holds when the pane is at least
 that wide and wins over the bare class. `Grid cols` also takes a record by breakpoint
 (`{ base: 1, md: 2 }`, read with `at_width`), `Grid min` a size step and `Grid tracks`
-one to six shares from `1fr` to `6fr` (a `bad-value` otherwise). A `Sticky` must be the
+one to six shares from `1fr` to `6fr` (a `bad-value` otherwise); a constant `Grid cols`
+outside 1 to 6, or a fraction, is a `bad-value` warning. A `Sticky` must be the
 first child of a `ScrollArea` (`invalid-child`). Anything else, including bracketed
 arbitrary values, other prefixes and numbers written with a sign or a leading zero
 (`gap-+3`, `p-03`), is a `bad-class` error.
