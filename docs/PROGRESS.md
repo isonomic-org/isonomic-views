@@ -96,7 +96,8 @@ files do.
 | Text cursor over every text field (`CodeInput` fixed); hover and pressed looks of the controls and of a sentence link tested | | merged (#171) |
 | Unfinished formulas reported once their node is complete; lambda parameters named like a scope warned; hints offer parameters and `event` | | merged (#172) |
 | A comment between expressions or inline tags adds no space; identical siblings that moved keep their IDs as moves | | this pull request (open) |
-| Crossed computed bounds told while drawn; `SegmentedControl disabled`; charts whole in their first frame | | this pull request (open) |
+| Crossed computed bounds told while drawn; `SegmentedControl disabled`; charts whole in their first frame | | merged (#174) |
+| A cut frame keeps the state of skipped rows and warns where it was cut; `xtask deps` checks that only `ui` names the library | | this pull request (open) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

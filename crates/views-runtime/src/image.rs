@@ -167,6 +167,19 @@ impl Runtime {
         });
     }
 
+    /// The same after a frame cut by its budget, which may have skipped a node: a warning of
+    /// [`Runtime::checked_text`] not checked since the last call stays while `keep` says its
+    /// node and instance are still in the view, and goes when they are gone.
+    pub fn keep_text_images_after_cut(&self, keep: impl Fn(NodeId, &Inst) -> bool) {
+        self.checked_now.borrow_mut().clear();
+        self.errors.borrow_mut().retain(|(id, key), _| {
+            match crate::checked::checked_inst(key).or_else(|| text_inst(key)) {
+                Some(inst) => keep(*id, &inst),
+                None => true,
+            }
+        });
+    }
+
     /// The host's bytes for one image name, asked once per name. A URL or a path is refused
     /// without asking.
     fn ask_image(&self, name: &str) -> Result<Arc<[u8]>, HostError> {

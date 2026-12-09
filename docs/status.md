@@ -2,6 +2,36 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · A cut frame keeps its rows' state and says where it was cut; only `ui` names the library
+
+- Fixed: a frame cut by its budget dropped the state of the loop rows it skipped (in a list
+  of 30 text fields, 7 kept theirs), so text typed in a row past the cut was lost. A cut
+  frame now keeps the state of the rows it skipped, and drops only that of rows a list it
+  reached no longer holds, so a view cut on every frame does not hold the state of rows that
+  left; a whole frame drops the state of every row not drawn, as before. Picture and value
+  warnings of skipped rows follow the same rule.
+- Added: a cut frame gives the writer a `limit` warning on the first node not drawn,
+  "drawing took longer than 50 ms, so this node and the rest of the view are hidden" (or
+  "the view built more than 10,000 elements, …"), with a hint to draw less at once. It goes
+  with the next whole frame.
+- Deviation: the time limit stays the 50 ms guard of `Limits::max_render_us`, with the count
+  of elements as the budget that cuts the same on every machine; a host that wants 8 ms sets
+  `max_render_us: 8_000`, as the tests do.
+- Added: `cargo xtask deps` fails when a package other than `ui` names the component library
+  or the framework, in code (a crate path, `use`, `extern crate`) or as a dependency in a
+  `Cargo.toml`, anywhere in the workspace: sources, tests, examples and the tools. The names
+  are read from the dependencies of `crates/ui/Cargo.toml` and what they depend on directly
+  in `Cargo.lock`, so the check names no package itself.
+- Changed: the frame budget, its clock and its notice moved from `pane.rs` and `render.rs`
+  into `crates/views-gpui/src/budget.rs`.
+- Tests: `crates/views-gpui/tests/budget_cut.rs` (on a clock the test moves: the drawn texts
+  are a prefix, the notice and the warning on the first text not drawn; the next frame whole;
+  a fast frame not cut; a cut by the count; 30 rows keep their field state and typed text
+  through a cut; on a view cut every frame, rows that leave the list take their state); `xtask/src/names_tests.rs` (paths, aliases, `extern crate`, grouped `use`
+  and manifests found; comments, strings and longer names left alone; names read from a
+  manifest and lock file; general crates such as `serde` never forbidden; the repository
+  passes).
+
 ## 2026-12-09 · Crossed bounds told while drawn; a disabled `SegmentedControl`; charts whole at once
 
 - Added: a `NumberInput` or `Slider` whose `min` and `max` are computed and cross, like

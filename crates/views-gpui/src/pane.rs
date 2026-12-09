@@ -6,7 +6,6 @@
 use std::{
     collections::{HashMap, HashSet},
     rc::Rc,
-    time::Instant,
 };
 
 use ui::{
@@ -21,7 +20,10 @@ use ui::{
 use views_ir::{Artifact, Diagnostic, Edit, EditError, Limits, NodeId, Patch};
 use views_runtime::{DenyAll, Frame, Host, Inst, MemoryStore, Runtime, SharedHandle};
 
-use crate::widgets::SelectEntity;
+use crate::{
+    budget::{Cut, FrameClock, RealClock, Rows},
+    widgets::SelectEntity,
+};
 
 mod held;
 
@@ -49,24 +51,6 @@ pub(crate) enum Slot {
 pub(crate) struct Held {
     pub slot: Slot,
     pub _subs: Vec<Subscription>,
-}
-
-/// Measures render time against the per-frame budget. Tests inject a fake.
-pub trait FrameClock {
-    fn start(&mut self);
-    fn elapsed_us(&self) -> u64;
-}
-
-struct RealClock(Option<Instant>);
-
-impl FrameClock for RealClock {
-    fn start(&mut self) {
-        self.0 = Some(Instant::now());
-    }
-
-    fn elapsed_us(&self) -> u64 {
-        self.0.map_or(0, |t| t.elapsed().as_micros() as u64)
-    }
 }
 
 /// A live view. Feed it source (all at once, streamed, or as edits); it renders native
@@ -107,6 +91,10 @@ pub struct ViewPane {
     /// Elements built since the clock started, against `Limits::max_render_elements`.
     pub(crate) built: usize,
     pub(crate) truncated: bool,
+    /// Where the last frame was cut, if it was.
+    pub(crate) cut_at: Option<Cut>,
+    /// The lists this frame reached and the rows they hold, drawn or not.
+    pub(crate) rows: Rows,
     /// Notifications and questions the last actions asked for, not yet shown.
     pub(crate) outbox: Vec<views_runtime::Effect>,
     /// Keeps notifications inside the window as it is resized.
@@ -201,6 +189,8 @@ impl ViewPane {
             clock: Box::new(RealClock(None)),
             built: 0,
             truncated: false,
+            cut_at: None,
+            rows: Rows::default(),
             outbox: Vec::new(),
             fit: None,
             pressed: HashSet::new(),
@@ -294,6 +284,7 @@ impl ViewPane {
                 d.push(r);
             }
         }
+        d.extend(self.cut_diagnostic());
         d
     }
 
@@ -364,13 +355,14 @@ impl Render for ViewPane {
         self.show_overlays(window, cx);
         self.rt.sync();
         self.seen.clear();
+        self.rows = Rows::default();
         self.shown.clear();
         self.field_notes.clear();
         self.forms.clear();
         self.form_of.clear();
         self.form_notes.clear();
         self.slots_shown.clear();
-        self.truncated = false;
+        (self.truncated, self.cut_at) = (false, None);
         self.pressed.clear();
         self.no_select = false;
         self.one_line = false;
@@ -391,19 +383,8 @@ impl Render for ViewPane {
         self.wake_for_timers(cx);
         // Keep state for nodes that still exist; drop loop instances not rendered this frame.
         self.sync_dialogs(window, cx);
+        self.keep_held();
         let doc = self.rt.doc();
-        let (seen, dialogs, popovers) = (&self.seen, &self.dialogs, &self.popovers);
-        let live = |k: &StateKey| {
-            doc.nodes.contains_key(&k.0)
-                && (k.1.0.is_empty()
-                    || seen.contains(k)
-                    || dialogs.iter().any(|d| d.seen.contains(k))
-                    || popovers.values().any(|p| p.contains(k)))
-        };
-        self.held.retain(|k, _| live(k));
-        self.markdown.retain(|k, _| live(k));
-        self.rt
-            .keep_text_images(|id, inst| live(&(id, inst.clone())));
         // A dropped input comes back unmasked, so forget that it was masked.
         let held = &self.held;
         self.masked.retain(|k| held.contains_key(k));
@@ -418,7 +399,7 @@ impl Render for ViewPane {
             .retain(|k, _| k.as_ref().is_none_or(|k| doc.nodes.contains_key(&k.0)));
         let theme = crate::style::tokens(cx);
         // A view taller than the pane scrolls; the wheel over it moves it.
-        let mut root = div()
+        let root = div()
             .id("view")
             .overflow_y_scroll()
             .track_focus(&focus)
@@ -433,17 +414,9 @@ impl Render for ViewPane {
             .bg(theme.background)
             .text_color(theme.foreground)
             .font_family(theme.font_family.clone());
-        if self.truncated {
-            root = root.child(
-                div()
-                    .px_2()
-                    .py_1()
-                    .text_xs()
-                    .text_color(theme.warning)
-                    .child("This view took too long to draw; part of it is hidden."),
-            );
-        }
-        let root = root.children(body).into_any_element();
+        let root = (root.children(self.budget_notice(cx)))
+            .children(body)
+            .into_any_element();
         let root = self.contain_root(root, window, cx);
         self.build_us = self.clock.elapsed_us();
         root
