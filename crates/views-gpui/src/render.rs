@@ -214,12 +214,14 @@ impl ViewPane {
         let class = self.class(id);
         let theme = style::tokens(cx);
         // `select-none` and `select-text` hold for the whole subtree.
-        let outer = self.no_select;
+        // `truncate` keeps the text of the whole subtree to one line.
+        let outer = (self.no_select, self.one_line);
         if let Some(on) = style::selectable(class.as_deref()) {
             self.no_select = !on;
         }
+        self.one_line |= style::truncates(class.as_deref());
         let el = self.tagged(&n, class, &theme, frame, window, cx);
-        self.no_select = outer;
+        (self.no_select, self.one_line) = outer;
         el
     }
 

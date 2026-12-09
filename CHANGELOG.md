@@ -42,6 +42,8 @@ workspace shares one version.
 ### Fixed
 
 - `SegmentedControl disabled` takes no press and no key, and draws its segments disabled.
+- Text with `lines` under the `truncate` class (its own or a container's) is cut after its one
+  line, so the ellipsis is in view and a selection holds only the drawn words.
 - A `Heading` with a computed level below 1 draws as level 1, not as the smallest; a value that
   is no number draws as level 2.
 - `Markdown` in a `select-none` subtree is no longer selected or copied.

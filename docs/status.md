@@ -22,6 +22,19 @@ What is built, newest first. Every deviation from the issues is stated here.
   one); `crates/views-gpui/tests/cursors.rs` (the arrow over its segments);
   `crates/views-gpui/tests/chart.rs` (no frame asked for; the first frame whole, a screenshot
   case that runs in CI).
+## 2026-12-09 · Word and block selection by clicks; `truncate` with `lines`
+
+- Tests: `crates/views-gpui/tests/select_clicks.rs`. A double click selects one word (never
+  white space, wherever on the line it lands), a triple click the paragraph and nothing of the
+  next, a shift-click after a click selects across two paragraphs to the point, and after a
+  double click it extends by whole words. The window's selection does all of this already.
+- Tests: `truncate` on a long `Text`, or on a `Col` around it, draws one line ending in an
+  ellipsis, the same line as `lines={1}`; without either the text wraps.
+- Fixed: `truncate` with `lines={3}` drew one line but cut it at the width of three, so the
+  ellipsis was out of view and a selection held words not drawn. `truncate`, on the text or on
+  any container around it, now cuts after the one line. Opened with `expandable`, such text is
+  still one line.
+
 
 ## 2026-12-09 · Heading levels checked and clamped; Markdown honours `select-none`
 
@@ -42,6 +55,7 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Docs: the renderer's notifications, questions, dialogs, menus and popovers moved from
   `docs/spec/renderer.md` into `docs/spec/renderer-overlays.md`, which keeps the first under
   the file size limit.
+
 ## 2026-12-09 · Requests: an answer at once that cannot be stored fails; the scope follows the newest request
 
 - Fixed: an answer at once (`Reply::Now`) that cannot be stored, over a limit on the size of
