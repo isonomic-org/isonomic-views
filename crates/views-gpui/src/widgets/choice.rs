@@ -32,7 +32,7 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let key = self.key(id, frame);
-        let (lo, hi) = self.range(id, frame, 0.0, 100.0);
+        let (lo, hi) = self.drawn_range(id, frame, 0.0, 100.0);
         let step = (self.num(id, "step", frame))
             .filter(|s| s.is_finite() && *s > 0.0)
             .unwrap_or(1.0);

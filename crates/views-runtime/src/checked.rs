@@ -96,7 +96,8 @@ impl Runtime {
         let Some(node) = self.doc.nodes.get(&id) else {
             return;
         };
-        let key = (id, checked_key("max", &frame.inst));
+        // A key no prop has, so this warning never stands for a checked prop's.
+        let key = (id, checked_key("bounds", &frame.inst));
         self.checked_now.borrow_mut().insert(key.clone());
         let computed = |prop: &str| {
             node.bindings.contains_key(prop)

@@ -30,7 +30,7 @@ impl ViewPane {
     ) -> AnyElement {
         let key = self.key(id, frame);
         // Read the bounds as drawn, so bounds that cross are told while the field is shown.
-        let _ = self.range(id, frame, f64::MIN, f64::MAX);
+        let _ = self.drawn_range(id, frame, f64::MIN, f64::MAX);
         let cur = self.rt.eval(id, "bind", frame).as_num();
         let want = cur.map(views_expr::fmt_num).unwrap_or_default();
         if !self.held.contains_key(&key) {

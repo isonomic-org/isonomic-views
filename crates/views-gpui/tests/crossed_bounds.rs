@@ -88,6 +88,21 @@ fn computed_crossed_bounds_are_told_while_drawn() {
     }
 }
 
+/// Given a number field with crossed computed bounds whose `onChange` hides it, when the
+/// reader writes a number, then the field is gone and so is its warning: an input handler
+/// reads the bounds without keeping the warning alive.
+fn a_control_hidden_by_its_change_keeps_no_warning() {
+    let mut s = Shown::of(view(
+        "n: 5, lo: 10, hi: 1, on: true",
+        "<If when={local.on}><NumberInput bind={local.n} min={local.lo} max={local.hi} onChange={set(local.on, false)} /></If>",
+    ));
+    assert_eq!(bad_values(&mut s), ["max: min 10 is above max 1"]);
+    s.write("NumberInput", 0, "7");
+    assert_eq!(s.local("on"), Value::Bool(false));
+    s.frame();
+    assert!(bad_values(&mut s).is_empty(), "{:?}", bad_values(&mut s));
+}
+
 fn main() {
     runner::run(
         "crossed_bounds",
@@ -107,6 +122,10 @@ fn main() {
             (
                 "computed_crossed_bounds_are_told_while_drawn",
                 computed_crossed_bounds_are_told_while_drawn,
+            ),
+            (
+                "a_control_hidden_by_its_change_keeps_no_warning",
+                a_control_hidden_by_its_change_keeps_no_warning,
             ),
         ],
     );

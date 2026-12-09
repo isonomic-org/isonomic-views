@@ -20,8 +20,9 @@ What is built, newest first. Every deviation from the issues is stated here.
   bounds, the warning once for constants, the warning for computed bounds coming and going);
   `crates/views-gpui/tests/field_limits.rs` (a disabled `SegmentedControl` beside an enabled
   one); `crates/views-gpui/tests/cursors.rs` (the arrow over its segments);
-  `crates/views-gpui/tests/chart.rs` (no frame asked for; the first frame whole, a screenshot
-  case that runs in CI).
+  `crates/views-gpui/tests/chart.rs` (no frame asked for; the first frame the same picture
+  with motion reduced or not, a case that captures the window and runs in CI).
+
 ## 2026-12-09 · Word and block selection by clicks; `truncate` with `lines`
 
 - Tests: `crates/views-gpui/tests/select_clicks.rs`. A double click selects one word (never
