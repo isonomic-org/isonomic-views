@@ -181,7 +181,7 @@ impl Runtime {
             let path = self
                 .parsed(id, "bind")
                 .and_then(|p| p.expr.as_ref().ok().and_then(views_expr::Expr::as_path))
-                .and_then(|p| self.resolve(&p, &f));
+                .and_then(|p| self.resolve(&p, &f).ok());
             if let Some(path) = path.filter(|p| p.first().is_some_and(|r| r == "local")) {
                 let first = declared(&self.local_init.borrow(), &path[1..]);
                 if let Some(first) = first {

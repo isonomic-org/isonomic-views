@@ -7,6 +7,7 @@ workspace shares one version.
 
 ### Added
 
+- `shadowed-name`: a warning on a loop whose `as` or `index` is named like a scope or `event`.
 - `views_playground::Clock` (`system()`, `manual(..)`) and `Playground::with_clock`, so the
   playground can run on a clock a test moves with `Playground::advance`; `Playground` also
   gains `time`, `pane`, `editor_text`, `diagnostic_lines`, `replaying`, `open_example`,
@@ -17,6 +18,14 @@ workspace shares one version.
 
 ### Changed
 
+- The to-do example loops over its stored list and filters with an `If`, so its checkboxes
+  write under every filter.
+- The component library pin moves forward. Every form control carries its `label` as the
+  accessible name of its own node, with the control's role: a `RadioGroup`, `Rating`,
+  `DatePicker` and `CodeInput` are named directly instead of through a group around them.
+- A `query` or `call` whose answer at once (`Reply::Now`) cannot be stored now gives
+  `Effect::Host { ok: false, message }` instead of `Effect::Error`. Host code that matches
+  `Effect::Error` to find such failures should match the failed `Effect::Host` instead.
 - A request that starts or ends computes again only the bindings that read its name in the
   `request` scope, and only when what they read changed.
 - `cargo xtask report` is part of the required checks. It exits non-zero when a view has an
@@ -24,14 +33,19 @@ workspace shares one version.
   screenshots' debug build.
 - The generated schema is written with its keys in order.
 
-- The component library pin moves forward. Every form control carries its `label` as the
-  accessible name of its own node, with the control's role: a `RadioGroup`, `Rating`,
-  `DatePicker` and `CodeInput` are named directly instead of through a group around them.
-
 ### Fixed
 
-- An answer at once that cannot be stored fails its request (`Effect::Host { ok: false }`,
-  `request.NAME.error`) as a later answer does.
+- An edit adds new starting fields inside records the state already holds, in `local` and
+  `shared`, and keeps every value held, null included.
+- A write through a loop item in a keyed list finds its row by key, so it lands on the row the
+  reader saw after rows were added, removed or moved; a row that is gone refuses the write.
+- A write inside one row of a stored list re-evaluates that row only, and a write of the value
+  already held re-evaluates nothing and does not raise the store's version.
+- The validator reports `bad-bind` for binds to a loop index, to items of a computed list and
+  to a whole scope, which the runtime refuses.
+- An answer at once that cannot be stored fails its request with
+  `Effect::Host { ok: false, message }` (was `Effect::Error`) and `request.NAME.error`, as a
+  later answer does.
 - The `request` scope follows the newest request of each name: an older `query` of a name
   that ends no longer clears `pending` while a newer `call` of that name waits.
 
