@@ -75,3 +75,7 @@ pub const WORDS: &str = r#"<View version="0.1" local={{ name: "some words in a f
     <Text>Plain words a reader could select by holding a finger on them</Text>
   </Col>
 </View>"#;
+
+pub const TAPS: &str = r#"<View version="0.1" local={{ n: 0 }}>
+  <Button onClick={set(local.n, local.n + 1)}>Tap</Button>
+</View>"#;

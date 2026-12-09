@@ -54,6 +54,8 @@ pub(crate) struct Contain {
     /// The openers whose popup is open, so a move of one of them (or of the pane) asks for
     /// the frame that places it again; nothing else asks for frames.
     open: Rc<RefCell<HashSet<StateKey>>>,
+    /// The text fields drawn this frame (see `contain_input.rs`).
+    fields: crate::contain_input::Fields,
     /// The focus of each popup and modal, by its opener.
     focus: HashMap<StateKey, FocusHandle>,
     /// The menu or list that is open.
@@ -173,6 +175,7 @@ impl ViewPane {
         self.contain.layer.clear();
         self.contain.stack.clear();
         self.contain.open.borrow_mut().clear();
+        self.contain.fields.borrow_mut().clear();
         self.contain.tip_shown = false;
         let doc = self.rt.doc();
         let gone = |k: &StateKey| doc.nodes.contains_key(&k.0);
@@ -230,6 +233,13 @@ impl ViewPane {
     ) {
         let on = !self.contained();
         state.update(cx, |s, _| s.menu(on));
+        if !on {
+            let field = state.downgrade();
+            self.contain
+                .fields
+                .borrow_mut()
+                .push(Rc::new(move |cx| Some(field.upgrade()?.read(cx).bounds())));
+        }
     }
 
     /// Where a popup beside the opener `key` goes; None until the opener and the pane have
@@ -458,7 +468,9 @@ impl ViewPane {
                 .size_full(),
             )
             .children(layer)
-            .child(crate::contain_input::touch_hold_back())
+            .child(crate::contain_input::touch_hold_back(
+                self.contain.fields.clone(),
+            ))
             .into_any_element()
     }
 

@@ -398,6 +398,19 @@ fn a_long_press_opens_no_touch_menu_in_the_pane() {
     );
 }
 
+/// Two quick finger taps on a button press it twice: only text selection is held back.
+fn two_quick_taps_press_a_button_twice() {
+    let mut s = Shown::with(TAPS, true, false);
+    let id = s.eid("Button", 0);
+    let b =
+        s.cx.update_window(s.h, |_, window, _| {
+            ui::test::TestWindowExt::find(window, id).bounds()
+        })
+        .expect("button");
+    double_tap_at(&mut s, b.center());
+    assert_eq!(s.get("local.n"), Value::Num(2.0));
+}
+
 fn main() {
     runner::run(
         "contained",
@@ -494,6 +507,10 @@ fn main() {
             (
                 "a_pane_is_contained_by_default",
                 a_pane_is_contained_by_default,
+            ),
+            (
+                "two_quick_taps_press_a_button_twice",
+                two_quick_taps_press_a_button_twice,
             ),
             (
                 "an_uncontained_popover_reaches_past_the_pane",

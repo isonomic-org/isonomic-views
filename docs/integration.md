@@ -164,10 +164,10 @@ time field under it for `time`), the grid of a `MonthPicker`, a `Dialog`, the qu
 `confirm` and notifications (in the pane's top corner, three at most, each going by itself
 after five seconds like the window's own; the demo app's notifications now show there). A
 `TimePicker` is a typed field with no list, a text field has no right-click menu (its keys
-still cut, copy and paste), a finger's long press or double tap on the pane selects no text
-(the touch handles and edit menu would be placed by the window; taps, slow taps and scrolling
-still work), a chart shows no hover box (the wheel still scrolls over it)
-and a tag's remove button no tooltip. Popups take the keys: Up, Down, Home and End move along
+still cut, copy and paste), a finger's long press or double tap selects no text (the touch
+handles and edit menu would be placed by the window; taps, quick taps on buttons, slow taps and
+scrolling still work), a chart shows no hover box (the wheel still scrolls over it) and a tag's
+remove button no tooltip. Popups take the keys: Up, Down, Home and End move along
 a list, Enter or Space chooses, Escape closes the innermost popup and gives the focus back to
 the popup or dialog it was opened from; a dialog or a question takes the focus and keeps it,
 scrolls when it is taller than the pane, and the view's `onKey` waits while one is open.

@@ -45,6 +45,11 @@ pub fn double_tap_the_field(s: &mut Shown) {
         })
         .expect("field");
     let at = field.origin + point(px(30.), field.size.height / 2.);
+    double_tap_at(s, at);
+}
+
+/// Two quick finger taps at a window point.
+pub fn double_tap_at(s: &mut Shown, at: ui::Point<ui::Pixels>) {
     s.send(
         ui::MouseMoveEvent {
             position: at,

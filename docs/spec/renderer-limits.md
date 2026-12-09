@@ -60,11 +60,13 @@ and goes by itself after `style::notification_time` (five seconds, as the window
 field under it with `time`); a picked day, or a whole range, is stored and closes it. A `TimePicker`
 is the typed hour and minute field alone. A `Combobox` and a multiple `Select` list their options
 without the search box; a single choice that is not `required` has a "No choice" row. A text field,
-text area, number field or tag field has no right-click menu. Two touch gestures on the pane are
-held back, so no touch handles or edit menu are placed by the window: the start of a long press, and
-a finger's press with a click count of two or more (a double tap). A layer over everything the pane
-draws stops them in the capture phase, before any field or the window's text selection sees them,
-when the pointer is over the pane's own hitbox (a press on the host's UI over the pane is left
-alone). The gesture is not claimed, so a tap, a slow tap and a rest-then-drag scroll still work. A
-chart shows no hover box and lets the wheel through, and a tag's remove button has no tooltip. Only
-the system's input method window cannot be contained.
+text area, number field or tag field has no right-click menu. Touch gestures on the pane select no
+text, so no touch handles or edit menu are placed by the window. A layer over everything the pane
+draws acts in the capture phase, when the pointer is over the pane's own hitbox (a press on the
+host's UI over the pane is left alone): it stops the start of a long press before any field or the
+window's text selection sees it, without claiming the gesture, so a tap, a slow tap and a
+rest-then-drag scroll still work. A finger's press with a click count of two or more (a double tap)
+tells the window's text selection to leave it and still reaches buttons, rows and toggles, so two
+quick taps press twice; only on a text field, whose own word selection would open the edit menu, it
+goes no further. A chart shows no hover box and lets the wheel through, and a tag's remove button
+has no tooltip. Only the system's input method window cannot be contained.
