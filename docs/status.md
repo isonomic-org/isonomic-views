@@ -2,6 +2,26 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Form controls: steps, decimal sliders, changes only on a change
+
+- Changed: a `NumberInput` steps by its `step` on a press of its up or down button and on the
+  Up and Down keys; before, both stepped by 1 whatever `step` said. The step is held to `min`
+  and `max` and rounded to the decimals of the step and the value, so steps of 0.1 store 0.3.
+- Changed: a `Slider` stores its value with the decimals of its step and bounds, so a step of
+  0.1 stores 0.3 and not 0.30000001192092896.
+- Changed: confirming the option already chosen in a `Select`, and pressing the segment
+  already chosen in a `SegmentedControl`, no longer writes the value or runs `onChange`.
+- Tests for `onChange` of the text fields, number field, switch, slider, select, segmented
+  control and date picker (run after the write, once per change, the value as `event`);
+  `disabled` of the number field, slider, select, date picker and rating; `min`, `max` and
+  `step` of the number field and the slider; a date picker's placeholder; help text and
+  errors of the number field, switch, segmented control, radio group, time picker, tag input
+  and color picker; a text area's `minLength`; and the editing keys inside a text field.
+  Files: `field_changes.rs`, `field_limits.rs`, `field_notes.rs` in views-gpui, `rules.rs`
+  in views-runtime. Spec: `docs/spec/renderer-fields.md`.
+- Not built: pointer selection, word selection by double press and composition by an input
+  method inside a text field are the component library's and are not pinned by a test here.
+
 ## 2026-12-09 · 1.0.0-rc.3
 
 - Every crate is at 1.0.0-rc.3; `CHANGELOG.md` has its section, and `docs/integration.md`
