@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The parts of the playground that need no window: the diagnostics pane's lines and the
-//! chunks a replay feeds.
+//! chunks a replay feeds, and the pace it feeds them at.
+
+use std::time::Duration;
 
 use views_ir::{Diagnostic, markup::line_col};
 
@@ -44,4 +46,45 @@ pub fn replay_chunks(src: &str, per_tick: usize, stop_at: Option<usize>) -> Vec<
         .chunks(per_tick.max(1))
         .map(|c| c.iter().collect())
         .collect()
+}
+
+/// A replay under way: the chunks still to feed, one per `tick` of time that passes.
+pub struct Replay {
+    chunks: std::vec::IntoIter<String>,
+    tick: Duration,
+    waited: Duration,
+}
+
+impl Replay {
+    /// Feed `src` from empty, `per_tick` characters every `tick`.
+    pub fn new(src: &str, per_tick: usize, tick: Duration) -> Self {
+        Replay {
+            chunks: replay_chunks(src, per_tick, None).into_iter(),
+            tick: tick.max(Duration::from_nanos(1)),
+            waited: Duration::ZERO,
+        }
+    }
+
+    /// Let `dt` pass: the text due by then, one chunk for every whole tick. Time short of a
+    /// tick carries over to the next call.
+    pub fn advance(&mut self, dt: Duration) -> String {
+        self.waited += dt;
+        let mut out = String::new();
+        while self.waited >= self.tick {
+            self.waited -= self.tick;
+            match self.chunks.next() {
+                Some(c) => out.push_str(&c),
+                None => {
+                    self.waited = Duration::ZERO;
+                    break;
+                }
+            }
+        }
+        out
+    }
+
+    /// Every chunk has been fed.
+    pub fn is_done(&self) -> bool {
+        self.chunks.len() == 0
+    }
 }

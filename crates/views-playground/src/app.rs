@@ -20,7 +20,9 @@ use ui::{
 };
 use views_gpui::ViewPane;
 use views_ir::{Limits, Severity};
-use views_runtime::MemoryStore;
+use views_runtime::{FixtureHost, MemoryStore, Time};
+
+use crate::Replay;
 
 /// Examples offered in the playground, from the corpus.
 pub const EXAMPLES: &[(&str, &str)] = &[
@@ -37,39 +39,81 @@ pub const EXAMPLES: &[(&str, &str)] = &[
 ];
 
 /// Characters fed per tick in replay mode, and the tick length.
-const REPLAY_CHUNK: usize = 6;
-const REPLAY_TICK: Duration = Duration::from_millis(16);
-/// How often the sample host's clock is set from the system's.
-const CLOCK_TICK: Duration = Duration::from_millis(250);
+pub const REPLAY_CHUNK: usize = 6;
+pub const REPLAY_TICK: Duration = Duration::from_millis(16);
+/// How often the sample host's clock is set from the playground's clock.
+pub const CLOCK_TICK: Duration = Duration::from_millis(250);
 
-/// Seconds since 1970 by the system's clock.
+/// Seconds since 1970 in UTC, by the system's clock.
 fn system_seconds() -> f64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
+/// Where the playground's time comes from: seconds since 1970 in UTC.
+#[derive(Clone)]
+pub struct Clock {
+    now: Rc<dyn Fn() -> f64>,
+    timers: bool,
+}
+
+impl Clock {
+    /// The system's clock. The playground moves on its own: the sample host's clock is set
+    /// from it every [`CLOCK_TICK`], and a replay feeds a chunk every [`REPLAY_TICK`].
+    pub fn system() -> Self {
+        Clock {
+            now: Rc::new(system_seconds),
+            timers: true,
+        }
+    }
+
+    /// A clock read from `now`. The playground starts no timers: time passes only when
+    /// [`Playground::advance`] is called.
+    pub fn manual(now: impl Fn() -> f64 + 'static) -> Self {
+        Clock {
+            now: Rc::new(now),
+            timers: false,
+        }
+    }
+
+    /// Seconds since 1970 in UTC.
+    pub fn now(&self) -> f64 {
+        (self.now)()
+    }
+}
+
 pub struct Playground {
     editor: Entity<TextareaState>,
     pane: Entity<ViewPane>,
-    replay: Option<Task<()>>,
-    _clock: Task<()>,
+    host: Rc<FixtureHost>,
+    clock: Clock,
+    replay: Option<Replay>,
+    replay_task: Option<Task<()>>,
+    _clock: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
 
 impl Playground {
+    /// The playground on the system's clock.
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        Self::with_clock(Clock::system(), window, cx)
+    }
+
+    /// The playground on `clock`.
+    pub fn with_clock(clock: Clock, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let src = EXAMPLES[0].1;
         let editor = cx.new(|cx| TextareaState::new(window, cx).rows(36).default_value(src));
-        // The sample host's clock follows the system's (in UTC), so timers run here.
+        // The sample host's clock follows the playground's (in UTC), so timers run here.
         let host = Rc::new(
             views_gpui::fixtures::host()
-                .with_time(system_seconds(), 0)
+                .with_time(clock.now(), 0)
                 .contained(),
         );
-        let clock_host = host.clone();
+        let view_host = host.clone();
         let pane = cx.new(|_| {
-            let mut pane = ViewPane::with_host(src, host, MemoryStore::handle(), Limits::default());
+            let mut pane =
+                ViewPane::with_host(src, view_host, MemoryStore::handle(), Limits::default());
             pane.set_slot_content(Box::new(views_gpui::fixtures::SampleSlots));
             pane
         });
@@ -85,63 +129,146 @@ impl Playground {
                 cx.notify();
             }
         });
-        let clock_pane = pane.downgrade();
-        let clock = cx.spawn(async move |_, cx| {
-            loop {
-                cx.background_executor().timer(CLOCK_TICK).await;
-                clock_host
-                    .advance(system_seconds() - clock_host.time.get().map_or(0.0, |t| t.seconds));
-                if clock_pane.update(cx, |_, cx| cx.notify()).is_err() {
-                    break;
+        let ticks = clock.timers.then(|| {
+            cx.spawn(async move |this, cx| {
+                loop {
+                    cx.background_executor().timer(CLOCK_TICK).await;
+                    if this.update(cx, |this, cx| this.sync_clock(cx)).is_err() {
+                        break;
+                    }
                 }
-            }
+            })
         });
         Playground {
-            _clock: clock,
+            _clock: ticks,
             editor,
             pane,
+            host,
+            clock,
             replay: None,
+            replay_task: None,
             _subs: vec![sub],
         }
     }
 
-    fn load(&mut self, src: &'static str, window: &mut Window, cx: &mut Context<Self>) {
+    /// Set the sample host's clock from the playground's, and draw the view again.
+    fn sync_clock(&mut self, cx: &mut Context<Self>) {
+        let now = self.clock.now();
+        self.host
+            .advance(now - self.host.time.get().map_or(0.0, |t| t.seconds));
+        self.pane.update(cx, |_, cx| cx.notify());
+    }
+
+    /// The time the view is given: the playground's clock, in UTC.
+    pub fn time(&self) -> Option<Time> {
+        self.host.time.get()
+    }
+
+    /// Let `dt` pass on a [`Clock::manual`]: the host's clock is set from the clock, and a
+    /// replay under way feeds what is due in that time. On [`Clock::system`] the playground's
+    /// own timers move time, so this only sets the host's clock and feeds nothing.
+    pub fn advance(&mut self, dt: Duration, cx: &mut Context<Self>) {
+        self.sync_clock(cx);
+        if !self.clock.timers {
+            self.feed(dt, cx);
+        }
+    }
+
+    /// The pane that draws the view.
+    pub fn pane(&self) -> &Entity<ViewPane> {
+        &self.pane
+    }
+
+    /// The text in the editor.
+    pub fn editor_text(&self, cx: &ui::App) -> String {
+        self.editor.read(cx).value().to_string()
+    }
+
+    /// The diagnostics pane's lines, as drawn below the view.
+    pub fn diagnostic_lines(&self, cx: &ui::App) -> Vec<String> {
+        let pane = self.pane.read(cx);
+        crate::diagnostic_lines(pane.source(), &pane.diagnostics())
+    }
+
+    /// The pane's diagnostics and the lines made from them, from one read.
+    fn diagnostics_and_lines(&self, cx: &ui::App) -> (Vec<views_ir::Diagnostic>, Vec<String>) {
+        let pane = self.pane.read(cx);
+        let diags = pane.diagnostics();
+        let lines = crate::diagnostic_lines(pane.source(), &diags);
+        (diags, lines)
+    }
+
+    /// A replay is under way.
+    pub fn replaying(&self) -> bool {
+        self.replay.is_some()
+    }
+
+    /// Open the example at `index` in [`EXAMPLES`], as its button does.
+    pub fn open_example(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some((_, src)) = EXAMPLES.get(index) {
+            self.load(src, window, cx);
+        }
+    }
+
+    /// Put `src` in the editor and draw it, ending a replay under way.
+    pub fn load(&mut self, src: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.replay = None;
+        self.replay_task = None;
         self.editor.update(cx, |e, cx| e.set_value(src, window, cx));
         self.pane.update(cx, |p, cx| {
             p.set_source(src, cx);
         });
+        cx.notify();
     }
 
-    /// Feed the current source in from empty, a few characters per frame.
-    fn start_replay(&mut self, cx: &mut Context<Self>) {
+    /// Feed the current source in from empty, [`REPLAY_CHUNK`] characters every
+    /// [`REPLAY_TICK`].
+    pub fn start_replay(&mut self, cx: &mut Context<Self>) {
         let src = self.editor.read(cx).value().to_string();
         self.pane.update(cx, |p, cx| {
             p.set_source("", cx);
         });
-        let pane = self.pane.clone();
-        self.replay = Some(cx.spawn(async move |this, cx| {
-            for s in crate::replay_chunks(&src, REPLAY_CHUNK, None) {
-                cx.background_executor().timer(REPLAY_TICK).await;
-                pane.update(cx, |p, cx| {
-                    p.append(&s, cx);
-                });
-            }
-            let _ = this.update(cx, |this, cx| {
-                this.replay = None;
-                cx.notify();
-            });
-        }));
+        self.replay = Some(Replay::new(&src, REPLAY_CHUNK, REPLAY_TICK));
+        self.replay_task = self.clock.timers.then(|| {
+            cx.spawn(async move |this, cx| {
+                loop {
+                    cx.background_executor().timer(REPLAY_TICK).await;
+                    let more = this.update(cx, |this, cx| {
+                        this.feed(REPLAY_TICK, cx);
+                        this.replay.is_some()
+                    });
+                    if !matches!(more, Ok(true)) {
+                        break;
+                    }
+                }
+            })
+        });
         cx.notify();
+    }
+
+    /// Feed the replay what is due after `dt`; end it once everything is in.
+    fn feed(&mut self, dt: Duration, cx: &mut Context<Self>) {
+        let Some(replay) = self.replay.as_mut() else {
+            return;
+        };
+        let text = replay.advance(dt);
+        if !text.is_empty() {
+            self.pane.update(cx, |p, cx| {
+                p.append(&text, cx);
+            });
+        }
+        if replay.is_done() {
+            self.replay = None;
+            self.replay_task = None;
+            cx.notify();
+        }
     }
 }
 
 impl Render for Playground {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = views_gpui::style::tokens(cx);
-        let pane = self.pane.read(cx);
-        let src = pane.source().to_string();
-        let diags = pane.diagnostics();
+        let (diags, lines) = self.diagnostics_and_lines(cx);
         let replaying = self.replay.is_some();
         let toolbar = h_flex()
             .gap_2()
@@ -182,23 +309,18 @@ impl Render for Playground {
             .border_color(theme.border)
             .text_xs()
             .font_family(theme.mono_font_family.clone())
-            .children(
-                crate::diagnostic_lines(&src, &diags)
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, line)| {
-                        // The first line is the count; each other is one diagnostic.
-                        let color = match i.checked_sub(1).and_then(|k| diags.get(k)) {
-                            None => theme.muted_foreground,
-                            Some(d) => match d.severity {
-                                Severity::Error => theme.danger,
-                                Severity::Warning => theme.warning,
-                                Severity::Info => theme.muted_foreground,
-                            },
-                        };
-                        div().text_color(color).child(SharedString::from(line))
-                    }),
-            );
+            .children(lines.into_iter().enumerate().map(|(i, line)| {
+                // The first line is the count; each other is one diagnostic.
+                let color = match i.checked_sub(1).and_then(|k| diags.get(k)) {
+                    None => theme.muted_foreground,
+                    Some(d) => match d.severity {
+                        Severity::Error => theme.danger,
+                        Severity::Warning => theme.warning,
+                        Severity::Info => theme.muted_foreground,
+                    },
+                };
+                div().text_color(color).child(SharedString::from(line))
+            }));
         v_flex()
             .size_full()
             .bg(theme.background)

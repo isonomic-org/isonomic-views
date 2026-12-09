@@ -282,21 +282,7 @@ view. Screenshots and the playground grant `notes` and draw sample text (`fixtur
 The budget of a frame, what a cut list and a failed `Stat` show, and one press per
 frame: [renderer-limits.md](renderer-limits.md).
 
-## Headless rendering
+## Headless rendering and the playground
 
-With the `headless` feature, `headless::render` opens a hidden window, draws, captures a
-screenshot and crops it to its content. `views-shots` renders files to PNG in light and dark;
-`views-report` prints timings. On Linux this needs a Vulkan driver; Mesa's software driver is
-enough.
-
-A corpus view may have a `<name>.drag` file: `x0 y0 x1 y1`, a pointer drag made before the
-shot (a press when both points are the same), and optionally a fifth number, the height of the
-window, for a shot that is not cropped (a dialog dims the whole window). Such a shot is taken
-with reduced motion, so what the press opened is fully there.
-
-## Playground
-
-`cargo run -p views-playground`: source on the left (edits re-render live), the view on the
-right, diagnostics with line and column below, example views from the corpus, and "Replay as a
-stream", which feeds the current source in six characters every 16 ms. The playground grants
-sample data (`fixtures::host`) so data-bound views show content.
+Offscreen rendering, `views-shots`, `views-report` and the playground:
+[renderer-tools.md](renderer-tools.md).

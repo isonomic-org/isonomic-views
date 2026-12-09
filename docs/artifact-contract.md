@@ -63,9 +63,11 @@ The assistant writes views through two tool calls. Both carry markup, never a no
 ## What the model is told
 
 The system prompt for a view-capable assistant includes the generated authoring guide
-(`docs/authoring-guide.md`, produced from the catalog). It names every component, prop,
-function, action, token and limit, and includes corpus examples. The JSON Schema
-(`docs/catalog.schema.json`) describes the same catalog for tools that want structure.
+(`views_catalog::authoring_guide`, or `target/generated/authoring-guide.txt` from `cargo
+xtask guide`). It names every component, prop, function, action, token and limit, and
+includes corpus examples. The JSON Schema (`views_catalog::json_schema`, or
+`target/generated/catalog.schema.json`) describes the same catalog for tools that want
+structure. `docs/generated.sha256` has the digest of each file the catalog generates now.
 
 ## Host obligations
 

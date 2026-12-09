@@ -39,7 +39,8 @@ cargo run -p views-playground    # the live editor
 cargo run -p views-host-demo     # an app that embeds a view
 cargo xtask screenshots          # render the corpus offscreen, light and dark
 cargo xtask report               # parse / evaluate / build timings
-cargo xtask guide                # regenerate the authoring guide and JSON Schema
+cargo xtask guide                # regenerate the authoring guide, JSON Schema and icon list
+cargo xtask guide --check        # fail if docs/generated.sha256 is stale
 cargo xtask deps                 # dependency allow-list for the headless crates
 ```
 
