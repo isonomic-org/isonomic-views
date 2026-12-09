@@ -90,8 +90,8 @@ impl Runtime {
         let Some(now) = time.map(|t| t.seconds) else {
             return vec![];
         };
+        let mut out = self.end_timed_out(now);
         let _by = self.started(true);
-        let mut out = Vec::new();
         for (key, frame, n) in late {
             let once = self.eval(key.0, "repeat", &frame) == Value::Bool(false);
             let next = match self.period(key.0, &frame) {

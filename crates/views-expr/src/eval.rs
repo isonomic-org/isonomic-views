@@ -28,7 +28,7 @@ pub struct Limits {
 impl Default for Limits {
     fn default() -> Self {
         Limits {
-            max_steps: 20_000,
+            max_steps: 100_000,
             max_list: 1_000,
             max_text: 64 * 1024,
         }

@@ -3,6 +3,39 @@
 All notable changes to Isonomic Views. Versions follow semantic versioning; every crate in the
 workspace shares one version.
 
+## Unreleased
+
+### Added
+
+- `cancel(name)` action, `Effect::Cancelled`, `Host::cancel(ticket)` (does nothing by
+  default), `Runtime::set_request_timeout` and `ViewPane::set_request_timeout`: a request
+  stops waiting when cancelled, when it times out, or when the node that started it leaves.
+- `Artifact::dropped`: bytes streamed past the source limit and not kept.
+- A `duplicate-key` warning on a `For` whose rows repeat a key, also inside another loop.
+- `cargo xtask deps` fails when a test reads the real clock, sleeps or opens a socket.
+- `Limits::max_render_elements` (default 10,000): the elements one frame may build. A cut
+  falls at the same place on every machine. Limits saved without it read with the default.
+- A `For` over a list longer than the list limit says so under its items; a `Stat` whose
+  value failed says it could not be worked out.
+
+### Changed
+
+- `Artifact::append` keeps no more source than the source limit; `apply_edits` after such a
+  cut keeps it, `replace_source` ends it.
+- `FixtureHost` has a public `cancelled` field.
+- A run of an action list clears the `action` warning left by its last run.
+- `Limits::max_render_us` defaults to 50 ms (was 8 ms) and only guards against a frame that
+  would hold the app up; `max_expr_steps` defaults to 100,000 (was 20,000), so a pass over a
+  host list of 10,000 items fits.
+- The view pane scrolls vertically when the view is taller than it.
+- A second click of the reader on the same button before the view has drawn again is
+  dropped; `ViewPane::press` always runs.
+- A `Stat` value stays on one line and ends in an ellipsis when too narrow.
+- Notifications are no wider than the narrowest window between its margins.
+- `examples/host-demo`: Tab works from a window with nothing focused, the stat cards wrap
+  in a narrow window, an approved order's button is disabled until the list reloads, and
+  the status line says "1 problem".
+
 ## 1.0.0-rc.1 (2026-12-08)
 
 The first release candidate: the engine is ready to embed in an app. The surface an app uses

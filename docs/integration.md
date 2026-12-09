@@ -36,10 +36,25 @@ let pane = cx.new(|_| ViewPane::with_host(source, host.clone(), MemoryStore::han
   which grants nothing.
 - The store holds the `shared` scope. Give every viewer of the same view the same store, and
   implement `SharedStore` to save it (section 5).
-- `Limits::default()` caps nodes, depth, text, list length, expression steps and render time.
+- `Limits::default()` caps nodes, depth, text, list length, expression steps, and the
+  elements and time of one frame. The element count makes a cut the same on every machine.
 
 A `ViewPane` is an entity; put it in the app's element tree like any other
-(`.child(pane.clone())`). It fills the width it is given and lays out responsively.
+(`.child(pane.clone())`). It fills the width and height it is given, lays out responsively,
+and scrolls vertically when the view is taller.
+
+Tab and Shift-Tab move the focus through the window's controls only from somewhere inside the
+window: the binding belongs to the window's root, and with nothing focused no key reaches it.
+Keep a focus handle on the app's own root element (`.track_focus(&handle)`) and focus it
+while nothing else has the focus, at the start and after the focused control went away:
+
+```rust
+if window.focused(cx).is_none() {
+    self.focus.focus(window, cx);
+}
+```
+
+`examples/host-demo` does this at the top of its `render`.
 
 ## 3. Feed it markup
 
@@ -105,6 +120,13 @@ pane.update(cx, |p, cx| p.settle(ticket, Ok(value), cx)); // or Err(HostError::F
 
 `pane.read(cx).waiting()` lists the requests not settled yet. Settle after returning from
 `*_begin`, never from inside it.
+
+A request stops waiting without its answer when the view runs `cancel("orders")`, when the
+node that started it leaves the view, or when it has waited longer than
+`pane.update(cx, |p, _| p.set_request_timeout(Some(30.0)))` allows (host time, checked each
+frame; it then fails with "timed out"). The host hears each ticket through `Host::cancel`, and
+a late `settle` for one does nothing. A cancel or a timeout also gives the effect
+`Effect::Cancelled`, which names them; a request whose node left gives no effect.
 
 ## 5. State
 

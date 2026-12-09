@@ -11,7 +11,7 @@ use std::{
 
 use ui::{
     AnyElement, Context, Entity, FocusHandle, InteractiveElement, IntoElement, ParentElement,
-    Render, Styled, Subscription, Window,
+    Render, StatefulInteractiveElement, Styled, Subscription, Window,
     component::{
         date_picker::DatePickerState, input::InputState, input::TextareaState, slider::SliderState,
         time_picker::TimePickerState,
@@ -95,9 +95,15 @@ pub struct ViewPane {
     /// Text each node showed in the last frame (first instance). For tests and the report.
     pub(crate) shown: HashMap<NodeId, String>,
     pub(crate) clock: Box<dyn FrameClock>,
+    /// Elements built since the clock started, against `Limits::max_render_elements`.
+    pub(crate) built: usize,
     pub(crate) truncated: bool,
     /// Notifications and questions the last actions asked for, not yet shown.
     pub(crate) outbox: Vec<views_runtime::Effect>,
+    /// Keeps notifications inside the window as it is resized.
+    pub(crate) fit: Option<Subscription>,
+    /// The buttons the reader clicked since the last frame.
+    pub(crate) pressed: HashSet<StateKey>,
     /// Whether a question's dialog is open, and how many of each were shown.
     pub(crate) asked: bool,
     pub(crate) overlays: (u64, u64),
@@ -179,8 +185,11 @@ impl ViewPane {
             pictures: HashMap::new(),
             shown: HashMap::new(),
             clock: Box::new(RealClock(None)),
+            built: 0,
             truncated: false,
             outbox: Vec::new(),
+            fit: None,
+            pressed: HashSet::new(),
             asked: false,
             overlays: (0, 0),
             dialogs: Vec::new(),
@@ -421,6 +430,7 @@ impl Render for ViewPane {
         self.form_notes.clear();
         self.slots_shown.clear();
         self.truncated = false;
+        self.pressed.clear();
         self.no_select = false;
         self.dialogs_wanted.clear();
         self.sweep_popovers();
@@ -430,7 +440,7 @@ impl Render for ViewPane {
         if !self.widths.borrow().contains_key(&None) {
             self.width = viewport;
         }
-        self.clock.start();
+        self.start_budget();
         let body: Vec<AnyElement> = match self.rt.doc().root {
             Some(root) => self.children_of_list(&[root], &Frame::root(), window, cx),
             None => vec![],
@@ -459,7 +469,10 @@ impl Render for ViewPane {
         (self.widths.borrow_mut())
             .retain(|k, _| k.as_ref().is_none_or(|k| doc.nodes.contains_key(&k.0)));
         let theme = crate::style::tokens(cx);
+        // A view taller than the pane scrolls; the wheel over it moves it.
         let mut root = div()
+            .id("view")
+            .overflow_y_scroll()
             .track_focus(&focus)
             .on_key_down(cx.listener(Self::key_down))
             .on_mouse_down(

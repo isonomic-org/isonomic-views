@@ -138,6 +138,10 @@ name = "scroll"
 harness = false
 
 [[test]]
+name = "budget"
+harness = false
+
+[[test]]
 name = "keys"
 harness = false
 
@@ -167,4 +171,12 @@ harness = false
 
 [[test]]
 name = "streamed"
+harness = false
+
+[[test]]
+name = "stress"
+harness = false
+
+[[test]]
+name = "qa"
 harness = false
