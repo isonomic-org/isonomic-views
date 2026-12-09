@@ -2,6 +2,18 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · The component library from git
+
+- `crates/ui` takes Isonomic UI from git at the commit in `UI_REF`
+  (`https://github.com/isonomic-org/isonomic-ui`), not from a path next to the repository. An
+  app depends on `views-gpui` and `ui` from git at a tag and, when it builds the library from
+  its own checkout, adds one `[patch."https://github.com/isonomic-org/isonomic-ui"]` stanza;
+  `docs/integration.md` says how. `cargo xtask deps` checks that `UI_REF` and the rev agree.
+- `cargo xtask scratch-host` writes an app next to the repository that takes Views from git at
+  the current commit with that patch, and checks that one patched copy of the library is
+  linked; `--build` also compiles it. CI runs it. It needs the network (git and crates.io),
+  so it is a task, not a test.
+
 ## 2026-12-09 · Diagnostics: streaming, a cap per code, positions, a published list of codes
 
 - `validate` holds back a catalog diagnostic on a node of the open path (the nodes the end of

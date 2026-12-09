@@ -25,6 +25,9 @@ workspace shares one version.
 
 ### Changed
 
+- `ui` takes the component library from git at the commit in `UI_REF`, so an app depends on
+  `views-gpui` and `ui` from git at a tag and patches the library's git source to its own
+  checkout if it has one; `cargo xtask scratch-host` checks it.
 - `views_catalog::validate` holds back a catalog diagnostic on a node the end of the source
   is still inside until the node is complete; `validate`, `check` and `Runtime::diagnostics`
   return capped lists. The viewer pane holds back only while the view streams in.

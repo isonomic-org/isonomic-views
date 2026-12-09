@@ -68,7 +68,8 @@ docs/status-v1-3.md). When docs/status.md nears
 | 1.0.0-rc.2: version, changelog section, how to pin a release | | merged (#143) |
 | Function and clock edges: characters, edge inputs, `isEmail`, truthiness, date edges, the clock set back or given late | | merged (#144) |
 | State size limits; writes through scalars, odd action arguments and failed requests defined | — | merged (#145) |
-| Diagnostics wait for a streaming node, a cap per code, line and column, a published list of codes, well-formed spans; maps, players and embeds as `Slot` in the guide | | this pull request |
+| Diagnostics wait for a streaming node, a cap per code, line and column, a published list of codes, well-formed spans; maps, players and embeds as `Slot` in the guide | | merged (#146) |
+| The component library from git; an app's one patch, checked by a scratch app | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -132,9 +133,11 @@ docs/status-v1-3.md). When docs/status.md nears
 
 ## Decisions (do not reopen)
 
-- Isonomic UI is a path dependency on a sibling checkout at the commit in `UI_REF`. Only the
-  `ui` crate names it; inside views-gpui only `style.rs` reads the theme or names icons. Move
-  `UI_REF` and `Cargo.lock` together.
+- Isonomic UI is a git dependency at the commit in `UI_REF` (it was a path dependency on a
+  sibling checkout until 9 December), so an app takes Views from git and patches the library's
+  git source once. Only the `ui` crate names it; inside views-gpui only `style.rs` reads the
+  theme or names icons. Move `UI_REF`, the rev in `crates/ui/Cargo.toml` and `Cargo.lock`
+  together.
 - `Cargo.lock` is committed and exempt from the 20 KB rule.
 - Host and SharedStore: the engine side (grants, persistence, push) belongs to the Desktop
   engine; binding artifacts to the SDK belongs to Chat. Grants are per artifact, start empty,
