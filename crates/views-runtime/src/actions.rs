@@ -273,7 +273,7 @@ impl Runtime {
                 .ok_or("expected a state path like local.count")?;
             let p = self
                 .resolve(&p, frame)
-                .ok_or("expected local.* or shared.* state")?;
+                .map_err(|e| e.unwrap_or_else(|| "expected local.* or shared.* state".into()))?;
             if p[0] == "data" {
                 return Err("data is read-only".into());
             }

@@ -99,13 +99,26 @@ impl Runtime {
         };
         let item_name = n.prop("as").unwrap_or(item_name).to_string();
         let index_name = n.prop("index").unwrap_or("index").to_string();
-        let source = self
+        let written = self
             .parsed(id, prop)
-            .and_then(|p| p.expr.as_ref().ok().and_then(Expr::as_path))
-            .and_then(|p| self.resolve(&p, frame));
+            .and_then(|p| p.expr.as_ref().ok().and_then(Expr::as_path));
+        let source = written
+            .as_ref()
+            .and_then(|p| self.stored_path(p, frame));
+        // The items of a stored list are read through their own paths, so a frame depends
+        // only on the list's order and length; the items of a computed list are copies, so
+        // a frame depends on everything the list was computed from.
         let mut deps = frame.deps.clone();
-        if let Some(p) = self.parsed(id, prop) {
-            deps.extend(self.state_deps(&p.deps, frame));
+        let mut shallow = frame.shallow.clone();
+        match &source {
+            Some(s) => {
+                shallow.insert(s.join("."));
+            }
+            None => {
+                if let Some(p) = self.parsed(id, prop) {
+                    deps.extend(self.state_deps(&p.deps, frame));
+                }
+            }
         }
         if items.len() > self.limits.max_list {
             let d = Diagnostic::new(
@@ -126,6 +139,7 @@ impl Runtime {
                     inst: frame.inst.clone(),
                     vars: frame.vars.clone(),
                     deps: deps.clone(),
+                    shallow: shallow.clone(),
                 };
                 f.vars.push(Var {
                     name: item_name.clone(),
@@ -135,11 +149,13 @@ impl Runtime {
                         p.push(i.to_string());
                         p
                     }),
+                    row: None,
                 });
                 f.vars.push(Var {
                     name: index_name.clone(),
                     value: Value::Num(i as f64),
                     source: None,
+                    row: None,
                 });
                 // A blank key counts as none, and a key seen before gets its count, so
                 // every item has its own instance and keeps it while the rest move.
@@ -148,15 +164,25 @@ impl Runtime {
                     .then(|| self.eval_in(id, "key", &f).to_text())
                     .filter(|k| !k.trim().is_empty());
                 let mut h = DefaultHasher::new();
-                match key {
-                    Some(k) => {
-                        let count = seen.entry(k.clone()).or_default();
-                        (id, "key", &k, *count).hash(&mut h);
-                        *count += 1;
-                    }
-                    None => (id, i.to_string()).hash(&mut h),
+                let key = key.map(|k| {
+                    let count = seen.entry(k.clone()).or_default();
+                    (id, "key", &k, *count).hash(&mut h);
+                    *count += 1;
+                    (k, *count - 1)
+                });
+                if key.is_none() {
+                    (id, i.to_string()).hash(&mut h);
                 }
                 f.inst.0.push(h.finish());
+                if source.is_some() {
+                    let at = f.vars.len() - 2;
+                    f.vars[at].row = Some(super::rows::Row {
+                        node: id,
+                        list: written.clone().unwrap_or_default(),
+                        index: i,
+                        key,
+                    });
+                }
                 f
             })
             .collect();

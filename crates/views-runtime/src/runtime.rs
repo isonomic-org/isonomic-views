@@ -17,8 +17,10 @@ use crate::{Host, SharedHandle};
 
 mod paths;
 mod reload;
+mod rows;
 mod runs;
 mod size;
+mod start;
 mod text;
 
 pub use runs::{INLINE_TAGS, Run, RunStyle};
@@ -34,6 +36,8 @@ struct Var {
     value: Value,
     /// The state path this variable stands for, when it is an item of a stored list.
     source: Option<Vec<String>>,
+    /// Where the item was found, so a write can find it again after the list changed.
+    row: Option<rows::Row>,
 }
 
 /// Loop variables in scope at a point of the tree.
@@ -42,6 +46,10 @@ pub struct Frame {
     pub inst: Inst,
     vars: Vec<Var>,
     deps: BTreeSet<String>,
+    /// Stored lists the frame's items come from: only a write to the list itself or above it
+    /// (a new order, an item added or removed) reaches what is cached in this frame, not a
+    /// write inside one item.
+    shallow: BTreeSet<String>,
 }
 
 impl Frame {
@@ -75,6 +83,7 @@ struct Cached {
     src: String,
     value: Value,
     deps: BTreeSet<String>,
+    shallow: BTreeSet<String>,
 }
 
 type Key = (NodeId, String, Inst);
@@ -183,38 +192,9 @@ impl Runtime {
                 .borrow_mut()
                 .retain(|k, _| !removed.contains(&k.0));
         }
-        if let Some(root) = self.doc.root {
-            let li = self.eval_root_init(root, "local");
-            if li != *self.local_init.borrow() {
-                if let Value::Map(m) = &li {
-                    let mut local = self.local.borrow_mut();
-                    for (k, v) in m.iter() {
-                        if local.field(k).is_null() {
-                            *local = local.with_path(&[k.as_str()], v.clone());
-                        }
-                    }
-                }
-                *self.local_init.borrow_mut() = li;
-                self.invalidate("local");
-            }
-            let si = self.eval_root_init(root, "shared");
-            if si != *self.shared_init.borrow() {
-                self.store.borrow_mut().init(&si);
-                *self.shared_init.borrow_mut() = si;
-            }
-        }
+        self.merge_starts();
         self.fetch_data();
         self.sync();
-    }
-
-    fn eval_root_init(&self, root: NodeId, prop: &str) -> Value {
-        match self.doc.nodes[&root].binding(prop) {
-            Some(_) => match self.eval(root, prop, &Frame::root()) {
-                v @ Value::Map(_) => v,
-                _ => Value::empty_map(),
-            },
-            None => Value::empty_map(),
-        }
     }
 
     /// Ask the host for every `data.<name>` the view reads that is not loaded yet.
@@ -376,6 +356,7 @@ impl Runtime {
         };
         let mut deps = self.state_deps(&p.deps, frame);
         deps.extend(frame.deps.iter().cloned());
+        let shallow = frame.shallow.clone();
         let mut cache = self.cache.borrow_mut();
         if cache.len() > 50_000 {
             cache.clear();
@@ -386,6 +367,7 @@ impl Runtime {
                 src: p.src.clone(),
                 value: value.clone(),
                 deps,
+                shallow,
             },
         );
         value
@@ -431,11 +413,13 @@ impl Runtime {
         out
     }
 
-    /// Drop cached values that depend on `path` (or on anything under or above it).
+    /// Drop cached values that depend on `path` (or on anything under or above it), and those
+    /// whose items come from a list at or under `path`.
     pub(crate) fn invalidate(&self, path: &str) {
-        self.cache
-            .borrow_mut()
-            .retain(|_, c| !c.deps.iter().any(|d| overlaps(d, path)));
+        self.cache.borrow_mut().retain(|_, c| {
+            !c.deps.iter().any(|d| overlaps(d, path))
+                && !c.shallow.iter().any(|d| overlaps(d, path) && d.len() >= path.len())
+        });
     }
 
     /// Evaluate a prop in a frame without caching (used for per-item keys).
@@ -450,20 +434,6 @@ impl Runtime {
                 .map(Value::str)
                 .unwrap_or_default(),
         }
-    }
-
-    /// Turn a path written in the view into a state path: loop variables are replaced by the
-    /// stored item they stand for. None if the path does not name writable state.
-    pub(crate) fn resolve(&self, path: &[String], frame: &Frame) -> Option<Vec<String>> {
-        let root = path.first()?;
-        // A loop variable shadows a scope of the same name, as it does when read.
-        let Some(var) = frame.vars.iter().rev().find(|v| &v.name == root) else {
-            let scope = root == "local" || root == "shared" || root == "data";
-            return scope.then(|| path.to_vec());
-        };
-        let mut p = var.source.clone()?;
-        p.extend(path[1..].iter().cloned());
-        Some(p)
     }
 
     /// Read state at a path (`["shared", "seats"]`).
@@ -483,6 +453,10 @@ impl Runtime {
         match path.first().map(String::as_str) {
             Some("local") => {
                 let before = self.local.borrow().clone();
+                // Storing what is already there changes nothing, so nothing is recomputed.
+                if paths::holds(&before, &path[1..], &value) {
+                    return Ok(());
+                }
                 let next = before.with_path(&path[1..], value.clone());
                 self.check_size(path, &value, &before, &next)?;
                 *self.local.borrow_mut() = next;
@@ -491,6 +465,10 @@ impl Runtime {
                 // A change another viewer made since the last sync is picked up with this one.
                 let missed = self.store.borrow().version() != self.seen_version.get();
                 let before = self.store.borrow().get();
+                if paths::holds(&before, &path[1..], &value) {
+                    self.sync();
+                    return Ok(());
+                }
                 let next = before.with_path(&path[1..], value.clone());
                 self.check_size(path, &value, &before, &next)?;
                 self.store.borrow_mut().set(&path[1..], value);
@@ -519,7 +497,7 @@ impl Runtime {
             .ok_or("bind must name state, like shared.count")?;
         let path = self
             .resolve(&path, frame)
-            .ok_or("bind must name local.* or shared.* state")?;
+            .map_err(|e| e.unwrap_or_else(|| "bind must name local.* or shared.* state".into()))?;
         self.set(&path, value)
     }
 }
