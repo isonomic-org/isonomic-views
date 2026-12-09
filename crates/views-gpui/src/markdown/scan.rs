@@ -415,5 +415,4 @@ pub(crate) fn without_refused(src: &str, pics: &[Picture], keep: impl Fn(usize) 
 }
 
 #[cfg(test)]
-#[path = "scan_tests.rs"]
 mod tests;

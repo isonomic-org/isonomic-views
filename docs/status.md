@@ -28,7 +28,7 @@ What is built, newest first. Every deviation from the issues is stated here.
   and plain text open and fetch nothing; the "Show more" toggle of clamped text has no target.
 - Tests: views-runtime `links.rs` and `image.rs`; views-gpui `markdown.rs` (window tests: a
   granted picture is drawn from the host's bytes, a picture the reading misses is never
-  fetched, a body in a `For`) and the unit tests in `src/markdown/scan_tests.rs`.
+  fetched, a body in a `For`) and the unit tests in `src/markdown/scan/tests.rs`.
 ## 2026-12-09 · Layout containers: buttons, accordion keys, tabs, grid columns, view title
 
 - Changed: a button, a link, a `Menu` or `Popover` opener or a toggle (`Checkbox`, `Switch`,
