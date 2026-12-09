@@ -34,11 +34,16 @@ workspace shares one version.
   error, draws nothing or streams in to a different view; under CI it reuses the
   screenshots' debug build.
 - The generated schema is written with its keys in order.
+- A constant `Heading level` that is not 1, 2, 3 or 4 is `bad-value`; the schema allows only
+  those four as a literal. `views_catalog::heading_level` gives the level a value draws at.
 
 ### Fixed
 
 - Text with `lines` under the `truncate` class (its own or a container's) is cut after its one
   line, so the ellipsis is in view and a selection holds only the drawn words.
+- A `Heading` with a computed level below 1 draws as level 1, not as the smallest; a value that
+  is no number draws as level 2.
+- `Markdown` in a `select-none` subtree is no longer selected or copied.
 - An edit adds new starting fields inside records the state already holds, in `local` and
   `shared`, and keeps every value held, null included.
 - A write through a loop item in a keyed list finds its row by key, so it lands on the row the
