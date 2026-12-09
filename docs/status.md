@@ -12,7 +12,8 @@ What is built, newest first. Every deviation from the issues is stated here.
   `date_edges.rs` in views-expr and `clock_edges.rs` in views-runtime.
 - Changed: a clock set back keeps the wait each running timer and request timeout had left,
   measured from the last time known; before, a timer waited until the time caught up. A
-  request's timeout counts from the time of the frame it started in, not the host's time. A `$clock` offset that is not a finite
+  request's timeout counts from the time of the frame it started in, not the host's time.
+  A `$clock` offset that is not a finite
   number reads as UTC. The rows of `len`, `split`, `replace` and `isEmail` in the functions
   table say what they do at their edges.
 - Not built: an offset outside the real range (-12:00 to +14:00) is taken as given.
