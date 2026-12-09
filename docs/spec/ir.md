@@ -61,3 +61,8 @@ list of 10,000 items (`sum(data.orders, o => o.total)`, three steps an item) fit
 limit. The element count makes a cut the same on every machine; the time is only a guard
 against a frame that would hold the app up. Limits saved without `max_render_elements` read
 with its default.
+While streaming, `Artifact::append` keeps no more source than
+the limit: the rest of the stream is dropped (counted by `dropped()`), later chunks return no
+patches, and the map says `limit-source` as a build of the whole stream would.
+`apply_edits` after a cut edits the text that was kept and keeps the cut, its `limit-source`
+now running from the new end of the source; `replace_source` ends the cut.

@@ -111,8 +111,11 @@ fn an_edit_can_shrink_an_oversized_source_back_under_the_limit() {
         max_source: 40,
         ..lim()
     };
-    let mut a = Artifact::create("<View><Text>one</Text>", small);
-    a.append("<Text>two</Text><Text>three</Text></View>");
+    // Sent whole, not streamed: streaming would keep only the first 40 bytes.
+    let mut a = Artifact::create(
+        "<View><Text>one</Text><Text>two</Text><Text>three</Text></View>",
+        small,
+    );
     assert!(a.source().len() > small.max_source);
     assert!(a.doc().diagnostics.iter().any(|d| d.code == "limit-source"));
     let before = state(&a);
