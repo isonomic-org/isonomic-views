@@ -108,7 +108,8 @@ files do.
 | `Table`: filter by text, rows by keyboard, a totals row, a header that stays over scrolling rows (`height`), dotted keys, data edges and wide tables stated | | merged (#183) |
 | Overlay focus and keys: tooltips on keyboard focus, wrapped and hidden by Escape or a press; focus into and back out of dialogs; dialog and popover edges; menu letters, Home, End and Space; Tab order kept across streaming and edits | | merged (#184) |
 | Layout: a `max-h-*` container scrolls; `Grid tracks` with `cols`, `min` or spans warned; grid tracks, heights and `Stack` specified | | merged (#185) |
-| Links in a sentence by keyboard with a focus ring; table rows copied with tabs; select all; a button press keeps the selection | | this pull request |
+| Links in a sentence by keyboard with a focus ring; table rows copied with tabs; select all; a button press keeps the selection | | merged (#186) |
+| 1.0.0-rc.6: version, changelog section, the integration guide pins the tag | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
