@@ -90,9 +90,8 @@ impl ViewPane {
             cols = cols.min((((w + gap.as_f32()) / col).floor() as u16).max(1));
             e = e.child(self.measure(at, cx));
         }
-        style::apply(e.grid_cols(cols), class, cx)
-            .children(kids)
-            .into_any_element()
+        let e = style::apply(e.grid_cols(cols), class, cx).children(kids);
+        self.hovered(e, id, frame, cx)
     }
 
     pub(crate) fn stack_el(

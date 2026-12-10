@@ -81,6 +81,40 @@ fn max_h_grows_to_the_cap_then_scrolls() {
     assert!((many - 96.).abs() <= 1., "30 rows: {many}");
 }
 
+/// Given a `Col`, a `Card`, a `Row` and a `Grid` each with `max-h-24` and 30 buttons, when
+/// drawn, then each stops at 96 px with its last button out of sight, and after the wheel
+/// turns over it far past the end, its last button shows: a capped container scrolls.
+fn a_capped_container_scrolls() {
+    for (open, close) in [
+        ("<Col class=\"max-h-24\">", "</Col>"),
+        ("<Card class=\"max-h-24\">", "</Card>"),
+        ("<Row wrap class=\"max-h-24\">", "</Row>"),
+        ("<Grid cols={1} class=\"max-h-24\">", "</Grid>"),
+    ] {
+        let src = format!(
+            r#"<View version="0.1">{open}{}{close}<Button>after</Button></View>"#,
+            rows(30)
+        );
+        let mut s = Shown::open(&src, 600., 900.);
+        let codes = s.codes();
+        assert!(codes.is_empty(), "{open}: {codes:?}");
+        let (first, after) = (s.bounds("Button", 0), s.bounds("Button", 30));
+        let h = f(after.origin.y - first.origin.y) - 12.;
+        assert!(h <= 97., "{open}: {h} px, not capped at 96");
+        assert!(
+            !s.visible("Button", 29),
+            "{open}: the last row is hidden at first"
+        );
+        let over = s.eid("Button", 0);
+        s.wheel(over, 0., -5000.);
+        assert!(
+            s.visible("Button", 29),
+            "{open}: the last row shows after the turn"
+        );
+        assert!(s.visible("Button", 30), "{open}: the button after stays");
+    }
+}
+
 const STICKY: &str = r#"<View version="0.1"><ScrollArea height="sm"><Sticky><Button>head</Button></Sticky>ROWS</ScrollArea></View>"#;
 
 /// Given a `ScrollArea` whose first child is a `Sticky`, when the
@@ -158,6 +192,7 @@ fn main() {
                 "max_h_grows_to_the_cap_then_scrolls",
                 max_h_grows_to_the_cap_then_scrolls,
             ),
+            ("a_capped_container_scrolls", a_capped_container_scrolls),
             (
                 "a_sticky_first_child_validates",
                 a_sticky_first_child_validates,
