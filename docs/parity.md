@@ -67,7 +67,7 @@ actions and the host. It does not mean running arbitrary code.
 | Flex rows and columns, gap, padding, alignment, wrap | `Row`, `Col`, utilities | yes | margin is replaced by gap (by design) |
 | Grid | Equal columns 1 to 6, `col-span`, `row-span`, `min`, `tracks` | yes | per-cell alignment, dense packing |
 | Responsive layout | `sm:` `md:` `lg:` prefixes, `Grid cols` by width | yes | a `Row` that becomes a `Col` |
-| Scrolling | Vertical, horizontal, both; `max-h-*`; `Sticky` | part | sticky table header, pinned end, scroll to an item |
+| Scrolling | Vertical, horizontal, both; `max-h-*`; `Sticky`; a table's rows under its header (`height`) | part | a table header that sticks inside an outer `ScrollArea`, pinned end, scroll to an item |
 | Aspect ratio, min and max height | `aspect-*`, `min-h-*`, `max-h-*` | yes | |
 | Layering (absolute, z-index) | `Stack` with `place-*` | yes | |
 | Tabs, accordion, cards, dividers | Yes | yes | vertical tabs, card footer and actions |
@@ -88,7 +88,7 @@ actions and the host. It does not mean running arbitrary code.
 
 | Feature | Today | Mark | Missing |
 | --- | --- | --- | --- |
-| Table | Columns, formats, alignment, empty text; sort by a header, pages, row click, components in `Column` cells | part | filter, row selection, sticky header, totals row |
+| Table | Columns, formats, alignment, empty text; sort by a header, pages, row click, components in `Column` cells; filter by text, rows by keyboard, a totals row, a header that stays over its scrolling rows (`height`), dotted keys | part | row selection, a header that sticks inside an outer `ScrollArea`, sideways scroll and wrapping inside a table |
 | Charts | Bar, line, area, pie, donut, scatter; several series, stacked, legend | part | gauge, heat map, hover values with several series, appear animation |
 | Stat, progress, badge, avatar, callout | Yes, with a progress ring and a sparkline in a stat | yes | avatar group |
 | Tree, timeline, steps, breadcrumb, pagination, calendar, board, carousel | | no | one component each |

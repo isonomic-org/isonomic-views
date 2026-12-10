@@ -223,6 +223,24 @@ fn a_key_to_a_row_on_another_page_turns_the_page() {
     assert_eq!(rows(&mut s), vec![2, 3]);
 }
 
+/// Given a TextField before a table with onRowClick, when the field has the focus and Tab
+/// is pressed, then the table takes the focus with its first row current and ringed.
+fn tab_reaches_the_table_at_its_first_row() {
+    let mut s = Shown::open(FRUIT, 720., 900.);
+    let pane = s.pane.clone();
+    s.window(move |window, cx| {
+        let p = pane.read(cx);
+        let input = p.input(p.find("TextField").expect("field")).expect("input");
+        let focus = ui::Focusable::focus_handle(input.read(cx), cx);
+        window.focus(&focus, cx);
+    });
+    assert_eq!(cursor(&mut s), None);
+    s.press("tab");
+    assert_eq!(cursor(&mut s), Some((0, true)));
+    s.press("down");
+    assert_eq!(cursor(&mut s), Some((1, true)));
+}
+
 /// Given a table without onRowClick, when it is drawn, then it takes no keyboard focus and has
 /// no cursor.
 fn a_table_without_row_clicks_takes_no_focus() {
@@ -384,6 +402,10 @@ fn main() {
             (
                 "a_key_to_a_row_on_another_page_turns_the_page",
                 a_key_to_a_row_on_another_page_turns_the_page,
+            ),
+            (
+                "tab_reaches_the_table_at_its_first_row",
+                tab_reaches_the_table_at_its_first_row,
             ),
             (
                 "a_table_without_row_clicks_takes_no_focus",

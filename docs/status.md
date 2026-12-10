@@ -2,6 +2,38 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-10 · Table: filter, rows by keyboard, totals, a header that stays
+
+- Added: `Table filter`, a text (usually bound to a `TextField`'s state): the rows where some
+  cell's shown text contains it, ignoring case and the spaces around it. Sort, pages and
+  totals apply after it; when nothing matches the `empty` text shows, by default "No rows
+  match.". The pane's note counts the kept rows.
+- Added: rows by keyboard in a table with `onRowClick`: one Tab stop; Up, Down, Home and End
+  move between the kept rows (turning the page, scrolling a capped body), Enter runs
+  `onRowClick` with the row as `event`. The current row follows its row's `key` across
+  streamed rows, re-sorts and data changes; the row now at its place takes over when it goes.
+  The focus ring (the `ring` token, new in `style::Tokens`) shows on it only after keyboard
+  input.
+- Added: `Column total` (and `total` in a `columns` record): `sum`, `avg`, `min`, `max` or
+  `count`, drawn in a last row over the kept rows of every page. Numbers only, NaN skipped, in
+  the column's format; no number gives an empty cell; `count` counts cells with a value and is
+  a plain whole number.
+- Added: `Table height` (`xs` to `xl`): the rows grow to that height and then scroll between a
+  header and a totals row that stay. Header and rows share one width in equal column shares,
+  so they stay aligned as rows stream in.
+- Added: a dotted column key follows a path (`customer.name`); a field of exactly that name
+  wins. Sort and filter read it too. `views_runtime` exports `cell`, `cell_text`,
+  `filter_text`, `keeps` and `Total` for these rules.
+- Stated and tested: rows that are not a list, rows that are not records, missing keys, mixed
+  types under a number column, and wide tables with long text, which are cut to one line in
+  equal column shares (no wrap, no sideways scroll inside a table). See
+  `docs/spec/renderer-tables.md`.
+- Deviation: the header does not stick inside an author's `ScrollArea`; the renderer has no
+  sticky positioning for a part of a child, so the header stays only with the table's own
+  `height`. The current row is not exposed to assistive technology as the active row, and
+  Page Up and Page Down are not bound. Window tests in `tests/table_rows.rs` are headless;
+  the light and dark screenshots of the ring were not taken on this machine.
+
 ## 2026-12-10 · Public API made safe to grow
 
 - Changed: every public enum that may gain variants is `#[non_exhaustive]` (values,

@@ -65,6 +65,14 @@ workspace shares one version.
 
 ### Added
 
+- `Table filter`: keeps the rows whose shown cell text contains the text, ignoring case and
+  outer spaces; sort, pages and totals apply after it, and "No rows match." shows when none do.
+- Rows by keyboard in a `Table` with `onRowClick`: Up, Down, Home, End and Enter, with a focus
+  ring after keyboard input; the current row follows its `key`.
+- `Column total` (`sum`, `avg`, `min`, `max`, `count`), also in `columns` records: a totals row
+  over the filtered rows.
+- `Table height`: the rows scroll under a header (and over a totals row) that stay.
+- `views_runtime::{cell, cell_text, filter_text, keeps, Total}`; `style::Tokens::ring`.
 - `Runtime::apply(next, patches)` takes a change as the patches an `Artifact` returned with
   its new map: only the nodes they name are copied and looked at, with the same result as
   `Runtime::set_doc(next)`.
@@ -88,6 +96,9 @@ workspace shares one version.
 
 ### Changed
 
+- A table column's key with dots follows a path when the row has no field of that exact name
+  (was a blank cell); sort reads it the same way. A table's "N rows" note counts the rows a
+  filter kept.
 - The minimum Rust version is the pinned toolchain, 1.98 (was a declared 1.90 that no crate
   took and nothing tested); every crate now inherits the workspace `rust-version`.
 - `Runtime::apply` takes the whole map, as `set_doc` does, when a patch is of a kind it does

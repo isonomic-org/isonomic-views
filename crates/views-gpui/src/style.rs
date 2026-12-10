@@ -267,7 +267,7 @@ pub fn invalid_ring(el: ui::AnyElement, cx: &App) -> ui::AnyElement {
         .into_any_element()
 }
 
-/// The focus ring of a table row, drawn inside it over its cells (the row is `relative`).
+/// A table row's focus ring, inside the (relative) row.
 pub fn row_ring(t: &Tokens) -> ui::Div {
     ui::div()
         .absolute()

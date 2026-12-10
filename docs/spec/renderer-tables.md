@@ -16,6 +16,80 @@ number, a text, null) there are no columns. The columns follow the first row of 
 `filter` or `sortBy` in `rows` that brings another row first can change them; a reader's sort by a
 header does not. A row that lacks a column's field draws a blank cell.
 
+A column's `key` names a field. A field of exactly that name wins; otherwise a key with dots
+follows the path, so `customer.name` reads `{customer: {name: "Ada"}}` and `items.0.sku` the
+first item's `sku`. A path that ends early, as `customer.name` on `{customer: null}`, is a blank
+cell. Sorting and the filter read cells the same way.
+
+## Table data at its edges
+
+- `rows` that is not a list (a number, a text, null, a record) is no rows: the table shows its
+  empty text. A literal that is not a list, `rows="x"`, is also a `bad-value` from the
+  validator.
+- A row that is not a record (a number, a text, null, a list) is drawn as a row of blank
+  cells, so the row count stays true; it sorts last in every column and the filter never
+  keeps it.
+- A row that lacks a column's field, or a path through it, is a blank cell.
+- Mixed types under a format: the values the format takes are formatted, the rest shown as
+  written (see below). A sort puts values of one kind together, numbers before text. A total
+  takes only the numbers.
+- A table wider than the pane and very long cell text are **cut**: the table is as wide as its
+  container, every column takes an equal share of it, and a cell's text (and a header's) that
+  does not fit is cut to one line with an ellipsis. Rows keep one line height. Selecting a cut
+  cell copies the text as drawn. There is no wrapping and no sideways scroll inside a table; a
+  view that needs to show every column puts the table in a `ScrollArea direction="horizontal"`
+  in a `Row` with a fixed width class.
+
+## Filter
+
+`filter` is a text, usually bound state (`filter={local.q}` with a `TextField bind={local.q}`).
+Without the spaces around it, and when it is not blank, it keeps the rows where some cell
+shows text that contains the whole filter, without regard to case. A cell matches by its
+shown text, after its format: `1200` under `number` matches `1,2`, not `1200`. Columns that
+draw components match by their `key`'s field, when they have a key. A blank filter keeps every
+row. The filter comes first: the sort orders the rows it kept, pages count only them ("1–2 of
+3"), and the totals are theirs. When nothing matches the table shows its `empty` text, by
+default "No rows match." ("No rows." when there are no rows at all). The reader's sort and page
+are kept while nothing matches.
+
+## Rows by keyboard
+
+A table with `onRowClick` is one Tab stop. With the focus on it, Up and Down move between the
+rows the filter kept, in the order shown; Home and End go to the first and the last. A row on
+another page turns the table to that page, and in a table with `height` the row scrolls into
+view. Enter runs `onRowClick` for that row, with `row` and `index` in scope and the row as
+`event`, as a click does. Keys with Ctrl, Alt, Cmd or Shift are left to the view. A click on a
+row also gives the table the focus, and the keys go on from that row. Tab first reaches the
+table with the first row on the page as the current row.
+
+The current row is kept by its instance, which follows the row's `key` (its position without
+one), so it stays on its row as rows stream in, are re-sorted or change. When it is removed,
+the row now at its place in the order takes over (the last row when the list got shorter). The
+current row has the focus ring (the `ring` token, two pixels inside the row) only while the
+table has the focus and the last input came from the keyboard; never after a click. A table
+without `onRowClick` takes no focus.
+
+## Totals row
+
+A `Column`'s `total`, or `total` in a `columns` record, is `sum`, `avg`, `min`, `max` or
+`count`. A table with at least one draws a last row, after the rows and before the pager, on
+the header's surface, each cell aligned as its column. It totals the rows the filter kept, on
+every page, not only the page shown. `sum`, `avg`, `min` and `max` take the numbers only
+(skipping text, true, null and NaN) and are written in the column's format; with no number
+left, or a result that is not a number (infinities that cancel), the cell is empty. `count`
+is how many cells hold a value (not null, not blank text), written as a whole number in every
+format. Columns without a total have an empty cell. A table with no rows shows its empty text,
+with no totals row.
+
+## A header that stays
+
+With `height` (`xs` to `xl`, the `ScrollArea` heights), the table's rows grow to that height
+and then scroll inside it, while the header above them and the totals row below them stay in
+place. Header and rows are one width and every column an equal share of it, so the header's
+columns line up with the rows' as rows stream in. Without `height` the whole table scrolls
+with what holds it: a `Table` inside an author's `ScrollArea` scrolls with its header, as the
+renderer has no sticky positioning for a part of a child; use `height` on the table instead.
+
 ## Column formats
 
 A format changes only how a cell is written.

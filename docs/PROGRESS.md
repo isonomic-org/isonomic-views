@@ -103,7 +103,8 @@ files do.
 | The runtime takes a change as patches (`Runtime::apply`): a streamed chunk costs in proportion to its patches, not to the view | | merged (#178) |
 | Fields: the danger ring on number fields, selects and date pickers; the text limit on what a field or an action stores; labels name every control kind; a segmented control on no option; rating keys and odd values | | merged (#180) |
 | Inline tags in a callout, list items, table columns, a card's `Title` and a stat's `Label`; style tags in badges and buttons | | merged (#179) |
-| Public API before 1.0: growable enums and host-built structs `#[non_exhaustive]`, setters and constructors in place of struct literals, test hooks hidden; README "Stability" | | this pull request (open) |
+| Public API before 1.0: growable enums and host-built structs `#[non_exhaustive]`, setters and constructors in place of struct literals, test hooks hidden; README "Stability" | | merged (#181) |
+| `Table`: filter by text, rows by keyboard, a totals row, a header that stays over scrolling rows (`height`), dotted keys, data edges and wide tables stated | | this pull request (open) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -147,8 +148,9 @@ files do.
      charts drawn on the canvas, keyboard focus and a label on sortable table headers
      remain.
    - Step 6, layout: responsive prefixes, grid tracks and spans, `Stack`, sideways and
-     capped scroll areas and a `Sticky` header are done. A sticky `Table` header, a pinned
-     end while streaming, scrolling to an item, dense grids and `Split` remain.
+     capped scroll areas and a `Sticky` header are done, and a `Table` keeps its header over
+     its scrolling rows with `height`. A table header that sticks inside an author's
+     `ScrollArea`, a pinned end while streaming, scrolling to an item, dense grids and `Split` remain.
    - Step 7's interaction-state audit is done (`tests/cursors.rs`) and step 8's `else` is
      done (`Else`).
 
