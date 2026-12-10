@@ -2,6 +2,12 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-10 · The macOS test run
+
+- Fixed: the test that a text field's right-click menu reaches past an uncontained pane
+  checked the window's pixels; on macOS the menu is the system's own and is not drawn there,
+  so on macOS the test now only takes the right click.
+
 ## 2026-12-10 · 1.0.0-rc.6
 
 - Every crate is at 1.0.0-rc.6; `CHANGELOG.md` has its section, whose Breaking entries are
