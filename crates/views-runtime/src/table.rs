@@ -55,7 +55,7 @@ pub fn order(rows: &[Value], sort: Option<&Sort>) -> Vec<usize> {
     let cells: Vec<(Value, Value)> = rows
         .iter()
         .map(|r| {
-            let v = r.field(&s.key);
+            let v = crate::table_cells::cell(r, &s.key);
             (as_day(&v), v)
         })
         .collect();

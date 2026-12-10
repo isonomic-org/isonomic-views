@@ -241,6 +241,10 @@ name = "table_formats"
 harness = false
 
 [[test]]
+name = "table_rows"
+harness = false
+
+[[test]]
 name = "markdown"
 harness = false
 

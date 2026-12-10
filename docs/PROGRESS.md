@@ -13,7 +13,7 @@ remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 Dece
 docs/status-v1-1.md, the next ones in docs/status-v1-2.md and the last ones in
 docs/status-v1-3.md, the first ones of 9 December in docs/status-v1-4.md, the next ones
 in docs/status-v1-5.md, the middle ones in docs/status-v1-6.md, the next ones in
-docs/status-v1-7.md, docs/status-v1-8.md, docs/status-v1-9.md, docs/status-v1-10.md and docs/status-v1-11.md). When docs/status.md nears 20 KB, move its oldest entries into a file of their own and leave a pointer, as those
+docs/status-v1-7.md, docs/status-v1-8.md, docs/status-v1-9.md, docs/status-v1-10.md, docs/status-v1-11.md and docs/status-v1-12.md). When docs/status.md nears 20 KB, move its oldest entries into a file of their own and leave a pointer, as those
 files do.
 
 | Step | Issue | State |
@@ -104,7 +104,8 @@ files do.
 | Fields: the danger ring on number fields, selects and date pickers; the text limit on what a field or an action stores; labels name every control kind; a segmented control on no option; rating keys and odd values | | merged (#180) |
 | Inline tags in a callout, list items, table columns, a card's `Title` and a stat's `Label`; style tags in badges and buttons | | merged (#179) |
 | Public API before 1.0: growable enums and host-built structs `#[non_exhaustive]`, setters and constructors in place of struct literals, test hooks hidden; README "Stability" | | merged (#181) |
-| Search field in the contained `Combobox` list; unknown `List` item icons warned; touch tested through the window's gesture recognition; alt text for a refused Markdown picture | | this pull request |
+| Search field in the contained `Combobox` list; unknown `List` item icons warned; touch tested through the window's gesture recognition; alt text for a refused Markdown picture | | merged (#182) |
+| `Table`: filter by text, rows by keyboard, a totals row, a header that stays over scrolling rows (`height`), dotted keys, data edges and wide tables stated | | this pull request (#183) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -148,8 +149,9 @@ files do.
      charts drawn on the canvas, keyboard focus and a label on sortable table headers
      remain.
    - Step 6, layout: responsive prefixes, grid tracks and spans, `Stack`, sideways and
-     capped scroll areas and a `Sticky` header are done. A sticky `Table` header, a pinned
-     end while streaming, scrolling to an item, dense grids and `Split` remain.
+     capped scroll areas and a `Sticky` header are done, and a `Table` keeps its header over
+     its scrolling rows with `height`. A table header that sticks inside an author's
+     `ScrollArea`, a pinned end while streaming, scrolling to an item, dense grids and `Split` remain.
    - Step 7's interaction-state audit is done (`tests/cursors.rs`) and step 8's `else` is
      done (`Else`).
 

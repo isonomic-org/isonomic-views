@@ -350,6 +350,29 @@ fn very_long_cell_text_is_cut_with_an_ellipsis() {
     assert!(lines[1].ends_with('…') && lines[1].len() < 60, "{lines:?}");
 }
 
+/// Given dotted keys, when drawn, then each follows its path, and a field of exactly that
+/// name wins; a path that ends early is blank.
+fn a_dotted_key_reads_a_nested_field() {
+    let mut s = table(
+        r#"[{c: {name: "Ada"}, "x.y": "exact", x: {y: "deep"}}, {c: null}]"#,
+        r#"["c.name", "x.y"]"#,
+        "",
+    );
+    assert_eq!(s.lines(), ["c.name", "x.y", "Ada", "exact"]);
+}
+
+/// Given a `sum` and a `count` column, when drawn, then a last row holds the sum in the
+/// column's format and the count of cells with a value; the first column's cell is blank.
+fn a_totals_row_is_drawn_last() {
+    let mut s = table(
+        r#"[{n: "a", v: 1.5}, {n: "b", v: "x"}, {n: "c", v: 2}]"#,
+        r#"["n", {key: "v", format: "currency", total: "sum"}, {key: "n", label: "k", total: "count"}]"#,
+        "",
+    );
+    let lines = s.lines();
+    assert_eq!(lines[lines.len() - 3..], ["c", "$3.50", "3"], "{lines:?}");
+}
+
 fn main() {
     runner::run(
         "table_cells",
@@ -442,6 +465,11 @@ fn main() {
                 "default_columns_come_from_the_first_row_only",
                 default_columns_come_from_the_first_row_only,
             ),
+            (
+                "a_dotted_key_reads_a_nested_field",
+                a_dotted_key_reads_a_nested_field,
+            ),
+            ("a_totals_row_is_drawn_last", a_totals_row_is_drawn_last),
             (
                 "very_long_cell_text_is_cut_with_an_ellipsis",
                 very_long_cell_text_is_cut_with_an_ellipsis,

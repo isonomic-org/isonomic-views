@@ -105,3 +105,22 @@ fn an_enclosing_for_is_still_in_scope_in_column_props() {
     let d = diags(src);
     assert!(d.is_empty(), "{d:?}");
 }
+
+#[test]
+fn filter_height_and_totals_are_table_props() {
+    let src = r#"<View version="0.1" local={{ q: "" }} shared={{ orders: [] }}>
+  <TextField label="Find" bind={local.q} />
+  <Table rows={shared.orders} filter={local.q} height="sm" onRowClick={set(local.q, event.name)}>
+    <Column key="customer.name" />
+    <Column key="total" format="currency" total="sum" />
+  </Table>
+  <Table rows={shared.orders} filter="x" columns={[{key: "n", total: "avg"}]} />
+</View>"#;
+    let d = diags(src);
+    assert!(d.is_empty(), "{d:?}");
+    let bad = r#"<View version="0.1" shared={{ orders: [] }}>
+  <Table rows={shared.orders} height="huge"><Column key="a" total="mean" /></Table>
+</View>"#;
+    let c = codes(bad);
+    assert_eq!(c.iter().filter(|c| *c == "bad-value").count(), 2, "{c:?}");
+}
