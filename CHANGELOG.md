@@ -10,6 +10,12 @@ workspace shares one version.
 - README, "Stability": a component's accepted children, props and prop values may widen in a
   minor release, never narrow.
 
+### Fixed
+
+- A request the host answers `Reply::Later` while `MAX_WAITING` others are waiting, which fails
+  at once, is now told to the host through `Host::cancel(ticket)`, as a cancelled or timed-out
+  request is, so the host no longer keeps a ticket nothing will settle.
+
 ## 1.0.0-rc.6 (2026-12-10)
 
 The sixth release candidate. For hosts, the headline is the public API made safe to grow: enums

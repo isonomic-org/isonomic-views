@@ -11,7 +11,9 @@ answer at once that cannot be stored (over a limit on the size of state) is such
 nothing is stored, `request.NAME.error` says why, and the effect is `Effect::Host { ok: false }`
 with the message, as for a later answer that cannot be stored. A
 newer request of the same kind and name replaces one still waiting (its answer is then
-ignored), and at most `MAX_WAITING` (16) wait at once. `Runtime::waiting()` lists them.
+ignored), and at most `MAX_WAITING` (16) wait at once: one more that the host answers
+`Reply::Later` fails at once ("too many requests are waiting for an answer") and the host hears
+its ticket through `Host::cancel`. `Runtime::waiting()` lists them.
 A request also stops waiting, its rest dropped and a late answer ignored, when a list runs
 `cancel(name)` (every query and call of that name; nothing waiting is no error, and the
 requests it ends read as neither pending nor failed, unless a newer request of the name has
