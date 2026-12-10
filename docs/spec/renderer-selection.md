@@ -17,7 +17,8 @@ on its link as text streams in. `ViewPane::focused_link(window)` and
 ## Copying table rows
 
 Each text the renderer draws records, as it paints, the part of it that is selected and, in a
-`Table`, its row and column (the header row first, then the rows as drawn, then the totals).
+`Table`, its row and column (the header row first, then the rows as drawn, then the totals). The header of a sortable
+column is a button, not text, so it is not selected or copied.
 Copy while the view, or something in it, has the focus: when the selection takes in table
 cells, the cells of one row are joined by a tab (one for each column passed over, so an empty
 cell keeps its place) and rows by a line break; text before and after the table stays on its
@@ -31,7 +32,8 @@ The platform's select-all shortcut (Cmd+A on macOS, Ctrl+A elsewhere) while the 
 focus and no field that takes typing does selects every selectable text the view drew in the
 last frame: `select-none` text stays out, and so does a `Markdown` body. Copy then gives that
 text. A press on the view's background clears it, as it clears any selection. In a text field
-the shortcut is the field's own select all. Taken this way the key does not reach the root's
+the shortcut is the field's own select all. While a dialog or a question covers a contained
+pane the shortcut does nothing, so the text behind it is not selected. Taken this way the key does not reach the root's
 `onKey`; with no selectable text it goes on to it. `ViewPane::select_all_text(window, cx)` does the same from the host.
 
 ## A press on a button keeps the selection

@@ -9,10 +9,10 @@ What is built, newest first. Every deviation from the issues is stated here.
   focus ring is drawn around the link's text from the `ring` token.
 - Added: copying a selection that takes in table cells puts a tab between the cells of a row
   (one per column passed over, so an empty cell keeps its place) and a line break between rows,
-  the header first and the totals last. A selection that also takes in a `Markdown` body is
+  the header first (a sortable column's header is a button and is left out) and the totals last. A selection that also takes in a `Markdown` body is
   copied as before, with line breaks only.
 - Added: Cmd+A (macOS) or Ctrl+A while the view has the focus and no typing field does selects
-  every selectable text the view drew; in a field it stays the field's select all. A `Markdown`
+  every selectable text the view drew; in a field it stays the field's select all, and under a contained dialog it does nothing. A `Markdown`
   body is not part of it. `ViewPane::select_all_text` does the same for a host.
 - Fixed: a press on a `Button` cleared the text selection before the button acted; it now keeps
   it. Checkboxes, switches, tabs and other controls still clear it.

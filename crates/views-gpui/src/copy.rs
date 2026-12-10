@@ -137,7 +137,10 @@ impl ViewPane {
         } else {
             m.control && !m.platform
         };
-        if k.key != "a" || !secondary || m.alt || m.shift || self.typing_has_focus(window, cx) {
+        if k.key != "a" || !secondary || m.alt || m.shift || self.modal_open() {
+            return false;
+        }
+        if self.typing_has_focus(window, cx) {
             return false;
         }
         self.select_all_text(window, cx)
