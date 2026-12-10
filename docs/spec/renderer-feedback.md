@@ -13,7 +13,7 @@ long text wraps at 256 pixels (`tooltip.rs`). In a contained pane the pane draws
 [renderer-limits.md](renderer-limits.md)); otherwise the pointer's tooltip is the window's and
 the keyboard's is drawn above the children, kept inside the window. A `text` that is empty or
 only whitespace shows no tooltip at all: the children draw as they do with a text, in the same
-row, and no empty box appears. A missing `text` is a `missing-prop`.
+row, no empty box appears, and Escape goes on past it to what it would close. A missing `text` is a `missing-prop`.
 
 ## Button sizes
 

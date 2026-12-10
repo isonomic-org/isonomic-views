@@ -276,6 +276,57 @@ fn the_focus_is_kept_by_node_across_streaming_and_edits() {
     }
 }
 
+/// Given two dialogs open at once, when the top one closes because its value turns false,
+/// then the other stays open and keeps the focus: it does not go to the button behind, and
+/// Escape closes the one left.
+fn the_top_dialog_closed_by_its_value_leaves_the_focus_in_the_other() {
+    for c in MODES {
+        let mut s = shown(TWO, c);
+        s.tab();
+        s.key("enter");
+        s.frames();
+        assert_eq!(dialogs(&mut s), 2, "{}", mode(c));
+        s.set("local.b", Value::Bool(false));
+        wait(&mut s);
+        assert_eq!(dialogs(&mut s), 1, "{}", mode(c));
+        assert!(!has_focus(&mut s, "Button", 0), "{}: not behind", mode(c));
+        s.key("escape");
+        wait(&mut s);
+        assert_eq!(dialogs(&mut s), 0, "{}: the first had the focus", mode(c));
+        assert_eq!(s.local("a"), Value::Bool(false), "{}", mode(c));
+    }
+}
+
+/// Given a popover closed because its button went out of sight, when it is opened again while
+/// the button is still out of sight, then it closes again; once the button is back in sight,
+/// it opens and stays open.
+fn a_popover_out_of_sight_is_told_again_only_after_it_closed_or_was_seen() {
+    let src = r#"<View version="0.1" local={{ p: true, rows: [] }}>
+  <For each={local.rows} as="r"><Text>{r}</Text></For>
+  <Popover label="More" bind={local.p}><Text>Inside</Text></Popover>
+</View>"#;
+    for c in MODES {
+        let mut s = shown(src, c);
+        let rows: Vec<String> = (0..80).map(|n| format!("row {n}")).collect();
+        let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+        s.set("local.rows", list(&rows));
+        assert_eq!(s.local("p"), Value::Bool(false), "{}: closed", mode(c));
+        s.set("local.p", Value::Bool(true));
+        s.frames();
+        assert_eq!(
+            s.local("p"),
+            Value::Bool(false),
+            "{}: closed again",
+            mode(c)
+        );
+        s.set("local.rows", list(&[]));
+        s.set("local.p", Value::Bool(true));
+        s.frames();
+        assert_eq!(s.local("p"), Value::Bool(true), "{}: in sight", mode(c));
+        assert!(popup(&mut s, 0).is_some(), "{}: open", mode(c));
+    }
+}
+
 fn main() {
     runner::run(
         "overlay_edges",
@@ -312,6 +363,14 @@ fn main() {
             (
                 "the_focus_is_kept_by_node_across_streaming_and_edits",
                 the_focus_is_kept_by_node_across_streaming_and_edits,
+            ),
+            (
+                "the_top_dialog_closed_by_its_value_leaves_the_focus_in_the_other",
+                the_top_dialog_closed_by_its_value_leaves_the_focus_in_the_other,
+            ),
+            (
+                "a_popover_out_of_sight_is_told_again_only_after_it_closed_or_was_seen",
+                a_popover_out_of_sight_is_told_again_only_after_it_closed_or_was_seen,
             ),
         ],
     );

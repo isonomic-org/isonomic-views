@@ -187,6 +187,7 @@ impl ViewPane {
         self.contain.focus.retain(|k, _| gone(k));
         self.contain.openers.begin(&gone);
         self.contain.anchors.borrow_mut().retain(|k, _| gone(k));
+        self.contain.tips.keep(&gone);
     }
 
     /// The focus of the popup or modal opened from `key`.

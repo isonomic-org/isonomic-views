@@ -287,6 +287,75 @@ fn a_menu_chooses_with_enter_or_space_and_escape_gives_the_focus_back() {
     }
 }
 
+const BLANK: &str = r#"<View version="0.1" local={{ d: true, gone: false }}>
+  <Dialog bind={local.d} title="Help">
+    <Tooltip text=""><Button>Blank</Button></Tooltip>
+    <If when={!local.gone}><Tooltip text="Goes"><Button>Shown</Button></Tooltip></If>
+  </Dialog>
+</View>"#;
+
+/// Given an open dialog, when the pointer rests on a tooltip with no text, then the first
+/// Escape closes the dialog: no hidden tooltip takes it. The same when the tooltip the pointer
+/// was on has gone from the view.
+fn escape_passes_a_tooltip_that_shows_nothing() {
+    for c in MODES {
+        let mut s = shown(BLANK, c);
+        assert_eq!(s.read(|p, _| p.open_dialogs()), 1, "{}", mode(c));
+        s.hover("Button", 0);
+        assert!(tip_labels(&mut s).is_empty(), "{}", mode(c));
+        s.key("escape");
+        assert_eq!(s.read(|p, _| p.open_dialogs()), 0, "{}: blank", mode(c));
+        let mut s = shown(BLANK, c);
+        s.hover("Button", 1);
+        s.set("local.gone", Value::Bool(true));
+        s.key("escape");
+        assert_eq!(s.read(|p, _| p.open_dialogs()), 0, "{}: gone", mode(c));
+    }
+}
+
+/// Given an open contained menu, when a letter with an accent is typed, then the keys go to
+/// the item that starts with it, in either case.
+fn a_typed_accented_letter_finds_its_item() {
+    let src = r#"<View version="0.1" local={{ picked: "" }}>
+  <Menu label="Desserts">
+    <MenuItem label="Cake" onClick={set(local.picked, "cake")} />
+    <MenuItem label="Éclair" onClick={set(local.picked, "eclair")} />
+    <MenuItem label="Eggs" onClick={set(local.picked, "eggs")} />
+  </Menu>
+</View>"#;
+    let mut s = shown(src, true);
+    open_menu(&mut s);
+    s.type_text("é");
+    assert_eq!(active(&mut s), 1, "é: Éclair");
+    s.type_text("e");
+    assert_eq!(active(&mut s), 2, "e: Eggs, not Éclair");
+    s.key("enter");
+    assert_eq!(s.local("picked"), Value::str("eggs"));
+}
+
+/// Given an open contained combobox, when a letter is typed in its search field, then it
+/// narrows the options and the keys stay on the first one left: no row is jumped to.
+fn typing_in_a_search_field_jumps_to_no_row() {
+    let src = r#"<View version="0.1" local={{ one: "" }}>
+  <Combobox bind={local.one} options={["Cherry", "Banana", "Cola"]} />
+</View>"#;
+    let mut s = shown(src, true);
+    s.press("Combobox", 0);
+    assert_eq!(
+        s.read(|p, cx| p.contained_search_text(cx)),
+        Some(String::new())
+    );
+    s.type_text("c");
+    assert_eq!(
+        s.read(|p, cx| p.contained_search_text(cx)),
+        Some("c".into())
+    );
+    assert_eq!(s.read(|p, _| p.contained_rows()), 2, "Cherry and Cola left");
+    assert_eq!(active(&mut s), 0, "on Cherry, not moved to Cola");
+    s.key("enter");
+    assert_eq!(s.local("one"), Value::str("Cherry"));
+}
+
 fn main() {
     runner::run(
         "overlay_keys",
@@ -320,6 +389,18 @@ fn main() {
             (
                 "a_menu_chooses_with_enter_or_space_and_escape_gives_the_focus_back",
                 a_menu_chooses_with_enter_or_space_and_escape_gives_the_focus_back,
+            ),
+            (
+                "escape_passes_a_tooltip_that_shows_nothing",
+                escape_passes_a_tooltip_that_shows_nothing,
+            ),
+            (
+                "a_typed_accented_letter_finds_its_item",
+                a_typed_accented_letter_finds_its_item,
+            ),
+            (
+                "typing_in_a_search_field_jumps_to_no_row",
+                typing_in_a_search_field_jumps_to_no_row,
             ),
         ],
     );

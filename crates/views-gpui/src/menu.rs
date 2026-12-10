@@ -184,7 +184,7 @@ impl ViewPane {
             self.popped.contains(&key)
         };
         if open {
-            self.popovers_met.insert(key);
+            self.popovers_met.insert(key.clone());
         }
         let pane = cx.entity().downgrade();
         let (f, f3) = (frame.clone(), frame.clone());
@@ -208,7 +208,7 @@ impl ViewPane {
         // Its button gone out of sight: it closes.
         let hidden: crate::sight::Hidden =
             std::rc::Rc::new(move |this, _, cx| this.popover_set(id, &f3, false, cx));
-        self.watch_sight(el, hidden, cx)
+        self.watch_sight(key, el, hidden, cx)
     }
 
     /// The reader opened or closed the popover: state follows.
@@ -281,6 +281,8 @@ impl ViewPane {
     /// At the start of a frame: forget the popovers the last frame did not show open.
     pub(crate) fn sweep_popovers(&mut self) {
         let met: HashSet<StateKey> = std::mem::take(&mut self.popovers_met);
+        // A popover that closed may be told again when its button next goes out of sight.
+        self.unseen.borrow_mut().retain(|k| met.contains(k));
         self.popovers.retain(|k, _| met.contains(k));
         let doc = self.rt.doc();
         self.popped.retain(|k| doc.nodes.contains_key(&k.0));

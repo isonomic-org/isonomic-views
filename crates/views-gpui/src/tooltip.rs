@@ -38,9 +38,24 @@ pub(crate) struct Tips {
     pub off: HashSet<StateKey>,
     /// Whether the last frame drew a tooltip in the pane's layer.
     pub shown: bool,
+    /// The tooltips built in this frame and in the one before (a dialog's content over the
+    /// window is built when the window draws it, which may be between the pane's frames).
+    drawn: HashSet<StateKey>,
+    drawn_before: HashSet<StateKey>,
 }
 
 impl Tips {
+    /// At the start of a frame: forget the tooltips whose node is gone or that the last two
+    /// frames did not build (a false `If` took them away), so none of them takes Escape.
+    pub fn keep(&mut self, kept: &dyn Fn(&StateKey) -> bool) {
+        let (now, before) = (&self.drawn, &self.drawn_before);
+        let keep = |k: &StateKey| kept(k) && (now.contains(k) || before.contains(k));
+        self.hover = self.hover.take().filter(|k| keep(k));
+        self.keyed.retain(|k| keep(k));
+        self.off.retain(|k| keep(k));
+        self.drawn_before = std::mem::take(&mut self.drawn);
+    }
+
     /// Hide what is shown. True when something was.
     fn hide(&mut self) -> bool {
         let shown: Vec<StateKey> = self.hover.iter().chain(&self.keyed).cloned().collect();
@@ -65,9 +80,12 @@ impl ViewPane {
         let key = self.key(id, frame);
         let focus = self.popup_focus(&key, cx);
         let within = focus.contains_focused(window, cx) && !focus.is_focused(window);
+        let has = text.is_some();
         let tips = &mut self.contain.tips;
-        // Focus the keys gave a child opens it; it stays while that child keeps the focus.
-        if within && (tips.keyed.contains(&key) || window.last_input_was_keyboard()) {
+        tips.drawn.insert(key.clone());
+        // Focus the keys gave a child opens it; it stays while that child keeps the focus. A
+        // tooltip with no text is never noted as shown, so Escape goes on past it.
+        if has && within && (tips.keyed.contains(&key) || window.last_input_was_keyboard()) {
             tips.keyed.insert(key.clone());
         } else {
             tips.keyed.remove(&key);
@@ -84,7 +102,7 @@ impl ViewPane {
             .track_focus(&focus)
             .on_hover(cx.listener(move |this, over: &bool, _, cx| {
                 let tips = &mut this.contain.tips;
-                if *over {
+                if *over && has {
                     tips.hover = Some(k.clone());
                 } else if tips.hover.as_ref() == Some(&k) {
                     tips.hover = None;
@@ -92,8 +110,10 @@ impl ViewPane {
                 cx.notify();
             }))
             .capture_any_mouse_down(cx.listener(move |this, _, _, cx| {
-                this.contain.tips.off.insert(k2.clone());
-                cx.notify();
+                if has {
+                    this.contain.tips.off.insert(k2.clone());
+                    cx.notify();
+                }
             }))
             .on_key_down(cx.listener(|this, ev: &KeyDownEvent, _, cx| {
                 if ev.keystroke.key == "escape" && this.tip_escape(cx) {

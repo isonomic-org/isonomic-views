@@ -83,12 +83,17 @@ impl ViewPane {
             let f = frame.clone();
             let close: Close = Rc::new(move |this, cx| this.popover_set(id, &f, false, cx));
             let (slot, depth) = self.open_popup(&key, close, cx);
-            // Its button gone out of sight: it closes, with what was opened from it.
+            // Its button gone out of sight: it closes, with what was opened from it. The focus
+            // moves only if it was inside.
+            let k = key.clone();
             let hidden: crate::sight::Hidden = Rc::new(move |this, window, cx| {
+                let inside = this.popup_focus(&k, cx).contains_focused(window, cx);
                 this.close_from(depth, cx);
-                this.focus_back(depth, window, cx);
+                if inside {
+                    this.focus_back(depth, window, cx);
+                }
             });
-            el = self.watch_sight(el, hidden, cx);
+            el = self.watch_sight(key.clone(), el, hidden, cx);
             let body = self.popover_body(id, frame, window, cx);
             let width = match self.s(id, "width", frame).as_deref() {
                 Some("sm") => style::size(56),

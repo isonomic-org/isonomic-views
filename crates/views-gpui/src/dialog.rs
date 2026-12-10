@@ -84,13 +84,13 @@ impl ViewPane {
             }
             let (count, pane) = (gone.len(), pane.clone());
             // The focus goes back to what had it when the lowest of them opened.
-            let back = gone.first().and_then(|d| d.back.clone());
+            let back = self.back_target(gone.first().and_then(|d| d.back.clone()), window);
             window.defer(cx, move |window, cx| {
                 for _ in 0..count {
                     window.close_dialog(cx);
                 }
                 // After the window has let go of the dialog's focus.
-                if let Some(f) = back.and_then(|h| h.upgrade()) {
+                if let Some(f) = back {
                     window.defer(cx, move |window, cx| f.focus(window, cx));
                 }
                 let _ = pane.update(cx, |_, cx| cx.notify());
@@ -183,9 +183,7 @@ impl ViewPane {
         let body = self.dialog_content(ix, body.children(kids), cx);
         let (pane, inst) = (cx.entity().downgrade(), inst.clone());
         dialog
-            .on_close(move |_, _, cx| {
-                closed_by_reader(&pane, id, &inst, cx);
-            })
+            .on_close(move |_, window, cx| closed_by_reader(&pane, id, &inst, window, cx))
             .child(body)
     }
 
@@ -252,6 +250,17 @@ impl ViewPane {
         }
     }
 
+    /// Over the window, after dialogs closed: `back`, if it is still drawn and no dialog is
+    /// left open or it lies in the content of the one on top. Else the window's own choice
+    /// stands (it gives the focus to what had it when the dialog on top was left).
+    fn back_target(&self, back: Option<WeakFocusHandle>, window: &Window) -> Option<FocusHandle> {
+        let h = back?.upgrade()?;
+        match self.dialogs.last() {
+            Some(top) if !top.body.contains(&h, window) => None,
+            _ => Some(h),
+        }
+    }
+
     /// In a contained pane, after a dialog closed: the focus goes back to what had it when the
     /// dialog opened, if that is still drawn and not under a dialog still open; else to the
     /// dialog on top, else to the pane.
@@ -291,8 +300,22 @@ fn open(pane: WeakEntity<ViewPane>, id: NodeId, inst: Inst, window: &mut Window,
 }
 
 /// The reader closed the dialog (close button, Escape, a press outside): state follows.
-fn closed_by_reader(pane: &WeakEntity<ViewPane>, id: NodeId, inst: &Inst, cx: &mut App) {
-    let _ = pane.update(cx, |pane, cx| closed(pane, id, inst, cx));
+/// The focus goes back to what had it when the dialog opened, once the window has let go of
+/// the dialog's focus (the window would give it back only after its closing transition).
+fn closed_by_reader(
+    pane: &WeakEntity<ViewPane>,
+    id: NodeId,
+    inst: &Inst,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let back = pane.update(cx, |pane, cx| {
+        let back = closed(pane, id, inst, cx);
+        pane.back_target(back, window)
+    });
+    if let Ok(Some(f)) = back {
+        window.defer(cx, move |window, cx| f.focus(window, cx));
+    }
 }
 
 /// The reader closed the dialog of `id` in loop instance `inst`; what had the focus when it

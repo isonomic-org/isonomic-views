@@ -35,7 +35,8 @@ those three ways.
 When a dialog opens, the focus moves into it once its content has been drawn: to the first
 control of its content, else to the dialog itself; Tab and Shift+Tab go round inside it. When it
 closes, in any way, the focus goes back to what had it when it opened, if that is still drawn
-and not under another open dialog; else to the dialog on top, else to the view. (Over the
+and not under another open dialog (in both ways of showing popups); else to the dialog on top,
+else to the view. (Over the
 window, when the reader closed it, the window gives the focus back after the dialog's closing
 transition.) A dialog whose value is true when the view loads opens on the first frames. An
 edit that removes the node of an open dialog closes it without `onClose`, and its value is left
@@ -64,8 +65,11 @@ the button); it binds no Home, End or Space. A contained menu takes them all (se
 A `Popover` is open while its `bind` is true or, without one, while the pane remembers the
 reader opened it; the reader opening or closing it (the button, Escape, a press outside)
 writes the value back. When its button is drawn wholly out of sight while it is open
-(scrolled away, or pushed past the edge of a scrolling box or of the pane), it closes as a
-press outside would close it, and its value turns false (`sight.rs`). A disabled popover stays
+(scrolled away, pushed past the edge of a scrolling box or of the pane, or left outside a pane
+made smaller), it closes as a press outside would close it, and its value turns false
+(`sight.rs`). It is told once: again only after its button has been seen or it has closed, so a
+value that cannot be written does not close it over and over. In a contained pane the focus
+moves only if it was inside the popover. A disabled popover stays
 closed whatever its `bind` says, leaves the value as it is, and opens once enabled while the
 value is still true. Opened near an edge of the pane, it lies wholly inside the pane (over the
 window: inside the window). Its content is built by the pane each time the popup is drawn, like a

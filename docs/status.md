@@ -37,8 +37,15 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Deviation: over the window, the menu is the component library's: arrows, a typed letter,
   Enter and Escape (which gives the focus back to the button) work, but it binds no Home, End
   or Space. Contained menus have all of them. A text area keeps Tab for itself.
+- Fixed in the same change: a tooltip with no text, or one gone from the view, no longer takes
+  Escape from the dialog around it; over the window, closing the top one of two dialogs by its
+  value leaves the focus in the other, not behind it; a popover whose button is out of sight is
+  told to close once (again only after the button was seen or the popover closed), also when
+  a pane made smaller leaves the button outside; in a contained pane that close moves the focus
+  only if it was inside the popover.
 - Tests: `overlay_keys` and `overlay_edges` (headless, no screenshots), each case in both ways
-  a pane shows its popups.
+  a pane shows its popups. Also: an accented letter typed in a
+  contained menu, and a typed search that jumps to no row.
 
 ## 2026-12-10 · Table: filter, rows by keyboard, totals, a header that stays
 
