@@ -121,10 +121,17 @@ const ALL: &str = r#"<View version="0.1" local={{ n: 0, q: "typed" }}>
   <Button onClick={set(local.n, local.n + 1)}>Go</Button>
 </View>"#;
 
+/// The platform's select-all shortcut, as the view reads it.
+const SELECT_ALL: &str = if cfg!(target_os = "macos") {
+    "cmd-a"
+} else {
+    "ctrl-a"
+};
+
 fn select_all_selects_the_text_of_the_view() {
     let mut s = Shown::open(ALL, 600., 400.);
     focus_view(&mut s);
-    s.press("ctrl-a");
+    s.press(SELECT_ALL);
     assert_eq!(selected(&mut s), "Notes\nOne line");
     assert_eq!(copied(&mut s).as_deref(), Some("Notes\nOne line"));
     // A press on blank space clears it.
@@ -137,7 +144,7 @@ fn select_all_selects_the_text_of_the_view() {
         let input = pane.read(cx).input(id).expect("input");
         input.update(cx, |st, cx| st.focus(w, cx));
     });
-    s.press("ctrl-a");
+    s.press(SELECT_ALL);
     assert_eq!(selected(&mut s), "");
 }
 
