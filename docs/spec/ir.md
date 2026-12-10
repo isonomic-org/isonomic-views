@@ -82,7 +82,9 @@ and the state limits; the renderer enforces elements and render time. A pass ove
 of 10,000 items (`sum(data.orders, o => o.total)`, three steps an item) fits the step limit.
 The element count makes a cut the same on every machine; the time is only a guard against a
 frame that would hold the app up. Limits saved without `max_render_elements` or the state
-limits read with their defaults.
+limits read with their defaults. `Limits` is `#[non_exhaustive]`: a host starts from
+`Limits::default()` and sets what it changes with one `with_<field>` setter per field
+(`Limits::default().with_max_nodes(500).with_max_render_us(8_000)`).
 While streaming, `Artifact::append` keeps no more source than
 the limit: the rest of the stream is dropped (counted by `dropped()`), later chunks return no
 patches, and the map says `limit-source` as a build of the whole stream would.

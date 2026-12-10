@@ -16,6 +16,51 @@ workspace shares one version.
   (was `Only(["Chart"])`).
 - `style::callout_accent(t)` is replaced by `style::callout_colors(t, tone)`, which gives the
   text, fill and border of every tone.
+- `Limits` (`views_ir`, re-exported by `views-gpui`) and `views_expr::Limits` are
+  `#[non_exhaustive]`, so a new limit is not breaking; each field has a `with_*` setter.
+  Before: `Limits { max_nodes: 10, max_render_us: 8_000, ..Limits::default() }`; after:
+  `Limits::default().with_max_nodes(10).with_max_render_us(8_000)`. For expressions, before:
+  `views_expr::Limits { max_steps: 5, ..Default::default() }`; after:
+  `views_expr::Limits::default().with_max_steps(5)`. Fields stay public to read.
+- `Time` is `#[non_exhaustive]` and made with `Time::new`. Before:
+  `Some(Time { seconds, offset_minutes })` from `Host::time`; after:
+  `Some(Time::new(seconds, offset_minutes))`.
+- `Edit` is `#[non_exhaustive]`. Before: `Edit { find: "a".into(), replace: "b".into() }`;
+  after: `Edit::new("a", "b")`.
+- `FixtureHost` is `#[non_exhaustive]`. Before:
+  `FixtureHost { contained: true, ..FixtureHost::default() }`; after:
+  `FixtureHost::default().contained()` (also `with_data`, `with_result`, `with_slot`,
+  `with_image`, `with_later`, `with_time`). Its fields stay public to read.
+- These enums are `#[non_exhaustive]`, so a variant added later is not breaking:
+  `views_expr::{Value, Expr, ErrorKind}`; `views_markup::{Node, AttrValue, Severity, Cut}`;
+  `views_ir::{Kind, Severity, Patch, EditError}`; `views_runtime::{HostError, Reply, Tone,
+  Problem}`; `views_catalog::{Category, Type, Utility}`. A `match` over one outside its crate
+  needs a `_` arm. Before:
+  `match d.severity { Severity::Error => .., Severity::Warning => .., Severity::Info => .. }`;
+  after: `match d.severity { Severity::Error => .., Severity::Warning => .., _ => .. }`. The
+  same for `Value`: before, `match v { Value::Null => .., /* every kind */ Value::Date(d) => .. }`;
+  after, the last arm is `_ => ..`.
+- Structs a host reads but does not build are `#[non_exhaustive]`, so a field added later is
+  not breaking: `views_expr::{ParseError, EvalError}`; `views_markup::{Element, Attr, Text,
+  ExprChild, Diagnostic, Document}`; `views_ir::{Node, Doc, NodeData, Diagnostic}`;
+  `views_runtime::{Ask, Delta, HostImage, Request, SlotRequest, Series, ChartData, Run,
+  RunStyle}`; `views_catalog::{Prop, Component, Report}`; `views_gpui::style::Tokens`. Their
+  fields stay public to read; a pattern names the fields it wants and ends with `..`. Before:
+  `let HostImage { name, bytes } = image;`; after: `let HostImage { name, bytes, .. } = image;`.
+  To build one in a test, before: `Diagnostic { code: "x".into(), severity, message, span: None,
+  node: None, hint: None }`; after: `Diagnostic::new("x", severity, message)` (with `.at(span)`,
+  `.on(&node)`, `.hint(..)`). Likewise `Node::new(id, kind, tag)`, `NodeData::new(id, kind, tag)`,
+  `Request::new(ticket, name, &args)` and `SlotRequest::new(node, inst, name)` (all new), then
+  set the public fields. Before: `Run { text, style: RunStyle::default() }`; after: compare
+  `run.text` and `run.style`.
+- Hooks for tests and the report are `#[doc(hidden)]` and outside the stable API (they stay
+  callable): on `ViewPane`, `timers`, `overlay_counts`, `open_dialogs`, `open_popovers`,
+  `contained_notes_shown`, `contained_popups`, `table_view`, `month_year`, `field`, `ringed`
+  and the element-ID helpers `opener_id`, `chart_key_id`, `month_part_id`, `swatch_id`,
+  `hover_id`, `table_part_id`, `table_text_id`; the types `LinkLook`, `TablePart`,
+  `TableView`, `MonthPart` and `ComboEntity`; the module `views_gpui::fixtures`; and
+  `Runtime::evals`. Before: a host called them as documented API; after: a host should not
+  rely on them across minor releases.
 
 ### Added
 
@@ -29,13 +74,18 @@ workspace shares one version.
   prop. `Badge` and `Button` take the style tags, never a `Link`.
 - `Children::Styled`, `STYLE_TAGS` and the schema's `$defs/styled`; the diagnostic code
   `ignored-prop` (a prop a child takes the place of); `Runtime::list_frames`.
-- `ViewPane::ringed`: whether the last frame drew a field's control with the invalid look.
+- `ViewPane::ringed` (a hook for tests, `#[doc(hidden)]`): whether the last frame drew a
+  field's control with the invalid look.
+- `with_*` setters for every field of `Limits` and of `views_expr::Limits`; constructors
+  `Time::new`, `Request::new`, `SlotRequest::new`, `Node::new` and `NodeData::new`.
 - `Runtime::fit_text`, `Runtime::max_text` and `views_runtime::cut_text`: the text limit
   applied to a value before it is stored.
 - A digit key sets a focused `Rating` to that many stars.
 
 ### Changed
 
+- `Runtime::apply` takes the whole map, as `set_doc` does, when a patch is of a kind it does
+  not know.
 - The view pane hands the runtime each change as patches instead of a copy of the whole node
   map, so a streamed chunk costs in proportion to what it changed, not to the size of the view.
 - `Callout` text and title are selectable, in their place between other text, and the callout

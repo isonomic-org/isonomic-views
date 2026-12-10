@@ -2,6 +2,31 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-10 · Public API made safe to grow
+
+- Changed: every public enum that may gain variants is `#[non_exhaustive]` (values,
+  expressions, markup nodes and attribute forms, node kinds, severities, patches, edit and
+  host errors, replies, tones, field problems, prop types, categories, utility classes), so
+  a match outside its crate needs a `_` arm. Inside the workspace the renderer, the
+  playground and the tests have one; an unknown patch makes `Runtime::apply` take the whole
+  map, and an unknown markup node or attribute form is skipped by the builder.
+- Changed: structs a host builds (`Limits` of both crates, `Time`, `Edit`, `FixtureHost`)
+  are `#[non_exhaustive]` and made with `Default` or a constructor and `with_*` setters;
+  structs a host reads (diagnostics, documents and nodes, `Ask`, `HostImage`, `Request`,
+  `SlotRequest`, runs, chart data, catalog entries, `style::Tokens`) are `#[non_exhaustive]`
+  with their fields still public. New constructors for tests: `Node::new`, `NodeData::new`,
+  `Request::new`, `SlotRequest::new`. Docs, the demo app, the playground and every test use
+  them.
+- Changed: the pane's hooks for tests and the report (counters, element IDs, `table_view`,
+  `field`, `ringed`, `month_year`), the types only they return, `views_gpui::fixtures` and
+  `Runtime::evals` are `#[doc(hidden)]`.
+- Left exhaustive, closed by nature: `UnOp` and `BinOp` (the language's operators),
+  `PropValue` (literal or expression), `Trend` (up, down, flat), `Appearance` (light or
+  dark), and the plain records `Span`, `Position`, `Page`, `Sort` and `Inst`. `Chain`,
+  `Frame`, `Artifact`, `Runtime` and the stores already have private fields. The renderer
+  helpers `views-runtime` exports (formats, keys, chart scales, rules) keep their API.
+- README: a "Stability" section.
+
 ## 2026-12-09 · Inline tags in more places
 
 - Added: `Callout` takes text, `{expressions}` and the six inline tags as one paragraph, drawn

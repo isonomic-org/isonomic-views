@@ -3,8 +3,8 @@
 Part of the runtime spec ([runtime.md](runtime.md)).
 
 The runtime has no clock. `Runtime::tick()`, called by the renderer at the start of a frame,
-asks `Host::time()` for a `Time { seconds, offset_minutes }` (seconds since 1970 in UTC; the
-reader's offset from UTC) or nothing. Formulas read it through the scope name `$clock`:
+asks `Host::time()` for a `Time::new(seconds, offset_minutes)` (seconds since 1970 in UTC; the
+reader's offset from UTC in minutes) or nothing. Formulas read it through the scope name `$clock`:
 `today()` is the reader's date, `now()` the seconds, and both are null without a clock.
 Every formula of a frame sees the time of its tick, and bindings that use `today()`, `now()`
 or `formatTime()` are computed again when it moves. A host may give a clock only after the
