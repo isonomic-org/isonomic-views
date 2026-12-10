@@ -2,13 +2,17 @@
 # screenshot of every step where a headless renderer starts and a video of
 # every case where ffmpeg is installed. qa/e2e/README.md has the rest.
 #
-# Runs nightly, by hand and on a pull request that changes it, on GitHub's Linux and Windows machines. Each
-# system's output folder (qa-out: status.md, the frames, the videos and the
-# log) is a run artifact.
+# Runs on every push to main, nightly, by hand and on a pull request that
+# changes it, on GitHub's Linux and Windows machines. Each system's output
+# folder (qa-out: status.md, the frames, the videos and the log) is a run
+# artifact.
 name: ci-ui-qa
 
 on:
   workflow_dispatch:
+  # Every change on main, so the demo's end-to-end run follows the branch.
+  push:
+    branches: [main]
   # A change to this file or to the runner is checked on its pull request.
   pull_request:
     paths:
@@ -19,7 +23,8 @@ on:
 
 concurrency:
   group: ci-ui-qa-${{ github.ref }}
-  cancel-in-progress: false
+  # A newer push to main replaces the run of the one before it.
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 permissions:
   contents: read

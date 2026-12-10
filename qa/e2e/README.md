@@ -45,8 +45,8 @@ builds the release profile (`QA_E2E_PROFILE=debug` for the other), runs the case
 ## On every system
 
 `.github/workflows/ci-ui-qa.yml` runs `run.sh` on GitHub's Linux and Windows machines,
-nightly and by hand, through the organisation's shared UI QA workflow. Each system's output
-folder is a run artifact (`ui-qa-linux`, `ui-qa-windows`). All systems run the same command,
+on every push to main, nightly and by hand, through the organisation's shared UI QA
+workflow. Each system's output folder is a run artifact (`ui-qa-linux`, `ui-qa-windows`). All systems run the same command,
 so the steps cannot drift apart between them. Videos are made where `ffmpeg` is installed
 (the Linux job installs it).
 

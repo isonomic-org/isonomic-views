@@ -119,7 +119,7 @@ files do.
    in the changelog. `examples/host-demo` and its smoke test must keep passing.
    Its end-to-end cases (`qa/e2e/README.md`) all run: the five that waited on #114, #115,
    #116, #118 and #119 run by default since those were fixed (#132). `ci-ui-qa.yml` runs them
-   nightly on Linux and Windows.
+   on every push to main and nightly on Linux and Windows.
 1. Done 29 November: macOS green on a manual run; `UI_REF` at isonomic-ui `881f9dc`
    (moved to `a209149` and then `5c64ff5` later that day for text selection, Linux checks only); the
    catalog's icons widened to the library's whole set (2,380 names, see status.md). When

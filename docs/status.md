@@ -2,6 +2,12 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-10 · The demo's end-to-end run on every push to main
+
+- Changed: the end-to-end run of the demo app (`ci-ui-qa`) runs on every push to main as well
+  as nightly, by hand and on a pull request that changes it; a newer push to main replaces the
+  run of the one before it.
+
 ## 2026-12-10 · The macOS test run
 
 - Fixed: the test that a text field's right-click menu reaches past an uncontained pane
