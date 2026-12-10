@@ -65,6 +65,8 @@ workspace shares one version.
 
 ### Added
 
+- `ignored-prop` on a `Grid` with `tracks` that also sets `cols` or `min`, or whose cell has
+  a `col-span-N` or `row-span-N` class: the tracks set the columns, so these do nothing.
 - `Table filter`: keeps the rows whose shown cell text contains the text, ignoring case and
   outer spaces; sort, pages and totals apply after it, and "No rows match." shows when none do.
 - Rows by keyboard in a `Table` with `onRowClick`: Up, Down, Home, End and Enter, with a focus
@@ -107,6 +109,8 @@ workspace shares one version.
 
 ### Changed
 
+- A `Row`, `Col`, `Card` or `Grid` with `max-h-N` scrolls its content with the wheel once
+  it reaches the cap (was cut off with no way to reach the rest).
 - A table column's key with dots follows a path when the row has no field of that exact name
   (was a blank cell); sort reads it the same way. A table's "N rows" note counts the rows a
   filter kept.

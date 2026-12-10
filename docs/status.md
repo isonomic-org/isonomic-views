@@ -2,6 +2,22 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-10 · Grid tracks, heights and Stack stated and tested
+
+- Changed: a `Row`, `Col`, `Card` or `Grid` with `max-h-N` grows with its content to the cap
+  and then scrolls with the wheel; it was cut off. Tested headless in `tests/scroll.rs`.
+- Added: `ignored-prop` for a `Grid` with `tracks` that also sets `cols` or `min`, or whose
+  cell has a span class. The `ignored-prop` description now covers class words.
+- Stated in `docs/spec/renderer-layout.md`: `Grid min`, row span, the `tracks` vocabulary
+  (1 to 6 words from `1fr` to `6fr`, no pixels or `auto`), `min-h-*`, `max-h-*`, `aspect-*`
+  and `Stack` placement and presses. These were built before; their window tests pass.
+- Internal: the class mapping moved from `style.rs` to `style/classes.rs` (no theme read
+  there), to keep `style.rs` under the size limit.
+- Deviation: the layout engine's grid takes only equal columns, so `tracks` is drawn as rows
+  of cells that grow by their shares; spans and `min` do not apply there (hence the
+  warning), and a `Grid` with `tracks` and `max-h-N` cuts instead of scrolling. A `View`
+  with `max-h-N` is not tested.
+
 ## 2026-12-10 · Table: filter, rows by keyboard, totals, a header that stays
 
 - Added: `Table filter`, a text (usually bound to a `TextField`'s state): the rows where some

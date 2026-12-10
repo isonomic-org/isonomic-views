@@ -37,6 +37,40 @@ number to that range, cutting a fraction to whole columns. A constant out of ran
 `{7}`, `{-1}`, `{2.5}`, `cols="9"`) is a `bad-value` warning from the validator; a `cols` that
 reads state or picks by width is kept to the range when it is drawn.
 
+`Grid min` (a size step, × 4 px) fits columns to a least width: the grid measures its own
+width and shows as many equal columns as fit at that width or wider, with the 12 px gap
+between them, at least one and at most `cols` (6 when `cols` is not given). The grid draws
+again when its width changes.
+
+A cell takes more columns with `col-span-N` and more rows with `row-span-N` (N from 1 to 6);
+later cells flow around it in reading order.
+
+`Grid tracks` gives unequal columns from a fixed vocabulary: one word per column, 1 to 6
+words, each a share from `1fr` to `6fr` (`"1fr 2fr"`, `"2fr 1fr"`, `"1fr 1fr 2fr"`). After
+the gaps, each column of a row takes its share of the width; cells fill the rows in order,
+one per track. There are no pixel values or `auto` tracks. With `tracks`, `cols`, `min` and a
+span class on a cell have no effect and are an `ignored-prop` warning; any other word is a
+`bad-value`.
+
+## Heights and ratio
+
+`min-h-N` and `max-h-N` take a size step (× 4 px). A container with `max-h-N` (`Row`, `Col`,
+`Card`, a `Grid` without `tracks`, `ScrollArea`) is as tall as its content up to the cap, and then its
+content scrolls with the wheel inside it; a `ScrollArea` with `max-h-N` and no `height` does
+the same. On other elements `max-h-N` cuts what passes the cap. `aspect-W/H` takes one of
+the ratios `Image ratio` takes and sets the height from the width.
+
+## Stack
+
+A `Stack` draws its children over each other. The first child sets the height, and the
+width when it has a `w-N` class (else the stack is as wide as its container). Each later
+child sits over it where its `place-*` class says: `top-start`, `top-center`, `top-end`,
+`center-start`, `center`, `center-end`, `bottom-start`, `bottom-center` or `bottom-end`
+(default `top-start`), such as a
+badge on a corner or text over an image. Later children are drawn above earlier ones, and
+only a child's own box takes the pointer: where children overlap the topmost takes a press,
+and a press beside a placed child reaches what is under it.
+
 ## Tabs
 
 A press on a tab shows its panel. When the selection changes, the bound value is written
