@@ -24,6 +24,11 @@ impl ViewPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Escape hides the tooltip the pointer shows before anything else sees it.
+        if ev.keystroke.key == "escape" && self.tip_escape(cx) {
+            cx.stop_propagation();
+            return;
+        }
         let Some(root) = self.rt.doc().root else {
             return;
         };

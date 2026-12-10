@@ -2,6 +2,51 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-10 · Overlay focus and keys: tooltips, dialogs, popovers and menus
+
+- Added: a `Tooltip` shows its text while one of its children has the focus the keyboard gave
+  it (Tab, Shift+Tab), not only while the pointer rests on it, and goes when that focus leaves.
+  Escape and a press on the children hide it (the press still reaches the child), and it stays
+  hidden until both the pointer and the focus have left. A long text wraps at 256 px. In a
+  pane that does not contain its popups, the pointer's tooltip is still the window's, after
+  its delay; the keyboard's shows at once, above the children, kept inside the window.
+- Added: a `Dialog` moves the focus into itself once its content is drawn: to its first
+  control, or to the dialog when its content has none. Tab and Shift+Tab go round inside it.
+  When it closes (Escape, its close button, a press outside, or its value turning false), the
+  focus goes back to what had it when it opened, if that is still drawn and not under another
+  open dialog; else to the dialog on top, else to the view. Over the window, the window gives
+  the focus back after its dialog's closing transition when the reader closed it; when the
+  value closed it, at once.
+- Stated and tested, both contained and over the window: a dialog whose value is true at load
+  opens on the first frames with the focus in its first field; an edit that removes an open
+  dialog's node closes it without `onClose` and leaves its value as it was; content streaming
+  into an open dialog keeps it open and keeps the focus and text of its field; one action that
+  opens two dialogs stacks them, the later on top with the focus, and Escape closes them one at
+  a time, the focus going to the first and then back to the button.
+- Added: a `Popover` whose button goes wholly out of sight while it is open (scrolled away, or
+  pushed past the edge by content above) closes, and its value turns false. Stated and tested:
+  a popover opened near the pane's right or bottom edge lies wholly inside the pane (over the
+  window: inside the window); a disabled popover whose `bind` is true stays closed, its value
+  is left true, and it opens once enabled.
+- Added: in a contained menu or one-choice list, a typed letter or digit moves the keys to the
+  next enabled row whose label starts with it, going round; one no row starts with changes
+  nothing. A contained menu's button takes the focus back on Escape and after a choice.
+- Tested: Tab and Shift+Tab follow document order through the view and go round; a field that
+  has the focus keeps it and its text by node while more of the view streams in and while an
+  edit puts a control before it, and the new controls take their place in the order.
+- Deviation: over the window, the menu is the component library's: arrows, a typed letter,
+  Enter and Escape (which gives the focus back to the button) work, but it binds no Home, End
+  or Space. Contained menus have all of them. A text area keeps Tab for itself.
+- Fixed in the same change: a tooltip with no text, or one gone from the view, no longer takes
+  Escape from the dialog around it; over the window, closing the top one of two dialogs by its
+  value leaves the focus in the other, not behind it; a popover whose button is out of sight is
+  told to close once (again only after the button was seen or the popover closed), also when
+  a pane made smaller leaves the button outside; in a contained pane that close moves the focus
+  only if it was inside the popover.
+- Tests: `overlay_keys` and `overlay_edges` (headless, no screenshots), each case in both ways
+  a pane shows its popups. Also: an accented letter typed in a
+  contained menu, and a typed search that jumps to no row.
+
 ## 2026-12-10 · Table: filter, rows by keyboard, totals, a header that stays
 
 - Added: `Table filter`, a text (usually bound to a `TextField`'s state): the rows where some

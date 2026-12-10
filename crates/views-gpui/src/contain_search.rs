@@ -39,7 +39,7 @@ pub(crate) struct Search {
 #[derive(Default)]
 pub(crate) struct Openers {
     map: HashMap<StateKey, FocusHandle>,
-    back: Option<FocusHandle>,
+    pub back: Option<FocusHandle>,
 }
 
 impl Openers {

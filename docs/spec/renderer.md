@@ -70,7 +70,10 @@ always goes on to the control, and the pane draws again only when `onKey` did so
 press anywhere in the view gives the pane the focus unless something in it took it. `Card`, `Row`
 and `Col` with `onHover` get an element ID of their own (`ViewPane::hover_id`, a test hook outside
 the stable API) and the library's hover listener; a `Button` uses its own. The text and number
-fields run `onFocus` and `onBlur` from the input's focus events.
+fields run `onFocus` and `onBlur` from the input's focus events. Tab and Shift+Tab move the focus through
+the view's controls in document order and go round (a text area keeps Tab for itself); Escape
+first hides a tooltip the pointer shows. A control keeps the focus by its node while more of the
+view streams in and across edits elsewhere, so new controls take their place in the order.
 
 `RadioGroup` and `Rating` are the library's controls (`widgets/pick.rs`), so they bring the
 pointing hand, the hover and pressed look and the focus ring; the arrow keys move a radio

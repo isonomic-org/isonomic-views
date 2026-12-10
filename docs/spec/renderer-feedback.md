@@ -5,9 +5,15 @@ Part of the [renderer](renderer.md) spec.
 ## Tooltips
 
 A `Tooltip` draws its children in a row and shows its `text` beside them once the pointer has
-rested on them for the library's delay. A `text` that is empty or only whitespace shows no
-tooltip at all: the children draw as they do with a text, in the same row, and no empty
-box appears. A missing `text` is a `missing-prop`.
+rested on them for the library's delay, and at once while one of them has the focus the
+keyboard gave it (Tab or Shift+Tab; a press that focuses a child does not show it). It goes when
+the pointer leaves, or that focus leaves. Escape and a press on the children hide it (the press
+still reaches the child), and it stays hidden until both the pointer and the focus have left. A
+long text wraps at 256 pixels (`tooltip.rs`). In a contained pane the pane draws it (see
+[renderer-limits.md](renderer-limits.md)); otherwise the pointer's tooltip is the window's and
+the keyboard's is drawn above the children, kept inside the window. A `text` that is empty or
+only whitespace shows no tooltip at all: the children draw as they do with a text, in the same
+row, no empty box appears, and Escape goes on past it to what it would close. A missing `text` is a `missing-prop`.
 
 ## Button sizes
 

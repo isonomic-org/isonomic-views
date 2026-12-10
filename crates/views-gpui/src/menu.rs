@@ -9,7 +9,8 @@
 use std::collections::HashSet;
 
 use ui::{
-    Anchor, AnyElement, Context, IntoElement, ParentElement, Styled,
+    Anchor, AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled,
+    TestSupportExt,
     component::{
         Disableable, Sizable,
         button::{Button, ButtonVariants},
@@ -183,12 +184,13 @@ impl ViewPane {
             self.popped.contains(&key)
         };
         if open {
-            self.popovers_met.insert(key);
+            self.popovers_met.insert(key.clone());
         }
         let pane = cx.entity().downgrade();
-        let (on_change, f) = (pane.clone(), frame.clone());
+        let (f, f3) = (frame.clone(), frame.clone());
+        let on_change = pane.clone();
         let f2 = frame.clone();
-        Popover::new(self.eid_as("p", id, frame))
+        let el = Popover::new(self.eid_as("p", id, frame))
             .trigger(opener)
             .anchor(self.anchor(id, frame))
             .open(open)
@@ -199,7 +201,14 @@ impl ViewPane {
                 pane.update(cx, |pane, cx| pane.popover_body(id, &f2, window, cx))
                     .unwrap_or_else(|_| div().into_any_element())
             })
-            .into_any_element()
+            .into_any_element();
+        if !open {
+            return el;
+        }
+        // Its button gone out of sight: it closes.
+        let hidden: crate::sight::Hidden =
+            std::rc::Rc::new(move |this, _, cx| this.popover_set(id, &f3, false, cx));
+        self.watch_sight(key, el, hidden, cx)
     }
 
     /// The reader opened or closed the popover: state follows.
@@ -260,12 +269,20 @@ impl ViewPane {
             Some("lg") => style::size(96),
             _ => style::size(72),
         };
-        v_flex().w(width).gap_3().children(kids).into_any_element()
+        v_flex()
+            .id(self.popup_id(id, frame))
+            .test_support()
+            .w(width)
+            .gap_3()
+            .children(kids)
+            .into_any_element()
     }
 
     /// At the start of a frame: forget the popovers the last frame did not show open.
     pub(crate) fn sweep_popovers(&mut self) {
         let met: HashSet<StateKey> = std::mem::take(&mut self.popovers_met);
+        // A popover that closed may be told again when its button next goes out of sight.
+        self.unseen.borrow_mut().retain(|k| met.contains(k));
         self.popovers.retain(|k, _| met.contains(k));
         let doc = self.rt.doc();
         self.popped.retain(|k| doc.nodes.contains_key(&k.0));

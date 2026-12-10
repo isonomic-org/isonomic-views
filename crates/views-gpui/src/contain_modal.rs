@@ -20,7 +20,6 @@ use views_runtime::Tone;
 use crate::{ViewPane, style};
 
 impl ViewPane {
-    /// The open dialogs of a contained pane, each over the pane with its content in a card.
     /// The open dialogs of a contained pane, oldest first, each over the pane with its content
     /// in a card, and above each the popups opened inside it.
     pub(crate) fn contained_dialogs(
@@ -61,10 +60,13 @@ impl ViewPane {
             };
             let inst = frame.inst.clone();
             let focus = self.popup_focus(&(id, inst.clone()), cx);
-            let close = move |this: &mut ViewPane, cx: &mut Context<ViewPane>| {
-                crate::dialog::closed(this, id, &inst, cx);
-                cx.notify();
-            };
+            // Closing gives the focus back to what had it when the dialog opened.
+            let close =
+                move |this: &mut ViewPane, window: &mut Window, cx: &mut Context<ViewPane>| {
+                    let back = crate::dialog::closed(this, id, &inst, cx);
+                    cx.notify();
+                    this.dialog_focus_back(back, window, cx);
+                };
             let mut head = h_flex().w_full().justify_between().gap_2();
             head = head.child(
                 div()
@@ -79,10 +81,7 @@ impl ViewPane {
                         .ghost()
                         .small()
                         .icon(style::remove_icon())
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            close(this, cx);
-                            this.focus_back(0, window, cx);
-                        })),
+                        .on_click(cx.listener(move |this, _, window, cx| close(this, window, cx))),
                 );
             }
             let mut card = self
@@ -100,13 +99,14 @@ impl ViewPane {
                 card = card.child(div().text_sm().text_color(t.muted_foreground).child(text));
             }
             // A dialog taller than the pane scrolls its body; the title stays.
+            let body = self.dialog_content(ix, v_flex().w_full().gap_3().children(kids), cx);
             let card = card.child(
                 div()
                     .id(self.eid_as("db", id, &frame))
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
-                    .child(v_flex().w_full().gap_3().children(kids)),
+                    .child(body),
             );
             let mut scrim = div()
                 .id(self.eid_as("ds", id, &frame))
@@ -124,10 +124,7 @@ impl ViewPane {
             if dismissible {
                 scrim = scrim.on_mouse_down(
                     MouseButton::Left,
-                    cx.listener(move |this, _, window, cx| {
-                        close(this, cx);
-                        this.focus_back(0, window, cx);
-                    }),
+                    cx.listener(move |this, _, window, cx| close(this, window, cx)),
                 );
             }
             // The card itself is the dialog, so its height is held to the pane's.
@@ -142,8 +139,7 @@ impl ViewPane {
                     if ev.keystroke.key == "escape" {
                         cx.stop_propagation();
                         if dismissible {
-                            escape(this, cx);
-                            this.focus_back(0, window, cx);
+                            escape(this, window, cx);
                         }
                     }
                 }));

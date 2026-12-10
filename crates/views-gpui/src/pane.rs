@@ -118,6 +118,9 @@ pub struct ViewPane {
     pub(crate) popped: HashSet<StateKey>,
     pub(crate) popovers: HashMap<StateKey, HashSet<StateKey>>,
     pub(crate) popovers_met: HashSet<StateKey>,
+    /// The open popovers whose button went out of sight and that were told to close (see
+    /// `sight.rs`).
+    pub(crate) unseen: crate::sight::Unseen,
     /// The month pickers whose grid is open, each with the year it shows.
     pub(crate) months: HashMap<StateKey, i64>,
     /// The sort and page a reader picked in each table, and what it showed last.
@@ -210,6 +213,7 @@ impl ViewPane {
             popped: HashSet::new(),
             popovers: HashMap::new(),
             popovers_met: HashSet::new(),
+            unseen: Default::default(),
             months: HashMap::new(),
             tables: HashMap::new(),
             slot_content: None,
@@ -364,6 +368,7 @@ impl Render for ViewPane {
         let ticked = self.rt.tick();
         self.took(ticked, cx);
         self.show_overlays(window, cx);
+        self.enter_dialog(window, cx);
         self.rt.sync();
         self.seen.clear();
         self.rows = Rows::default();
