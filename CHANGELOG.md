@@ -5,6 +5,11 @@ workspace shares one version.
 
 ## Unreleased
 
+### Changed
+
+- README, "Stability": a component's accepted children, props and prop values may widen in a
+  minor release, never narrow.
+
 ### Fixed
 
 - A request the host answers `Reply::Later` while `MAX_WAITING` others are waiting, which fails
