@@ -77,6 +77,8 @@ pub struct ViewPane {
     pub(crate) no_select: bool,
     /// Whether the subtree being drawn is inside `truncate`: its text keeps to one line.
     pub(crate) one_line: bool,
+    /// Whether the element being drawn lays out in a row: see [`crate::style::hold`].
+    pub(crate) in_row: bool,
     /// Focus for the view as a whole: a drag over its text takes it, so copy reaches the view.
     pub(crate) focus: Option<FocusHandle>,
     /// Clamped texts the reader opened, and those the last paint found cut to fit.
@@ -191,6 +193,7 @@ impl ViewPane {
             followed_at: None,
             no_select: false,
             one_line: false,
+            in_row: false,
             focus: None,
             expanded: HashSet::new(),
             cut: HashSet::new(),

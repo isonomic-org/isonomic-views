@@ -28,7 +28,7 @@ pub enum Utility {
     H(u16),
     /// `min-h-<n>` in base units
     MinH(u16),
-    /// `max-h-<n>` in base units: the box grows to this height, then clips.
+    /// `max-h-<n>` in base units: the box grows to this height, then scrolls.
     MaxH(u16),
     /// `aspect-<w>/<h>`, from the ratios `Image ratio` accepts.
     Aspect(&'static str),
@@ -109,7 +109,7 @@ pub const PATTERNS: &[(&str, &str)] = &[
     ),
     (
         "min-h-N max-h-N",
-        "least and greatest height, same steps; a box past its max-h is clipped (a ScrollArea scrolls)",
+        "least and greatest height, same steps; a Row, Col, Card, ScrollArea or a Grid without `tracks` past its max-h scrolls",
     ),
     (
         "aspect-1/1|4/3|3/2|16/9|21/9|3/4|2/3|9/16",

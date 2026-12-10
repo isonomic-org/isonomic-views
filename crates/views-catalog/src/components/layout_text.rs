@@ -160,7 +160,7 @@ pub const GRID: Component = Component {
         p(
             "tracks",
             Text,
-            "Column widths as shares, one word per column from 1fr to 6fr, such as \"1fr 2fr\". Sets the number of columns.",
+            "Column widths as shares, one word per column from 1fr to 6fr, such as \"1fr 2fr\". Sets the columns: cols, min and spans are ignored.",
         ),
     ],
     example: "<Grid cols={3} class=\"gap-3\">...</Grid>",

@@ -136,7 +136,7 @@ guide list all of them.
 | `expr-syntax` | an expression that does not parse |
 | `extra-root` | an element after the root element; it is ignored |
 | `host-denied` | the host refused or failed a request for data, an image, a slot or a call |
-| `ignored-prop` | a prop that has no effect because a child takes its place; it is ignored |
+| `ignored-prop` | a prop or class word with no effect, as a child or another prop takes its place; it is ignored |
 | `invalid-child` | a child its parent does not accept |
 | `limit` | more of something than the runtime allows, such as timers; the rest does not run |
 | `limit-depth` | nesting deeper than the depth limit is dropped |

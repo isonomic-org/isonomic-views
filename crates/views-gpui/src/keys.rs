@@ -73,15 +73,19 @@ impl ViewPane {
         })
     }
 
-    /// Give a container its `onHover`, when it has one.
+    /// Give a container its `onHover`, when it has one, and the element ID a container
+    /// capped by a `max-h-N` class scrolls with.
     pub(crate) fn hovered(
         &mut self,
-        el: Div,
+        mut el: Div,
         id: NodeId,
         frame: &Frame,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         if !self.rt.has(id, ON_HOVER) {
+            if crate::style::scrolls(&mut el) {
+                return el.id(self.eid_as("scroll", id, frame)).into_any_element();
+            }
             return el.into_any_element();
         }
         el.id(self.eid_as("hover", id, frame))

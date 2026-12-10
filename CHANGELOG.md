@@ -70,6 +70,10 @@ workspace shares one version.
 - Copying table rows gives a tab between cells and a line break between rows.
 - Select all (Cmd+A or Ctrl+A) while the view, not a field, has the focus selects all of the
   view's selectable text; `ViewPane::select_all_text` does the same for a host.
+- `ignored-prop` on a `Grid` with `tracks` that also sets `cols` or `min`, or whose cell has
+  a `col-span-N` or `row-span-N` class: the tracks set the columns, so these do nothing.
+  A `tracks` that is not a list of shares is only a `bad-value`: the grid then uses `cols`
+  and `min`.
 - A `Tooltip` shows on keyboard focus of its children, hides on Escape and on a press, and wraps
   a long text.
 - A `Dialog` moves the focus to its first control when it opens and gives it back to what had
@@ -120,8 +124,14 @@ workspace shares one version.
 
 ### Changed
 
+- A `Row`, `Col`, `Card` or `Grid` with `max-h-N` scrolls its content with the wheel once
+  it reaches the cap (was cut off with no way to reach the rest).
+  In a column a capped box no longer shrinks below its height, so a capped box inside
+  another keeps its height and the wheel past its end moves the outer one. In a `Row` or
+  `Stack` it still shrinks in width, so capped boxes side by side share the row.
+- A `Grid` without `tracks` runs an `onHover` written on it, as a `Row` or `Col` does. The
+  validator still reports `onHover` on a `Grid` as `unknown-prop`.
 - An open `Popover` closes when its button goes wholly out of sight.
-
 - A table column's key with dots follows a path when the row has no field of that exact name
   (was a blank cell); sort reads it the same way. A table's "N rows" note counts the rows a
   filter kept.

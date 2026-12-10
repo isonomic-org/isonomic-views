@@ -166,7 +166,7 @@ impl ViewPane {
         if let Some(c) = self.s(id, "caption", frame) {
             e = e.child(div().text_sm().text_color(theme.muted_foreground).child(c));
         }
-        style::apply(e, class.as_deref(), cx).into_any_element()
+        self.classed(e, class.as_deref(), cx).into_any_element()
     }
 }
 

@@ -100,7 +100,7 @@ impl ViewPane {
             None => div().into_any_element(),
         };
         let class = self.class(id);
-        style::apply(v_flex().w_full().gap_3(), class.as_deref(), cx)
+        self.classed(v_flex().w_full().gap_3(), class.as_deref(), cx)
             .child(bar)
             .child(body)
             .into_any_element()
@@ -196,7 +196,7 @@ impl ViewPane {
             cx.notify();
         }));
         let class = self.class(id);
-        style::apply(style::accordion_box(div(), &theme), class.as_deref(), cx)
+        self.classed(style::accordion_box(div(), &theme), class.as_deref(), cx)
             .child(acc)
             .into_any_element()
     }
