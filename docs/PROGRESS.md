@@ -103,7 +103,8 @@ files do.
 | The runtime takes a change as patches (`Runtime::apply`): a streamed chunk costs in proportion to its patches, not to the view | | merged (#178) |
 | Fields: the danger ring on number fields, selects and date pickers; the text limit on what a field or an action stores; labels name every control kind; a segmented control on no option; rating keys and odd values | | merged (#180) |
 | Inline tags in a callout, list items, table columns, a card's `Title` and a stat's `Label`; style tags in badges and buttons | | merged (#179) |
-| Public API before 1.0: growable enums and host-built structs `#[non_exhaustive]`, setters and constructors in place of struct literals, test hooks hidden; README "Stability" | | this pull request (open) |
+| Public API before 1.0: growable enums and host-built structs `#[non_exhaustive]`, setters and constructors in place of struct literals, test hooks hidden; README "Stability" | | merged (#181) |
+| Search field in the contained `Combobox` list; unknown `List` item icons warned; touch tested through the window's gesture recognition; alt text for a refused Markdown picture | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
