@@ -121,7 +121,8 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         if self.contained() {
-            return self.contained_combo(id, frame, searchable, window, cx);
+            // Contained, a multiple `Select` searches too.
+            return self.contained_combo(id, frame, window, cx);
         }
         let key = self.key(id, frame);
         let (labels, values) = options(&self.rt.eval(id, "options", frame));
@@ -226,13 +227,12 @@ impl ViewPane {
     }
 
     /// A `Combobox` or a multiple `Select` in a contained pane: a button that opens the
-    /// options in the pane's own layer, the combobox's under its search field. A multiple one
-    /// stays open while options are ticked.
+    /// options in the pane's own layer under a search field (see `contain_search.rs`). A
+    /// multiple one stays open while options are ticked.
     fn contained_combo(
         &mut self,
         id: NodeId,
         frame: &Frame,
-        searchable: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -255,7 +255,10 @@ impl ViewPane {
         };
         let disabled = self.flag(id, "disabled", frame);
         let k = key.clone();
+        let open = !disabled && self.contain.list.as_ref() == Some(&key);
+        let focus = self.opener_focus(&key, open, cx);
         let mut opener = ui::component::button::Button::new(self.eid(id, frame))
+            .track_focus(&focus)
             .outline()
             .w_full()
             .label(label)
@@ -271,13 +274,7 @@ impl ViewPane {
             return el;
         }
         let (f, required) = (frame.clone(), self.flag(id, "required", frame));
-        let (field, query) = match searchable {
-            true => {
-                let (field, query) = self.list_search(&key, window, cx);
-                (Some(field), query)
-            }
-            false => (None, String::new()),
-        };
+        let (field, query) = self.list_search(&key, window, cx);
         let mut rows: Vec<Row> = Vec::new();
         // A single choice that need not be given can be taken away again; a search lists
         // options alone.
@@ -318,13 +315,11 @@ impl ViewPane {
                 ..Row::default()
             }
         }));
-        let head = field.map(|field| {
-            let none = rows
-                .is_empty()
-                .then(|| self.s(id, "empty", frame))
-                .flatten();
-            self.search_head(&field, none, cx)
-        });
+        let none = rows
+            .is_empty()
+            .then(|| self.s(id, "empty", frame))
+            .flatten();
+        let head = Some(self.search_head(&field, none, cx));
         self.list_popup(&key, (ui::Role::ListBox, head), rows, false, cx);
         el
     }

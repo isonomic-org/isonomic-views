@@ -4,16 +4,19 @@ What is built, newest first. Every deviation from the issues is stated here.
 
 ## 2026-12-10 · A search field in contained lists, list icons checked, touch through gesture recognition, alt text for refused pictures
 
-- Added: the list of a `Combobox` in a contained pane has a search field above its options,
-  as the window's own combobox list has. It takes the focus when the list opens and starts
-  empty each time; what is typed narrows the options to those whose label holds it, in any
-  case and without the spaces around it (`contain_search.rs`). Up and Down move along the
-  options left, Enter picks the one the keys are on (a choice of several stays open), Escape
-  closes; Space, Home and End stay in the field. While a search is typed the "No choice" row
-  is hidden, and with no option left the `empty` text shows under the field. The field has
-  no right-click menu, like every text field in a contained pane. Deviation: a multiple
-  `Select` keeps its list without a search field, in a contained pane as in the window,
-  whose multiple select has none either; only the combobox searches.
+- Added: the lists of a `Combobox` and of a multiple `Select` in a contained pane have a
+  search field above their options, as the window's own combobox list has. It takes the
+  focus when the list opens and starts empty each time; what is typed narrows the options to
+  those whose label holds it, in any case and without the spaces around it
+  (`contain_search.rs`), and the keys start on the first option left, not on one already
+  chosen. Up and Down move along the options left, Enter picks the one the keys are on (a
+  choice of several stays open; with no option left it picks nothing, keeps the list open
+  and goes no further), Escape closes; Space, Home and End stay in the field. While a search
+  is typed the "No choice" row is hidden, and with no option left the `empty` text shows
+  under the field. The field has no right-click menu, like every text field in a contained
+  pane. Escape or a press on the pane beside the list gives the focus back to the button
+  that opened it. Deviation: a multiple `Select` in the window has no search box (the
+  library's own list), so only the contained one searches.
 - Added: the validator checks the `icon` of each item record in a `List` whose `items` are
   written as a constant, like `items={[{title: "A", icon: "nope"}]}`: an unknown name is a
   `bad-value` warning, "items: 'nope' is not a known icon", with the hint an `Icon name`

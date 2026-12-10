@@ -67,6 +67,7 @@ pub(crate) struct Contain {
     pub rows: Vec<Option<(Close, bool)>>,
     /// The search field of the open list, when it has one (see `contain_search.rs`).
     pub search: Option<crate::contain_search::Search>,
+    pub openers: crate::contain_search::Openers,
     /// The `Tooltip` under the pointer, and whether the last frame drew it.
     pub tip: Option<StateKey>,
     pub tip_shown: bool,
@@ -184,6 +185,7 @@ impl ViewPane {
         self.contain.times.retain(|k, _| gone(k));
         self.contain.days.retain(|k, _| gone(k));
         self.contain.focus.retain(|k, _| gone(k));
+        self.contain.openers.begin(&gone);
         self.contain.anchors.borrow_mut().retain(|k, _| gone(k));
     }
 
@@ -322,6 +324,9 @@ impl ViewPane {
     /// After the popups from `depth` on closed: the focus goes to the popup they were opened
     /// from, else to the dialog on top, else to the pane.
     pub(crate) fn focus_back(&mut self, depth: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if self.opener_back(depth, window, cx) {
+            return;
+        }
         if let Some((_, f)) = depth.checked_sub(1).and_then(|d| self.contain.stack.get(d)) {
             f.clone().focus(window, cx);
         } else if let Some(d) = self.dialogs.last() {

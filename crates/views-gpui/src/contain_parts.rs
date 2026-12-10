@@ -4,7 +4,8 @@
 //! The popups a contained pane draws itself (see `contain.rs`): `Popover`, `Tooltip`, and the
 //! lists of `Menu` and `Select`, which take the keys: Up and Down (Home, End) move along the
 //! rows, Enter or Space chooses, Escape closes. A list with a search field (see
-//! `contain_search.rs`) leaves Space, Home and End to the field.
+//! `contain_search.rs`) leaves Space, Home and End to the field, and takes Enter also when
+//! the search left nothing.
 
 use std::rc::Rc;
 
@@ -160,10 +161,15 @@ impl ViewPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        let search = self.contain.search.is_some();
+        if search && matches!(key, "space" | "home" | "end") {
+            return false;
+        }
         let rows = &self.contain.rows;
         let can: Vec<usize> = (0..rows.len()).filter(|i| rows[*i].is_some()).collect();
         if can.is_empty() {
-            return false;
+            // With a search that left nothing, Enter picks nothing and goes no further.
+            return search && key == "enter";
         }
         let at = can.iter().position(|i| *i == self.contain.active);
         let to = match key {
@@ -171,7 +177,7 @@ impl ViewPane {
             "up" => at.map_or(0, |a| a.saturating_sub(1)),
             "home" => 0,
             "end" => can.len() - 1,
-            "enter" | "space" if key == "enter" || self.contain.search.is_none() => {
+            "enter" | "space" => {
                 if let Some(a) = at {
                     self.choose(can[a], window, cx);
                 }
@@ -209,11 +215,14 @@ impl ViewPane {
             .get(self.contain.active)
             .is_none_or(Option::is_none)
         {
+            // A search starts on the first option it left, not on a chosen one.
+            let searching = self.searching(cx);
             let first = |want: bool| {
                 (0..rows.len())
                     .find(|i| self.contain.rows[*i].is_some() && (!want || rows[*i].checked))
             };
-            self.contain.active = first(true).or_else(|| first(false)).unwrap_or(UNSET);
+            let chosen = first(true).filter(|_| !searching);
+            self.contain.active = chosen.or_else(|| first(false)).unwrap_or(UNSET);
         }
         let t = style::tokens(cx);
         let item = if role == Role::Menu {

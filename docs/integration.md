@@ -158,7 +158,7 @@ a late `settle` for one does nothing. A cancel or a timeout also gives the effec
 **Popups inside the pane.** Everything a view opens over other content stays inside the
 pane's own bounds by default: the pane draws it in a layer over its content, places it beside
 what opened it and clips it to its box. That covers a `Popover`, a `Menu`, a `Tooltip`, the
-lists of `Select`, `Combobox` (under its search field) and a multiple `Select` (a single choice
+lists of `Select`, `Combobox` and a multiple `Select` (the last two under a search field; a single choice
 that is not `required` has a "No choice" row), the calendar of a `DatePicker` (with a typed
 time field under it for `time`), the grid of a `MonthPicker`, a `Dialog`, the question of
 `confirm` and notifications (in the pane's top corner, three at most, each going by itself
