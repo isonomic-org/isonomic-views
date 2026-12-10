@@ -5,8 +5,8 @@
 //! pointing hand, the hover and the pressed look, the focus ring and the arrow keys.
 
 use ui::{
-    AnyElement, Axis, Context, InteractiveElement, IntoElement, ParentElement, Styled,
-    TestSupportExt,
+    AnyElement, Axis, Context, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
+    Styled, TestSupportExt,
     component::{
         radio::{Radio, RadioGroup},
         rating::Rating,
@@ -117,22 +117,41 @@ impl ViewPane {
             .clamp(0.0, max);
         self.note(id, frame, &views_expr::fmt_num(cur));
         let f = frame.clone();
+        let disabled = self.flag(id, "disabled", frame);
         let mut rating = Rating::new(self.eid(id, frame));
         if let Some(name) = self.name(id, frame) {
             rating = rating.accessibility_label(name);
         }
-        rating
+        let rating = rating
             .max(max as usize)
             .value(cur as usize)
-            .disabled(self.flag(id, "disabled", frame))
+            .disabled(disabled)
             .on_click(cx.listener(move |this, n: &usize, _, cx| {
-                let v = Value::Num(*n as f64);
-                if this.rt.eval(id, "bind", &f) != v {
-                    let _ = this.rt.write_bind(id, &f, v.clone());
-                    this.fire(id, "onChange", &f, v, cx);
+                this.rate(id, &f, *n as f64, cx);
+            }));
+        // The library takes the arrows, Home and End; a digit sets that many stars, at most
+        // `max`, and 0 clears the rating.
+        let f = frame.clone();
+        div()
+            .on_key_down(cx.listener(move |this, ev: &KeyDownEvent, _, cx| {
+                let k = &ev.keystroke;
+                let digit = k.key.parse::<u8>().ok().filter(|_| k.key.len() == 1);
+                if let Some(d) = digit.filter(|_| !disabled && !k.modifiers.modified()) {
+                    cx.stop_propagation();
+                    this.rate(id, &f, f64::from(d).min(max), cx);
                 }
-                cx.notify();
             }))
+            .child(rating)
             .into_any_element()
+    }
+
+    /// Store `n` stars as the rating of `id`, and run its `onChange` when that changed it.
+    fn rate(&mut self, id: NodeId, f: &Frame, n: f64, cx: &mut Context<Self>) {
+        let v = Value::Num(n);
+        if self.rt.eval(id, "bind", f) != v {
+            let _ = self.rt.write_bind(id, f, v.clone());
+            self.fire(id, "onChange", f, v, cx);
+        }
+        cx.notify();
     }
 }

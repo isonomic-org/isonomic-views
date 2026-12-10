@@ -135,6 +135,7 @@ impl ViewPane {
             );
         }
         e.disabled(self.flag(id, "disabled", frame))
+            .invalid(self.invalid(id, frame))
             .into_any_element()
     }
 

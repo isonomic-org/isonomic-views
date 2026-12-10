@@ -2,6 +2,37 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-09 · Fields: rings, the text limit, names, segmented controls and ratings
+
+- A field with an error draws the library's danger ring on `NumberInput`, a one-choice
+  `Select` and `DatePicker` (one day, a range, a day and time), as text fields, time
+  pickers and tag inputs already did. The library's combobox (a `Combobox`, a `Select` with
+  `multiple`) has no invalid look, so the pane draws the same ring around it, and around the
+  opener button of a select, combobox or date picker in a contained pane
+  (`style::invalid_ring`). `ViewPane::ringed` tells a test which controls the last frame
+  ringed. Deviation: the library tells assistive technology nothing of the invalid state,
+  and the ring itself is checked through `ringed`, not in pixels (screenshots do not run on
+  every machine).
+- No field or action stores a text longer than the text limit (16 KB): `write_bind` and the
+  storing actions cut every text in the value to its first 16 KB on a character boundary
+  (`Runtime::fit_text`, `views_runtime::cut_text`) and leave a `limit-text` warning; a text
+  field shows and holds at most the limit, also when state from outside the view is longer,
+  and `onChange`, `onSubmit`, `onFocus` and `onBlur` get the cut text. Deviation: a typed
+  letter at the limit is dropped without a warning, since nothing new is stored.
+- Every control kind has a test that its label is its accessible name, now also each `type`
+  of text field, a date range and a date-and-time picker, a field with help and an error,
+  and more controls in a contained pane.
+- A `SegmentedControl` whose value is none of its options draws no segment chosen, so a
+  required one that a form counts as empty looks empty.
+- `Rating`: a digit sets that many stars (above `max` sets `max`, 0 clears); the arrows,
+  Home and End are the library's. Decided and documented: a press on the current value
+  does not clear it but lowers it by one (a press on a lit star sets one below it). A value
+  is shown rounded half away from zero within 0 to `max` (3.5 shows 4, -1 shows 0, 99 shows
+  `max`) and never written back. Deviation: the hover preview is the library's and is
+  checked only for storing nothing; its lit stars are not read by a test.
+- Tests: `crates/views-runtime/tests/text_limit.rs`, `crates/views-gpui/tests/field_rings.rs`,
+  `crates/views-gpui/tests/rating.rs`, more cases in `crates/views-gpui/tests/names.rs`.
+
 ## 2026-12-09 · The runtime takes a change as patches
 
 - Changed: after a streamed chunk, a replaced source or an edit, the view pane no longer

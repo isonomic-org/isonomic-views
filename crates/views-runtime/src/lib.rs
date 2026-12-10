@@ -60,7 +60,7 @@ pub use rules::{
     CODE_LENGTH, MAX_CODE_LENGTH, Problem, REQUIRED_TEXT, code_digits, code_length, day_of,
     format_time, moment_of, month_name, month_of, parse_time, span_of, year_month,
 };
-pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime};
+pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime, cut_text};
 pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};
 pub use table::{Page, Sort, order, page, page_text};

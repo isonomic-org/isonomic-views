@@ -40,6 +40,37 @@ impl ViewPane {
             .or_else(|| self.form_error(id, frame))
     }
 
+    /// Whether the control of field `id` is drawn with the invalid look: while it has an
+    /// error. The answer is kept for [`Self::ringed`].
+    pub(crate) fn invalid(&mut self, id: NodeId, frame: &Frame) -> bool {
+        let bad = self.field_error(id, frame).is_some();
+        if bad {
+            self.rings.insert(id);
+        }
+        bad
+    }
+
+    /// `el`, the opener button of field `id`, inside the danger ring while it has an error.
+    pub(crate) fn ringed_opener(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        el: AnyElement,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        if self.invalid(id, frame) {
+            crate::style::invalid_ring(el, cx)
+        } else {
+            el
+        }
+    }
+
+    /// Whether the last frame drew the control of field `id` with the invalid look (the
+    /// danger ring), in any instance.
+    pub fn ringed(&self, id: NodeId) -> bool {
+        self.rings.contains(&id)
+    }
+
     /// Put the label, the required mark and the help or error text around the control of
     /// field `id`. A control with none of them is returned as it is.
     pub(crate) fn framed(

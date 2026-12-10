@@ -126,7 +126,7 @@ impl ViewPane {
         self.menu_inside(&state, cx);
         let mut field = Input::new(&state)
             .disabled(disabled || full)
-            .invalid(self.field_error(id, frame).is_some());
+            .invalid(self.invalid(id, frame));
         if let Some(name) = self.name(id, frame) {
             field = field.accessibility_label(name);
         }

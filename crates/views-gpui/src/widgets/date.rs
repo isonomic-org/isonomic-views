@@ -149,7 +149,8 @@ impl ViewPane {
         let mut e = DatePicker::new(&state)
             .disabled(self.flag(id, "disabled", frame))
             // A day that need not be given can be taken away again.
-            .cleanable(!self.flag(id, "required", frame));
+            .cleanable(!self.flag(id, "required", frame))
+            .invalid(self.invalid(id, frame));
         if range {
             e = e.number_of_months(RANGE_MONTHS);
         }

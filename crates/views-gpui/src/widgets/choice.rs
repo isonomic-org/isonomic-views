@@ -184,7 +184,9 @@ impl ViewPane {
             frame,
             &sel.and_then(|i| labels.get(i).cloned()).unwrap_or_default(),
         );
-        let mut e = Select::new(&state).disabled(self.flag(id, "disabled", frame));
+        let mut e = Select::new(&state)
+            .disabled(self.flag(id, "disabled", frame))
+            .invalid(self.invalid(id, frame));
         if let Some(name) = self.name(id, frame) {
             e = e.accessibility_label(name);
         }

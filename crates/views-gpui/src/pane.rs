@@ -122,6 +122,8 @@ pub struct ViewPane {
     pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
     /// What each field showed around its control in the last frame.
     pub(crate) field_notes: crate::field::FieldNotes,
+    /// The fields whose control the last frame drew with the invalid look.
+    pub(crate) rings: HashSet<NodeId>,
     /// Text fields drawn as passwords, so a change of `type` masks or unmasks them once.
     pub(crate) masked: HashSet<StateKey>,
     /// The placeholder and rows each text field's state was last given, so an edit or a
@@ -209,6 +211,7 @@ impl ViewPane {
             slots_shown: Vec::new(),
             wake: None,
             field_notes: Default::default(),
+            rings: HashSet::new(),
             masked: HashSet::new(),
             given: HashMap::new(),
             width: 0.0,
@@ -361,6 +364,7 @@ impl Render for ViewPane {
         self.rows = Rows::default();
         self.shown.clear();
         self.field_notes.clear();
+        self.rings.clear();
         self.forms.clear();
         self.form_of.clear();
         self.form_notes.clear();

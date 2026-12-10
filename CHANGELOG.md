@@ -10,11 +10,25 @@ workspace shares one version.
 - `Runtime::apply(next, patches)` takes a change as the patches an `Artifact` returned with
   its new map: only the nodes they name are copied and looked at, with the same result as
   `Runtime::set_doc(next)`.
+- `ViewPane::ringed`: whether the last frame drew a field's control with the invalid look.
+- `Runtime::fit_text`, `Runtime::max_text` and `views_runtime::cut_text`: the text limit
+  applied to a value before it is stored.
+- A digit key sets a focused `Rating` to that many stars.
 
 ### Changed
 
 - The view pane hands the runtime each change as patches instead of a copy of the whole node
   map, so a streamed chunk costs in proportion to what it changed, not to the size of the view.
+- A field with an error draws the danger ring on `NumberInput`, `Select`, `Combobox` and
+  `DatePicker` too, also as opener buttons in a contained pane.
+- A field or an action no longer stores a text longer than the text limit (16 KB): the text
+  is cut to the limit and a `limit-text` warning says so. A text field shows at most the
+  limit.
+
+### Fixed
+
+- A `SegmentedControl` whose value is none of its options no longer draws its first option
+  as chosen.
 
 ## 1.0.0-rc.5 (2026-12-09)
 

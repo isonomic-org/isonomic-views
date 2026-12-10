@@ -114,6 +114,7 @@ impl ViewPane {
         if self.flag(id, "disabled", f) {
             return;
         }
+        let v = self.rt.fit_text(v).0;
         self.fire(id, if on { ON_FOCUS } else { ON_BLUR }, f, v, cx);
     }
 }

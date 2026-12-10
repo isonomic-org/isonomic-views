@@ -258,3 +258,11 @@ harness = false
 [[test]]
 name = "form_visits"
 harness = false
+
+[[test]]
+name = "field_rings"
+harness = false
+
+[[test]]
+name = "rating"
+harness = false
