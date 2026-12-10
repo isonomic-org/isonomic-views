@@ -93,8 +93,9 @@ workspace shares one version.
   constant (`bad-value`, as for `Icon name`).
 - A refused picture in a `Markdown` body shows its alt text in muted type where the picture
   would be.
-- `ViewPane::contained_rows`, `contained_active` and `contained_search_text`: the open
-  contained list's rows, the row the keys are on and its search text, for tests.
+- `ViewPane::contained_rows`, `contained_active` and `contained_search_text` (hooks for
+  tests, `#[doc(hidden)]`): the open contained list's rows, the row the keys are on and its
+  search text.
 
 ### Changed
 
