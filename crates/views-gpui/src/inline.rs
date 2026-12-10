@@ -8,10 +8,10 @@
 use std::ops::Range;
 
 use ui::{
-    AnyElement, Context, FontStyle, FontWeight, HighlightStyle, InteractiveElement, IntoElement,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Point,
-    SharedString, StatefulInteractiveElement, StrikethroughStyle, Styled, StyledText,
-    TestSupportExt, TextLayout, UnderlineStyle, base::TextSelection, div,
+    AnyElement, Context, FocusHandle, FontStyle, FontWeight, HighlightStyle, InteractiveElement,
+    IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    ParentElement, Pixels, Point, SharedString, StatefulInteractiveElement, StrikethroughStyle,
+    Styled, StyledText, TestSupportExt, TextLayout, UnderlineStyle, base::TextSelection, div,
 };
 use views_expr::Value;
 use views_ir::NodeId;
@@ -83,6 +83,10 @@ impl ViewPane {
         }
         let layout = styled.layout().clone();
         let ranges = links.iter().map(|l| l.0.clone()).collect();
+        let key = self.key(id, frame);
+        self.sel.next_links = (links.iter())
+            .map(|(r, l)| (r.clone(), self.link_focus(&key, *l, cx)))
+            .collect();
         let body = self.styled_el(id, frame, 0, shared, styled, ranges, cx);
         (text, self.linked(id, frame, body, layout, links, cx))
     }
@@ -191,9 +195,10 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let key = self.key(id, frame);
+        let hits = links.clone();
         let at = move |layout: &TextLayout, p: Point<Pixels>| {
             let ix = layout.index_for_position(p).ok()?;
-            links.iter().find(|l| l.0.contains(&ix)).map(|l| l.1)
+            hits.iter().find(|l| l.0.contains(&ix)).map(|l| l.1)
         };
         // The text asks for the hand over a link as it paints; the paragraph asks too while
         // one of its links is under the pointer, so the hand holds over the gaps in a link.
@@ -205,6 +210,28 @@ impl ViewPane {
         let mut el = div().id(self.eid(id, frame)).test_support();
         if over {
             el = el.cursor_pointer();
+        }
+        // One Tab stop for each link, in the order they are read; Enter follows it.
+        for (i, (_, l)) in links.iter().enumerate() {
+            let (l, f) = (*l, frame.clone());
+            let focus = self.link_focus(&key, l, cx);
+            el = el.child(
+                div()
+                    .id(self.eid_as(&format!("lk{i}-"), id, frame))
+                    .absolute()
+                    .size_0()
+                    .track_focus(&focus)
+                    .on_key_down(cx.listener(move |this, ev: &KeyDownEvent, _, cx| {
+                        let m = ev.keystroke.modifiers;
+                        if ev.keystroke.key == "enter"
+                            && !(m.control || m.alt || m.platform || m.shift)
+                        {
+                            cx.stop_propagation();
+                            this.follow(l, &f, cx);
+                            cx.notify();
+                        }
+                    })),
+            );
         }
         el.on_mouse_move(cx.listener(move |this, ev: &MouseMoveEvent, _, cx| {
             let now = at_move(&l_move, ev.position).map(|l| (k_move.clone(), l));
@@ -245,6 +272,14 @@ impl ViewPane {
         )
         .child(body)
         .into_any_element()
+    }
+
+    /// The keyboard focus of the link `link` inside the paragraph `key`.
+    fn link_focus(&mut self, key: &StateKey, link: NodeId, cx: &mut Context<Self>) -> FocusHandle {
+        (self.sel.links)
+            .entry((key.clone(), link))
+            .or_insert_with(|| cx.focus_handle().tab_stop(true))
+            .clone()
     }
 
     fn set_link_hover(&mut self, key: &StateKey, now: Option<LinkAt>, cx: &mut Context<Self>) {

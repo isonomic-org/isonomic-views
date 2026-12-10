@@ -6,6 +6,7 @@
 
 use ui::{
     AnyElement, AppContext, Context, IntoElement, ParentElement, SharedString, Styled, Window,
+    base::ElementExt,
     component::{
         Disableable, Sizable,
         button::{Button, ButtonVariants},
@@ -313,7 +314,9 @@ impl ViewPane {
         if self.rt.has(id, views_runtime::ON_HOVER) {
             b = b.on_hover(self.on_hover(id, frame, cx));
         }
-        b.on_click(cx.listener(move |this, _, _, cx| this.clicked(id, &f, cx)))
+        // A press acts on the text selection, if any, and keeps it.
+        b.keep_text_selection("keep")
+            .on_click(cx.listener(move |this, _, _, cx| this.clicked(id, &f, cx)))
             .into_any_element()
     }
 

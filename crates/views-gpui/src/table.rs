@@ -189,13 +189,10 @@ impl ViewPane {
                 cell
             };
             if !c.sortable {
-                header = header.child(cell.truncate().child(self.text_el(
-                    id,
-                    frame,
-                    j,
-                    c.label.clone(),
-                    cx,
-                )));
+                let outer = (self.sel.cell_at).replace(crate::copy::CellAt::new(&key, 0, j));
+                let text = self.text_el(id, frame, j, c.label.clone(), cx);
+                self.sel.cell_at = outer;
+                header = header.child(cell.truncate().child(text));
                 continue;
             }
             let on = sort.as_ref().filter(|s| s.key == c.key).map(|s| s.desc);
@@ -241,6 +238,8 @@ impl ViewPane {
                 row = row.relative().child(style::row_ring(&theme));
             }
             for (j, c) in cols.iter().enumerate() {
+                let cell = crate::copy::CellAt::new(&key, pos + 1, j);
+                let outer = self.sel.cell_at.replace(cell);
                 let d = div().flex_1().min_w_0().px_3().py_2();
                 let d = if c.align == "right" {
                     d.text_right()
@@ -278,6 +277,7 @@ impl ViewPane {
                         d.truncate().child(self.text_el(id, &rf, j, text, cx))
                     }
                 };
+                self.sel.cell_at = outer;
                 row = row.child(d);
             }
             if let Some(focus) = focus.clone() {

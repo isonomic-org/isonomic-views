@@ -160,7 +160,9 @@ click selects a word, a triple click the block, and a shift-click extends the se
 words after a double click), as the window's selection does for all text. Labels of
 controls are not selectable. `Markdown` is the library's text view, selectable by default, and
 takes its place in the same order; `select-none` leaves it out as it does other text; its links
-and pictures go through the host ([renderer-host.md](renderer-host.md)).
+and pictures go through the host ([renderer-host.md](renderer-host.md)). Links by keyboard,
+copying table rows, select all and presses that keep the selection are in
+[renderer-selection.md](renderer-selection.md).
 
 ## Clamped text
 

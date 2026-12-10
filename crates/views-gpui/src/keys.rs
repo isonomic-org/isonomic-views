@@ -29,6 +29,10 @@ impl ViewPane {
             cx.stop_propagation();
             return;
         }
+        if self.select_all_key(ev, window, cx) {
+            cx.stop_propagation();
+            return;
+        }
         let Some(root) = self.rt.doc().root else {
             return;
         };

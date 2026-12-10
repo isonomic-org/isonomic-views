@@ -174,7 +174,11 @@ impl ViewPane {
                 d
             };
             // Text IDs after the header's, so a selection here is its own.
-            row = row.child(d.child(self.text_el(id, frame, cols.len() + j, t, cx)));
+            let key = self.key(id, frame);
+            let outer = (self.sel.cell_at).replace(crate::copy::CellAt::new(&key, usize::MAX, j));
+            let text = self.text_el(id, frame, cols.len() + j, t, cx);
+            self.sel.cell_at = outer;
+            row = row.child(d.child(text));
         }
         row.into_any_element()
     }
