@@ -138,6 +138,7 @@ impl Runtime {
                 {
                     self.collect_runs(*c, frame, style.inside(&cn.tag, *c), depth + 1, out);
                 }
+                // Deliberate fallback for a variant a later release may add.
                 _ => {}
             }
         }

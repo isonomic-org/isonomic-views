@@ -88,7 +88,8 @@ pub struct Node {
 }
 
 impl Node {
-    /// A complete node with no props, bindings, text, children or parent and an empty span. The map is made by the parser; this is for a host's own tests.
+    /// A complete node with no props, bindings, text, children or parent and an empty span.
+    /// The map is made by the parser; this is for a host's own tests.
     pub fn new(id: NodeId, kind: Kind, tag: impl Into<String>) -> Node {
         Node {
             id,
@@ -137,6 +138,7 @@ impl From<markup::Severity> for Severity {
             markup::Severity::Info => Severity::Info,
             markup::Severity::Warning => Severity::Warning,
             markup::Severity::Error => Severity::Error,
+            // Deliberate fallback for a variant a later release may add.
             _ => Severity::Error,
         }
     }

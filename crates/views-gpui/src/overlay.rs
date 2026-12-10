@@ -102,6 +102,7 @@ impl ViewPane {
                             Tone::Success => NotificationType::Success,
                             Tone::Warning => NotificationType::Warning,
                             Tone::Danger => NotificationType::Error,
+                            // Deliberate fallback for a variant a later release may add.
                             _ => NotificationType::Info,
                         };
                         // A few words read as a title; a sentence wraps as body text.
@@ -157,6 +158,7 @@ fn open(ask: Ask, pane: WeakEntity<ViewPane>, window: &mut Window, cx: &mut App)
             Tone::Danger => alert.ok_variant(ButtonVariant::Danger),
             Tone::Warning => alert.ok_variant(ButtonVariant::Warning),
             Tone::Success => alert.ok_variant(ButtonVariant::Success),
+            // Deliberate fallback for a variant a later release may add.
             _ => alert,
         };
         let reply = |agree: bool| {

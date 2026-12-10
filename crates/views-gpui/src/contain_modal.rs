@@ -176,6 +176,7 @@ impl ViewPane {
             Tone::Danger => ok.danger(),
             Tone::Warning => ok.warning(),
             Tone::Success => ok.success(),
+            // Deliberate fallback for a variant a later release may add.
             _ => ok.primary(),
         };
         let card = self
@@ -265,6 +266,7 @@ impl ViewPane {
                     Tone::Success => t.success,
                     Tone::Warning => t.warning,
                     Tone::Danger => t.danger,
+                    // Deliberate fallback for a variant a later release may add.
                     _ => t.info,
                 };
                 // Announced as it appears; presses on it stay on it.

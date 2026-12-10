@@ -23,10 +23,12 @@ Isonomic Chat.
 
 ## Stability
 
-From 1.0 the crates follow semantic versioning, all at one version. The public API is that of
-`views-gpui` (the crate an app embeds), the headless crates `views-expr`, `views-markup`,
-`views-ir`, `views-runtime` and `views-catalog`, and `ui`, which re-exports the component
-library at the commit in `UI_REF`.
+From 1.0 the crates follow semantic versioning, all at one version. The crates are not
+published to a registry: an app takes them from git at a release tag, and the versioning
+applies to those tags. The public API is that of `views-gpui` (the crate an app embeds), the
+headless crates `views-expr`, `views-markup`, `views-ir`, `views-runtime` and
+`views-catalog`, and `ui`. `ui` re-exports the component library at the commit in `UI_REF`,
+so that library's own API follows its own releases.
 
 - Public enums that may grow (diagnostics and severities, effects, events, patches, values,
   errors, replies, prop types) are `#[non_exhaustive]`: a `match` outside the crate needs a
@@ -38,8 +40,9 @@ library at the commit in `UI_REF`.
   minor change.
 - Not covered: items marked `#[doc(hidden)]` (hooks for tests and the screenshot tool), the
   `views_gpui::fixtures` module, and the `test-support` and `headless` features.
-- The minimum Rust version is the `rust-version` in `Cargo.toml` (1.90 now); there is no
-  promise yet about when it rises.
+- The minimum Rust version is the toolchain the project is built and tested with, pinned in
+  `rust-toolchain.toml` and set as every crate's `rust-version` (1.98 now). It may rise in a
+  minor release.
 
 ## Commands
 

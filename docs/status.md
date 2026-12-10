@@ -9,7 +9,9 @@ What is built, newest first. Every deviation from the issues is stated here.
   host errors, replies, tones, field problems, prop types, categories, utility classes), so
   a match outside its crate needs a `_` arm. Inside the workspace the renderer, the
   playground and the tests have one; an unknown patch makes `Runtime::apply` take the whole
-  map, and an unknown markup node or attribute form is skipped by the builder.
+  map, and an unknown markup node or attribute form is reported by the builder as
+  `unknown-markup` (new code, a warning) and ignored. Each such arm says it is a deliberate
+  fallback.
 - Changed: structs a host builds (`Limits` of both crates, `Time`, `Edit`, `FixtureHost`)
   are `#[non_exhaustive]` and made with `Default` or a constructor and `with_*` setters;
   structs a host reads (diagnostics, documents and nodes, `Ask`, `HostImage`, `Request`,
@@ -25,7 +27,10 @@ What is built, newest first. Every deviation from the issues is stated here.
   dark), and the plain records `Span`, `Position`, `Page`, `Sort` and `Inst`. `Chain`,
   `Frame`, `Artifact`, `Runtime` and the stores already have private fields. The renderer
   helpers `views-runtime` exports (formats, keys, chart scales, rules) keep their API.
-- README: a "Stability" section.
+- README: a "Stability" section. The semantic versioning applies to the git release tags.
+- Changed: the minimum Rust version is the pinned toolchain, 1.98, inherited by every crate.
+- Spec pages that name the hidden hooks (`hover_id`, `link_look`, `ringed`, `fixtures`) say
+  they are test hooks outside the stable API.
 
 ## 2026-12-09 · Inline tags in more places
 

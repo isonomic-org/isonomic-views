@@ -49,9 +49,10 @@ workspace shares one version.
   `let HostImage { name, bytes } = image;`; after: `let HostImage { name, bytes, .. } = image;`.
   To build one in a test, before: `Diagnostic { code: "x".into(), severity, message, span: None,
   node: None, hint: None }`; after: `Diagnostic::new("x", severity, message)` (with `.at(span)`,
-  `.on(&node)`, `.hint(..)`). Likewise `Node::new(id, kind, tag)`, `NodeData::new(id, kind, tag)`,
-  `Request::new(ticket, name, &args)` and `SlotRequest::new(node, inst, name)` (all new), then
-  set the public fields. Before: `Run { text, style: RunStyle::default() }`; after: compare
+  `.on(&node)`, `.hint(..)`, as before). Likewise `Node::new(id, kind, tag)`,
+  `NodeData::new(id, kind, tag)`, `Request::new(ticket, name, &args)` and
+  `SlotRequest::new(node, inst, name)`, then set the public fields; `Node::new`,
+  `NodeData::new`, `Request::new` and `SlotRequest::new` are new. Before: `Run { text, style: RunStyle::default() }`; after: compare
   `run.text` and `run.style`.
 - Hooks for tests and the report are `#[doc(hidden)]` and outside the stable API (they stay
   callable): on `ViewPane`, `timers`, `overlay_counts`, `open_dialogs`, `open_popovers`,
@@ -78,12 +79,17 @@ workspace shares one version.
   field's control with the invalid look.
 - `with_*` setters for every field of `Limits` and of `views_expr::Limits`; constructors
   `Time::new`, `Request::new`, `SlotRequest::new`, `Node::new` and `NodeData::new`.
+- The diagnostic code `unknown-markup` (warning): markup the parser reads but the node map
+  builder does not, such as a kind of node or attribute form added to the parser later; it is
+  ignored.
 - `Runtime::fit_text`, `Runtime::max_text` and `views_runtime::cut_text`: the text limit
   applied to a value before it is stored.
 - A digit key sets a focused `Rating` to that many stars.
 
 ### Changed
 
+- The minimum Rust version is the pinned toolchain, 1.98 (was a declared 1.90 that no crate
+  took and nothing tested); every crate now inherits the workspace `rust-version`.
 - `Runtime::apply` takes the whole map, as `set_doc` does, when a patch is of a kind it does
   not know.
 - The view pane hands the runtime each change as patches instead of a copy of the whole node

@@ -119,6 +119,7 @@ impl Runtime {
                 | Patch::SetMeta { id, .. } => {
                     out.insert(*id);
                 }
+                // Deliberate fallback for a variant a later release may add.
                 _ => return None,
             }
         }

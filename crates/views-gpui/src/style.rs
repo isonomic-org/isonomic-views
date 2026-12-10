@@ -521,6 +521,7 @@ pub fn apply<E: Styled>(mut e: E, class: Option<&str>, cx: &App) -> E {
             // Read by the renderer as it walks the tree; nothing to style.
             Utility::SelectNone | Utility::SelectText => e,
             Utility::LineClamp(n) => clamp(e, n as usize),
+            // Deliberate fallback for a variant a later release may add.
             _ => e,
         };
     }

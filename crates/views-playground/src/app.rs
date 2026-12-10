@@ -316,6 +316,7 @@ impl Render for Playground {
                     Some(d) => match d.severity {
                         Severity::Error => theme.danger,
                         Severity::Warning => theme.warning,
+                        // Deliberate fallback for a variant a later release may add.
                         _ => theme.muted_foreground,
                     },
                 };

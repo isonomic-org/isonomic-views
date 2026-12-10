@@ -159,6 +159,7 @@ guide list all of them.
 | `unclosed-tag` | an element the source never closes |
 | `unknown-component` | a tag that is not in the catalog |
 | `unknown-function` | a call to a function that does not exist |
+| `unknown-markup` | markup the parser reads but this engine does not; it is ignored |
 | `unknown-name` | a name that is no scope or variable in reach |
 | `unknown-prop` | a prop the component does not have; it is ignored |
 | `unquoted-value` | an attribute value without quotes or braces |

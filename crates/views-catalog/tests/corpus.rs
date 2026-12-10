@@ -207,6 +207,7 @@ fn strings(e: &Expr, out: &mut BTreeSet<String>) {
         }
         Expr::Call(_, xs) | Expr::List(xs) => xs.iter().for_each(|x| strings(x, out)),
         Expr::Record(fs) => fs.iter().for_each(|(_, x)| strings(x, out)),
+        // Deliberate fallback for a variant a later release may add.
         _ => {}
     }
 }
