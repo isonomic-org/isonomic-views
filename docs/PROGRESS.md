@@ -110,6 +110,7 @@ files do.
 | Layout: a `max-h-*` container scrolls; `Grid tracks` with `cols`, `min` or spans warned; grid tracks, heights and `Stack` specified | | merged (#185) |
 | Links in a sentence by keyboard with a focus ring; table rows copied with tabs; select all; a button press keeps the selection | | merged (#186) |
 | 1.0.0-rc.6: version, changelog section, the integration guide pins the tag | | this pull request |
+| A request refused as one too many is cancelled with the host | #168 | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

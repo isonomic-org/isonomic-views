@@ -2,6 +2,13 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-10 · A request refused as one too many is cancelled with the host
+
+- Fixed: a request the host answered `Reply::Later` while `MAX_WAITING` others were waiting
+  failed at once but was never told to the host, which kept a ticket nothing would settle. It
+  now goes to `Host::cancel(ticket)`, as a cancelled or timed-out request does; the request
+  still fails at once with "too many requests are waiting for an answer".
+
 ## 2026-12-10 · The macOS test run
 
 - Fixed: the test that a text field's right-click menu reaches past an uncontained pane

@@ -190,6 +190,8 @@ impl Runtime {
             }
             Ok(Reply::Later) => {
                 if self.requests.borrow().waiting.len() >= MAX_WAITING {
+                    // The host took the request, so it hears that nothing will wait for it.
+                    self.host.cancel(ticket);
                     return failed("too many requests are waiting for an answer".into());
                 }
                 self.requests.borrow_mut().waiting.push(Waiting {
