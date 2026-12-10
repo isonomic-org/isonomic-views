@@ -84,6 +84,8 @@ pub struct ViewPane {
     pub(crate) cut: HashSet<StateKey>,
     /// Set while an expandable text is built: its text element reports whether it is cut.
     pub(crate) watch_cut: Option<crate::select::OnCut>,
+    /// The text the last paint drew, for copy and select all, and the focus of each link.
+    pub(crate) sel: crate::copy::SelState,
     /// Images by asset name: the host's bytes and the picture made from them, if they are one.
     pub(crate) pictures: HashMap<String, crate::image::Picture>,
     pub(crate) contain: crate::contain::Contain,
@@ -193,6 +195,7 @@ impl ViewPane {
             expanded: HashSet::new(),
             cut: HashSet::new(),
             watch_cut: None,
+            sel: Default::default(),
             pictures: HashMap::new(),
             contain: crate::contain::Contain::new(required),
             markdown: HashMap::new(),
@@ -383,6 +386,7 @@ impl Render for ViewPane {
         self.pressed.clear();
         self.no_select = false;
         self.one_line = false;
+        self.sel.begin_frame();
         self.dialogs_wanted.clear();
         self.sweep_popovers();
         self.contain_begin();
@@ -410,6 +414,8 @@ impl Render for ViewPane {
         self.tabs.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.open.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.heads.retain(|k, _| doc.nodes.contains_key(&k.0));
+        (self.sel.links)
+            .retain(|k, _| doc.nodes.contains_key(&k.0.0) && doc.nodes.contains_key(&k.1));
         self.tables.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.expanded.retain(|k| doc.nodes.contains_key(&k.0));
         self.cut.retain(|k| doc.nodes.contains_key(&k.0));
@@ -422,6 +428,7 @@ impl Render for ViewPane {
             .overflow_y_scroll()
             .track_focus(&focus)
             .on_key_down(cx.listener(Self::key_down))
+            .on_action(cx.listener(Self::copy_text))
             // Before any element sees the press: a followed link counts for one release only.
             .capture_any_mouse_down(cx.listener(|this, _, _, _| this.followed_at = None))
             .on_mouse_down(

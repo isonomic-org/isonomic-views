@@ -46,6 +46,10 @@ name = "select"
 harness = false
 
 [[test]]
+name = "select_keys"
+harness = false
+
+[[test]]
 name = "overlay"
 harness = false
 

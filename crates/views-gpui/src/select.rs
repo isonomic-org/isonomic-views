@@ -8,16 +8,20 @@
 use std::{ops::Range, rc::Rc};
 
 use ui::{
-    AnyElement, App, Bounds, CursorStyle, Element, ElementId, FocusHandle, GlobalElementId, Hitbox,
-    HitboxBehavior, Hsla, InspectorElementId, IntoElement, LayoutId, Pixels, SharedString,
-    StyledText, Subscription, Window,
+    AnyElement, App, BorderStyle, Bounds, CursorStyle, Element, ElementId, FocusHandle,
+    GlobalElementId, Hitbox, HitboxBehavior, Hsla, InspectorElementId, IntoElement, LayoutId,
+    Pixels, SharedString, StyledText, Subscription, Window,
     base::{TextSelectionHandle, TextSelectionRegistration, TextSelectionRun},
-    fill, point,
+    fill, outline, point,
 };
 use views_ir::NodeId;
 use views_runtime::Frame;
 
-use crate::{ViewPane, style};
+use crate::{
+    ViewPane,
+    copy::{CellAt, Painted, PaintedTexts},
+    style,
+};
 
 /// Styled text that takes part in the window's text selection.
 pub(crate) struct Selectable {
@@ -29,6 +33,9 @@ pub(crate) struct Selectable {
     focus: Option<FocusHandle>,
     selectable: bool,
     on_cut: Option<OnCut>,
+    record: Option<(PaintedTexts, Option<CellAt>)>,
+    link_focus: Vec<(Range<usize>, FocusHandle)>,
+    ring: (Hsla, Pixels),
 }
 
 /// Told after each paint whether the text was cut to fit.
@@ -45,6 +52,9 @@ impl Selectable {
             focus: None,
             selectable: true,
             on_cut: None,
+            record: None,
+            link_focus: Vec::new(),
+            ring: (Hsla::default(), Pixels::ZERO),
         }
     }
 
@@ -67,6 +77,24 @@ impl Selectable {
 
     pub fn on_cut(mut self, on_cut: Option<OnCut>) -> Self {
         self.on_cut = on_cut;
+        self
+    }
+
+    /// Where the text tells the pane what it painted, and the table cell it is in.
+    pub fn record(mut self, to: PaintedTexts, cell: Option<CellAt>) -> Self {
+        self.record = Some((to, cell));
+        self
+    }
+
+    /// The focus of each link range, and the colour and width of the ring drawn around the
+    /// link that has it while the keyboard moves the focus.
+    pub fn link_focus(
+        mut self,
+        links: Vec<(Range<usize>, FocusHandle)>,
+        ring: (Hsla, Pixels),
+    ) -> Self {
+        self.link_focus = links;
+        self.ring = ring;
         self
     }
 
@@ -163,6 +191,7 @@ impl Element for Selectable {
         if let Some(on_cut) = &self.on_cut {
             on_cut(laid != self.text, cx);
         }
+        let ringed = self.paint_ring(&layout, bounds, window);
         if let Some(handle) = handle {
             // Numbered by where it paints, like the library's own text, so a selection runs
             // through both in the order they are read.
@@ -172,12 +201,28 @@ impl Element for Selectable {
                 .with_rendered_element(handle, window, cx);
             handle.register(reg, window, cx);
             handle.set_fallback_copy_text(laid.to_string(), cx);
-            let run = TextSelectionRun::new(laid, layout.clone(), bounds);
+            let run = TextSelectionRun::new(laid.clone(), layout.clone(), bounds);
             let shown = handle.update_runs(&[run], cx);
-            for range in shown.ranges().iter().flatten() {
+            // Selected on its own, by select all: all of it, copied whole.
+            let ranges: Vec<Range<usize>> = if handle.has_local_selection(cx) {
+                handle.set_fallback_copy_text(laid.to_string(), cx);
+                vec![0..laid.len()]
+            } else {
+                shown.ranges().iter().flatten().cloned().collect()
+            };
+            for range in &ranges {
                 for quad in quads(&layout, range, bounds) {
                     window.paint_quad(fill(quad, self.color));
                 }
+            }
+            if let Some((to, cell)) = &self.record {
+                let selected = ranges.iter().filter_map(|r| laid.get(r.clone())).collect();
+                to.borrow_mut().push(Painted {
+                    handle: handle.clone(),
+                    cell: cell.clone(),
+                    selected,
+                    ring: ringed,
+                });
             }
         }
         let over_link = layout
@@ -193,6 +238,30 @@ impl Element for Selectable {
         }
         self.styled
             .paint(gid, iid, bounds, &mut (), &mut (), window, cx);
+    }
+}
+
+impl Selectable {
+    /// The focus ring around the link that has the keyboard focus, when the keyboard moved it.
+    fn paint_ring(
+        &self,
+        layout: &ui::TextLayout,
+        bounds: Bounds<Pixels>,
+        window: &mut Window,
+    ) -> bool {
+        if !window.last_input_was_keyboard() {
+            return false;
+        }
+        let Some((range, _)) = self.link_focus.iter().find(|(_, f)| f.is_focused(window)) else {
+            return false;
+        };
+        let (color, width) = self.ring;
+        for quad in quads(layout, range, bounds) {
+            window.paint_quad(
+                outline(quad.dilate(width), color, BorderStyle::Solid).border_widths(width),
+            );
+        }
+        true
     }
 }
 
@@ -272,13 +341,17 @@ impl ViewPane {
         cx: &App,
     ) -> AnyElement {
         let on_cut = self.watch_cut.take();
+        let link_focus = std::mem::take(&mut self.sel.next_links);
         if text.is_empty() || (self.no_select && on_cut.is_none() && links.is_empty()) {
             return styled.into_any_element();
         }
         let eid = self.text_id(id, frame, slot);
+        let theme = style::tokens(cx);
         Selectable::new(eid, text, styled)
-            .color(style::tokens(cx).selection)
+            .color(theme.selection)
             .links(links)
+            .link_focus(link_focus, (theme.ring, style::ring()))
+            .record(self.sel.painted.clone(), self.sel.cell_at.clone())
             .focus(self.focus.clone())
             .selectable(!self.no_select)
             .on_cut(on_cut)
