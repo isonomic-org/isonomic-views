@@ -77,12 +77,18 @@ impl ViewPane {
                 this.popup_focus(&k, cx).focus(window, cx);
             }
         }));
-        let el = self.anchored(key.clone(), opener.into_any_element());
+        let mut el = self.anchored(key.clone(), opener.into_any_element());
         if open {
             self.popovers_met.insert(key.clone());
             let f = frame.clone();
             let close: Close = Rc::new(move |this, cx| this.popover_set(id, &f, false, cx));
             let (slot, depth) = self.open_popup(&key, close, cx);
+            // Its button gone out of sight: it closes, with what was opened from it.
+            let hidden: crate::sight::Hidden = Rc::new(move |this, window, cx| {
+                this.close_from(depth, cx);
+                this.focus_back(depth, window, cx);
+            });
+            el = self.watch_sight(el, hidden, cx);
             let body = self.popover_body(id, frame, window, cx);
             let width = match self.s(id, "width", frame).as_deref() {
                 Some("sm") => style::size(56),
@@ -143,11 +149,16 @@ impl ViewPane {
             // The choice may have closed the popup the list was opened from: the focus goes
             // back once the next frame shows what is still open.
             let depth = self.contain.list_depth;
+            // The button that opened it, when it takes the focus back.
+            let opener = self.contain.openers.back.clone();
             cx.on_next_frame(window, move |_, window, cx| {
                 // That frame is drawn after this request; the one after it has the stack.
                 cx.on_next_frame(window, move |this, window, cx| {
                     let parent_open = depth > 0 && this.contain.stack.len() >= depth;
-                    this.focus_back(if parent_open { depth } else { 0 }, window, cx);
+                    match opener.filter(|_| !parent_open) {
+                        Some(f) => f.focus(window, cx),
+                        None => this.focus_back(if parent_open { depth } else { 0 }, window, cx),
+                    }
                 });
             });
         }
@@ -157,10 +168,11 @@ impl ViewPane {
     /// A key on the open list. True when it was the list's.
     pub(crate) fn list_key(
         &mut self,
-        key: &str,
+        stroke: &ui::Keystroke,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        let key = stroke.key.as_str();
         let search = self.contain.search.is_some();
         if search && matches!(key, "space" | "home" | "end") {
             return false;
@@ -183,11 +195,41 @@ impl ViewPane {
                 }
                 return true;
             }
-            _ => return false,
+            _ => match self.typed_row(stroke, &can, at) {
+                Some(to) => to,
+                None => return false,
+            },
         };
         self.contain.active = can[to];
         cx.notify();
         true
+    }
+
+    /// A letter or digit typed on a list without a search field: the next row (of `can`,
+    /// after `at`, going round) whose label starts with it, in any case.
+    fn typed_row(&self, stroke: &ui::Keystroke, can: &[usize], at: Option<usize>) -> Option<usize> {
+        let m = stroke.modifiers;
+        if self.contain.search.is_some() || m.control || m.alt || m.platform {
+            return None;
+        }
+        let typed = stroke.key_char.as_deref().unwrap_or(&stroke.key);
+        let mut chars = typed.chars();
+        let (Some(c), None) = (chars.next(), chars.next()) else {
+            return None;
+        };
+        if !c.is_alphanumeric() {
+            return None;
+        }
+        let starts = |i: &usize| {
+            let label = self.contain.labels.get(can[*i]).map(String::as_str);
+            label
+                .and_then(|l| l.trim_start().chars().next())
+                .is_some_and(|f| f.to_lowercase().eq(c.to_lowercase()))
+        };
+        let from = at.map_or(0, |a| a + 1);
+        (0..can.len())
+            .map(|n| (from + n) % can.len())
+            .find(|i| starts(i))
     }
 
     /// The open list of the opener `key`: its rows in a popup, `role` a menu or a list box,
@@ -202,6 +244,7 @@ impl ViewPane {
     ) {
         let (slot, depth) = self.open_popup(key, Self::list_close(), cx);
         self.contain.list_depth = depth;
+        self.contain.labels = rows.iter().map(|r| r.label.clone()).collect();
         self.contain.rows = rows
             .iter()
             .map(|r| {
@@ -315,8 +358,12 @@ impl ViewPane {
         }
         let key = self.key(id, frame);
         let k = key.clone();
-        let opener =
-            opener.on_click(cx.listener(move |this, _, w, cx| this.list_toggle(&k, w, cx)));
+        // Escape, or a choice, gives the focus back to the button.
+        let open = self.contain.list.as_ref() == Some(&key);
+        let focus = self.opener_focus(&key, open, cx);
+        let opener = opener
+            .track_focus(&focus)
+            .on_click(cx.listener(move |this, _, w, cx| this.list_toggle(&k, w, cx)));
         let el = self.anchored(key.clone(), opener.into_any_element());
         if self.contain.list.as_ref() != Some(&key) {
             return el;
@@ -412,52 +459,6 @@ impl ViewPane {
             })
             .collect();
         self.list_popup(&key, (Role::ListBox, None), rows, false, cx);
-        el
-    }
-
-    /// A `Tooltip` in a contained pane: its text shows beside its content while the pointer
-    /// is over it.
-    pub(crate) fn contained_tooltip(
-        &mut self,
-        id: NodeId,
-        frame: &Frame,
-        kids: Vec<AnyElement>,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let text = self.s(id, "text", frame).unwrap_or_default();
-        let key = self.key(id, frame);
-        let k = key.clone();
-        let el = h_flex()
-            .id(self.eid(id, frame))
-            .children(kids)
-            .on_hover(cx.listener(move |this, over: &bool, _, cx| {
-                if *over {
-                    this.contain.tip = Some(k.clone());
-                } else if this.contain.tip.as_ref() == Some(&k) {
-                    this.contain.tip = None;
-                }
-                cx.notify();
-            }))
-            .into_any_element();
-        let el = self.anchored(key.clone(), el);
-        if text.trim().is_empty() || self.contain.tip.as_ref() != Some(&key) {
-            return el;
-        }
-        let Some(p) = self.place(&key) else {
-            return el;
-        };
-        let tip = p
-            .popup(None, false, true)
-            .min_w(ui::px(0.))
-            .id(self.eid_as("tip", id, frame))
-            .role(Role::Tooltip)
-            .aria_label(text.clone())
-            .child(self.surface(cx).px_2().py_1().text_xs().child(text))
-            .into_any_element();
-        let slot = self.layer_slot();
-        self.layer_put(slot, tip);
-        self.contain.tip_shown = true;
-        self.note_open(&key);
         el
     }
 }

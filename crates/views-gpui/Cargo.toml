@@ -279,3 +279,7 @@ harness = false
 [[test]]
 name = "touch_gestures"
 harness = false
+
+[[test]]
+name = "overlay_keys"
+harness = false

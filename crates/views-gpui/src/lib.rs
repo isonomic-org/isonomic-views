@@ -58,11 +58,13 @@ mod pane;
 mod plot;
 mod render;
 mod select;
+mod sight;
 mod slot;
 mod spark;
 pub mod style;
 mod table;
 mod timers;
+mod tooltip;
 mod widgets;
 
 #[cfg(feature = "headless")]

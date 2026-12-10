@@ -65,12 +65,12 @@ pub(crate) struct Contain {
     /// Where the open list is in the stack of open popups.
     pub list_depth: usize,
     pub rows: Vec<Option<(Close, bool)>>,
+    pub labels: Vec<String>,
     /// The search field of the open list, when it has one (see `contain_search.rs`).
     pub search: Option<crate::contain_search::Search>,
     pub openers: crate::contain_search::Openers,
-    /// The `Tooltip` under the pointer, and whether the last frame drew it.
-    pub tip: Option<StateKey>,
-    pub tip_shown: bool,
+    /// What the tooltips show (see `tooltip.rs`).
+    pub tips: crate::tooltip::Tips,
     /// The question of a `confirm` action waiting for its answer, and its focus.
     pub ask: Option<Ask>,
     ask_focus: Option<FocusHandle>,
@@ -179,7 +179,7 @@ impl ViewPane {
         self.contain.stack.clear();
         self.contain.open.borrow_mut().clear();
         self.contain.fields.borrow_mut().clear();
-        self.contain.tip_shown = false;
+        self.contain.tips.shown = false;
         let doc = self.rt.doc();
         let gone = |k: &StateKey| doc.nodes.contains_key(&k.0);
         self.contain.times.retain(|k, _| gone(k));
@@ -390,7 +390,7 @@ impl ViewPane {
                     cx.stop_propagation();
                     this.close_from(depth, cx);
                     this.focus_back(depth, window, cx);
-                } else if list && this.list_key(&ev.keystroke.key, window, cx) {
+                } else if list && this.list_key(&ev.keystroke, window, cx) {
                     cx.stop_propagation();
                 }
             }))
@@ -511,6 +511,6 @@ impl ViewPane {
     /// counting dialogs, questions and notifications). For tests.
     #[doc(hidden)]
     pub fn contained_popups(&self) -> usize {
-        self.contain.stack.len() + usize::from(self.contain.tip_shown)
+        self.contain.stack.len() + usize::from(self.contain.tips.shown)
     }
 }

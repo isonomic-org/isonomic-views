@@ -364,6 +364,7 @@ impl Render for ViewPane {
         let ticked = self.rt.tick();
         self.took(ticked, cx);
         self.show_overlays(window, cx);
+        self.enter_dialog(window, cx);
         self.rt.sync();
         self.seen.clear();
         self.rows = Rows::default();

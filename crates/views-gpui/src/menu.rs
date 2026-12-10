@@ -9,7 +9,8 @@
 use std::collections::HashSet;
 
 use ui::{
-    Anchor, AnyElement, Context, IntoElement, ParentElement, Styled,
+    Anchor, AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled,
+    TestSupportExt,
     component::{
         Disableable, Sizable,
         button::{Button, ButtonVariants},
@@ -186,9 +187,10 @@ impl ViewPane {
             self.popovers_met.insert(key);
         }
         let pane = cx.entity().downgrade();
-        let (on_change, f) = (pane.clone(), frame.clone());
+        let (f, f3) = (frame.clone(), frame.clone());
+        let on_change = pane.clone();
         let f2 = frame.clone();
-        Popover::new(self.eid_as("p", id, frame))
+        let el = Popover::new(self.eid_as("p", id, frame))
             .trigger(opener)
             .anchor(self.anchor(id, frame))
             .open(open)
@@ -199,7 +201,14 @@ impl ViewPane {
                 pane.update(cx, |pane, cx| pane.popover_body(id, &f2, window, cx))
                     .unwrap_or_else(|_| div().into_any_element())
             })
-            .into_any_element()
+            .into_any_element();
+        if !open {
+            return el;
+        }
+        // Its button gone out of sight: it closes.
+        let hidden: crate::sight::Hidden =
+            std::rc::Rc::new(move |this, _, cx| this.popover_set(id, &f3, false, cx));
+        self.watch_sight(el, hidden, cx)
     }
 
     /// The reader opened or closed the popover: state follows.
@@ -260,7 +269,13 @@ impl ViewPane {
             Some("lg") => style::size(96),
             _ => style::size(72),
         };
-        v_flex().w(width).gap_3().children(kids).into_any_element()
+        v_flex()
+            .id(self.popup_id(id, frame))
+            .test_support()
+            .w(width)
+            .gap_3()
+            .children(kids)
+            .into_any_element()
     }
 
     /// At the start of a frame: forget the popovers the last frame did not show open.
