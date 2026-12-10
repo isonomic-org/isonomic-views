@@ -56,7 +56,7 @@ pub const CODES: &[(&str, &str)] = &[
     ),
     (
         "ignored-prop",
-        "a prop that has no effect because a child takes its place; it is ignored",
+        "a prop or class word with no effect, as a child or another prop takes its place; it is ignored",
     ),
     ("invalid-child", "a child its parent does not accept"),
     (

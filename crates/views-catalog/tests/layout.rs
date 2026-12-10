@@ -19,7 +19,8 @@ fn codes(body: &str) -> Vec<String> {
 fn layout_views_check_clean() {
     for body in [
         r#"<Stack><Col class="w-48 aspect-16/9" /><Col class="place-bottom-end"><Badge>new</Badge></Col></Stack>"#,
-        r#"<Grid min="32" tracks="1fr 2fr"><Text class="row-span-2">a</Text></Grid>"#,
+        r#"<Grid tracks="1fr 2fr"><Text class="w-full">a</Text></Grid>"#,
+        r#"<Grid min="32" cols={4}><Text class="row-span-2 md:col-span-2">a</Text></Grid>"#,
         r#"<Grid cols={{ base: 1, md: 2, lg: 4 }} class="gap-2 md:gap-4"><Text>a</Text></Grid>"#,
         r#"<ScrollArea direction="both" class="max-h-64 sm:max-h-96"><Sticky><Text>head</Text></Sticky><Text>a</Text></ScrollArea>"#,
         r#"<Col class="min-h-24 max-h-48 lg:min-h-32"><Text>a</Text></Col>"#,
@@ -49,6 +50,18 @@ fn bad_layout_values_are_reported() {
         (r#"<Col><Sticky><Text>a</Text></Sticky></Col>"#, "misplaced"),
         (r#"<Col class="place-middle" />"#, "bad-class"),
         (r#"<Col class="xl:gap-2" />"#, "bad-class"),
+        (
+            r#"<Grid tracks="1fr 2fr" cols={3}><Text>a</Text></Grid>"#,
+            "ignored-prop",
+        ),
+        (
+            r#"<Grid tracks="1fr 2fr" min="32"><Text>a</Text></Grid>"#,
+            "ignored-prop",
+        ),
+        (
+            r#"<Grid tracks="1fr 2fr"><Text class="md:row-span-2">a</Text></Grid>"#,
+            "ignored-prop",
+        ),
     ] {
         let got = codes(body);
         assert!(got.iter().any(|c| c == code), "{body}: {got:?}");

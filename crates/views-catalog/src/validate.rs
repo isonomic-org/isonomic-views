@@ -168,6 +168,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         }
         inline::check(doc, n, &mut out);
         parts::check(doc, n, &mut out);
+        layout::check_grid(doc, n, &mut out);
         form::check(doc, n, &mut out);
         limits::check(n, &mut out);
         scope::check_names(n, &mut out);
