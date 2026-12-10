@@ -17,15 +17,25 @@ use crate::{Effect, Frame, HostError, Runtime};
 pub const MAX_WAITING: usize = 16;
 
 /// A request as the host receives it. `ticket` names it when the answer comes later.
+/// Fields may be added; [`Request::new`] makes one, for a host's own tests.
 #[derive(Clone, Copy, Debug)]
+#[non_exhaustive]
 pub struct Request<'a> {
     pub ticket: u64,
     pub name: &'a str,
     pub args: &'a Value,
 }
 
-/// What a host says to a request it accepts.
+impl<'a> Request<'a> {
+    pub fn new(ticket: u64, name: &'a str, args: &'a Value) -> Self {
+        Request { ticket, name, args }
+    }
+}
+
+/// What a host says to a request it accepts. More replies may be added, so a `match` needs
+/// a `_` arm.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum Reply {
     /// The answer.
     Now(Value),

@@ -181,6 +181,7 @@ impl ViewPane {
     }
 
     /// The element ID of the legend's entry `i`. For tests.
+    #[doc(hidden)]
     pub fn chart_key_id(&self, id: NodeId, frame: &Frame, i: usize) -> ui::ElementId {
         self.eid_as(&format!("lg{i}-"), id, frame)
     }

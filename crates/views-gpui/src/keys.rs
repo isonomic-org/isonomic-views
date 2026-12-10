@@ -121,6 +121,7 @@ impl ViewPane {
 
 impl ViewPane {
     /// The element the pointer goes over to hover `id`. For tests.
+    #[doc(hidden)]
     pub fn hover_id(&self, id: NodeId, frame: &Frame) -> ui::ElementId {
         match self.rt.doc().node(id) {
             Some(n) if n.is("Button") => self.eid(id, frame),

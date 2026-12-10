@@ -141,6 +141,16 @@ pub(crate) fn too_deep(limits: &Limits, e: &markup::Element) -> Diagnostic {
     .at(e.name_span.into())
 }
 
+/// Markup the parser gives that this builder does not know.
+fn unknown_markup(what: &str, span: markup::Span) -> Diagnostic {
+    Diagnostic::new(
+        "unknown-markup",
+        Severity::Warning,
+        format!("{what} this engine does not read; it is ignored"),
+    )
+    .at(span.into())
+}
+
 fn clip(s: &str, limits: &Limits, diags: &mut Vec<Diagnostic>, span: markup::Span) -> String {
     if s.len() <= limits.max_text {
         return s.to_string();
@@ -177,6 +187,8 @@ pub(crate) fn head(e: &markup::Element, limits: &Limits, diags: &mut Vec<Diagnos
             markup::AttrValue::Expr(s) => {
                 bindings.insert(a.name.clone(), clip(s, limits, diags, a.span));
             }
+            // A form of attribute added to the parser later: reported, not read.
+            _ => diags.push(unknown_markup("an attribute written in a form", a.span)),
         }
     }
     (props, bindings)
@@ -259,6 +271,11 @@ pub(crate) fn lower(
             let src = clip(&x.src, limits, diags, x.span);
             t.bindings.insert("value".into(), src);
             t
+        }
+        // A kind of node added to the parser later: reported, not lowered.
+        _ => {
+            diags.push(unknown_markup("a node of a kind", n.span()));
+            return None;
         }
     };
     Some(finish(t))

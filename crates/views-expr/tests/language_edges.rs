@@ -168,10 +168,7 @@ fn comparing_large_values_costs_a_step_per_item() {
     let (_, s2) = steps("range(20) == range(20)", limits);
     assert!(s2 >= s + 10, "{s} {s2}");
     // Equal values that each nearly fill the step budget cannot be compared for free.
-    let tight = Limits {
-        max_steps: 2_500,
-        ..limits
-    };
+    let tight = limits.with_max_steps(2_500);
     let (r, _) = steps("range(1000) == range(1000)", tight);
     assert_eq!(r.map_err(|e| e.kind), Err(ErrorKind::Steps));
     // A difference in length is found at once.

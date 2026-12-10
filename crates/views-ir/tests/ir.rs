@@ -250,10 +250,7 @@ fn artifact_create_then_update() {
     }
     assert_eq!(a.source(), SAMPLE);
     let slider = find(a.doc(), "Slider").id;
-    let edit = |f: &str, r: &str| Edit {
-        find: f.into(),
-        replace: r.into(),
-    };
+    let edit = |f: &str, r: &str| Edit::new(f, r);
     let patches = a
         .apply_edits(&[
             edit("max={500}", "max={900}"),

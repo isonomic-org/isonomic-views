@@ -3,6 +3,7 @@ name = "views-gpui"
 description = "Renders an Isonomic View into native components."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
 

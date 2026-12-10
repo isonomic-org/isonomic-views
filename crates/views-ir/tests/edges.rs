@@ -7,7 +7,7 @@
 mod common;
 
 use common::{by_prop, edit, lim};
-use views_ir::{Artifact, Doc, EditError, Kind, NodeData, NodeId, Patch, Span, apply};
+use views_ir::{Artifact, Doc, EditError, Kind, NodeData, NodeId, Patch, apply};
 
 #[test]
 fn overlapping_matches_are_ambiguous() {
@@ -97,16 +97,7 @@ fn apply_ignores_unknown_ids() {
     let d = Doc::parse("<View><Col><Text>a</Text></Col></View>", &lim());
     let col = d.nodes.values().find(|n| n.tag == "Col").unwrap().id;
     let text = d.nodes.values().find(|n| n.tag == "#text").unwrap().id;
-    let node = NodeData {
-        id: 50,
-        kind: Kind::Element,
-        tag: "Badge".into(),
-        props: Default::default(),
-        bindings: Default::default(),
-        text: String::new(),
-        span: Span::default(),
-        complete: true,
-    };
+    let node = NodeData::new(50, Kind::Element, "Badge");
     let cases = [
         (
             "move of unknown id",

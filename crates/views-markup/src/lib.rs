@@ -30,7 +30,9 @@ impl Span {
     }
 }
 
+/// A node of the parsed tree. More kinds may be added, so a `match` needs a `_` arm.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum Node {
     Element(Element),
     Text(Text),
@@ -48,6 +50,7 @@ impl Node {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Element {
     pub tag: String,
     pub attrs: Vec<Attr>,
@@ -67,13 +70,16 @@ impl Element {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Attr {
     pub name: String,
     pub value: AttrValue,
     pub span: Span,
 }
 
+/// How an attribute was written. More forms may be added, so a `match` needs a `_` arm.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum AttrValue {
     /// `name="text"`
     Str(String),
@@ -84,6 +90,7 @@ pub enum AttrValue {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Text {
     /// Whitespace runs collapsed to one space; entities decoded.
     pub text: String,
@@ -94,12 +101,15 @@ pub struct Text {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct ExprChild {
     pub src: String,
     pub span: Span,
 }
 
+/// How serious a diagnostic is. More levels may be added, so a `match` needs a `_` arm.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[non_exhaustive]
 pub enum Severity {
     Info,
     Warning,
@@ -107,6 +117,7 @@ pub enum Severity {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Diagnostic {
     pub code: &'static str,
     pub severity: Severity,
@@ -116,6 +127,7 @@ pub struct Diagnostic {
 
 /// A parsed document: top-level nodes plus diagnostics.
 #[derive(Clone, Debug, Default, PartialEq)]
+#[non_exhaustive]
 pub struct Document {
     pub nodes: Vec<Node>,
     pub diagnostics: Vec<Diagnostic>,

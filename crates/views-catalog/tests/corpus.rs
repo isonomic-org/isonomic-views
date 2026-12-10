@@ -195,7 +195,6 @@ fn strings(e: &Expr, out: &mut BTreeSet<String>) {
         Expr::Lit(Value::Str(s)) => {
             out.insert(s.to_string());
         }
-        Expr::Lit(_) | Expr::Var(_) => {}
         Expr::Member(b, _) | Expr::Unary(_, b) | Expr::Lambda(_, b) => strings(b, out),
         Expr::Index(a, b) | Expr::Binary(_, a, b) => {
             strings(a, out);
@@ -208,6 +207,8 @@ fn strings(e: &Expr, out: &mut BTreeSet<String>) {
         }
         Expr::Call(_, xs) | Expr::List(xs) => xs.iter().for_each(|x| strings(x, out)),
         Expr::Record(fs) => fs.iter().for_each(|(_, x)| strings(x, out)),
+        // Deliberate fallback for a variant a later release may add.
+        _ => {}
     }
 }
 

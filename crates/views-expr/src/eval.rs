@@ -14,8 +14,10 @@ use crate::{
     stdlib,
 };
 
-/// Resource limits for one evaluation.
+/// Resource limits for one evaluation. Start from [`Limits::default`] and change what is
+/// needed with the `with_*` setters; fields may be added.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Limits {
     /// Total work units: one per node visited and per list element touched.
     pub max_steps: u64,
@@ -35,7 +37,29 @@ impl Default for Limits {
     }
 }
 
+impl Limits {
+    /// Total work units of one evaluation.
+    pub fn with_max_steps(mut self, n: u64) -> Self {
+        self.max_steps = n;
+        self
+    }
+
+    /// Longest list an evaluation may build.
+    pub fn with_max_list(mut self, n: usize) -> Self {
+        self.max_list = n;
+        self
+    }
+
+    /// Longest text an evaluation may build, in bytes.
+    pub fn with_max_text(mut self, n: usize) -> Self {
+        self.max_text = n;
+        self
+    }
+}
+
+/// Why an evaluation failed. More kinds may be added, so a `match` needs a `_` arm.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ErrorKind {
     /// The step budget ran out.
     Steps,
@@ -51,7 +75,9 @@ pub enum ErrorKind {
     Math,
 }
 
+/// An evaluation error: its kind and a message for the reader.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct EvalError {
     pub kind: ErrorKind,
     pub message: String,

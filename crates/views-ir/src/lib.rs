@@ -34,8 +34,10 @@ pub use views_markup as markup;
 
 pub type NodeId = u32;
 
+/// What a node is. More kinds may be added, so a `match` needs a `_` arm.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Kind {
     Element,
     /// Literal text.
@@ -59,7 +61,9 @@ impl From<markup::Span> for Span {
     }
 }
 
+/// One node of the map. Fields may be added.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Node {
     pub id: NodeId,
     pub kind: Kind,
@@ -84,6 +88,23 @@ pub struct Node {
 }
 
 impl Node {
+    /// A complete node with no props, bindings, text, children or parent and an empty span.
+    /// The map is made by the parser; this is for a host's own tests.
+    pub fn new(id: NodeId, kind: Kind, tag: impl Into<String>) -> Node {
+        Node {
+            id,
+            kind,
+            tag: tag.into(),
+            props: BTreeMap::new(),
+            bindings: BTreeMap::new(),
+            text: String::new(),
+            children: Vec::new(),
+            parent: None,
+            span: Span::default(),
+            complete: true,
+        }
+    }
+
     pub fn is(&self, tag: &str) -> bool {
         self.kind == Kind::Element && self.tag == tag
     }
@@ -101,8 +122,10 @@ impl Node {
     }
 }
 
+/// How serious a diagnostic is. More levels may be added, so a `match` needs a `_` arm.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Severity {
     Info,
     Warning,
@@ -115,13 +138,17 @@ impl From<markup::Severity> for Severity {
             markup::Severity::Info => Severity::Info,
             markup::Severity::Warning => Severity::Warning,
             markup::Severity::Error => Severity::Error,
+            // Deliberate fallback for a variant a later release may add.
+            _ => Severity::Error,
         }
     }
 }
 
 /// A machine-readable problem report. Shared by the parser, the limits, the validator and the
 /// runtime. `code` is one of [`CODES`]; [`Diagnostic::position`] gives the line and column.
+/// Make one with [`Diagnostic::new`] and the `at`, `on` and `hint` setters; fields may be added.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Diagnostic {
     pub code: String,
     pub severity: Severity,
@@ -166,8 +193,10 @@ impl Diagnostic {
     }
 }
 
-/// A view as a node map.
+/// A view as a node map. Made by [`Doc::parse`], [`Doc::reparse`] or [`Doc::from_json`];
+/// fields may be added.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Doc {
     pub root: Option<NodeId>,
     pub nodes: BTreeMap<NodeId, Node>,
@@ -275,7 +304,9 @@ impl Doc {
 }
 
 /// The node content carried by an insert patch (children arrive as their own inserts).
+/// Fields may be added.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct NodeData {
     pub id: NodeId,
     pub kind: Kind,
@@ -290,6 +321,23 @@ pub struct NodeData {
     pub complete: bool,
 }
 
+impl NodeData {
+    /// Complete content with no props, bindings or text and an empty span. Patches
+    /// are made by `diff`; this is for a host's own tests.
+    pub fn new(id: NodeId, kind: Kind, tag: impl Into<String>) -> NodeData {
+        NodeData {
+            id,
+            kind,
+            tag: tag.into(),
+            props: BTreeMap::new(),
+            bindings: BTreeMap::new(),
+            text: String::new(),
+            span: Span::default(),
+            complete: true,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PropValue {
@@ -299,8 +347,9 @@ pub enum PropValue {
     Expr { source: String },
 }
 
-/// One change to a node map.
+/// One change to a node map. More kinds of change may be added, so a `match` needs a `_` arm.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Patch {
     /// Add a node under `parent` (none: it becomes the root) at `index`. The index counts in

@@ -69,7 +69,7 @@ impl ViewPane {
     /// The picture made from bytes the host gave, kept while the bytes are the same. None
     /// when they are not a picture this renderer draws.
     pub(crate) fn picture_of(&mut self, found: views_runtime::HostImage) -> Option<Arc<Image>> {
-        let views_runtime::HostImage { name, bytes } = found;
+        let views_runtime::HostImage { name, bytes, .. } = found;
         if let Some((have, pic)) = self.pictures.get(&name)
             && Arc::ptr_eq(have, &bytes)
         {

@@ -3,6 +3,7 @@ name = "views-playground"
 description = "Live editor for Isonomic Views: source, render, diagnostics, replay."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
 

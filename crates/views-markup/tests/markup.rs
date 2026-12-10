@@ -50,6 +50,8 @@ fn parses_the_first_example() {
             Node::Text(t) => format!("t:{}", t.text),
             Node::Expr(x) => format!("x:{}", x.src),
             Node::Element(_) => "e".into(),
+            // Deliberate fallback for a variant a later release may add.
+            _ => "?".into(),
         })
         .collect();
     assert_eq!(kinds, ["t:Total: ", "x:shared.seats", "t: seats & more"]);

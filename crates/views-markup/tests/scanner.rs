@@ -88,6 +88,7 @@ fn check_nodes(src: &str, d: &Document, nodes: &[Node], within: Span, last_path:
                 assert!(text.starts_with(&own), "{src:?}");
                 assert!(only_comments(&text[own.len()..]), "{src:?}");
             }
+            _ => unreachable!(),
         }
     }
 }
@@ -401,13 +402,13 @@ fn comments_at_their_edges() {
         assert_eq!((d.nodes.len(), d.consumed), (0, src.len()), "{src:?}");
         assert!(d.diagnostics.is_empty(), "{src:?}");
     }
-    // Text on both sides of a comment is one node: the comment adds nothing to it.
+    // Text on both sides of a comment is one node.
     let d = parse("<T>a<!-- x -->b</T>");
     let t = el(&d.nodes[0]);
     assert_eq!(t.children.len(), 1);
     assert_eq!(text(&t.children[0]), "ab");
-    // A comment the input has not finished hides everything after its start; the text
-    // before it is shown but not yet complete.
+    // An unfinished comment hides everything after its start; the text before it is
+    // shown but not yet complete.
     for src in [
         "<T>a<!",
         "<T>a<!-",

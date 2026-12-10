@@ -18,8 +18,10 @@ pub struct Stream {
     len: usize,
 }
 
-/// The construct the end of the input cut off, as the tree shows it.
+/// The construct the end of the input cut off, as the tree shows it. More cases may be
+/// added, so a `match` needs a `_` arm.
 #[derive(Clone, Copy, Debug)]
+#[non_exhaustive]
 pub enum Cut<'a> {
     /// Nothing is shown for it.
     None,

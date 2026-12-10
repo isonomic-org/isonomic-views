@@ -125,10 +125,7 @@ fn step_and_size_limits() {
         evaluate(&e, &scope(), Limits::default()).unwrap_err().kind,
         ErrorKind::Size
     );
-    let tight = Limits {
-        max_steps: 5,
-        ..Limits::default()
-    };
+    let tight = Limits::default().with_max_steps(5);
     let e = parse("1 + 2 + 3 + 4 + 5").unwrap();
     assert_eq!(
         evaluate(&e, &scope(), tight).unwrap_err().kind,

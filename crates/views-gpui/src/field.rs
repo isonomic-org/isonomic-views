@@ -67,6 +67,7 @@ impl ViewPane {
 
     /// Whether the last frame drew the control of field `id` with the invalid look (the
     /// danger ring), in any instance.
+    #[doc(hidden)]
     pub fn ringed(&self, id: NodeId) -> bool {
         self.rings.contains(&id)
     }
@@ -143,6 +144,7 @@ impl ViewPane {
     }
 
     /// What the field `id` showed around its control in the last frame (first instance).
+    #[doc(hidden)]
     pub fn field(&self, id: NodeId) -> Option<&FieldNote> {
         self.field_notes.get(&id)
     }

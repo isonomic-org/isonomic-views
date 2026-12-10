@@ -495,12 +495,14 @@ impl ViewPane {
     }
 
     /// Notifications shown in the pane and not yet closed. For tests.
+    #[doc(hidden)]
     pub fn contained_notes_shown(&self) -> usize {
         self.contain.notes.len()
     }
 
     /// How many popups the last frame drew over the pane's content, a tooltip included (not
     /// counting dialogs, questions and notifications). For tests.
+    #[doc(hidden)]
     pub fn contained_popups(&self) -> usize {
         self.contain.stack.len() + usize::from(self.contain.tip_shown)
     }

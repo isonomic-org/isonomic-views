@@ -22,13 +22,25 @@ pub const MIN_TIMER_SECONDS: f64 = 0.1;
 /// Most timers one view runs at once; the rest stay still.
 pub const MAX_TIMERS: usize = 16;
 
-/// What a host knows of the time.
+/// What a host knows of the time. Make one with [`Time::new`]; fields may be added.
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Time {
     /// Seconds since 1970-01-01 in UTC.
     pub seconds: f64,
     /// The reader's offset from UTC, in minutes (east is positive).
     pub offset_minutes: i32,
+}
+
+impl Time {
+    /// `seconds` since 1970-01-01 in UTC, and the reader's offset from UTC in minutes (east
+    /// is positive).
+    pub fn new(seconds: f64, offset_minutes: i32) -> Self {
+        Time {
+            seconds,
+            offset_minutes,
+        }
+    }
 }
 
 struct Running {

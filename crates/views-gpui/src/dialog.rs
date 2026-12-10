@@ -43,6 +43,7 @@ impl ViewPane {
     }
 
     /// How many dialogs the pane has open. For tests and the report.
+    #[doc(hidden)]
     pub fn open_dialogs(&self) -> usize {
         self.dialogs.len()
     }

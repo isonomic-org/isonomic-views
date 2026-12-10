@@ -39,7 +39,8 @@ it is an `expr-syntax` error like any other (`{local.n +}` in a finished view).
 ## Semantics
 
 - Pure and total: no side effects, no I/O, no unbounded loops. Every evaluation runs under
-  `Limits { max_steps, max_list, max_text }`; each node visited and each list element touched
+  `Limits` (`max_steps`, `max_list`, `max_text`; made with `Limits::default()` and the
+  `with_*` setters); each node visited and each list element touched
   costs a step. Exceeding a limit is an error value, never a hang or a panic.
 - Values: null, boolean, number (f64), text, list, record, date (days since 1970-01-01).
 - Missing data is forgiving: a missing field is null, arithmetic with null is null, and most

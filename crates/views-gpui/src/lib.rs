@@ -41,6 +41,7 @@ mod display;
 mod embed;
 mod field;
 mod figures;
+#[doc(hidden)]
 pub mod fixtures;
 mod form;
 mod icon;
@@ -68,10 +69,12 @@ pub mod headless;
 
 pub use budget::FrameClock;
 pub use embed::ViewEvent;
+#[doc(hidden)]
 pub use inline::LinkLook;
 pub use pane::ViewPane;
 pub use slot::SlotContent;
 pub use style::{Appearance, appearance, set_appearance};
+#[doc(hidden)]
 pub use table::{TablePart, TableView};
 pub use views_ir::{Diagnostic, Edit, EditError, Limits, NodeId, Patch, Severity};
 pub use views_runtime::SlotRequest;
@@ -79,4 +82,5 @@ pub use views_runtime::{
     Ask, DenyAll, Effect, FixtureHost, Host, HostError, MemoryStore, Reply, Request, SharedHandle,
     SharedStore, Time, Tone, Value,
 };
+#[doc(hidden)]
 pub use widgets::{ComboEntity, MonthPart};

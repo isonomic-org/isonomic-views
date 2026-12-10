@@ -216,10 +216,7 @@ impl Shown {
 
     pub fn edit(&mut self, find: &str, replace: &str) {
         let pane = self.pane.clone();
-        let edit = Edit {
-            find: find.into(),
-            replace: replace.into(),
-        };
+        let edit = Edit::new(find, replace);
         self.cx
             .update(|cx| pane.update(cx, |p, cx| p.apply_edits(&[edit], cx)))
             .expect("edit");

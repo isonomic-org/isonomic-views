@@ -120,6 +120,10 @@ pub const CODES: &[(&str, &str)] = &[
         "a call to a function that does not exist",
     ),
     (
+        "unknown-markup",
+        "markup the parser reads but this engine does not; it is ignored",
+    ),
+    (
         "unknown-name",
         "a name that is no scope or variable in reach",
     ),

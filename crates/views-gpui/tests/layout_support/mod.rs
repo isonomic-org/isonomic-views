@@ -265,10 +265,7 @@ impl Shown {
     /// Apply one find-and-replace edit to the source.
     pub fn edit(&mut self, find: &str, replace: &str) {
         let pane = self.pane.clone();
-        let e = Edit {
-            find: find.into(),
-            replace: replace.into(),
-        };
+        let e = Edit::new(find, replace);
         self.cx.update(|cx| {
             pane.update(cx, |p, cx| {
                 p.apply_edits(&[e], cx).expect("edit applies");

@@ -14,10 +14,7 @@ pub fn lim() -> Limits {
 }
 
 pub fn edit(find: &str, replace: &str) -> Edit {
-    Edit {
-        find: find.into(),
-        replace: replace.into(),
-    }
+    Edit::new(find, replace)
 }
 
 pub struct Rng(pub u64);

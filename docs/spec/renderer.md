@@ -63,14 +63,14 @@ finite number is no bound (the slider's 0 and 100 stand in), and crossed bounds 
 so a value is always clamped to a real range. The validator warns (`bad-value`) when both
 bounds are constants and crossed. Steps and `onChange`: [renderer-fields.md](renderer-fields.md).
 
-The pane's root listens to key presses (`keys.rs`): it names the key and asks the runtime to
-run `onKey`, passing whether a control that takes typed text has the focus
-(`typing_has_focus`: a text, number, tags or code field, or a combobox; a button, checkbox or
-select does not count); the key always goes on to the control, and the pane draws again only
-when `onKey` did something. A left press anywhere in the view gives the pane the focus unless something in
-it took it. `Card`, `Row` and `Col` with `onHover` get an element ID of their own
-(`ViewPane::hover_id`) and the library's hover listener; a `Button` uses its own. The text and
-number fields run `onFocus` and `onBlur` from the input's focus events.
+The pane's root listens to key presses (`keys.rs`): it names the key and asks the runtime to run
+`onKey`, passing whether a control that takes typed text has the focus (`typing_has_focus`: a text,
+number, tags or code field, or a combobox; a button, checkbox or select does not count); the key
+always goes on to the control, and the pane draws again only when `onKey` did something. A left
+press anywhere in the view gives the pane the focus unless something in it took it. `Card`, `Row`
+and `Col` with `onHover` get an element ID of their own (`ViewPane::hover_id`, a test hook outside
+the stable API) and the library's hover listener; a `Button` uses its own. The text and number
+fields run `onFocus` and `onBlur` from the input's focus events.
 
 `RadioGroup` and `Rating` are the library's controls (`widgets/pick.rs`), so they bring the
 pointing hand, the hover and pressed look and the focus ring; the arrow keys move a radio
@@ -127,11 +127,11 @@ its mark after its own label. The pane calls `Runtime::load` at the start of eve
 the first frame in which the root's opening tag is whole, and what it shows (a
 notification, a question) appears with that frame.
 
-A `Timer` draws nothing. The pane calls `Runtime::tick` at the start of every frame and,
-after building the view, waits for `Runtime::next_tick()` and then asks for a frame. That
-wait is the only real timer; what is due is decided from the host's time alone, so tests
-move the fixture clock and draw frames. The sample host of screenshots gives a fixed time
-(`fixtures::SAMPLE_TIME`); the playground sets it from the system clock, in UTC.
+A `Timer` draws nothing. The pane calls `Runtime::tick` at the start of every frame and, after
+building the view, waits for `Runtime::next_tick()` and then asks for a frame. That wait is the only
+real timer; what is due is decided from the host's time alone, so tests move the fixture clock and
+draw frames. The sample host of screenshots gives a fixed time (`fixtures::SAMPLE_TIME`; `fixtures`
+is test support, outside the stable API); the playground sets it from the system clock, in UTC.
 
 ## Pictures
 
@@ -177,15 +177,15 @@ one line.
 `Text`, `Heading` and a `Link` with inline tags inside draw `Runtime::runs` as one styled text
 element, so the sentence wraps as a whole: bold, italic, underline, strike-through and the
 monospaced family are styles on ranges of it. Text without inline tags is a plain string. Link
-ranges take clicks (`onClick`, else `Host::open(to)`), show the pointer cursor, and have a
-hover and a pressed look from the link tokens in `style.rs`. Which link the pointer is over or
-pressing is pane state keyed by `(node ID, loop instance)` and the `Link` node;
-`ViewPane::link_look(link)` reads it as `LinkLook::Rest`, `Hover` or `Pressed`. The text asks
-for the hand as it paints, and the paragraph's own element asks for it too while one of its
-links is under the pointer, so the hand holds over the gaps inside a link and a test can read
-it from the element's snapshot. A release outside a paragraph lets go only of a link pressed
-in that paragraph, so a link stays pressed while other linked paragraphs see the release. A
-table row takes no click from the release that followed a link in one of its cells.
+ranges take clicks (`onClick`, else `Host::open(to)`), show the pointer cursor, and have a hover and
+a pressed look from the link tokens in `style.rs`. Which link the pointer is over or pressing is
+pane state keyed by `(node ID, loop instance)` and the `Link` node; `ViewPane::link_look(link)`
+reads it as `LinkLook::Rest`, `Hover` or `Pressed` (both test hooks, `#[doc(hidden)]` and outside
+the stable API). The text asks for the hand as it paints, and the paragraph's own element asks for
+it too while one of its links is under the pointer, so the hand holds over the gaps inside a link
+and a test can read it from the element's snapshot. A release outside a paragraph lets go only of a
+link pressed in that paragraph, so a link stays pressed while other linked paragraphs see the
+release. A table row takes no click from the release that followed a link in one of its cells.
 
 The same runs draw a `Callout`'s text, each item of a `List` with children (on the item's
 frame, so a link's actions see `item`), each cell of a table `Column` of text and inline tags
@@ -248,12 +248,13 @@ in [renderer-overlays.md](renderer-overlays.md).
 
 ## Slots
 
-A granted `Slot` is drawn by the pane's `SlotContent` (`ViewPane::set_slot_content`), which
-gets the `SlotRequest` and returns an element, or None while it has nothing to show; then a
-skeleton of the slot's `height` (default `sm`) holds the space. A denied slot shows a muted
-notice ([names](renderer-names.md)) and is never handed to the host. `ViewPane::slots_shown`
-lists the slots drawn in the last frame so the host can drop state for slots that left the
-view. Screenshots and the playground grant `notes` and draw sample text (`fixtures::SampleSlots`).
+A granted `Slot` is drawn by the pane's `SlotContent` (`ViewPane::set_slot_content`), which gets the
+`SlotRequest` and returns an element, or None while it has nothing to show; then a skeleton of the
+slot's `height` (default `sm`) holds the space. A denied slot shows a muted notice
+([names](renderer-names.md)) and is never handed to the host. `ViewPane::slots_shown` lists the
+slots drawn in the last frame so the host can drop state for slots that left the view. Screenshots
+and the playground grant `notes` and draw sample text (`fixtures::SampleSlots`, test support outside
+the stable API).
 
 ## Limits
 

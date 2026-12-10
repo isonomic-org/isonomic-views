@@ -154,10 +154,7 @@ fn spans_are_well_formed_in_multi_byte_text() {
 
 #[test]
 fn a_stream_cut_at_the_source_limit_ends_its_span_at_the_stream_end() {
-    let limits = Limits {
-        max_source: 64,
-        ..Limits::default()
-    };
+    let limits = Limits::default().with_max_source(64);
     let src = format!(
         "<View version=\"0.1\"><Txt>{}</Txt></View>",
         "é😀".repeat(40)

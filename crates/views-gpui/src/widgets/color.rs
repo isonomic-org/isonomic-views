@@ -75,6 +75,7 @@ impl ViewPane {
     }
 
     /// The element that holds the swatch of the palette color `name` in the picker `id`.
+    #[doc(hidden)]
     pub fn swatch_id(&self, id: NodeId, frame: &Frame, name: &str) -> ui::ElementId {
         self.eid_as(&format!("color-{name}-"), id, frame)
     }

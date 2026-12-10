@@ -119,17 +119,13 @@ fn runs_are_trimmed_merged_and_bounded() {
     let r = rt(SRC, Limits::default());
     let f = Frame::root();
     assert!(r.runs(find(&r, "Text", 4), &f).is_empty());
-    assert_eq!(
-        r.runs(find(&r, "Text", 5), &f),
-        vec![Run {
-            text: "plain 40".into(),
-            style: RunStyle::default()
-        }]
-    );
-    let tight = Limits {
-        max_text: 6,
-        ..Limits::default()
-    };
+    let plain: Vec<(String, RunStyle)> = r
+        .runs(find(&r, "Text", 5), &f)
+        .into_iter()
+        .map(|x| (x.text, x.style))
+        .collect();
+    assert_eq!(plain, [("plain 40".to_string(), RunStyle::default())]);
+    let tight = Limits::default().with_max_text(6);
     // The document is parsed with the default limits; only the runtime's bound is tight.
     let r = Runtime::new(
         Doc::parse(SRC, &Limits::default()),

@@ -9,15 +9,12 @@ use std::collections::BTreeSet;
 
 use common::{Rng, assert_well_formed, by_prop, edit, ids_by_label, labelled, lim, shape, state};
 
-use views_ir::{Artifact, Doc, Edit, EditError, Kind, Limits, Node, NodeId, Patch, apply};
+use views_ir::{Artifact, Doc, Edit, EditError, Kind, Node, NodeId, Patch, apply};
 
 #[test]
 fn every_edit_error_leaves_the_artifact_untouched() {
     let src = r#"<View><Text id="a">one</Text><Text id="b">two</Text></View>"#;
-    let small = Limits {
-        max_source: src.len() + 4,
-        ..lim()
-    };
+    let small = lim().with_max_source(src.len() + 4);
     let mut a = Artifact::create(src, small);
     let before = state(&a);
     let cases: Vec<(Vec<Edit>, EditError)> = vec![
@@ -84,10 +81,7 @@ fn ambiguity_is_judged_against_the_text_after_earlier_edits() {
 #[test]
 fn the_source_limit_is_inclusive_and_checked_on_the_final_text_only() {
     let src = "<View><Text>abc</Text></View>";
-    let small = Limits {
-        max_source: src.len() + 2,
-        ..lim()
-    };
+    let small = lim().with_max_source(src.len() + 2);
     let mut a = Artifact::create(src, small);
     // Exactly at the limit is allowed.
     a.apply_edits(&[edit("abc", "abcde")]).unwrap();
@@ -107,10 +101,7 @@ fn the_source_limit_is_inclusive_and_checked_on_the_final_text_only() {
 
 #[test]
 fn an_edit_can_shrink_an_oversized_source_back_under_the_limit() {
-    let small = Limits {
-        max_source: 40,
-        ..lim()
-    };
+    let small = lim().with_max_source(40);
     // Sent whole, not streamed: streaming would keep only the first 40 bytes.
     let mut a = Artifact::create(
         "<View><Text>one</Text><Text>two</Text><Text>three</Text></View>",
