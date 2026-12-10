@@ -15,7 +15,7 @@ use ui::{
 };
 use views_expr::Value;
 use views_ir::NodeId;
-use views_runtime::{Frame, RunStyle};
+use views_runtime::{Frame, Run, RunStyle};
 
 use crate::{ViewPane, pane::StateKey, style};
 
@@ -51,14 +51,71 @@ impl ViewPane {
         frame: &Frame,
         cx: &mut Context<Self>,
     ) -> (String, AnyElement) {
+        self.inline_as(id, frame, true, cx)
+    }
+
+    /// As [`Self::inline`]; without `links` a `Link` inside is drawn as the text around it,
+    /// for a label that takes style tags only.
+    pub(crate) fn inline_as(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        links: bool,
+        cx: &mut Context<Self>,
+    ) -> (String, AnyElement) {
         let runs = self.rt.runs(id, frame);
         let text: String = runs.iter().map(|r| r.text.as_str()).collect();
         // A `Link` drawn through here is itself the link of all its text.
-        let own = self.rt.doc().node(id).filter(|n| n.is("Link")).map(|_| id);
-        if own.is_none() && runs.iter().all(|r| r.style == RunStyle::default()) {
+        let own = self
+            .rt
+            .doc()
+            .node(id)
+            .filter(|n| links && n.is("Link"))
+            .map(|_| id);
+        if own.is_none() && runs.iter().all(|r| plain(r.style, links)) {
             let plain = self.text_el(id, frame, 0, text.clone(), cx);
             return (text, plain);
         }
+        let (shared, styled, links) = self.styled_runs(id, frame, &runs, own, links, cx);
+        if links.is_empty() {
+            let el = self.styled_el(id, frame, 0, shared, styled, vec![], cx);
+            return (text, el);
+        }
+        let layout = styled.layout().clone();
+        let ranges = links.iter().map(|l| l.0.clone()).collect();
+        let body = self.styled_el(id, frame, 0, shared, styled, ranges, cx);
+        (text, self.linked(id, frame, body, layout, links, cx))
+    }
+
+    /// The plain text of a control's label, such as a button's or a badge's, which is also
+    /// its name; and, when style tags style part of it, the label styled as `inline` styles
+    /// it, never selectable and never a link.
+    pub(crate) fn label_text(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        cx: &mut Context<Self>,
+    ) -> (String, Option<StyledText>) {
+        let runs = self.rt.runs(id, frame);
+        let text: String = runs.iter().map(|r| r.text.as_str()).collect();
+        if runs.iter().all(|r| plain(r.style, false)) {
+            return (text, None);
+        }
+        let (_, styled, _) = self.styled_runs(id, frame, &runs, None, false, cx);
+        (text, Some(styled))
+    }
+
+    /// The runs of a node as styled text, and the ranges of its links when `links` holds.
+    fn styled_runs(
+        &self,
+        id: NodeId,
+        frame: &Frame,
+        runs: &[Run],
+        own: Option<NodeId>,
+        links_on: bool,
+        cx: &Context<Self>,
+    ) -> (SharedString, StyledText, Vec<(Range<usize>, NodeId)>) {
+        let text: String = runs.iter().map(|r| r.text.as_str()).collect();
         let theme = style::tokens(cx);
         let key = self.key(id, frame);
         let over = |at: &Option<LinkAt>| at.as_ref().filter(|a| a.0 == key).map(|a| a.1);
@@ -72,11 +129,11 @@ impl ViewPane {
         let mut mono = Vec::new();
         let mut links: Vec<(Range<usize>, NodeId)> = Vec::new();
         let mut at = 0;
-        for r in &runs {
+        for r in runs {
             let range = at..at + r.text.len();
             at = range.end;
             let s = r.style;
-            let link = s.link.or(own);
+            let link = s.link.filter(|_| links_on).or(own);
             let mut h = HighlightStyle::default();
             if s.strong {
                 h.font_weight = Some(FontWeight::BOLD);
@@ -115,18 +172,11 @@ impl ViewPane {
                 highlights.push((range, h));
             }
         }
-        let shared = SharedString::from(text.clone());
+        let shared = SharedString::from(text);
         let styled = StyledText::new(shared.clone())
             .with_highlights(highlights)
             .with_font_family_overrides(mono);
-        if links.is_empty() {
-            let el = self.styled_el(id, frame, 0, shared, styled, vec![], cx);
-            return (text, el);
-        }
-        let layout = styled.layout().clone();
-        let ranges = links.iter().map(|l| l.0.clone()).collect();
-        let body = self.styled_el(id, frame, 0, shared, styled, ranges, cx);
-        (text, self.linked(id, frame, body, layout, links, cx))
+        (shared, styled, links)
     }
 
     /// Styled text whose link ranges react to the pointer. A press and a release on the same
@@ -148,7 +198,7 @@ impl ViewPane {
         // The text asks for the hand over a link as it paints; the paragraph asks too while
         // one of its links is under the pointer, so the hand holds over the gaps in a link.
         let over = self.link_hover.as_ref().is_some_and(|h| h.0 == key);
-        let (k_move, k_leave, k_down, k_up) = (key.clone(), key.clone(), key.clone(), key);
+        let (k_move, k_leave, k_down, k_up) = (key.clone(), key.clone(), key.clone(), key.clone());
         let (l_move, l_down, l_up) = (layout.clone(), layout.clone(), layout);
         let (at_move, at_down, at_up) = (at.clone(), at.clone(), at);
         let f = frame.clone();
@@ -183,11 +233,16 @@ impl ViewPane {
                 cx.notify();
                 let same = at_up(&l_up, ev.position).is_some_and(|l| down == (k_up.clone(), l));
                 if same && TextSelection::selected_text(window, cx).is_empty() {
+                    // A press on a link is not a press on what holds it, such as a row.
+                    this.followed_at = Some((f.inst.clone(), ev.position));
                     this.follow(down.1, &f, cx);
                 }
             }),
         )
-        .on_mouse_up_out(MouseButton::Left, cx.listener(Self::release_link))
+        .on_mouse_up_out(
+            MouseButton::Left,
+            cx.listener(move |this, _: &MouseUpEvent, _, cx| this.release_link(&key, cx)),
+        )
         .child(body)
         .into_any_element()
     }
@@ -201,8 +256,11 @@ impl ViewPane {
         }
     }
 
-    fn release_link<E>(&mut self, _: &E, _: &mut ui::Window, cx: &mut Context<Self>) {
-        if self.link_down.take().is_some() {
+    /// A release outside this paragraph lets go of a link pressed in it. A link pressed in
+    /// another paragraph is that paragraph's to follow or let go, so it is kept.
+    fn release_link(&mut self, key: &StateKey, cx: &mut Context<Self>) {
+        if self.link_down.as_ref().is_some_and(|d| d.0 == *key) {
+            self.link_down = None;
             cx.notify();
         }
     }
@@ -217,4 +275,14 @@ impl ViewPane {
             self.took(effects, cx);
         }
     }
+}
+
+/// Whether a run is drawn as plain text: no style, and no link unless links are drawn.
+fn plain(s: RunStyle, links: bool) -> bool {
+    let s = if links {
+        s
+    } else {
+        RunStyle { link: None, ..s }
+    };
+    s == RunStyle::default()
 }

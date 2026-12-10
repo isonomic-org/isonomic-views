@@ -67,11 +67,36 @@ impl ViewPane {
                     }
                 }
                 (Kind::Element, "Dialog") => self.dialog_met(id, frame),
+                // Drawn by the component they are part of, in place of a prop.
+                (Kind::Element, "Title" | "Label") => {}
                 // A timer draws nothing; naming it to the runtime keeps it running.
                 (Kind::Element, "Timer") => self.rt.timer(id, frame),
                 _ => out.push((id, self.element(id, frame, window, cx))),
             }
         }
+    }
+
+    /// The first child of `id` that is a `tag` element: the `Title` or `Label` a component
+    /// draws in place of a plain text prop.
+    pub(crate) fn part(&self, id: NodeId, tag: &str) -> Option<NodeId> {
+        let doc = self.rt.doc();
+        let n = doc.node(id)?;
+        n.children
+            .iter()
+            .copied()
+            .find(|k| doc.node(*k).is_some_and(|k| k.is(tag)))
+    }
+
+    /// Whether `id` has a child other than blank text: a `List` or a `Column` whose children
+    /// draw each item.
+    pub(crate) fn written(&self, id: NodeId) -> bool {
+        let doc = self.rt.doc();
+        doc.node(id).is_some_and(|n| {
+            n.children.iter().any(|k| {
+                doc.node(*k)
+                    .is_some_and(|k| k.kind != Kind::Text || !k.text.trim().is_empty())
+            })
+        })
     }
 
     pub(crate) fn kids(
@@ -289,12 +314,19 @@ impl ViewPane {
                     .border_color(theme.border)
                     .rounded(theme.radius_lg)
                     .bg(theme.background);
-                if let Some(t) = self.s(id, "title", frame) {
-                    let mut head = v_flex().gap_0p5().child(
-                        div()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(self.text_el(id, frame, 0, t, cx)),
-                    );
+                // A `Title` takes the place of `title`, with its inline tags.
+                let title = match self.part(id, "Title") {
+                    Some(t) => {
+                        let (text, el) = self.inline(t, frame, cx);
+                        self.note(t, frame, &text);
+                        Some(el)
+                    }
+                    None => (self.s(id, "title", frame)).map(|t| self.text_el(id, frame, 0, t, cx)),
+                };
+                if let Some(t) = title {
+                    let mut head = v_flex()
+                        .gap_0p5()
+                        .child(div().font_weight(FontWeight::SEMIBOLD).child(t));
                     if let Some(d) = self.s(id, "description", frame) {
                         head = head.child(
                             div()

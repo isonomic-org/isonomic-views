@@ -144,8 +144,8 @@ placeholder is empty. Headless rendering lets decoding finish before it captures
 
 ## Selecting text
 
-Text drawn from `Text`, `Heading`, inline paragraphs, `Code`, `Stat`, `List`, `Card` titles and
-`Table` cells is a `Selectable` (`select.rs`): styled text that registers with the window's text
+Text drawn from `Text`, `Heading`, inline paragraphs, `Code`, `Stat`, `List`, `Card` titles,
+`Callout` titles and text, and `Table` cells is a `Selectable` (`select.rs`): styled text that registers with the window's text
 selection, which the library's window root draws and copies from. Each one registers from paint
 and is numbered by where it paints, as the library's own text is, so one drag runs across blocks
 and copy gives the text top to bottom with a line break between blocks. The selection colour is
@@ -183,7 +183,17 @@ pressing is pane state keyed by `(node ID, loop instance)` and the `Link` node;
 `ViewPane::link_look(link)` reads it as `LinkLook::Rest`, `Hover` or `Pressed`. The text asks
 for the hand as it paints, and the paragraph's own element asks for it too while one of its
 links is under the pointer, so the hand holds over the gaps inside a link and a test can read
-it from the element's snapshot.
+it from the element's snapshot. A release outside a paragraph lets go only of a link pressed
+in that paragraph, so a link stays pressed while other linked paragraphs see the release. A
+table row takes no click from the release that followed a link in one of its cells.
+
+The same runs draw a `Callout`'s text, each item of a `List` with children (on the item's
+frame, so a link's actions see `item`), each cell of a table `Column` of text and inline tags
+(on the row's frame), a `Card`'s `Title` and a `Stat`'s `Label` (links drawn as text). The
+callout is drawn by the engine in the library's alert layout and tone colours
+(`style::callout_colors`), with the role `note`: its title is selectable on its own line before
+the text. `Badge` and `Button` labels take the style runs as styled text that is not
+selectable and never a link; a button with styled text is named by its plain text.
 
 Cursors: every control a reader presses is the library's and shows the pointing hand, and the
 arrow when disabled; text fields show the text cursor (a `CodeInput` on its boxes' row).

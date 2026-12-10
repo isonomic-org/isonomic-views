@@ -27,6 +27,7 @@ pub fn authoring_guide(examples: &[(&str, &str)]) -> String {
                 Children::None => "no children".to_string(),
                 Children::Text => "text children".to_string(),
                 Children::Inline => "text and inline tags".to_string(),
+                Children::Styled => "text and inline tags except Link".to_string(),
                 Children::Any => "any children".to_string(),
                 Children::Only(t) => format!("children: {}", t.join(", ")),
             };
@@ -115,6 +116,9 @@ A view is markup. Tags are components, attributes are props.
 - Inside <Text>, <Heading> and <Link>, style part of a sentence with the inline tags <Strong>,
   <Em>, <Underline>, <Strike>, <Mono> and <Link>. They nest and may hold {expressions}:
   <Text>Pay <Strong>{currency(local.due)}</Strong> by <Link to="doc:terms">the due date</Link>.</Text>
+  They also work inside <Callout>, <List> (each item's text), a <Table>'s <Column>
+  and a <Card>'s <Title>; <Button>, <Badge> and a <Stat>'s <Label> take all but <Link>.
+  A prop is always plain text: title="a <Strong>b</Strong>" shows the characters.
   Line breaks and runs of spaces in text count as one space.
 - <Code> content is literal: braces and tags inside it are shown as written.
 - Expressions are JavaScript-like: + - * / % == != < <= > >= && || ! ?: ?? . [] calls,

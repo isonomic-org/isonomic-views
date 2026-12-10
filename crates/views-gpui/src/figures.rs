@@ -30,7 +30,18 @@ impl ViewPane {
     ) -> AnyElement {
         let theme = style::tokens(cx);
         let tone = self.s(id, "tone", frame);
-        let label = self.s(id, "label", frame).unwrap_or_default();
+        // A `Label` takes the place of `label`, with its style tags.
+        let label = match self.part(id, "Label") {
+            Some(l) => {
+                let (text, el) = self.inline_as(l, frame, false, cx);
+                self.note(l, frame, &text);
+                el
+            }
+            None => {
+                let label = self.s(id, "label", frame).unwrap_or_default();
+                self.text_el(id, frame, 0, label, cx)
+            }
+        };
         let value = stat_text(&self.rt.eval(id, "value", frame));
         // A value whose expression failed says so, rather than looking merely empty.
         let failed = self.rt.failed(id, "value");
@@ -42,7 +53,7 @@ impl ViewPane {
                 div()
                     .text_sm()
                     .text_color(theme.muted_foreground)
-                    .child(self.text_el(id, frame, 0, label, cx)),
+                    .child(label),
             )
             .child(
                 // A number is never broken over two lines: too narrow, it ends in an ellipsis.

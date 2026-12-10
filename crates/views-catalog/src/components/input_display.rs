@@ -13,7 +13,7 @@ pub const BUTTON: Component = Component {
     tag: "Button",
     category: C::Input,
     role: "button",
-    children: Children::Text,
+    children: Children::Styled,
     parent: None,
     doc: "A button. Its text is the label.",
     props: &[
@@ -316,9 +316,9 @@ pub const LIST: Component = Component {
     tag: "List",
     category: C::Display,
     role: "list",
-    children: Children::None,
+    children: Children::Inline,
     parent: None,
-    doc: "A simple list of items.",
+    doc: "A simple list of items. Children, if any, are each item's text in place of its title, with `item` and `index` in scope.",
     props: &[
         p(
             "items",
@@ -421,7 +421,7 @@ pub const CALLOUT: Component = Component {
     tag: "Callout",
     category: C::Display,
     role: "note",
-    children: Children::Text,
+    children: Children::Inline,
     parent: None,
     doc: "A highlighted message.",
     props: &[

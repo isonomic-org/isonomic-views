@@ -7,15 +7,8 @@ use ui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, Window,
     component::{
-        Icon, Sizable,
-        alert::{Alert, AlertVariant},
-        avatar::Avatar,
-        h_flex,
-        skeleton::Skeleton,
-        spinner::Spinner,
-        tag::Tag,
-        tooltip::Tooltip,
-        v_flex,
+        Icon, Sizable, avatar::Avatar, h_flex, skeleton::Skeleton, spinner::Spinner, tag::Tag,
+        tooltip::Tooltip, v_flex,
     },
     div, px,
 };
@@ -38,7 +31,7 @@ impl ViewPane {
         let tone = self.s(id, "tone", frame);
         match n.tag.as_str() {
             "Badge" => {
-                let t = self.rt.text(id, frame);
+                let (t, label) = self.label_text(id, frame, cx);
                 self.note(id, frame, &t);
                 let tag = match tone.as_deref() {
                     Some("info") => Tag::info(),
@@ -48,7 +41,11 @@ impl ViewPane {
                     Some("accent") => Tag::primary(),
                     _ => Tag::secondary(),
                 };
-                tag.small().child(t).into_any_element()
+                match label {
+                    Some(styled) => tag.small().child(styled),
+                    None => tag.small().child(t),
+                }
+                .into_any_element()
             }
             "Kbd" => {
                 let t = self.rt.text(id, frame);
@@ -88,6 +85,11 @@ impl ViewPane {
                         .into_any_element();
                 }
                 let max = self.rt.limits().max_list;
+                // Children draw each item's title line with the item in scope.
+                let frames = match self.written(id) {
+                    true => self.rt.list_frames(id, frame),
+                    false => vec![],
+                };
                 let mut list = v_flex().w_full();
                 for (i, it) in items.iter().take(max).enumerate() {
                     let (title, desc, badge, icon) = match it {
@@ -118,9 +120,14 @@ impl ViewPane {
                         None => {}
                     }
                     let mut body = v_flex().flex_1().gap_0p5();
-                    // A record with a description and no title shows the description alone.
-                    if !title.is_empty() || desc.is_empty() {
-                        body = body.child(self.text_el(id, frame, 2 * i, title, cx));
+                    match frames.get(i) {
+                        Some(f) => body = body.child(self.inline(id, f, cx).1),
+                        // A record with a description and no title shows the description
+                        // alone.
+                        _ if !title.is_empty() || desc.is_empty() => {
+                            body = body.child(self.text_el(id, frame, 2 * i, title, cx));
+                        }
+                        _ => {}
                     }
                     if !desc.is_empty() {
                         body = body.child(
@@ -177,33 +184,7 @@ impl ViewPane {
                 .into_any_element()
             }
             "Image" => self.image_el(id, frame, cx),
-            "Callout" => {
-                let t = self.rt.text(id, frame);
-                self.note(id, frame, &t);
-                let variant = match tone.as_deref() {
-                    Some("success") => AlertVariant::Success,
-                    Some("warning") => AlertVariant::Warning,
-                    Some("danger") => AlertVariant::Error,
-                    Some("info") => AlertVariant::Info,
-                    _ => AlertVariant::Default,
-                };
-                let tone = tone.as_deref().unwrap_or("neutral");
-                let icon = self
-                    .s(id, "icon", frame)
-                    .and_then(|n| style::icon(&n))
-                    .unwrap_or_else(|| style::callout_icon(tone));
-                let mut a = Alert::new(self.eid(id, frame), t)
-                    .with_variant(variant)
-                    .icon(Icon::new(icon));
-                if tone == "accent" {
-                    let (fg, bg, rule) = style::callout_accent(&theme);
-                    a = a.text_color(fg).bg(bg).border_color(rule);
-                }
-                if let Some(title) = self.s(id, "title", frame) {
-                    a = a.title(title);
-                }
-                a.into_any_element()
-            }
+            "Callout" => self.callout(id, frame, cx),
             "Tooltip" => {
                 // An empty or blank text shows no tooltip at all, not an empty box.
                 let text = self.s(id, "text", frame).filter(|t| !t.trim().is_empty());

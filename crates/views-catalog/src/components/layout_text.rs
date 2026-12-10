@@ -204,11 +204,26 @@ pub const CARD: Component = Component {
     parent: None,
     doc: "A bordered surface grouping related content.",
     props: &[
-        p("title", Text, "Heading shown at the top."),
+        p(
+            "title",
+            Text,
+            "Heading shown at the top; a Title child replaces it.",
+        ),
         p("description", Text, "Muted line under the title."),
         ON_HOVER,
     ],
     example: "<Card title=\"Plan\">...</Card>",
+};
+
+pub const TITLE: Component = Component {
+    tag: "Title",
+    category: C::Layout,
+    role: "heading",
+    children: Children::Inline,
+    parent: Some("Card"),
+    doc: "The Card's heading with inline tags, in place of its `title`. One per Card.",
+    props: &[],
+    example: "<Card><Title>Plan <Em>Pro</Em></Title>...</Card>",
 };
 
 pub const TABS: Component = Component {
@@ -387,9 +402,9 @@ pub const BADGE: Component = Component {
     tag: "Badge",
     category: C::Text,
     role: "status",
-    children: Children::Text,
+    children: Children::Styled,
     parent: None,
-    doc: "A small label.",
+    doc: "A small label on one line.",
     props: &[TONE],
     example: "<Badge tone=\"success\">Paid</Badge>",
 };

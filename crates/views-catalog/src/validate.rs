@@ -14,6 +14,7 @@ mod layout;
 mod limits;
 mod menu;
 mod names;
+mod parts;
 mod scope;
 mod timer;
 
@@ -165,6 +166,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
             );
         }
         inline::check(doc, n, &mut out);
+        parts::check(doc, n, &mut out);
         form::check(doc, n, &mut out);
         limits::check(n, &mut out);
         scope::check_names(n, &mut out);
@@ -270,6 +272,16 @@ fn check_children(doc: &Doc, n: &Node, c: &Component, out: &mut Vec<Diagnostic>)
                     "<{}> takes only text and inline tags; <{}> is ignored",
                     c.tag, k.tag
                 ))
+            }
+            Children::Styled if k.kind == Kind::Element && !inline::is_style(&k.tag) => {
+                Some(if k.is("Link") {
+                    format!("<{}> takes no <Link>; its text is one label", c.tag)
+                } else {
+                    format!(
+                        "<{}> takes only text and inline tags other than <Link>; <{}> is ignored",
+                        c.tag, k.tag
+                    )
+                })
             }
             Children::Only(tags) if k.kind != Kind::Element || !tags.contains(&k.tag.as_str()) => {
                 Some(format!(

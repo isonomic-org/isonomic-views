@@ -53,7 +53,7 @@ pub const UNIVERSAL: &[Prop] = &[
     Prop::new(
         "key",
         Type::Any,
-        "Identity among siblings; keeps state with the right item when lists change.",
+        "Identity among siblings, so state stays with the right item.",
     ),
 ];
 
@@ -164,13 +164,19 @@ impl Prop {
     }
 }
 
+/// What a component takes as children. More policies may be added, so a `match` outside
+/// this crate needs a `_` arm.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Children {
     None,
     /// Text and `{expressions}` only.
     Text,
     /// Text, `{expressions}` and the inline tags that style part of a sentence.
     Inline,
+    /// Text, `{expressions}` and the inline tags that style text, but no `Link`: for a label
+    /// that is itself pressed or read as one word, such as a button's or a badge's.
+    Styled,
     Any,
     /// Only these tags.
     Only(&'static [&'static str]),
@@ -210,6 +216,9 @@ impl Component {
 
 /// Tags that style part of a sentence: allowed inside `Children::Inline` components.
 pub const INLINE_TAGS: &[&str] = views_runtime::INLINE_TAGS;
+
+/// The inline tags that only style text: allowed inside `Children::Styled` components.
+pub const STYLE_TAGS: &[&str] = &["Strong", "Em", "Underline", "Strike", "Mono"];
 
 /// Look up a component by tag.
 pub fn component(tag: &str) -> Option<&'static Component> {
