@@ -5,13 +5,12 @@
 //! in on every render and user changes flow out through `write_bind`.
 
 use ui::{
-    AnyElement, AppContext, Context, IntoElement, ParentElement, SharedString, Styled, Window,
+    AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, Window,
     base::ElementExt,
     component::{
         Disableable, Sizable,
         button::{Button, ButtonVariants},
         checkbox::Checkbox,
-        input::{Input, InputContentType, InputEvent, InputState, Textarea, TextareaState},
         link::Link,
         searchable_list::SearchableVec,
         select::SelectState,
@@ -34,6 +33,7 @@ mod month;
 mod number;
 mod pick;
 mod tags;
+mod text;
 mod time;
 
 pub(crate) use choice::{options, same_choice};
@@ -42,11 +42,7 @@ pub(crate) use combo::Made;
 pub use month::MonthPart;
 pub(crate) use time::Clock;
 
-use crate::{
-    ViewPane,
-    pane::{Held, Slot},
-    style,
-};
+use crate::{ViewPane, style};
 
 impl ViewPane {
     /// A link on its own. Plain text is the library's link; text with inline tags inside
@@ -318,202 +314,5 @@ impl ViewPane {
         b.keep_text_selection("keep")
             .on_click(cx.listener(move |this, _, _, cx| this.clicked(id, &f, cx)))
             .into_any_element()
-    }
-
-    fn text_input(
-        &mut self,
-        id: NodeId,
-        frame: &Frame,
-        multi: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let key = self.key(id, frame);
-        // A field holds at most the text limit, whatever the state holds.
-        let held = self.rt.eval(id, "bind", frame).to_text();
-        let want = views_runtime::cut_text(&held, self.rt.max_text()).to_string();
-        let placeholder = self.s(id, "placeholder", frame).unwrap_or_default();
-        let disabled = self.flag(id, "disabled", frame);
-        self.note(id, frame, &want);
-        let rows = (self.num(id, "rows", frame))
-            .filter(|n| !n.is_nan())
-            .unwrap_or(3.0)
-            .clamp(1.0, 20.0) as usize;
-        let wanted = (placeholder.clone(), rows);
-        if multi {
-            if !self.held.contains_key(&key) {
-                self.given.insert(key.clone(), wanted.clone());
-                let w = want.clone();
-                let state = cx.new(|cx| {
-                    TextareaState::new(window, cx)
-                        .rows(rows)
-                        .placeholder(placeholder.clone())
-                        .default_value(w)
-                });
-                let f = frame.clone();
-                let sub =
-                    cx.subscribe_in(&state, window, move |this, st, ev: &InputEvent, _, cx| {
-                        let v = Value::str(st.read(cx).value());
-                        match ev {
-                            InputEvent::Change => this.text_changed(id, &f, v, cx),
-                            InputEvent::PressEnter {
-                                secondary: true, ..
-                            } => this.submit(id, &f, v, cx),
-                            InputEvent::Focus => this.focused(id, &f, true, v, cx),
-                            InputEvent::Blur => this.focused(id, &f, false, v, cx),
-                            _ => {}
-                        }
-                    });
-                self.held.insert(
-                    key.clone(),
-                    Held {
-                        slot: Slot::Area(state),
-                        _subs: vec![sub],
-                    },
-                );
-            }
-            let Some(Held {
-                slot: Slot::Area(state),
-                ..
-            }) = self.held.get(&key)
-            else {
-                return div().into_any_element();
-            };
-            let state = state.clone();
-            if state.read(cx).value().as_ref() != want {
-                state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
-            }
-            if self.given.get(&key) != Some(&wanted) {
-                state.update(cx, |s, cx| {
-                    s.set_placeholder(placeholder.clone(), window, cx);
-                    s.set_rows(rows, cx);
-                });
-                self.given.insert(key.clone(), wanted);
-            }
-            let invalid = self.invalid(id, frame);
-            self.menu_inside(&state, cx);
-            let mut e = Textarea::new(&state).disabled(disabled).invalid(invalid);
-            if let Some(name) = self.name(id, frame) {
-                e = e.accessibility_label(name);
-            }
-            return e.into_any_element();
-        }
-        if !self.held.contains_key(&key) {
-            self.given.insert(key.clone(), wanted.clone());
-            let w = want.clone();
-            let state = cx.new(|cx| {
-                InputState::new(window, cx)
-                    .placeholder(placeholder.clone())
-                    .default_value(w)
-            });
-            let f = frame.clone();
-            let sub = cx.subscribe_in(&state, window, move |this, st, ev: &InputEvent, _, cx| {
-                let v = Value::str(st.read(cx).value());
-                match ev {
-                    InputEvent::Change => this.text_changed(id, &f, v, cx),
-                    InputEvent::PressEnter { .. } => this.submit(id, &f, v, cx),
-                    InputEvent::Focus => this.focused(id, &f, true, v, cx),
-                    InputEvent::Blur => this.focused(id, &f, false, v, cx),
-                }
-            });
-            self.held.insert(
-                key.clone(),
-                Held {
-                    slot: Slot::Input(state),
-                    _subs: vec![sub],
-                },
-            );
-        }
-        let Some(Held {
-            slot: Slot::Input(state),
-            ..
-        }) = self.held.get(&key)
-        else {
-            return div().into_any_element();
-        };
-        let state = state.clone();
-        if state.read(cx).value().as_ref() != want {
-            state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
-        }
-        if self.given.get(&key) != Some(&wanted) {
-            state.update(cx, |s, cx| {
-                s.set_placeholder(placeholder.clone(), window, cx)
-            });
-            self.given.insert(key.clone(), wanted);
-        }
-        let invalid = self.invalid(id, frame);
-        let kind = self.s(id, "type", frame);
-        self.mask(
-            &key,
-            &state,
-            kind.as_deref() == Some("password"),
-            window,
-            cx,
-        );
-        self.menu_inside(&state, cx);
-        let mut e = Input::new(&state).disabled(disabled).invalid(invalid);
-        if let Some(name) = self.name(id, frame) {
-            e = e.accessibility_label(name);
-        }
-        match kind.as_deref() {
-            Some("password") => e.mask_toggle().content_type(InputContentType::Password),
-            Some("email") => e.content_type(InputContentType::EmailAddress),
-            Some("search") => e.search(true),
-            _ => e,
-        }
-        .into_any_element()
-    }
-
-    /// Hide what a password field holds, and show it again when the field stops being one.
-    /// Only a change of `type` moves the mask, so the reader's own show/hide button holds.
-    fn mask(
-        &mut self,
-        key: &crate::pane::StateKey,
-        state: &ui::Entity<InputState>,
-        password: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if password != self.masked.contains(key) {
-            state.update(cx, |s, cx| s.set_masked(password, window, cx));
-            if password {
-                self.masked.insert(key.clone());
-            } else {
-                self.masked.remove(key);
-            }
-        }
-    }
-
-    /// Enter in a field: store what it holds, then run `onSubmit` with it, or submit the
-    /// form around a field that has none.
-    fn submit(&mut self, id: NodeId, f: &Frame, v: Value, cx: &mut Context<Self>) {
-        if self.flag(id, "disabled", f) {
-            return;
-        }
-        let v = self.rt.fit_text(v).0;
-        if !self.rt.has(id, "onSubmit") {
-            // A field without its own submits the form it stands in.
-            if self.form_of.contains_key(&self.key(id, f)) {
-                self.text_changed(id, f, v, cx);
-                self.submit_form(id, f, cx);
-            }
-            return;
-        }
-        self.text_changed(id, f, v.clone(), cx);
-        self.fire(id, "onSubmit", f, v, cx);
-    }
-
-    fn text_changed(&mut self, id: NodeId, f: &Frame, v: Value, cx: &mut Context<Self>) {
-        // What is typed or pasted past the text limit is cut; the field then shows the cut.
-        // `write_bind` cuts it again and reports the cut.
-        let (fit, cut) = self.rt.fit_text(v.clone());
-        if cut {
-            cx.notify();
-        }
-        if self.rt.eval(id, "bind", f) != fit {
-            self.visited(id, f, true);
-            let _ = self.rt.write_bind(id, f, v);
-            self.fire(id, "onChange", f, fit, cx);
-        }
     }
 }

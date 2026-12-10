@@ -3,6 +3,13 @@
 All notable changes to Isonomic Views. Versions follow semantic versioning; every crate in the
 workspace shares one version.
 
+## Unreleased
+
+### Changed
+
+- README, "Stability": a component's accepted children, props and prop values may widen in a
+  minor release, never narrow.
+
 ## 1.0.0-rc.6 (2026-12-10)
 
 The sixth release candidate. For hosts, the headline is the public API made safe to grow: enums

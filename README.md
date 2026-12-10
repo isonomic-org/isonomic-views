@@ -37,7 +37,8 @@ so that library's own API follows its own releases.
   `#[non_exhaustive]` too and are made with a constructor or `Default` and `with_*` setters
   (`Limits::default().with_max_nodes(500)`), never a struct literal; structs an app only reads
   are `#[non_exhaustive]` as well. A new field, prop, component or diagnostic code is a
-  minor change.
+  minor change. A component's accepted children, props and prop values may widen in a minor
+  release, never narrow.
 - Not covered: items marked `#[doc(hidden)]` (hooks for tests and the screenshot tool), the
   `views_gpui::fixtures` module, and the `test-support` and `headless` features.
 - The minimum Rust version is the toolchain the project is built and tested with, pinned in
