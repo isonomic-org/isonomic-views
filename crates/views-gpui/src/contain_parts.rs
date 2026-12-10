@@ -3,7 +3,9 @@
 
 //! The popups a contained pane draws itself (see `contain.rs`): `Popover`, `Tooltip`, and the
 //! lists of `Menu` and `Select`, which take the keys: Up and Down (Home, End) move along the
-//! rows, Enter or Space chooses, Escape closes.
+//! rows, Enter or Space chooses, Escape closes. A list with a search field (see
+//! `contain_search.rs`) leaves Space, Home and End to the field, and takes Enter also when
+//! the search left nothing.
 
 use std::rc::Rc;
 
@@ -43,7 +45,7 @@ pub(crate) struct Row {
 }
 
 /// The row the keys start on: unset until the list is drawn.
-const UNSET: usize = usize::MAX;
+pub(crate) const UNSET: usize = usize::MAX;
 
 impl ViewPane {
     fn end_aligned(&self, id: NodeId, frame: &Frame) -> bool {
@@ -104,6 +106,7 @@ impl ViewPane {
     pub(crate) fn list_close() -> Close {
         Rc::new(|this, cx| {
             this.contain.list = None;
+            this.contain.search = None;
             cx.notify();
         })
     }
@@ -119,6 +122,7 @@ impl ViewPane {
         self.contain.list = (!open).then(|| key.clone());
         self.contain.active = UNSET;
         self.contain.rows.clear();
+        self.contain.search = None;
         if !open {
             self.popup_focus(key, cx).focus(window, cx);
         }
@@ -157,10 +161,15 @@ impl ViewPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        let search = self.contain.search.is_some();
+        if search && matches!(key, "space" | "home" | "end") {
+            return false;
+        }
         let rows = &self.contain.rows;
         let can: Vec<usize> = (0..rows.len()).filter(|i| rows[*i].is_some()).collect();
         if can.is_empty() {
-            return false;
+            // With a search that left nothing, Enter picks nothing and goes no further.
+            return search && key == "enter";
         }
         let at = can.iter().position(|i| *i == self.contain.active);
         let to = match key {
@@ -181,11 +190,12 @@ impl ViewPane {
         true
     }
 
-    /// The open list of the opener `key`: its rows in a popup, `role` a menu or a list box.
+    /// The open list of the opener `key`: its rows in a popup, `role` a menu or a list box,
+    /// under `head` (a search field) when there is one.
     pub(crate) fn list_popup(
         &mut self,
         key: &StateKey,
-        role: Role,
+        (role, head): (Role, Option<AnyElement>),
         rows: Vec<Row>,
         end: bool,
         cx: &mut Context<Self>,
@@ -205,11 +215,14 @@ impl ViewPane {
             .get(self.contain.active)
             .is_none_or(Option::is_none)
         {
+            // A search starts on the first option it left, not on a chosen one.
+            let searching = self.searching(cx);
             let first = |want: bool| {
                 (0..rows.len())
                     .find(|i| self.contain.rows[*i].is_some() && (!want || rows[*i].checked))
             };
-            self.contain.active = first(true).or_else(|| first(false)).unwrap_or(UNSET);
+            let chosen = first(true).filter(|_| !searching);
+            self.contain.active = chosen.or_else(|| first(false)).unwrap_or(UNSET);
         }
         let t = style::tokens(cx);
         let item = if role == Role::Menu {
@@ -268,6 +281,7 @@ impl ViewPane {
         let body = self
             .surface(cx)
             .p_1()
+            .children(head)
             .child(v_flex().children(els))
             .into_any_element();
         self.popup_at(
@@ -338,7 +352,7 @@ impl ViewPane {
             })
             .collect();
         let end = self.end_aligned(id, frame);
-        self.list_popup(&key, Role::Menu, rows, end, cx);
+        self.list_popup(&key, (Role::Menu, None), rows, end, cx);
         el
     }
 
@@ -397,7 +411,7 @@ impl ViewPane {
                 }
             })
             .collect();
-        self.list_popup(&key, Role::ListBox, rows, false, cx);
+        self.list_popup(&key, (Role::ListBox, None), rows, false, cx);
         el
     }
 

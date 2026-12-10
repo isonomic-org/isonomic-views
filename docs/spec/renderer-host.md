@@ -33,5 +33,9 @@ as HTML decodes them. A tag with no `src`, or one never closed, draws nothing. A
 drawn from the host's bytes. The text view's image source is the pane's: a refused picture, bytes
 that are not a picture, and a picture the reading above does not follow (an `<img>` HTML moves out
 of `<svg>` markup) fail at once and are never loaded from an address. A refused picture is not
-loaded; the text view draws no picture in its place and draws no alt text for it. `shown` gives the
+loaded. One written in Markdown (`![alt](name)` or a reference image), refused or whose bytes are
+no picture, shows its alt text in muted type where the picture would be, read out as an image
+with that name: the pane claims it with a Markdown extension of the text view, since the text view
+has no fallback of its own for a picture that fails. One written as an HTML `<img>` tag draws
+nothing in its place. `shown` gives the
 body as written.

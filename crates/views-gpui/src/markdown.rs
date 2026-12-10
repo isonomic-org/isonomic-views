@@ -8,14 +8,26 @@
 //! by name, exactly as an `<Image asset>` is: a URL or a path never reaches the host. The body
 //! is drawn exactly as written; the text view gets the pictures it draws from the pane, which
 //! hands it only bytes the host gave, so a refused picture is not loaded and nothing in a body
-//! is ever fetched.
+//! is ever fetched. A refused picture written in Markdown shows its alt text, in muted type,
+//! where the picture would be; one written as an HTML tag draws nothing.
 
 mod scan;
 
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{HashMap, HashSet},
+    hash::{DefaultHasher, Hash, Hasher},
+    sync::Arc,
+};
 use ui::{
-    AnyElement, ClickEvent, Context, ImageCacheError, ImageSource, IntoElement, MouseButton,
-    ParentElement, Styled, component::text::TextView, div,
+    AnyElement, App, ClickEvent, Context, Hsla, ImageCacheError, ImageSource, InteractiveElement,
+    IntoElement, MouseButton, ParentElement, StatefulInteractiveElement, Styled, TestSupportExt,
+    Window,
+    base::TestTextExt,
+    component::text::{
+        MarkdownExtensions, MarkdownNode, MarkdownParseContext, MarkdownPlugin, TextView,
+        markdown_ast::Node,
+    },
+    div,
 };
 use views_ir::NodeId;
 use views_runtime::Frame;
@@ -30,6 +42,47 @@ fn refused() -> ImageSource {
     ImageSource::Custom(Arc::new(|_, _| {
         Some(Err(ImageCacheError::Asset("refused by the host".into())))
     }))
+}
+
+/// The name of the nodes that stand for refused pictures.
+const REFUSED: &str = "refused-picture";
+
+/// The pictures of a body the host did not give, by where each starts in the source: each is
+/// drawn as its alt text, muted, where the picture would be.
+struct Refused {
+    at: Arc<HashSet<usize>>,
+    muted: Hsla,
+}
+
+impl MarkdownPlugin for Refused {
+    fn name(&self) -> &str {
+        REFUSED
+    }
+
+    fn parse(&self, node: &Node, cx: &MarkdownParseContext<'_>) -> Option<MarkdownNode> {
+        let alt = match node {
+            Node::Image(i) => &i.alt,
+            Node::ImageReference(i) => &i.alt,
+            _ => return None,
+        };
+        let start = cx.offset() + node.position()?.start.offset;
+        self.at
+            .contains(&start)
+            .then(|| MarkdownNode::new(REFUSED, start).text(alt.clone()))
+    }
+
+    fn render(&self, node: &MarkdownNode, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let at = node.data::<usize>().copied().unwrap_or_default();
+        let alt = node.as_text().to_string();
+        div()
+            .id(ui::ElementId::Name(format!("{REFUSED}-{at}").into()))
+            .test_support()
+            .role(ui::Role::Image)
+            .aria_label(alt.clone())
+            .text_color(self.muted)
+            .child(alt.clone())
+            .test_alt_text(alt)
+    }
 }
 
 /// Whether a press on a link follows it: the primary or middle button, a key or a tap.
@@ -69,15 +122,33 @@ impl ViewPane {
             .map(|got| got.and_then(|img| self.picture_of(img)))
             .collect();
         self.note(id, frame, &t);
+        let held_back: HashSet<usize> = pics
+            .iter()
+            .zip(&granted)
+            .filter(|(p, g)| g.is_none() && !p.html)
+            .map(|(p, _)| p.span.start)
+            .collect();
         let drawn: HashMap<String, Arc<ui::Image>> = pics
             .iter()
             .zip(granted)
             .filter_map(|(p, g)| Some((p.name.trim().to_string(), g?)))
             .collect();
+        // The body is read again only when the refused pictures change.
+        let mut revision = DefaultHasher::new();
+        let mut starts: Vec<usize> = held_back.iter().copied().collect();
+        starts.sort_unstable();
+        starts.hash(&mut revision);
+        let extensions = MarkdownExtensions::default()
+            .plugin(Refused {
+                at: Arc::new(held_back),
+                muted: style::tokens(cx).muted_foreground,
+            })
+            .parser_revision(revision.finish());
         let pane = cx.entity().downgrade();
         // Like other text, a body in a `select-none` subtree is not selected.
         let view = TextView::markdown(self.eid(id, frame), t)
             .selectable(!self.no_select)
+            .markdown_extensions(extensions)
             .image_source(move |uri| match drawn.get(uri.as_ref().trim()) {
                 Some(pic) => ImageSource::Image(pic.clone()),
                 None => refused(),

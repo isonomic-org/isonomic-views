@@ -65,8 +65,15 @@ most three, each with a close button; each is announced (the alert role), takes 
 and goes by itself after `style::notification_time` (five seconds, as the window's own). A
 `DatePicker` is a button with the day that opens a calendar (two months with `range`, a typed time
 field under it with `time`); a picked day, or a whole range, is stored and closes it. A `TimePicker`
-is the typed hour and minute field alone. A `Combobox` and a multiple `Select` list their options
-without the search box; a single choice that is not `required` has a "No choice" row. A text field,
+is the typed hour and minute field alone. A `Combobox` and a multiple `Select` list their
+options under a search field that takes the focus as the list opens and starts empty: what is
+typed narrows the options to those whose label holds it, in any case, and the keys start on the
+first option left. Up and Down move along the options left, Enter picks (and with no option left
+picks nothing and goes no further), Escape closes, and Space, Home and End stay in the field;
+with a search typed the "No choice" row is hidden, and with no option left the `empty` text
+shows. Escape or a press beside the list gives the focus back to its opener. In the window a
+multiple `Select` has no search box (the library's own list); contained, it has one. A single
+choice that is not `required` has a "No choice" row. A text field,
 text area, number field or tag field has no right-click menu. Touch gestures on the pane select no
 text, so no touch handles or edit menu are placed by the window. A layer over everything the pane
 draws acts in the capture phase, when the pointer is over the pane's own hitbox (a press on the
