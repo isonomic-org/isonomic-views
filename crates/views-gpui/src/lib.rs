@@ -61,6 +61,8 @@ mod slot;
 mod spark;
 pub mod style;
 mod table;
+mod table_cols;
+mod table_keys;
 mod timers;
 mod widgets;
 
