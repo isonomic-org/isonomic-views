@@ -241,6 +241,38 @@ fn tab_reaches_the_table_at_its_first_row() {
     assert_eq!(cursor(&mut s), Some((1, true)));
 }
 
+/// Given a root `onKey` that counts its runs, when a focused table takes Up, Down, Home, End
+/// and Enter, then none reaches `onKey`; a key the table does not use, "a", still does.
+fn the_table_s_keys_do_not_reach_on_key() {
+    let src = FRUIT.replace(
+        "<View version=\"0.1\" local={{ q: \"\",",
+        "<View version=\"0.1\" onKey={set(local.k, local.k + 1)} keys={[\"up\", \"down\", \"home\", \"end\", \"enter\", \"a\"]} local={{ k: 0, q: \"\",",
+    );
+    let mut s = Shown::open(&src, 720., 900.);
+    assert!(s.codes().is_empty(), "{:?}", s.codes());
+    let r = part(&mut s, TablePart::Row(0));
+    s.click(r);
+    for key in ["down", "end", "up", "home", "enter"] {
+        s.press(key);
+    }
+    assert_eq!(
+        s.get(&["local", "picked"]),
+        Value::str("a"),
+        "Enter ran the row"
+    );
+    assert_eq!(
+        s.get(&["local", "k"]),
+        Value::Num(0.0),
+        "no table key reached onKey"
+    );
+    s.press("a");
+    assert_eq!(
+        s.get(&["local", "k"]),
+        Value::Num(1.0),
+        "other keys still do"
+    );
+}
+
 /// Given a table without onRowClick, when it is drawn, then it takes no keyboard focus and has
 /// no cursor.
 fn a_table_without_row_clicks_takes_no_focus() {
@@ -406,6 +438,10 @@ fn main() {
             (
                 "tab_reaches_the_table_at_its_first_row",
                 tab_reaches_the_table_at_its_first_row,
+            ),
+            (
+                "the_table_s_keys_do_not_reach_on_key",
+                the_table_s_keys_do_not_reach_on_key,
             ),
             (
                 "a_table_without_row_clicks_takes_no_focus",

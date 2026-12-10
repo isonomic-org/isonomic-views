@@ -147,3 +147,10 @@ fn a_dotted_key_sorts_by_the_nested_field() {
     // The row that is not a record has no value, so it comes last.
     assert_eq!(order(&rows, Some(&by)), vec![1, 2, 0, 3]);
 }
+
+#[test]
+fn a_total_is_formatted_once_from_the_raw_numbers() {
+    let cells = [Value::Num(0.333), Value::Num(0.333), Value::Num(0.333)];
+    assert_eq!(cell_text(&cells[0], "number"), "0.33");
+    assert_eq!(Total::Sum.text(&cells, "number"), "1.00", "not 0.99");
+}

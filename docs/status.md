@@ -13,11 +13,13 @@ What is built, newest first. Every deviation from the issues is stated here.
   `onRowClick` with the row as `event`. The current row follows its row's `key` across
   streamed rows, re-sorts and data changes; the row now at its place takes over when it goes.
   The focus ring (the `ring` token, new in `style::Tokens`) shows on it only after keyboard
-  input.
+  input. The table's keys do not reach the view's `onKey`, and Enter with no current row
+  does nothing.
 - Added: `Column total` (and `total` in a `columns` record): `sum`, `avg`, `min`, `max` or
   `count`, drawn in a last row over the kept rows of every page. Numbers only, NaN skipped, in
   the column's format; no number gives an empty cell; `count` counts cells with a value and is
-  a plain whole number.
+  a plain whole number. A total is formatted once from the raw numbers and covers the rows kept
+  under the list limit, as the drawn rows do.
 - Added: `Table height` (`xs` to `xl`): the rows grow to that height and then scroll between a
   header and a totals row that stay. Header and rows share one width in equal column shares,
   so they stay aligned as rows stream in.

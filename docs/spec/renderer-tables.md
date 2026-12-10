@@ -65,9 +65,11 @@ table with the first row on the page as the current row.
 The current row is kept by its instance, which follows the row's `key` (its position without
 one), so it stays on its row as rows stream in, are re-sorted or change. When it is removed,
 the row now at its place in the order takes over (the last row when the list got shorter). The
-current row has the focus ring (the `ring` token, two pixels inside the row) only while the
-table has the focus and the last input came from the keyboard; never after a click. A table
-without `onRowClick` takes no focus.
+current row has the focus ring (the `ring` color, drawn inside the row at the ring thickness,
+half a spacing step) only while the table has the focus and the last input came from the
+keyboard; never after a click. Up, Down, Home, End and Enter are the table's while it has the
+focus and rows: they do not reach the view's `onKey`, and Enter with no current row does
+nothing. Other keys go on to `onKey`. A table without `onRowClick` takes no focus.
 
 ## Totals row
 
@@ -80,6 +82,13 @@ left, or a result that is not a number (infinities that cancel), the cell is emp
 is how many cells hold a value (not null, not blank text), written as a whole number in every
 format. Columns without a total have an empty cell. A table with no rows shows its empty text,
 with no totals row.
+
+A total is worked out from the raw numbers and then formatted once, so it can differ from the
+sum of the rounded cells: `0.333`, `0.333` and `0.333` under `number` show `0.33` each and a
+`sum` of `1.00`, not `0.99`. A total covers only the rows the table holds: at most the list limit
+(`max_list`, 500 by default) of `rows`, the same first rows that are drawn. The cut is told
+once per table by the `limit-list` warning on the table, "only the first 500 items are
+shown"; the rows past the cut are in neither the rows nor the totals.
 
 ## A header that stays
 

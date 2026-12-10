@@ -72,8 +72,9 @@ impl ViewPane {
             "home" => 0,
             "end" => last,
             "enter" => {
+                // With no current row, Enter is still the table's: it does nothing.
                 let Some(inst) = now.map(|n| st.seq[n].clone()) else {
-                    return false;
+                    return true;
                 };
                 let rows = self.rt.row_frames(id, frame);
                 if let Some(rf) = rows.into_iter().find(|f| f.inst == inst) {
