@@ -5,22 +5,22 @@ Part of the [renderer](renderer.md) spec.
 ## Budget
 
 The pane counts the elements it builds and checks a `FrameClock` before each node. Past
-`Limits::max_render_elements` elements or `Limits::max_render_us` the rest of the frame is
-skipped, a notice is shown, and `truncated()` is true; a dialog or popover starts its own count
-and clock. The count cuts a view at the same place on every machine, and a list as long as the
-list limit fits it; the clock is a guard against a frame that would hold the app up. The nodes
-drawn are the first ones in document order; the notice is at the top of the pane. The writer
-gets a `limit` warning on the first node not drawn, saying whether the count or the clock ran
-out. A cut frame keeps the component state of the loop rows it skipped, so text typed in a row
-past the cut stays; it drops the state of rows that a list it reached no longer holds, so a
-view cut on every frame does not keep the state of rows that left, and a whole frame drops the
-state of every row not drawn; the next frame that fits its budget is whole again. The budget
-covers building elements; layout and paint come after it. Tests inject a fake clock. A `For`
-over a list longer than `max_list` draws its first `max_list` items and under them a muted
-line, "Showing the first 500 of 10,000.", which is also what `shown` gives for the `For`. A
-`Stat` whose value failed to evaluate (a broken expression or one out of steps) shows its dash
-and under it "Could not be worked out" in the `danger` tone; a value that is merely null shows
-only the dash.
+`Limits::max_render_elements` elements or `Limits::max_render_us` (50 ms by default; the host
+sets it with `Limits::with_max_render_us`) the rest of the frame is skipped, a notice is shown,
+and `truncated()` is true; a dialog or popover starts its own count and clock. The count cuts a
+view at the same place on every machine, and a list as long as the list limit fits it; the clock
+is a guard against a frame that would hold the app up. The nodes drawn are the first ones in
+document order; the notice is at the top of the pane. The writer gets a `limit` warning on the
+first node not drawn, saying whether the count or the clock ran out. A cut frame keeps the
+component state of the loop rows it skipped, so text typed in a row past the cut stays; it drops
+the state of rows that a list it reached no longer holds, so a view cut on every frame does not
+keep the state of rows that left, and a whole frame drops the state of every row not drawn; the
+next frame that fits its budget is whole again. The budget covers building elements; layout and
+paint come after it. Tests inject a fake clock. A `For` over a list longer than `max_list` draws
+its first `max_list` items and under them a muted line, "Showing the first 500 of 10,000.",
+which is also what `shown` gives for the `For`. A `Stat` whose value failed to evaluate (a
+broken expression or one out of steps) shows its dash and under it "Could not be worked out" in
+the `danger` tone; a value that is merely null shows only the dash.
 
 ## Presses
 

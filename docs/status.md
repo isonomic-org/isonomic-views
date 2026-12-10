@@ -8,6 +8,23 @@ What is built, newest first. Every deviation from the issues is stated here.
   as nightly, by hand and on a pull request that changes it; a newer push to main replaces the
   run of the push before it, never a nightly or manual run.
 
+## 2026-12-10 · A request refused as one too many is cancelled with the host
+
+- Fixed: a request the host answered `Reply::Later` while `MAX_WAITING` others were waiting
+  failed at once but was never told to the host, which kept a ticket nothing would settle. It
+  now goes to `Host::cancel(ticket)`, as a cancelled or timed-out request does; the request
+  still fails at once with "too many requests are waiting for an answer".
+
+## 2026-12-10 · Smaller files, the frame budget and the stability promise in the docs
+
+- The text fields and text areas moved from `widgets.rs` to `widgets/text.rs`, and the checks
+  every scanned tree must pass, with their generated input, from `tests/scanner.rs` to
+  `tests/scanner_support`; every file is under 20 KB again. No behaviour changed.
+- The spec gives the default render budget, 50 ms, where it names `Limits::max_render_us`,
+  and says the host sets it with `Limits::with_max_render_us`.
+- README, "Stability": a component's accepted children, props and prop values may widen in a
+  minor release, never narrow (`CHANGELOG.md`, Unreleased).
+
 ## 2026-12-10 · The macOS test run
 
 - Fixed: the test that a text field's right-click menu reaches past an uncontained pane

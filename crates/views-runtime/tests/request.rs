@@ -193,3 +193,37 @@ fn only_so_many_requests_wait_at_once() {
     );
     assert_eq!(rt.waiting().len(), MAX_WAITING);
 }
+
+#[test]
+fn a_request_refused_as_one_too_many_is_cancelled_with_the_host() {
+    let mut host = FixtureHost::default();
+    for i in 0..40 {
+        host = host.with_later(&i.to_string());
+    }
+    let host = Rc::new(host);
+    let rt = rt(host.clone());
+    let each = node(&rt, "For", 0);
+    let button = node(&rt, "Button", 3);
+    let frames = rt.for_frames(each, &Frame::root());
+    for f in frames.iter().take(MAX_WAITING) {
+        rt.dispatch(button, "onClick", f, Value::Null);
+    }
+    assert!(host.cancelled.borrow().is_empty());
+    let e = rt.dispatch(button, "onClick", &frames[MAX_WAITING], Value::Null);
+    assert!(
+        matches!(&e[0], Effect::Host { ok: false, message: Some(m), .. } if m.contains("too many"))
+    );
+    let (ticket, name) = host.asked.borrow().last().cloned().unwrap();
+    assert_eq!(name, MAX_WAITING.to_string());
+    assert_eq!(*host.cancelled.borrow(), vec![ticket]);
+    assert_eq!(rt.waiting().len(), MAX_WAITING);
+    assert!(rt.waiting().iter().all(|(t, _)| *t != ticket));
+    let state = rt.get(&["request".into(), name.clone()]);
+    let Value::Map(m) = state else {
+        panic!("{state:?}")
+    };
+    assert_eq!(m.get("pending"), Some(&Value::Bool(false)));
+    assert!(matches!(m.get("error"), Some(Value::Str(s)) if s.contains("too many")));
+    // A late answer to the refused ticket changes nothing.
+    assert!(rt.settle(ticket, Ok(Value::Null)).is_empty());
+}

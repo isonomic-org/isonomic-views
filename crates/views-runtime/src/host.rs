@@ -111,8 +111,9 @@ pub trait Host {
     }
 
     /// The runtime stopped waiting for the request with this ticket (cancelled, timed out,
-    /// its node left the view, or a newer request of the same name replaced it): its work
-    /// may stop, and its answer will be ignored.
+    /// its node left the view, a newer request of the same name replaced it, or it was
+    /// answered `Reply::Later` while `MAX_WAITING` others were waiting): its work may stop,
+    /// and its answer will be ignored.
     fn cancel(&self, _ticket: u64) {}
 }
 
