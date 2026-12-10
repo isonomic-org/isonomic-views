@@ -4,7 +4,9 @@
 //! A table's columns, from its `Column` children or its `columns` prop, and the text each
 //! row shows in them, which the filter matches, and the totals row under the rows.
 
-use ui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, component::h_flex, div};
+use ui::{
+    AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, component::h_flex, div,
+};
 use views_expr::Value;
 use views_ir::{Kind, NodeId};
 use views_runtime::{Frame, Total};
@@ -111,7 +113,6 @@ impl ViewPane {
             },
         }
     }
-
 }
 
 /// The text a row shows in each column with a key: what the filter matches. A column that
@@ -126,7 +127,12 @@ pub(crate) fn shown_texts(cols: &[Col], row: &Value) -> Vec<String> {
 impl ViewPane {
     /// The text of each totals cell over the rows the filter kept, on every page; None when
     /// no column has a total.
-    pub(crate) fn totals(&self, cols: &[Col], rows: &[Value], kept: &[usize]) -> Option<Vec<String>> {
+    pub(crate) fn totals(
+        &self,
+        cols: &[Col],
+        rows: &[Value],
+        kept: &[usize],
+    ) -> Option<Vec<String>> {
         cols.iter().any(|c| c.total.is_some()).then(|| {
             cols.iter()
                 .map(|c| match c.total {
@@ -162,7 +168,11 @@ impl ViewPane {
             .border_color(theme.table_row_border);
         for (j, (c, t)) in cols.iter().zip(texts).enumerate() {
             let d = div().flex_1().min_w_0().px_3().py_2().truncate();
-            let d = if c.align == "right" { d.text_right() } else { d };
+            let d = if c.align == "right" {
+                d.text_right()
+            } else {
+                d
+            };
             // Text IDs after the header's, so a selection here is its own.
             row = row.child(d.child(self.text_el(id, frame, cols.len() + j, t, cx)));
         }

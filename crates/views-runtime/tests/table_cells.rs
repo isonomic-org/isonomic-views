@@ -21,10 +21,17 @@ fn a_dotted_key_follows_the_path_and_an_exact_field_wins() {
         ("customer", rec(&[("name", Value::str("Ada"))])),
         ("a.b", Value::Num(1.0)),
         ("a", rec(&[("b", Value::Num(2.0))])),
-        ("items", Value::list(vec![rec(&[("sku", Value::str("x1"))])])),
+        (
+            "items",
+            Value::list(vec![rec(&[("sku", Value::str("x1"))])]),
+        ),
     ]);
     assert_eq!(cell(&row, "customer.name"), Value::str("Ada"));
-    assert_eq!(cell(&row, "a.b"), Value::Num(1.0), "the field named a.b wins");
+    assert_eq!(
+        cell(&row, "a.b"),
+        Value::Num(1.0),
+        "the field named a.b wins"
+    );
     assert_eq!(cell(&row, "items.0.sku"), Value::str("x1"));
     assert_eq!(cell(&row, "customer.age"), Value::Null);
     assert_eq!(cell(&row, "customer.name.first"), Value::Null);
@@ -92,7 +99,11 @@ fn totals_take_numbers_only() {
     // Count counts cells with a value: 2, "7", 4, true and NaN.
     assert_eq!(Total::Count.of(&cells), Some(5.0));
     assert_eq!(Total::Sum.text(&cells, "currency"), "$6.00");
-    assert_eq!(Total::Count.text(&cells, "currency"), "5", "a count is a plain number");
+    assert_eq!(
+        Total::Count.text(&cells, "currency"),
+        "5",
+        "a count is a plain number"
+    );
 }
 
 #[test]

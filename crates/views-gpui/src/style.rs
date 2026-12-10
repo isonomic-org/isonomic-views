@@ -269,7 +269,11 @@ pub fn invalid_ring(el: ui::AnyElement, cx: &App) -> ui::AnyElement {
 
 /// The focus ring of a table row, drawn inside it over its cells (the row is `relative`).
 pub fn row_ring(t: &Tokens) -> ui::Div {
-    ui::div().absolute().inset_0().border_2().border_color(t.ring)
+    ui::div()
+        .absolute()
+        .inset_0()
+        .border_2()
+        .border_color(t.ring)
 }
 
 /// The thickness of the ring around a picked swatch: half a spacing step.

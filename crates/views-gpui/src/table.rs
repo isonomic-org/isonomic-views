@@ -143,7 +143,12 @@ impl ViewPane {
         let clickable = self.rt.has(id, "onRowClick");
         let focus = clickable.then(|| self.table_focus(&key, cx));
         let seq: Vec<Inst> = order.iter().map(|&i| frames[i].inst.clone()).collect();
-        let at = cursor_at(&state, &seq, focus.as_ref().is_some_and(|f| f.is_focused(window)), page.start);
+        let at = cursor_at(
+            &state,
+            &seq,
+            focus.as_ref().is_some_and(|f| f.is_focused(window)),
+            page.start,
+        );
         let ring = at.filter(|_| {
             focus.as_ref().is_some_and(|f| f.is_focused(window)) && window.last_input_was_keyboard()
         });
@@ -266,10 +271,8 @@ impl ViewPane {
                         )
                     }
                     None => {
-                        let text = views_runtime::cell_text(
-                            &views_runtime::cell(r, &c.key),
-                            &c.format,
-                        );
+                        let text =
+                            views_runtime::cell_text(&views_runtime::cell(r, &c.key), &c.format);
                         // Keyed on the row's frame (see `table_text_id`), so a selection
                         // follows the row.
                         d.truncate().child(self.text_el(id, &rf, j, text, cx))
@@ -289,7 +292,9 @@ impl ViewPane {
                             st.cursor = Some(rf.inst.clone());
                             st.cursor_at = at;
                         }
-                        window.focus(&focus, cx);
+                        // After the text under the pointer has taken the view's focus.
+                        let focus = focus.clone();
+                        window.defer(cx, move |window, cx| window.focus(&focus, cx));
                         // A release that followed a link in a cell is the link's.
                         let at = click.mouse_position();
                         let link = this.followed_at.as_ref().map(|(i, p)| (i, Some(*p)));
@@ -314,6 +319,7 @@ impl ViewPane {
         }
         let mut table = v_flex()
             .id(self.eid_as("tt-", id, frame))
+            .test_support()
             .w_full()
             .border_1()
             .border_color(theme.border)

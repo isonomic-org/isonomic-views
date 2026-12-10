@@ -67,9 +67,13 @@ pub const TABLE: Component = Component {
         p(
             "height",
             HEIGHT,
-            "At most this tall; past it the rows scroll under a header that stays.",
+            "The rows grow to this height, then scroll under a header that stays.",
         ),
-        p("empty", Text, "Shown when there are no rows, or none match the filter."),
+        p(
+            "empty",
+            Text,
+            "Shown when there are no rows, or none match the filter.",
+        ),
     ],
     example: "<Table rows={shared.orders} sortable pageSize=\"10\" columns={[{key: \"name\", label: \"Item\"}, {key: \"price\", format: \"currency\", align: \"right\"}]} />",
 };
@@ -82,7 +86,11 @@ pub const COLUMN: Component = Component {
     parent: Some("Table"),
     doc: "One column of a Table. With children, they are drawn in each of its cells with the row in scope; without, the cell is the row's `key` field. Text and inline tags alone are one paragraph per cell. Its own props are read once for the table, so the row is not in scope in them.",
     props: &[
-        p("key", Text, "The field shown and sorted by; dots follow a path."),
+        p(
+            "key",
+            Text,
+            "The field shown and sorted by; dots follow a path.",
+        ),
         p("label", Text, "Header text (default: the key)."),
         p("format", FORMAT, "How the field is written."),
         p("align", ALIGN, "Alignment of the cells (default left)."),

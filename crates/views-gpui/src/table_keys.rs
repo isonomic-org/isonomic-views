@@ -17,10 +17,19 @@ use crate::{ViewPane, pane::StateKey, table::TableState};
 /// The place in `seq` (the rows kept, in the order shown) of the row the keys move from: the
 /// row kept from before, found by its instance; else the row now at its old place; else, while
 /// the table has the focus, the first row on the page.
-pub(crate) fn cursor_at(st: &TableState, seq: &[Inst], focused: bool, first: usize) -> Option<usize> {
+pub(crate) fn cursor_at(
+    st: &TableState,
+    seq: &[Inst],
+    focused: bool,
+    first: usize,
+) -> Option<usize> {
     let last = seq.len().checked_sub(1)?;
     match &st.cursor {
-        Some(c) => Some(seq.iter().position(|x| x == c).unwrap_or(st.cursor_at.min(last))),
+        Some(c) => Some(
+            seq.iter()
+                .position(|x| x == c)
+                .unwrap_or(st.cursor_at.min(last)),
+        ),
         None => focused.then_some(first.min(last)),
     }
 }
@@ -77,11 +86,13 @@ impl ViewPane {
         };
         st.cursor = Some(st.seq[to].clone());
         st.cursor_at = to;
-        let start = if st.size > 0 {
-            st.page = to / st.size;
-            st.page * st.size
-        } else {
-            0
+        // A row on another page turns to its page.
+        let start = match to.checked_div(st.size) {
+            Some(page) => {
+                st.page = page;
+                page * st.size
+            }
+            None => 0,
         };
         if let Some(scroll) = &st.scroll {
             scroll.scroll_to_item(to - start);
