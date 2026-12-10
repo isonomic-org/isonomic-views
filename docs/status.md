@@ -6,7 +6,7 @@ What is built, newest first. Every deviation from the issues is stated here.
 
 - Fixed: the test that a text field's right-click menu reaches past an uncontained pane
   checked the window's pixels; on macOS the menu is the system's own and is not drawn there,
-  so on macOS the test now only takes the right click. The select-all test presses Cmd+A on
+  so the test is skipped on macOS. The select-all test presses Cmd+A on
   macOS, as the view reads it there (it pressed Ctrl+A everywhere).
 
 ## 2026-12-10 · 1.0.0-rc.6
