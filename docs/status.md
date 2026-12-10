@@ -6,7 +6,7 @@ What is built, newest first. Every deviation from the issues is stated here.
 
 - Changed: the end-to-end run of the demo app (`ci-ui-qa`) runs on every push to main as well
   as nightly, by hand and on a pull request that changes it; a newer push to main replaces the
-  run of the one before it.
+  run of the push before it, never a nightly or manual run.
 
 ## 2026-12-10 · The macOS test run
 

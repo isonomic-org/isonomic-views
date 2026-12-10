@@ -44,11 +44,11 @@ builds the release profile (`QA_E2E_PROFILE=debug` for the other), runs the case
 
 ## On every system
 
-`.github/workflows/ci-ui-qa.yml` runs `run.sh` on GitHub's Linux and Windows machines,
-on every push to main, nightly and by hand, through the organisation's shared UI QA
-workflow. Each system's output folder is a run artifact (`ui-qa-linux`, `ui-qa-windows`). All systems run the same command,
-so the steps cannot drift apart between them. Videos are made where `ffmpeg` is installed
-(the Linux job installs it).
+`.github/workflows/ci-ui-qa.yml` runs `run.sh` on GitHub's Linux and Windows machines, on
+every push to main, nightly and by hand, through the organisation's shared UI QA workflow.
+Each system's output folder is a run artifact (`ui-qa-linux`, `ui-qa-windows`). All
+systems run the same command, so the steps cannot drift apart between them. Videos are
+made where `ffmpeg` is installed (the Linux job installs it).
 
 Where no headless renderer starts, the cases still run and `steps.txt` is written, but no
 frames or videos.
