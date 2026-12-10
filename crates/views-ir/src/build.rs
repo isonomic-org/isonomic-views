@@ -177,6 +177,7 @@ pub(crate) fn head(e: &markup::Element, limits: &Limits, diags: &mut Vec<Diagnos
             markup::AttrValue::Expr(s) => {
                 bindings.insert(a.name.clone(), clip(s, limits, diags, a.span));
             }
+            _ => {}
         }
     }
     (props, bindings)
@@ -260,6 +261,7 @@ pub(crate) fn lower(
             t.bindings.insert("value".into(), src);
             t
         }
+        _ => return None,
     };
     Some(finish(t))
 }

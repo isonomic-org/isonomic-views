@@ -162,10 +162,7 @@ fn with_multiple_the_keys_keep_other_sections_open() {
 fn the_open_section_follows_its_section_across_edits() {
     let mut s = Shown::of(TWO);
     s.press_part("Accordion", 0, trigger(1));
-    let edit = |find: &str, replace: &str| Edit {
-        find: find.into(),
-        replace: replace.into(),
-    };
+    let edit = |find: &str, replace: &str| Edit::new(find, replace);
     let e = edit("<Text>after</Text>", "<Text>later</Text>");
     s.update(|p, cx| p.apply_edits(&[e], cx)).expect("edit");
     assert_eq!(drawn(&mut s, 2), [false, true], "kept across an edit");

@@ -9,6 +9,7 @@ use views_expr::Value;
 /// One series: the field it reads, the name in the legend, its palette color if set, and a
 /// value per record (`None` where the field is no number).
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Series {
     pub key: String,
     pub label: String,
@@ -19,6 +20,7 @@ pub struct Series {
 /// What a chart shows: a label per record (its `x` field as text), the `x` field as a
 /// number where it is one (for a scatter chart), and the series.
 #[derive(Clone, Debug, Default, PartialEq)]
+#[non_exhaustive]
 pub struct ChartData {
     pub labels: Vec<String>,
     pub xs: Vec<Option<f64>>,

@@ -279,10 +279,9 @@ impl ViewPane {
 
 /// Whether a run is drawn as plain text: no style, and no link unless links are drawn.
 fn plain(s: RunStyle, links: bool) -> bool {
-    let s = if links {
-        s
-    } else {
-        RunStyle { link: None, ..s }
-    };
+    let mut s = s;
+    if !links {
+        s.link = None;
+    }
     s == RunStyle::default()
 }

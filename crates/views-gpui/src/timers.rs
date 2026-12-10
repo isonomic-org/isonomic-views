@@ -26,6 +26,7 @@ impl ViewPane {
     }
 
     /// How many timers of the view run. For tests and the report.
+    #[doc(hidden)]
     pub fn timers(&self) -> usize {
         self.rt.timers()
     }

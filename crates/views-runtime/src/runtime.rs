@@ -251,6 +251,7 @@ impl Runtime {
     }
 
     /// Number of expression evaluations so far (cache misses). For tests and the report.
+    #[doc(hidden)]
     pub fn evals(&self) -> u64 {
         self.evals.get()
     }
@@ -380,11 +381,10 @@ impl Runtime {
             frame,
             event,
         };
-        let lim = expr::Limits {
-            max_steps: self.limits.max_expr_steps,
-            max_list: self.limits.max_list,
-            max_text: self.limits.max_text,
-        };
+        let lim = expr::Limits::default()
+            .with_max_steps(self.limits.max_expr_steps)
+            .with_max_list(self.limits.max_list)
+            .with_max_text(self.limits.max_text);
         expr::evaluate(e, &env, lim).map_err(|e| e.to_string())
     }
 

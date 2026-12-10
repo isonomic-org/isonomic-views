@@ -351,19 +351,13 @@ fn ranges_are_bounded() {
     }
     // The limit is the caller's, not a constant.
     let e = parse("range(4)").unwrap();
-    let tight = Limits {
-        max_list: 3,
-        ..Limits::default()
-    };
+    let tight = Limits::default().with_max_list(3);
     assert_eq!(
         evaluate(&e, &Empty, tight).unwrap_err().kind,
         ErrorKind::Size
     );
     // A range is charged for its length.
-    let few = Limits {
-        max_steps: 100,
-        ..Limits::default()
-    };
+    let few = Limits::default().with_max_steps(100);
     let e = parse("range(500)").unwrap();
     assert_eq!(
         evaluate(&e, &Empty, few).unwrap_err().kind,

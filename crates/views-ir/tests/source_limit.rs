@@ -44,10 +44,7 @@ fn chunks<'a>(src: &'a str, rng: &mut Rng, max: usize) -> Vec<&'a str> {
 /// its source is no longer than 100 bytes and the map still says `limit-source`.
 #[test]
 fn streaming_keeps_no_more_source_than_the_limit() {
-    let small = Limits {
-        max_source: 100,
-        ..lim()
-    };
+    let small = lim().with_max_source(100);
     let src = format!("<View>{}</View>", "<Text>abc</Text>".repeat(62));
     let mut art = Artifact::create("", small);
     for chunk in chunks(&src, &mut Rng(14), 30) {
@@ -66,10 +63,7 @@ fn streaming_keeps_no_more_source_than_the_limit() {
 /// same: dropping the bytes changes nothing a reader sees.
 #[test]
 fn dropping_the_bytes_past_the_limit_changes_no_node() {
-    let small = Limits {
-        max_source: 64,
-        ..lim()
-    };
+    let small = lim().with_max_source(64);
     let src = "<View><Text>one</Text><Text>two</Text><Text>three</Text><Text>four</Text></View>";
     let mut art = Artifact::create("", small);
     for chunk in chunks(src, &mut Rng(2), 9) {
@@ -86,10 +80,7 @@ fn dropping_the_bytes_past_the_limit_changes_no_node() {
 /// on a character boundary.
 #[test]
 fn the_kept_source_is_always_a_bounded_prefix() {
-    let small = Limits {
-        max_source: 200,
-        ..lim()
-    };
+    let small = lim().with_max_source(200);
     let src = format!("<View>{}</View>", "<Text>é€😀</Text>".repeat(40));
     let mut rng = Rng(0x5eed_0014);
     for _ in 0..20 {
@@ -126,10 +117,7 @@ fn eight_megabytes_streamed_hold_at_most_the_source_limit() {
 /// appended, then no append returns a patch and the map stays the same.
 #[test]
 fn appends_after_the_source_limit_change_nothing() {
-    let small = Limits {
-        max_source: 120,
-        ..Limits::default()
-    };
+    let small = Limits::default().with_max_source(120);
     let src = format!("<View>{}</View>", "<Text>abc</Text>".repeat(20));
     let mut art = Artifact::create("", small);
     art.append(&src[..200]);
@@ -146,10 +134,7 @@ fn appends_after_the_source_limit_change_nothing() {
 /// drops `limit-source` again.
 #[test]
 fn a_cut_stream_reports_like_a_whole_build_and_a_replace_clears_it() {
-    let small = Limits {
-        max_source: 80,
-        ..lim()
-    };
+    let small = lim().with_max_source(80);
     let src = format!("<View>{}</View>", "<Text>abc</Text>".repeat(12));
     let mut art = Artifact::create("", small);
     for chunk in chunks(&src, &mut Rng(31), 13) {
@@ -172,10 +157,7 @@ fn a_cut_stream_reports_like_a_whole_build_and_a_replace_clears_it() {
 /// alone has the same nodes, and no patch carries the cut.
 #[test]
 fn a_host_that_follows_patches_learns_of_the_cut_from_the_diagnostics() {
-    let small = Limits {
-        max_source: 90,
-        ..lim()
-    };
+    let small = lim().with_max_source(90);
     let src = format!("<View>{}</View>", "<Text>abc</Text>".repeat(10));
     let mut art = Artifact::create("", small);
     let mut mirror = art.doc().clone();
@@ -198,10 +180,7 @@ fn a_host_that_follows_patches_learns_of_the_cut_from_the_diagnostics() {
 /// end of the source to the end of the stream), and a later chunk is still dropped.
 #[test]
 fn an_edit_after_a_cut_keeps_the_cut() {
-    let small = Limits {
-        max_source: 80,
-        ..lim()
-    };
+    let small = lim().with_max_source(80);
     let src = format!("<View>{}</View>", "<Text>abc</Text>".repeat(12));
     let mut art = Artifact::create("", small);
     for chunk in chunks(&src, &mut Rng(5), 9) {
@@ -230,10 +209,7 @@ fn an_edit_after_a_cut_keeps_the_cut() {
 /// source, `dropped` and the diagnostics stay as they were.
 #[test]
 fn a_failed_edit_after_a_cut_changes_nothing() {
-    let small = Limits {
-        max_source: 80,
-        ..lim()
-    };
+    let small = lim().with_max_source(80);
     let src = format!("<View>{}</View>", "<Text>abc</Text>".repeat(12));
     let mut art = Artifact::create("", small);
     art.append(&src);

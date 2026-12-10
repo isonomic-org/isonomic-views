@@ -6,7 +6,9 @@
 use crate::components::RATIOS;
 use crate::tokens::{BREAKPOINTS, SIZES, SPACING};
 
+/// One utility class. More may be added, so a `match` needs a `_` arm.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Utility {
     Gap(u8),
     GapX(u8),

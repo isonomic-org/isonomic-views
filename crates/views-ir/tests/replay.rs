@@ -5,9 +5,9 @@
 //! and `edit_changes.rs`: keyed
 //! reorders, moves between parents and a whole stream replayed onto an empty map.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
-use views_ir::{Artifact, Doc, Kind, Limits, Node, NodeId, Patch, Span, apply, diff};
+use views_ir::{Artifact, Doc, Kind, Limits, Node, NodeId, Patch, apply, diff};
 
 fn lim() -> Limits {
     Limits::default()
@@ -45,18 +45,7 @@ fn keyed_col(keys: &[usize]) -> String {
 
 /// A hand-built element; links are set by `link`.
 fn el(id: NodeId, tag: &str) -> Node {
-    Node {
-        id,
-        kind: Kind::Element,
-        tag: tag.into(),
-        props: BTreeMap::new(),
-        bindings: BTreeMap::new(),
-        text: String::new(),
-        children: vec![],
-        parent: None,
-        span: Span::default(),
-        complete: true,
-    }
+    Node::new(id, Kind::Element, tag)
 }
 
 /// A map from `(id, tag, parent)` rows, children in row order.
@@ -111,6 +100,7 @@ fn assert_diff_order(a: &Doc, b: &Doc, patches: &[Patch], what: &str) {
             | Patch::SetProp { id, .. }
             | Patch::SetText { id, .. }
             | Patch::SetMeta { id, .. } => *id,
+            _ => panic!("{what}: a kind of patch this test does not know"),
         };
         assert!(new_pos[&id] >= last, "{what}: {p:?} out of new order");
         last = new_pos[&id];

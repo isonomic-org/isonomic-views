@@ -9,8 +9,9 @@ use views_ir::{Artifact, Diagnostic, Doc, Limits, NodeId, Severity, cap};
 
 use crate::VERSION;
 
-/// Result of checking a source document.
+/// Result of checking a source document. Fields may be added.
 #[derive(Clone, Debug, Serialize)]
+#[non_exhaustive]
 pub struct Report {
     /// No errors (warnings allowed).
     pub ok: bool,

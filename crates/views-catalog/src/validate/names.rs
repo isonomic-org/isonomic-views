@@ -121,5 +121,6 @@ fn walk(e: &Expr, bound: &mut Vec<String>, f: &mut dyn FnMut(Use, &str, &[String
             walk(body, bound, f);
             bound.truncate(k);
         }
+        _ => {}
     }
 }

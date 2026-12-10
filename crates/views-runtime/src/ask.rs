@@ -16,8 +16,10 @@ pub const MAX_NOTICE_CHARS: usize = 240;
 /// Longest title or button label of a question, in characters.
 pub const MAX_LABEL_CHARS: usize = 40;
 
-/// How a notification or a question is coloured.
+/// How a notification or a question is coloured. More tones may be added, so a `match`
+/// needs a `_` arm.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Tone {
     #[default]
     Info,
@@ -40,8 +42,9 @@ impl Tone {
     }
 }
 
-/// A question put to the reader by `confirm`.
+/// A question put to the reader by `confirm`. Fields may be added.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Ask {
     pub title: String,
     pub text: String,

@@ -316,7 +316,7 @@ impl Render for Playground {
                     Some(d) => match d.severity {
                         Severity::Error => theme.danger,
                         Severity::Warning => theme.warning,
-                        Severity::Info => theme.muted_foreground,
+                        _ => theme.muted_foreground,
                     },
                 };
                 div().text_color(color).child(SharedString::from(line))

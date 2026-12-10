@@ -21,6 +21,26 @@ Isonomic Chat.
 - Embedding a view in an app: [docs/integration.md](docs/integration.md); a working app is
   [examples/host-demo](examples/host-demo). Changes: [CHANGELOG.md](CHANGELOG.md).
 
+## Stability
+
+From 1.0 the crates follow semantic versioning, all at one version. The public API is that of
+`views-gpui` (the crate an app embeds), the headless crates `views-expr`, `views-markup`,
+`views-ir`, `views-runtime` and `views-catalog`, and `ui`, which re-exports the component
+library at the commit in `UI_REF`.
+
+- Public enums that may grow (diagnostics and severities, effects, events, patches, values,
+  errors, replies, prop types) are `#[non_exhaustive]`: a `match` outside the crate needs a
+  `_` arm, and a new variant is a minor change.
+- Structs an app builds (`Limits`, `Time`, `Edit`, `Diagnostic`, `FixtureHost`, …) are
+  `#[non_exhaustive]` too and are made with a constructor or `Default` and `with_*` setters
+  (`Limits::default().with_max_nodes(500)`), never a struct literal; structs an app only reads
+  are `#[non_exhaustive]` as well. A new field, prop, component or diagnostic code is a
+  minor change.
+- Not covered: items marked `#[doc(hidden)]` (hooks for tests and the screenshot tool), the
+  `views_gpui::fixtures` module, and the `test-support` and `headless` features.
+- The minimum Rust version is the `rust-version` in `Cargo.toml` (1.90 now); there is no
+  promise yet about when it rises.
+
 ## Commands
 
 Cargo takes Isonomic UI from git at the commit in `UI_REF`. `cargo xtask scratch-host`, which

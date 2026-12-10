@@ -88,10 +88,7 @@ fn rows_that_are_not_a_list_are_empty() {
 /// gets 21, then the first draws all 20 and the second draws no row and reports an
 /// `expr-eval` diagnostic naming the list limit.
 fn rows_over_the_list_limit_are_an_error_not_a_cut() {
-    let limits = views_ir::Limits {
-        max_list: 20,
-        ..Default::default()
-    };
+    let limits = views_gpui::Limits::default().with_max_list(20);
     let at = |n: usize| {
         let src = view(
             "",

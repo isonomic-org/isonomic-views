@@ -72,6 +72,7 @@ const TEXT_IMAGE: &str = "text:image";
 
 /// An image the host provided: the name the view asked for and the bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct HostImage {
     pub name: String,
     pub bytes: Arc<[u8]>,

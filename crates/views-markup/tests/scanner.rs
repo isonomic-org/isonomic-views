@@ -88,6 +88,7 @@ fn check_nodes(src: &str, d: &Document, nodes: &[Node], within: Span, last_path:
                 assert!(text.starts_with(&own), "{src:?}");
                 assert!(only_comments(&text[own.len()..]), "{src:?}");
             }
+            _ => unreachable!("a node kind this test does not know"),
         }
     }
 }

@@ -23,7 +23,12 @@ impl Runtime {
     /// the whole of `next` is then taken, as `set_doc` does, and [`Runtime::fallbacks`]
     /// counts it. Builds with debug assertions also check that the maps are equal.
     pub fn apply(&mut self, next: &Doc, patches: &[Patch]) {
-        let touched = self.touched(patches);
+        let Some(touched) = self.touched(patches) else {
+            // A kind of patch this runtime does not know: take the whole map.
+            self.fallbacks.set(self.fallbacks.get() + 1);
+            self.set_doc(next.clone());
+            return;
+        };
         let mut removed = BTreeSet::new();
         for id in &touched {
             match next.nodes.get(id) {
@@ -81,8 +86,8 @@ impl Runtime {
 
     /// Every node whose entry in the map may differ after `patches`: the nodes they name,
     /// the parents whose child lists change, and everything under a removed node. Read
-    /// against the map as it stands before them.
-    fn touched(&self, patches: &[Patch]) -> BTreeSet<NodeId> {
+    /// against the map as it stands before them. None for a kind of patch not known here.
+    fn touched(&self, patches: &[Patch]) -> Option<BTreeSet<NodeId>> {
         let mut out = BTreeSet::new();
         let parent = |id: &NodeId| self.doc.nodes.get(id).and_then(|n| n.parent);
         for p in patches {
@@ -114,9 +119,10 @@ impl Runtime {
                 | Patch::SetMeta { id, .. } => {
                     out.insert(*id);
                 }
+                _ => return None,
             }
         }
-        out
+        Some(out)
     }
 
     /// Drop the parsed formulas and cached values of `ids`.

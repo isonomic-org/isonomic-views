@@ -37,10 +37,7 @@ impl FrameClock for Steps {
 /// handle that changes the step.
 fn open(local: &str, body: &str, step: u64) -> (Shown, Rc<Cell<u64>>) {
     let src = format!("<View version=\"0.1\" local={{{{ {local} }}}}>{body}</View>");
-    let limits = Limits {
-        max_render_us: 8_000,
-        ..Limits::default()
-    };
+    let limits = Limits::default().with_max_render_us(8_000);
     let mut s = Shown::with_limits(src, limits);
     let handle = Rc::new(Cell::new(step));
     let clock = Steps {
@@ -118,10 +115,7 @@ fn a_fast_frame_is_not_cut() {
 /// count, not the clock, ran out.
 fn a_frame_cut_by_its_count_says_so() {
     let src = format!("<View version=\"0.1\">{}</View>", rows(40));
-    let limits_ = Limits {
-        max_render_elements: 11,
-        ..Limits::default()
-    };
+    let limits_ = Limits::default().with_max_render_elements(11);
     let mut s = Shown::with_limits(src, limits_);
     assert!(truncated(&mut s));
     let cut = limits(&mut s);

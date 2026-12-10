@@ -41,10 +41,7 @@ fn local(rt: &Runtime, field: &str) -> Value {
 }
 
 fn set_time(host: &FixtureHost, seconds: f64, offset_minutes: i32) {
-    host.time.set(Some(Time {
-        seconds,
-        offset_minutes,
-    }));
+    host.time.set(Some(Time::new(seconds, offset_minutes)));
 }
 
 fn frame(rt: &Runtime) -> Vec<Effect> {

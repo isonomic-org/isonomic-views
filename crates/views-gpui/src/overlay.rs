@@ -49,6 +49,7 @@ impl ViewPane {
     }
 
     /// Notifications shown and questions asked so far. For tests and the report.
+    #[doc(hidden)]
     pub fn overlay_counts(&self) -> (u64, u64) {
         self.overlays
     }
@@ -98,10 +99,10 @@ impl ViewPane {
                     self.overlays.0 += 1;
                     window.defer(cx, move |window, cx| {
                         let kind = match tone {
-                            Tone::Info => NotificationType::Info,
                             Tone::Success => NotificationType::Success,
                             Tone::Warning => NotificationType::Warning,
                             Tone::Danger => NotificationType::Error,
+                            _ => NotificationType::Info,
                         };
                         // A few words read as a title; a sentence wraps as body text.
                         let note = if text.chars().count() <= SHORT {
@@ -156,7 +157,7 @@ fn open(ask: Ask, pane: WeakEntity<ViewPane>, window: &mut Window, cx: &mut App)
             Tone::Danger => alert.ok_variant(ButtonVariant::Danger),
             Tone::Warning => alert.ok_variant(ButtonVariant::Warning),
             Tone::Success => alert.ok_variant(ButtonVariant::Success),
-            Tone::Info => alert,
+            _ => alert,
         };
         let reply = |agree: bool| {
             let (done, pane) = (done.clone(), pane.clone());

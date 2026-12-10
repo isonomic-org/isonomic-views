@@ -10,8 +10,9 @@ use super::{Frame, Runtime};
 /// Tags that style part of a sentence. They hold text, expressions and each other.
 pub const INLINE_TAGS: &[&str] = &["Strong", "Em", "Underline", "Strike", "Mono", "Link"];
 
-/// How a run of text is drawn.
+/// How a run of text is drawn. More styles may be added.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct RunStyle {
     pub strong: bool,
     pub em: bool,
@@ -39,6 +40,7 @@ impl RunStyle {
 
 /// A stretch of text in one style.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Run {
     pub text: String,
     pub style: RunStyle,
@@ -136,7 +138,7 @@ impl Runtime {
                 {
                     self.collect_runs(*c, frame, style.inside(&cn.tag, *c), depth + 1, out);
                 }
-                Kind::Element => {}
+                _ => {}
             }
         }
     }

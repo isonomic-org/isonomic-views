@@ -322,12 +322,14 @@ impl ViewPane {
     }
 
     /// The element ID of a part of the `MonthPicker` node `id`. For tests.
+    #[doc(hidden)]
     pub fn month_part_id(&self, id: NodeId, frame: &Frame, part: MonthPart) -> ui::ElementId {
         self.eid_as(&part.tag(), id, frame)
     }
 
     /// The year the open grid of the `MonthPicker` node `id` shows; nothing while it is
     /// closed. For tests and the report.
+    #[doc(hidden)]
     pub fn month_year(&self, id: NodeId) -> Option<i64> {
         let found = self.months.iter().find(|((n, _), _)| *n == id);
         found.map(|(_, year)| *year)

@@ -64,13 +64,7 @@ fn the_element_count_cuts_at_the_same_place_every_time() {
             .map(|i| format!("<Text>row {i}</Text>"))
             .collect::<String>()
     );
-    let mut s = open(
-        src,
-        Limits {
-            max_render_elements: 21,
-            ..Limits::default()
-        },
-    );
+    let mut s = open(src, Limits::default().with_max_render_elements(21));
     assert!(truncated(&mut s));
     let drawn = (0..40).filter(|i| s.shown("Text", *i).is_some()).count();
     assert_eq!(drawn, 20);
@@ -204,10 +198,7 @@ fn a_whole_list_says_nothing() {
 /// worked out and the second shows only its dash.
 fn a_stat_whose_value_failed_says_so() {
     let src = r#"<View version="0.1"><Stat label="Total" value={sum(data.orders, o => o.total)} /><Stat label="None" value={null} /></View>"#;
-    let tight = Limits {
-        max_expr_steps: 100,
-        ..Limits::default()
-    };
+    let tight = Limits::default().with_max_expr_steps(100);
     let mut s = open_with(src.to_string(), tight, orders(200));
     let pane = s.pane.clone();
     let (failed, plain) = (s.node("Stat", 0), s.node("Stat", 1));
