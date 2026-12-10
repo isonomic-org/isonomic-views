@@ -4,11 +4,10 @@
 //! Display components.
 
 use ui::{
-    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window,
     component::{
         Icon, Sizable, avatar::Avatar, h_flex, skeleton::Skeleton, spinner::Spinner, tag::Tag,
-        tooltip::Tooltip, v_flex,
+        v_flex,
     },
     div, px,
 };
@@ -186,19 +185,8 @@ impl ViewPane {
             "Image" => self.image_el(id, frame, cx),
             "Callout" => self.callout(id, frame, cx),
             "Tooltip" => {
-                // An empty or blank text shows no tooltip at all, not an empty box.
-                let text = self.s(id, "text", frame).filter(|t| !t.trim().is_empty());
                 let kids = self.kids(id, frame, window, cx);
-                if self.contained() {
-                    return self.contained_tooltip(id, frame, kids, cx);
-                }
-                let e = h_flex().id(self.eid(id, frame)).children(kids);
-                match text.map(SharedString::from) {
-                    Some(text) => e
-                        .tooltip(move |window, cx| Tooltip::new(text.clone()).build(window, cx))
-                        .into_any_element(),
-                    None => e.into_any_element(),
-                }
+                self.tooltip_el(id, frame, kids, window, cx)
             }
             "Skeleton" => {
                 if let Some(h) = self.s(id, "height", frame) {
