@@ -358,10 +358,13 @@ pub fn callout_icon(tone: &str) -> IconName {
     icon(name).unwrap_or_else(fallback_icon)
 }
 
-/// Text, fill and border of a `Callout` of tone accent, drawn as the other tones are: the
-/// tone's colour for the text and the icon, over a faint wash of it inside a light rule.
-pub fn callout_accent(t: &Tokens) -> (Hsla, Hsla, Hsla) {
-    let c = tone(t, "accent");
+/// Text, fill and border of a `Callout`: a toned one draws the tone's colour for the text
+/// and the icon over a faint wash of it inside a light rule; a neutral one is the page's.
+pub fn callout_colors(t: &Tokens, name: &str) -> (Hsla, Hsla, Hsla) {
+    if !matches!(name, "info" | "success" | "warning" | "danger" | "accent") {
+        return (t.foreground, t.background, t.border);
+    }
+    let c = tone(t, name);
     (c, c.opacity(CALLOUT_WASH), c.opacity(CALLOUT_RULE))
 }
 

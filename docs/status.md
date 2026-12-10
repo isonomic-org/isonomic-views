@@ -36,6 +36,54 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Tests: `crates/views-gpui/tests/contained_search.rs`, `crates/views-gpui/tests/touch_gestures.rs`,
   `crates/views-catalog/tests/list_icons.rs`, a case in `crates/views-gpui/tests/markdown.rs`.
 
+## 2026-12-09 · Inline tags in more places
+
+- Added: `Callout` takes text, `{expressions}` and the six inline tags as one paragraph, drawn
+  as `Text` draws it (links through the host, the link tokens over the tone's colour). Its
+  title and text join the window's selection in their place, the title on its own line;
+  `select-none` on the callout leaves both out. Role `note`; the callout reports its plain
+  text.
+- Added: a `List` with children draws them as each item's text, in place of the record's
+  `title`, with `item` and `index` in scope (`Runtime::list_frames`); a link in an item runs its
+  actions with that item. A table `Column` of text and inline tags is one paragraph per cell,
+  on the row's frame; a value holding markup is shown as written.
+- Added: `Title` (only in a `Card`) and `Label` (only in a `Stat`) take the place of the plain
+  `title` and `label` props, with inline tags (`Label` without `Link`). One each; with one the
+  prop is `ignored-prop` (new code); a `Stat` needs one of the two.
+- Added: `Badge` and `Button` take the style tags (`Children::Styled`, `STYLE_TAGS`,
+  `$defs/styled`); a `Link` inside, also inside a style tag, is `invalid-child`. Their labels
+  are styled text that is not selectable; a styled button is named by its plain text.
+- Fixed: a followed link marks only the table row of its own loop instance, and the next
+  press anywhere clears the mark, so a link followed outside a row never swallows a later
+  row click at the same point.
+- Changed: `Children` is `#[non_exhaustive]`.
+- Fixed: with two paragraphs holding links on a view, a press on the first one's link was let
+  go by the second paragraph's release-outside handler, so the link was never followed; each
+  paragraph now lets go only of its own link. A table row ignores the release that followed a link
+  in one of its cells, so the link does not also click the row (stopping the event there would
+  leave the window's own press handling half done).
+- Deviations: the library's alert takes its message only as a string or a markdown text view,
+  so the engine draws the callout itself in the alert's layout and tone colours
+  (`style::callout_colors`; the icon sits 2 px lower than the alert's 5 px, from the spacing
+  scale). The library's tag does not shrink, so a long badge keeps its width and is not cut
+  with an ellipsis (as before). List items take their template from the List's own children,
+  as a `Column` does, instead of a separate item tag. A `Title` is drawn in the card's header
+  with no heading role of its own, as the `title` prop was. To make room in the schema, the
+  props every element accepts are written once (`$defs/class`, `$defs/key`, referred to by
+  `$ref` from each component) and the `key` description is shorter: 245,055 bytes of the
+  262,144-byte budget.
+- Tests: `crates/views-catalog/tests/inline_places.rs` (each place validates; a `Link` in a
+  badge, button or label is `invalid-child` once; other elements stay `invalid-child`; a
+  column mixing components and inline tags; `Title` and `Label` rules; `item` scope; every
+  prefix of the new corpus view is checked without a panic; catalog, schema and guide agree),
+  `crates/views-runtime/tests/list_items.rs` (frames per item, runs from the template not the
+  value, the List's ID while streaming), `crates/views-gpui/tests/inline_places.rs` (selection
+  order and text of each place, `select-none`, links followed in a callout, a list item and a
+  table cell without a row click, two linked paragraphs, badge and button labels, the new
+  corpus view `rich-labels` streamed 7 characters at a time). Tests that compare window
+  pictures do not run on this machine (the renderer stops with an illegal instruction); they
+  run in CI. The existing callout picture tests in `overlay_props.rs` are among them.
+
 ## 2026-12-09 · Fields: rings, the text limit, names, segmented controls and ratings
 
 - A field with an error draws the library's danger ring on `NumberInput`, a one-choice
@@ -109,71 +157,11 @@ What is built, newest first. Every deviation from the issues is stated here.
   1.0.0-rc.4 and 1.0.0-rc.3 moved to `docs/changelog-1.0.0-rc.4.md`.
   `docs/integration.md` pins the tag `v1.0.0-rc.5`.
 
-## 2026-12-09 · Forms: a pattern rule, own words, values as the event, pending submit, shared reset, lines on leave, focus on the first wrong field
+## Forms, cut frames, crossed bounds and moved cards (9 December 2026)
 
-- `pattern` on a `TextField` or a `TextArea`: `digits`, `letters`, `alphanumeric`, `slug` or
-  `phone`, each a single pass over the text (`views_runtime::pattern_holds`); any other
-  name is a `bad-value` in the validator and asks for nothing at run time. Deviation: a
-  fixed list only; there is no pattern language.
-- `messages` on every field that takes `error`: the author's words for a rule, keyed by the
-  prop that sets it (`{required: "Tell us your name."}`); blank words give the standard
-  line. `Runtime::field_line` gives the line; the pane shows it.
-- `onSubmit` of a `Form` gets the fields' values as `event` (`Runtime::form_values`): each
-  value under the last part of its bind path; disabled fields are left out. Deviation: when
-  two fields end in the same name (fields of `For` rows among them) the first keeps it;
-  there is no `name` prop and no list of rows.
-- While a request started by a form's `onSubmit` waits (`Runtime::form_pending`), the form
-  takes no submit and its submit buttons are drawn busy and disabled. A request never
-  answered keeps it pending until a cancel, the host timeout, a newer request of the name
-  or the form leaving the view ends it (`crates/views-runtime/tests/form_pending.rs`).
-- `resetShared` on a `Form`: a reset also puts fields bound to shared state back to what
-  the view declared. Without it shared state is left alone, as before.
-- A text field, text area or number field the reader changed and then left shows its
-  broken rule before any submit; a field only visited shows nothing; a reset forgets the
-  visits, also of the field that has the focus. Deviation: other controls show theirs
-  only after a stopped submit.
-- A stopped submit puts the focus in the first field that stops it
-  (`Runtime::form_first_problem`). Deviation: only a text field, a text area or a number
-  field takes it; other controls leave the focus where it was, and nothing scrolls it
-  into view or opens the tab around it.
-- Tests: `crates/views-runtime/tests/form_submit.rs`,
-  `crates/views-gpui/tests/form_visits.rs`, a pattern case in
-  `crates/views-catalog/tests/field_props.rs`.
-
-## 2026-12-09 · A cut frame keeps its rows' state and says where it was cut; only `ui` names the library
-
-- Fixed: a frame cut by its budget dropped the state of the loop rows it skipped (in a list
-  of 30 text fields, 7 kept theirs), so text typed in a row past the cut was lost. A cut
-  frame now keeps the state of the rows it skipped, and drops only that of rows a list it
-  reached no longer holds, so a view cut on every frame does not hold the state of rows that
-  left; a whole frame drops the state of every row not drawn, as before. Picture and value
-  warnings of skipped rows follow the same rule.
-- Added: a cut frame gives the writer a `limit` warning on the first node not drawn,
-  "drawing took longer than 50 ms, so this node and the rest of the view are hidden" (or
-  "the view built more than 10,000 elements, …"), with a hint to draw less at once. It goes
-  with the next whole frame.
-- Deviation: the time limit stays the 50 ms guard of `Limits::max_render_us`, with the count
-  of elements as the budget that cuts the same on every machine; a host that wants 8 ms sets
-  `max_render_us: 8_000`, as the tests do.
-- Added: `cargo xtask deps` fails when a package other than `ui` names the component library
-  or the framework, in code (a crate path, `use`, `extern crate`) or as a dependency in a
-  `Cargo.toml`, anywhere in the workspace: sources, tests, examples and the tools. The names
-  are read from the dependencies of `crates/ui/Cargo.toml` and what they depend on directly
-  in `Cargo.lock`, so the check names no package itself.
-- Changed: the frame budget, its clock and its notice moved from `pane.rs` and `render.rs`
-  into `crates/views-gpui/src/budget.rs`.
-- Tests: `crates/views-gpui/tests/budget_cut.rs` (on a clock the test moves: the drawn texts
-  are a prefix, the notice and the warning on the first text not drawn; the next frame whole;
-  a fast frame not cut; a cut by the count; 30 rows keep their field state and typed text
-  through a cut; on a view cut every frame, rows that leave the list take their state); `xtask/src/names_tests.rs` (paths, aliases, `extern crate`, grouped `use`
-  and manifests found; comments, strings and longer names left alone; names read from a
-  manifest and lock file; general crates such as `serde` never forbidden; the repository
-  passes).
-
-## Crossed bounds and moved cards (9 December 2026)
-
-Crossed computed bounds, a disabled `SegmentedControl`, charts whole at once, comments between
-expressions and moved cards are in [status-v1-11.md](status-v1-11.md).
+Form rules and submit, a cut frame that keeps its rows' state, crossed bounds, a disabled
+`SegmentedControl`, charts whole at once, comments and moved cards are in
+[status-v1-11.md](status-v1-11.md).
 
 ## Unfinished formulas and the text cursor (9 December 2026)
 

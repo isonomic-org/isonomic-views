@@ -265,7 +265,7 @@ fn inline_tags_style_text_inside_a_sentence() {
   <Strong>loose</Strong>
   <Text><Badge>no</Badge></Text>
   <Text><Link to="a">x <Em><Link to="b">y</Link></Em></Link></Text>
-  <Button><Strong>no</Strong></Button>
+  <Button><Strong>ok</Strong> <Link to="c">no</Link></Button>
 </View>"#;
     let d = check(bad).diagnostics;
     let found: Vec<(&str, &str)> = d
@@ -276,7 +276,7 @@ fn inline_tags_style_text_inside_a_sentence() {
     assert!(found[0].0 == "misplaced" && found[0].1.contains("<Strong>"));
     assert!(found[1].0 == "invalid-child" && found[1].1.contains("<Badge>"));
     assert!(found[2].0 == "invalid-child" && found[2].1.contains("another <Link>"));
-    assert!(found[3].0 == "invalid-child" && found[3].1.contains("<Button>"));
+    assert!(found[3].0 == "invalid-child" && found[3].1.contains("<Button> takes no <Link>"));
 }
 
 #[test]

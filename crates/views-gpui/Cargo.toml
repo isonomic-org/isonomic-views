@@ -260,6 +260,10 @@ name = "form_visits"
 harness = false
 
 [[test]]
+name = "inline_places"
+harness = false
+
+[[test]]
 name = "field_rings"
 harness = false
 

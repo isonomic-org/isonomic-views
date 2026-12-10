@@ -102,6 +102,7 @@ files do.
 | 1.0.0-rc.5: version, changelog section, the integration guide pins the tag | | merged (#177) |
 | The runtime takes a change as patches (`Runtime::apply`): a streamed chunk costs in proportion to its patches, not to the view | | merged (#178) |
 | Fields: the danger ring on number fields, selects and date pickers; the text limit on what a field or an action stores; labels name every control kind; a segmented control on no option; rating keys and odd values | | merged (#180) |
+| Inline tags in a callout, list items, table columns, a card's `Title` and a stat's `Label`; style tags in badges and buttons | | merged (#179) |
 | Search field in the contained `Combobox` list; unknown `List` item icons warned; touch tested through the window's gesture recognition; alt text for a refused Markdown picture | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 

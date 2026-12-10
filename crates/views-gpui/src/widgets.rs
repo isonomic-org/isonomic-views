@@ -272,13 +272,27 @@ impl ViewPane {
     }
 
     fn button(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) -> AnyElement {
-        let label = self.rt.text(id, frame);
+        let (label, styled) = self.label_text(id, frame, cx);
         self.note(id, frame, &label);
         let f = frame.clone();
         // A submit button waits, busy, for the request its form's submit started.
         let pending = self.submit_pending(id, frame);
-        let mut b = Button::new(self.eid(id, frame))
-            .label(label)
+        let mut b = Button::new(self.eid(id, frame));
+        // A label with style tags is drawn as the plain label is, on one line, and is
+        // named by its plain text.
+        b = match styled {
+            Some(el) => b
+                .child(
+                    div()
+                        .min_w_0()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .child(el),
+                )
+                .accessibility_label(label),
+            None => b.label(label),
+        };
+        let mut b = b
             .loading(pending)
             .disabled(pending || self.flag(id, "disabled", frame));
         b = match self.s(id, "variant", frame).as_deref() {

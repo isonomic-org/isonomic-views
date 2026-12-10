@@ -1,0 +1,32 @@
+<View version="0.1" title="Rich labels" local={{ opened: 0, tasks: [
+  {title: "Write the release notes", due: "Friday", owner: "Ada", url: "doc:notes"},
+  {title: "Check the invoices", due: "Monday", owner: "Lin", url: "doc:invoices"}
+], orders: [
+  {id: "A-102", customer: "Northwind", total: 1250, late: true},
+  {id: "A-103", customer: "Contoso", total: 480, late: false}
+] }}>
+  <Callout tone="warning" title="Prices change in May">
+    Plans go up by <Strong>$4 a seat</Strong> on <Em>1 May</Em>. Read the
+    <Link to="doc:pricing">new prices</Link> or <Mono>lock</Mono> your rate today.
+  </Callout>
+  <Row class="gap-2 items-center">
+    <Badge tone="success"><Strong>Paid</Strong> in full</Badge>
+    <Badge><Mono>v4.2</Mono></Badge>
+    <Button variant="primary" onClick={set(local.opened, local.opened + 1)}>Open <Em>all</Em></Button>
+  </Row>
+  <Grid class="grid-cols-2 gap-3">
+    <Stat value={local.opened} delta={1}><Label>Opened <Em>today</Em></Label></Stat>
+    <Stat label="Tasks" value={len(local.tasks)} />
+  </Grid>
+  <Card description="Due this week">
+    <Title>Tasks for <Strong>you</Strong> and <Link to="doc:team">your team</Link></Title>
+    <List items={local.tasks}>
+      <Strong>{item.title}</Strong> by {item.due}, <Link to={item.url}>open</Link>
+    </List>
+  </Card>
+  <Table rows={local.orders}>
+    <Column key="id" label="Order"><Mono>{row.id}</Mono></Column>
+    <Column key="customer" label="Customer"><Strong>{row.customer}</Strong>{row.late ? " (late)" : ""}</Column>
+    <Column key="total" label="Total" format="currency" align="right" />
+  </Table>
+</View>

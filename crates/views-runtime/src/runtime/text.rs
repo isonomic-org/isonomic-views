@@ -1,7 +1,7 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Text content, and the items of `For` and the rows of `Table`.
+//! Text content, and the items of `For` and `List` and the rows of `Table`.
 
 use std::{
     collections::{HashMap, hash_map::DefaultHasher},
@@ -77,6 +77,13 @@ impl Runtime {
     /// sorted or paged.
     pub fn row_frames(&self, id: NodeId, frame: &Frame) -> Vec<Frame> {
         self.frames_over(id, "rows", "row", frame).0
+    }
+
+    /// Frames for the items of a `List` whose children draw them: each item as `item` and its position
+    /// as `index`, in the order of `items`, at most `max_list` of them. A `key` on the List
+    /// names the List among its siblings, so it does not key the items.
+    pub fn list_frames(&self, id: NodeId, frame: &Frame) -> Vec<Frame> {
+        self.frames_over(id, "items", "item", frame).0
     }
 
     /// Frames for the items of list prop `prop` of `id`: each item under the node's `as`
@@ -157,8 +164,7 @@ impl Runtime {
                 });
                 // A blank key counts as none, and a key seen before gets its count, so
                 // every item has its own instance and keeps it while the rest move.
-                let key = n
-                    .has("key")
+                let key = (n.has("key") && !n.is("List"))
                     .then(|| self.eval_in(id, "key", &f).to_text())
                     .filter(|k| !k.trim().is_empty());
                 let mut h = DefaultHasher::new();

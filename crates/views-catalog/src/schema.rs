@@ -20,6 +20,10 @@ pub fn json_schema() -> Value {
     defs.insert("text".into(), json!({"type": "string"}));
     // One shared list: the icon set is large, and several props take an icon.
     defs.insert("icon".into(), json!({"enum": icons::icons()}));
+    // The props every element accepts are written once and referred to from each component.
+    for p in UNIVERSAL {
+        defs.insert(p.name.into(), prop_schema(p.ty, p.literal_only, p.doc));
+    }
     let mut any_node = Vec::new();
     for c in COMPONENTS {
         let mut props = Map::new();
@@ -28,6 +32,13 @@ pub fn json_schema() -> Value {
         // `key` names rows), as `Component::prop` finds it.
         for p in c.props.iter().chain(UNIVERSAL.iter()) {
             if props.contains_key(p.name) {
+                continue;
+            }
+            if UNIVERSAL.iter().any(|u| std::ptr::eq(u, p)) {
+                props.insert(
+                    p.name.into(),
+                    json!({"$ref": format!("#/$defs/{}", p.name)}),
+                );
                 continue;
             }
             let mut s = prop_schema(p.ty, p.literal_only, p.doc);
@@ -45,6 +56,7 @@ pub fn json_schema() -> Value {
                 json!({"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/text"}, {"$ref": "#/$defs/expr"}]}})
             }
             Children::Inline => json!({"type": "array", "items": {"$ref": "#/$defs/inline"}}),
+            Children::Styled => json!({"type": "array", "items": {"$ref": "#/$defs/styled"}}),
             // A menu's items may stand inside `If`, `Else` and `For` in the menu, so their
             // children also allow a `MenuItem`; the validator checks that a menu is around it.
             Children::Any if matches!(c.tag, "If" | "Else" | "For") => {
@@ -85,6 +97,13 @@ pub fn json_schema() -> Value {
     inline.push(json!({"$ref": "#/$defs/text"}));
     inline.push(json!({"$ref": "#/$defs/expr"}));
     defs.insert("inline".into(), json!({"anyOf": inline}));
+    let mut styled: Vec<Value> = crate::STYLE_TAGS
+        .iter()
+        .map(|t| json!({"$ref": format!("#/$defs/{t}")}))
+        .collect();
+    styled.push(json!({"$ref": "#/$defs/text"}));
+    styled.push(json!({"$ref": "#/$defs/expr"}));
+    defs.insert("styled".into(), json!({"anyOf": styled}));
     json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": format!("isonomic:views/catalog/{VERSION}"),
