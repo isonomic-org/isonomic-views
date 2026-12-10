@@ -45,7 +45,7 @@ pub const RATING: Component = Component {
     role: "slider",
     children: Children::None,
     parent: None,
-    doc: "A row of stars. Stores how many are lit; pressing the last lit star lowers it by one.",
+    doc: "A row of stars. Stores how many are lit, 0 to `max`. The arrows, Home, End and a digit set it; pressing a lit star sets one below it, so pressing the last lit star lowers it by one.",
     props: &[
         p("bind", Bind("number"), "Where the rating is stored."),
         p("max", Number, "Number of stars, 1 to 10 (default 5)."),

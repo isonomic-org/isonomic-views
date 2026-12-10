@@ -5,6 +5,18 @@ workspace shares one version.
 
 ## Unreleased
 
+### Breaking
+
+- `views_catalog::Children` has a new variant `Styled` and is now `#[non_exhaustive]`, so later
+  policies do not break a host: a `match` over it outside the catalog needs a `_` arm.
+  Before: `enum Children { None, Text, Inline, Any, Only(..) }`, matched exhaustively; after:
+  `#[non_exhaustive] enum Children { None, Text, Inline, Styled, Any, Only(..) }`, matched with
+  a `_ => ..` arm. `Badge` and `Button` children are `Styled` (were `Text`), `Callout` is
+  `Inline` (was `Text`), `List` is `Inline` (was `None`), `Stat` is `Only(["Chart", "Label"])`
+  (was `Only(["Chart"])`).
+- `style::callout_accent(t)` is replaced by `style::callout_colors(t, tone)`, which gives the
+  text, fill and border of every tone.
+
 ### Added
 
 - `Runtime::apply(next, patches)` takes a change as the patches an `Artifact` returned with
@@ -17,6 +29,10 @@ workspace shares one version.
   prop. `Badge` and `Button` take the style tags, never a `Link`.
 - `Children::Styled`, `STYLE_TAGS` and the schema's `$defs/styled`; the diagnostic code
   `ignored-prop` (a prop a child takes the place of); `Runtime::list_frames`.
+- `ViewPane::ringed`: whether the last frame drew a field's control with the invalid look.
+- `Runtime::fit_text`, `Runtime::max_text` and `views_runtime::cut_text`: the text limit
+  applied to a value before it is stored.
+- A digit key sets a focused `Rating` to that many stars.
 
 ### Changed
 
@@ -31,24 +47,19 @@ workspace shares one version.
   unchanged, and the schema is about 17 KB smaller (245 KB of its 256 KB budget). A host that
   reads a prop's `description` from the schema follows that `$ref` for these two. The `key`
   description is shorter.
+- A field with an error draws the danger ring on `NumberInput`, `Select`, `Combobox` and
+  `DatePicker` too, also as opener buttons in a contained pane.
+- A field or an action no longer stores a text longer than the text limit (16 KB): the text
+  is cut to the limit and a `limit-text` warning says so. A text field shows at most the
+  limit.
 
 ### Fixed
 
 - A link pressed in one paragraph is followed when another paragraph with links is on the
   view; before, the other paragraph's release let it go. A link in a clickable table row no
   longer clicks the row as well.
-
-### Breaking
-
-- `views_catalog::Children` has a new variant `Styled` and is now `#[non_exhaustive]`, so later
-  policies do not break a host: a `match` over it outside the catalog needs a `_` arm.
-  Before: `enum Children { None, Text, Inline, Any, Only(..) }`, matched exhaustively; after:
-  `#[non_exhaustive] enum Children { None, Text, Inline, Styled, Any, Only(..) }`, matched with
-  a `_ => ..` arm. `Badge` and `Button` children are `Styled` (were `Text`), `Callout` is
-  `Inline` (was `Text`), `List` is `Inline` (was `None`), `Stat` is `Only(["Chart", "Label"])`
-  (was `Only(["Chart"])`).
-- `style::callout_accent(t)` is replaced by `style::callout_colors(t, tone)`, which gives the
-  text, fill and border of every tone.
+- A `SegmentedControl` whose value is none of its options no longer draws its first option
+  as chosen.
 
 ## 1.0.0-rc.5 (2026-12-09)
 

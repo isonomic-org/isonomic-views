@@ -186,7 +186,7 @@ impl Runtime {
             .errors
             .borrow()
             .get(&key)
-            .is_some_and(|d| d.code == "action" || d.code == "expr-syntax")
+            .is_some_and(|d| matches!(d.code.as_str(), "action" | "expr-syntax" | "limit-text"))
         {
             self.errors.borrow_mut().remove(&key);
         }
@@ -199,7 +199,16 @@ impl Runtime {
                 continue;
             }
             self.over_cap.set(false);
+            self.text_cut.set(false);
             let eff = self.action(c, frame, event);
+            if self.text_cut.take() {
+                let mut d =
+                    Diagnostic::new("limit-text", Severity::Warning, self.cut_message(prop));
+                if let Some(n) = self.doc.nodes.get(&id) {
+                    d = d.on(n);
+                }
+                self.errors.borrow_mut().insert(key.clone(), d);
+            }
             if let Effect::Error(msg)
             | Effect::Host {
                 ok: false,
@@ -290,7 +299,10 @@ impl Runtime {
             Ok(p)
         };
         let set = |p: Vec<String>, v: Value| -> Result<Effect, String> {
+            // No action stores a text longer than the text limit.
+            let (v, cut) = self.fit_text(v);
             self.set(&p, v.clone())?;
+            self.text_cut.set(self.text_cut.get() || cut);
             Ok(Effect::Set {
                 path: p.join("."),
                 value: v,

@@ -120,6 +120,16 @@ limit stores only a write that brings it back under. A loop variable shadows a s
 the same name, so inside `<For as="local">` the path `local` is the item, for writes as for
 reads. A list that does not parse runs nothing and records an `expr-syntax` diagnostic.
 
+No write by a field or an action stores a text longer than the text limit, `max_text`
+(16 KB): `set`, `toggle`, `append` and `remove` from an action, and `Runtime::write_bind` from a field, cut every text
+in the value they store (a text, or one inside a list or a record) to its first `max_text`
+bytes, on a character boundary, and store the rest of the value as it is. A cut is a
+`limit-text` warning on the node: for an action list until its next run, for a write through
+`bind` until the node's next write that needs no cut. A text of exactly `max_text` bytes is
+stored whole. A formula cannot build a longer text in the first place (see
+[expressions.md](expressions.md)), so a cut text comes from outside the view: `event`, `data`
+or state the host put there. `Runtime::fit_text` and `cut_text` give the same cut.
+
 `notify` gives `Effect::Notify { text, tone }` for the renderer to show. The tone is `info`,
 `success`, `warning` or `danger`; anything else is `info`. One action list shows at most
 `MAX_NOTICES` (3), and a text is cut to `MAX_NOTICE_CHARS` (240).

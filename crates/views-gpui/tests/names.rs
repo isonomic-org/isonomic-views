@@ -182,6 +182,46 @@ fn a_date_picker_is_named() {
     named_free("DatePicker", "bind={local.d}", Role::ComboBox);
 }
 
+fn a_date_range_picker_is_named() {
+    named("DatePicker", "bind={local.d} range", Role::Button);
+    named_free("DatePicker", "bind={local.d} range", Role::ComboBox);
+}
+
+fn a_date_and_time_picker_is_named() {
+    named("DatePicker", "bind={local.d} time", Role::Button);
+    named_free("DatePicker", "bind={local.d} time", Role::ComboBox);
+}
+
+/// Every `type` of text field carries its label as its name, on the input role of its kind.
+fn every_kind_of_text_field_is_named() {
+    for (kind, role) in [
+        ("password", Role::PasswordInput),
+        ("email", Role::EmailInput),
+        ("search", Role::SearchInput),
+    ] {
+        named(
+            "TextField",
+            &format!(r#"bind={{local.t}} type="{kind}""#),
+            role,
+        );
+    }
+}
+
+/// A field in a form, with a required mark, help and an error, is still named by its label
+/// alone.
+fn a_field_with_help_and_an_error_is_named() {
+    named(
+        "NumberInput",
+        r#"bind={local.n} required description="Help." error="Wrong.""#,
+        Role::SpinButton,
+    );
+    named(
+        "Rating",
+        r#"bind={local.r} required description="Help." error="Wrong.""#,
+        Role::Slider,
+    );
+}
+
 fn a_time_picker_is_named() {
     named("TimePicker", "bind={local.h}", Role::TimeInput);
 }
@@ -224,8 +264,21 @@ fn contained_controls_are_named() {
         ("DatePicker", "bind={local.d}"),
         ("TimePicker", "bind={local.h}"),
         ("TextField", "bind={local.t}"),
+        ("TextArea", "bind={local.t}"),
+        ("NumberInput", "bind={local.n}"),
+        (
+            "Combobox",
+            r#"bind={local.many} multiple options={["a", "b"]}"#,
+        ),
+        ("DatePicker", "bind={local.d} range"),
+        ("DatePicker", "bind={local.d} time"),
         ("Checkbox", "bind={local.on}"),
+        ("Switch", "bind={local.on}"),
         ("RadioGroup", r#"bind={local.s} options={["a", "b"]}"#),
+        ("Slider", "bind={local.n}"),
+        ("Rating", "bind={local.r}"),
+        ("TagInput", "bind={local.tags}"),
+        ("CodeInput", "bind={local.code}"),
     ] {
         named_contained(tag, attrs);
     }
@@ -245,6 +298,19 @@ const CASES: &[Case] = &[
     ("a_slider_is_named", a_slider_is_named),
     ("a_rating_is_named", a_rating_is_named),
     ("a_date_picker_is_named", a_date_picker_is_named),
+    ("a_date_range_picker_is_named", a_date_range_picker_is_named),
+    (
+        "a_date_and_time_picker_is_named",
+        a_date_and_time_picker_is_named,
+    ),
+    (
+        "every_kind_of_text_field_is_named",
+        every_kind_of_text_field_is_named,
+    ),
+    (
+        "a_field_with_help_and_an_error_is_named",
+        a_field_with_help_and_an_error_is_named,
+    ),
     ("a_time_picker_is_named", a_time_picker_is_named),
     ("a_tag_input_is_named", a_tag_input_is_named),
     ("a_code_input_is_named", a_code_input_is_named),

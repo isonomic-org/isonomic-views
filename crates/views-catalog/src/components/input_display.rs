@@ -247,7 +247,7 @@ pub const SEGMENTED_CONTROL: Component = Component {
     role: "radiogroup",
     children: Children::None,
     parent: None,
-    doc: "A row of mutually exclusive buttons.",
+    doc: "A row of mutually exclusive buttons. A value that is none of the options shows no button chosen.",
     props: &[
         p("bind", Bind("text"), "Where the chosen value is stored."),
         p("options", List, "Texts, or records {label, value}.").required(),

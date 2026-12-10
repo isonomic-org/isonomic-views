@@ -251,6 +251,18 @@ pub fn hairline() -> Pixels {
     px(1.)
 }
 
+/// The look the library gives a field with an error, its danger ring, around `el`: a
+/// control the library draws without one of its own, such as an opener button.
+pub fn invalid_ring(el: ui::AnyElement, cx: &App) -> ui::AnyElement {
+    use ui::{IntoElement, ParentElement};
+    ui::div()
+        .w_full()
+        .rounded(cx.theme().radius)
+        .shadow(ui::component::look::surface::field_invalid(cx))
+        .child(el)
+        .into_any_element()
+}
+
 /// The thickness of the ring around a picked swatch: half a spacing step.
 pub fn ring() -> Pixels {
     px(UNIT / 2.)
