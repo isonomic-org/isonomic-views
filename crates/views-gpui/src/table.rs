@@ -7,20 +7,20 @@
 //! cells are text a reader can select.
 
 use ui::{
-    AnyElement, ClickEvent, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, TestSupportExt, Window,
+    AnyElement, ClickEvent, Context, FontWeight, InteractiveElement, IntoElement, KeyDownEvent,
+    ParentElement, ScrollHandle, StatefulInteractiveElement, Styled, TestSupportExt, Window,
     component::{
         Disableable, Icon, Sizable,
         button::{Button, ButtonVariants},
         h_flex, v_flex,
     },
-    div,
+    div, px,
 };
 use views_expr::Value;
-use views_ir::{Kind, NodeId};
-use views_runtime::{Frame, Sort};
+use views_ir::NodeId;
+use views_runtime::{Frame, Inst, Sort};
 
-use crate::{ViewPane, style};
+use crate::{ViewPane, style, table_cols::shown_texts, table_keys::cursor_at};
 
 /// A part of a table a reader can press. For tests.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,9 +54,21 @@ pub(crate) struct TableState {
     /// The sort the reader picked; `None` until a header is clicked, then the `sort` prop
     /// no longer counts.
     sort: Option<Option<Sort>>,
-    page: usize,
+    pub(crate) page: usize,
     /// What the last frame showed.
-    last: Option<TableView>,
+    pub(crate) last: Option<TableView>,
+    /// The row the keys move from, by its instance (which follows its `key`), and its place
+    /// in `seq` then, for when it goes.
+    pub(crate) cursor: Option<Inst>,
+    pub(crate) cursor_at: usize,
+    /// That row's position in `rows`, and whether its focus ring showed. For tests.
+    pub(crate) cursor_row: Option<(usize, bool)>,
+    /// The rows the filter kept, in the order shown, across every page; and the page size.
+    pub(crate) seq: Vec<Inst>,
+    pub(crate) size: usize,
+    /// The text of each totals cell, when a column has a total.
+    pub(crate) totals: Option<Vec<String>>,
+    pub(crate) scroll: Option<ScrollHandle>,
 }
 
 /// The table as a reader sees it now. For tests and the report.
@@ -70,101 +82,7 @@ pub struct TableView {
     pub rows: Vec<usize>,
 }
 
-struct Col {
-    key: String,
-    label: String,
-    format: String,
-    align: String,
-    sortable: bool,
-    /// The `Column` node whose children draw each cell.
-    cell: Option<NodeId>,
-    /// Those children are only text and inline tags: one paragraph per cell.
-    sentence: bool,
-}
-
 impl ViewPane {
-    fn columns(&self, id: NodeId, frame: &Frame, rows: &[Value]) -> Vec<Col> {
-        let all = self.flag(id, "sortable", frame);
-        let doc = self.rt.doc();
-        let kids: Vec<NodeId> = doc
-            .node(id)
-            .map(|n| n.children.clone())
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|k| doc.node(*k).is_some_and(|c| c.is("Column")))
-            .collect();
-        if !kids.is_empty() {
-            return kids
-                .into_iter()
-                .map(|k| {
-                    let key = self.s(k, "key", frame).unwrap_or_default();
-                    let filled = self.written(k);
-                    let sentence = doc.node(k).is_some_and(|c| {
-                        c.children.iter().all(|g| {
-                            doc.node(*g).is_none_or(|g| {
-                                g.kind != Kind::Element
-                                    || views_runtime::INLINE_TAGS.contains(&g.tag.as_str())
-                            })
-                        })
-                    });
-                    Col {
-                        label: self.s(k, "label", frame).unwrap_or_else(|| key.clone()),
-                        format: self.s(k, "format", frame).unwrap_or_default(),
-                        align: self.s(k, "align", frame).unwrap_or_default(),
-                        sortable: !key.is_empty()
-                            && if self.rt.has(k, "sortable") {
-                                self.flag(k, "sortable", frame)
-                            } else {
-                                all
-                            },
-                        cell: filled.then_some(k),
-                        sentence,
-                        key,
-                    }
-                })
-                .collect();
-        }
-        let plain = |key: String| Col {
-            label: key.clone(),
-            format: String::new(),
-            align: String::new(),
-            sortable: all,
-            cell: None,
-            sentence: false,
-            key,
-        };
-        match self.rt.eval(id, "columns", frame) {
-            Value::List(l) => l
-                .iter()
-                .map(|c| match c {
-                    Value::Map(_) => {
-                        let key = c.field("key").to_text();
-                        let label = c.field("label");
-                        let own = c.field("sortable");
-                        Col {
-                            label: if label.is_null() {
-                                key.clone()
-                            } else {
-                                label.to_text()
-                            },
-                            format: c.field("format").to_text(),
-                            align: c.field("align").to_text(),
-                            sortable: if own.is_null() { all } else { own.truthy() },
-                            cell: None,
-                            sentence: false,
-                            key,
-                        }
-                    }
-                    other => plain(other.to_text()),
-                })
-                .collect(),
-            _ => match rows.first() {
-                Some(Value::Map(m)) => m.keys().cloned().map(plain).collect(),
-                _ => vec![],
-            },
-        }
-    }
-
     pub(crate) fn table(
         &mut self,
         id: NodeId,
@@ -174,7 +92,7 @@ impl ViewPane {
     ) -> AnyElement {
         let theme = style::tokens(cx);
         // `rows` is evaluated once, by the runtime, which keeps at most `max_list` of them
-        // and says so when it drops the rest.
+        // and says so when it drops the rest. Rows that are not a list are no rows.
         let frames = self.rt.row_frames(id, frame);
         self.rows.note(id, frame, &frames);
         let max = self.rt.limits().max_list;
@@ -184,15 +102,30 @@ impl ViewPane {
             .collect();
         let cols = self.columns(id, frame, &rows);
         let key = self.key(id, frame);
-        if rows.is_empty() {
-            // Keep the reader's sort and page: `rows` is often empty for a moment while it
-            // reloads. Only what the last frame showed goes.
+        let state = self.tables.get(&key).cloned().unwrap_or_default();
+        let sort = state
+            .sort
+            .clone()
+            .unwrap_or_else(|| self.s(id, "sort", frame).and_then(|s| Sort::parse(&s)))
+            .filter(|s| cols.iter().any(|c| c.key == s.key));
+        let mut order = views_runtime::order(&rows, sort.as_ref());
+        // The filter keeps rows by the text their cells show; sort and pages come after.
+        let q = self.s(id, "filter", frame);
+        if let Some(q) = q.as_deref().and_then(views_runtime::filter_text) {
+            order.retain(|&i| views_runtime::keeps(&shown_texts(&cols, &rows[i]), &q));
+        }
+        if order.is_empty() {
+            // Keep the reader's sort, page and row: `rows` is often empty for a moment while
+            // it reloads. Only what the last frame showed goes.
             if let Some(st) = self.tables.get_mut(&key) {
                 st.last = None;
             }
-            let empty = self
-                .s(id, "empty", frame)
-                .unwrap_or_else(|| "No rows.".into());
+            let none = if rows.is_empty() {
+                "No rows."
+            } else {
+                "No rows match."
+            };
+            let empty = self.s(id, "empty", frame).unwrap_or_else(|| none.into());
             self.note(id, frame, &empty);
             return div()
                 .p_3()
@@ -201,19 +134,26 @@ impl ViewPane {
                 .child(empty)
                 .into_any_element();
         }
-        let state = self.tables.get(&key).cloned().unwrap_or_default();
-        let sort = state
-            .sort
-            .clone()
-            .unwrap_or_else(|| self.s(id, "sort", frame).and_then(|s| Sort::parse(&s)))
-            .filter(|s| cols.iter().any(|c| c.key == s.key));
-        let order = views_runtime::order(&rows, sort.as_ref());
         let size = self
             .num(id, "pageSize", frame)
             .filter(|n| n.is_finite() && *n >= 1.0)
             .map_or(0, |n| n.min(max as f64) as usize);
         let page = views_runtime::page(order.len(), size, state.page);
         let shown: Vec<usize> = order[page.start..page.end].to_vec();
+        let clickable = self.rt.has(id, "onRowClick");
+        let focus = clickable.then(|| self.table_focus(&key, cx));
+        let seq: Vec<Inst> = order.iter().map(|&i| frames[i].inst.clone()).collect();
+        let at = cursor_at(
+            &state,
+            &seq,
+            focus.as_ref().is_some_and(|f| f.is_focused(window)),
+            page.start,
+        );
+        let ring = at.filter(|_| {
+            focus.as_ref().is_some_and(|f| f.is_focused(window)) && window.last_input_was_keyboard()
+        });
+        let totals = self.totals(&cols, &rows, &order);
+        let scroll = state.scroll.clone().unwrap_or_default();
         // Keep the page the reader asked for, not the one it was clamped to: when `rows`
         // shrinks for a moment, the reader's page comes back with them.
         self.tables.insert(
@@ -225,10 +165,16 @@ impl ViewPane {
                     pages: page.pages,
                     rows: shown.clone(),
                 }),
+                cursor: at.map(|p| seq[p].clone()),
+                cursor_at: at.unwrap_or(state.cursor_at),
+                cursor_row: at.map(|p| (order[p], ring.is_some())),
+                seq,
+                size,
+                totals: totals.clone(),
+                scroll: Some(scroll.clone()),
                 ..state
             },
         );
-        let clickable = self.rt.has(id, "onRowClick");
 
         let mut header = h_flex()
             .bg(theme.table_head)
@@ -291,6 +237,9 @@ impl ViewPane {
             if pos % 2 == 1 {
                 row = row.bg(theme.table_even);
             }
+            if ring == Some(page.start + pos) {
+                row = row.relative().child(style::row_ring(&theme));
+            }
             for (j, c) in cols.iter().enumerate() {
                 let d = div().flex_1().min_w_0().px_3().py_2();
                 let d = if c.align == "right" {
@@ -322,7 +271,8 @@ impl ViewPane {
                         )
                     }
                     None => {
-                        let text = format_cell(&r.field(&c.key), &c.format);
+                        let text =
+                            views_runtime::cell_text(&views_runtime::cell(r, &c.key), &c.format);
                         // Keyed on the row's frame (see `table_text_id`), so a selection
                         // follows the row.
                         d.truncate().child(self.text_el(id, &rf, j, text, cx))
@@ -330,12 +280,21 @@ impl ViewPane {
                 };
                 row = row.child(d);
             }
-            if clickable {
+            if let Some(focus) = focus.clone() {
                 let ev = r.clone();
+                let (k, at) = (key.clone(), page.start + pos);
                 row = row
                     .cursor_pointer()
                     .hover(|s| s.bg(theme.table_hover))
-                    .on_click(cx.listener(move |this, click: &ClickEvent, _, cx| {
+                    .on_click(cx.listener(move |this, click: &ClickEvent, window, cx| {
+                        // The row pressed is where the keys go on from.
+                        if let Some(st) = this.tables.get_mut(&k) {
+                            st.cursor = Some(rf.inst.clone());
+                            st.cursor_at = at;
+                        }
+                        // After the text under the pointer has taken the view's focus.
+                        let focus = focus.clone();
+                        window.defer(cx, move |window, cx| window.focus(&focus, cx));
                         // A release that followed a link in a cell is the link's.
                         let at = click.mouse_position();
                         let link = this.followed_at.as_ref().map(|(i, p)| (i, Some(*p)));
@@ -349,14 +308,40 @@ impl ViewPane {
             body.push(row.test_support());
         }
 
+        // With `height`, only the rows scroll, so the header (and the totals) stay put; the
+        // header and the rows share one width, so their columns line up.
+        let mut rows_el = v_flex().id(self.eid_as("tb-", id, frame)).w_full();
+        if let Some(h) = self.s(id, "height", frame) {
+            rows_el = rows_el
+                .max_h(px(views_catalog::size_px(&h)))
+                .overflow_y_scroll()
+                .track_scroll(&scroll);
+        }
         let mut table = v_flex()
+            .id(self.eid_as("tt-", id, frame))
+            .test_support()
             .w_full()
             .border_1()
             .border_color(theme.border)
             .rounded(theme.radius)
             .overflow_hidden()
             .child(header)
-            .children(body);
+            .child(rows_el.children(body));
+        if let Some(focus) = &focus {
+            let f = frame.clone();
+            let focus2 = focus.clone();
+            table = table.track_focus(focus).on_key_down(cx.listener(
+                move |this, ev: &KeyDownEvent, window, cx| {
+                    if focus2.is_focused(window) && this.table_key(id, &f, ev, cx) {
+                        cx.stop_propagation();
+                        cx.notify();
+                    }
+                },
+            ));
+        }
+        if let Some(t) = totals {
+            table = table.child(self.totals_row(id, frame, &cols, t, cx));
+        }
         let range = views_runtime::page_text(&page, order.len());
         if size > 0 {
             let (back, forward) = style::step_icons();
@@ -407,7 +392,7 @@ impl ViewPane {
         let note = if size > 0 {
             range
         } else {
-            format!("{} rows", rows.len())
+            format!("{} rows", order.len())
         };
         self.note(id, frame, &note);
         table.into_any_element()
@@ -455,19 +440,5 @@ impl ViewPane {
             .filter(|((n, _), st)| *n == id && st.last.is_some())
             .min_by(|a, b| a.0.1.cmp(&b.0.1))
             .and_then(|(_, st)| st.last.clone())
-    }
-}
-
-fn format_cell(v: &Value, format: &str) -> String {
-    match (format, v) {
-        ("currency", Value::Num(n)) => views_expr::currency(*n, "USD", None),
-        ("number", Value::Num(n)) => views_expr::grouped(*n, if n.fract() == 0.0 { 0 } else { 2 }),
-        ("percent", Value::Num(n)) => views_expr::percent(*n, 0),
-        ("date", Value::Date(d)) => views_expr::format_date(*d, "MMM d, yyyy"),
-        ("date", Value::Str(s)) => views_expr::parse_date(s).map_or_else(
-            || s.to_string(),
-            |d| views_expr::format_date(d, "MMM d, yyyy"),
-        ),
-        _ => v.to_text(),
     }
 }

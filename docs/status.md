@@ -2,6 +2,40 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-10 · Table: filter, rows by keyboard, totals, a header that stays
+
+- Added: `Table filter`, a text (usually bound to a `TextField`'s state): the rows where some
+  cell's shown text contains it, ignoring case and the spaces around it. Sort, pages and
+  totals apply after it; when nothing matches the `empty` text shows, by default "No rows
+  match.". The pane's note counts the kept rows.
+- Added: rows by keyboard in a table with `onRowClick`: one Tab stop; Up, Down, Home and End
+  move between the kept rows (turning the page, scrolling a capped body), Enter runs
+  `onRowClick` with the row as `event`. The current row follows its row's `key` across
+  streamed rows, re-sorts and data changes; the row now at its place takes over when it goes.
+  The focus ring (the `ring` token, new in `style::Tokens`) shows on it only after keyboard
+  input. The table's keys do not reach the view's `onKey`, and Enter with no current row
+  does nothing.
+- Added: `Column total` (and `total` in a `columns` record): `sum`, `avg`, `min`, `max` or
+  `count`, drawn in a last row over the kept rows of every page. Numbers only, NaN skipped, in
+  the column's format; no number gives an empty cell; `count` counts cells with a value and is
+  a plain whole number. A total is formatted once from the raw numbers and covers the rows kept
+  under the list limit, as the drawn rows do.
+- Added: `Table height` (`xs` to `xl`): the rows grow to that height and then scroll between a
+  header and a totals row that stay. Header and rows share one width in equal column shares,
+  so they stay aligned as rows stream in.
+- Added: a dotted column key follows a path (`customer.name`); a field of exactly that name
+  wins. Sort and filter read it too. `views_runtime` exports `cell`, `cell_text`,
+  `filter_text`, `keeps` and `Total` for these rules.
+- Stated and tested: rows that are not a list, rows that are not records, missing keys, mixed
+  types under a number column, and wide tables with long text, which are cut to one line in
+  equal column shares (no wrap, no sideways scroll inside a table). See
+  `docs/spec/renderer-tables.md`.
+- Deviation: the header does not stick inside an author's `ScrollArea`; the renderer has no
+  sticky positioning for a part of a child, so the header stays only with the table's own
+  `height`. The current row is not exposed to assistive technology as the active row, and
+  Page Up and Page Down are not bound. Window tests in `tests/table_rows.rs` are headless;
+  the light and dark screenshots of the ring were not taken on this machine.
+
 ## 2026-12-10 · A search field in contained lists, list icons checked, touch through gesture recognition, alt text for refused pictures
 
 - Added: the lists of a `Combobox` and of a multiple `Select` in a contained pane have a
@@ -69,126 +103,11 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Spec pages that name the hidden hooks (`hover_id`, `link_look`, `ringed`, `fixtures`) say
   they are test hooks outside the stable API.
 
-## 2026-12-09 · Inline tags in more places
+## Inline tags, fields, patches and 1.0.0-rc.5 (9 December 2026)
 
-- Added: `Callout` takes text, `{expressions}` and the six inline tags as one paragraph, drawn
-  as `Text` draws it (links through the host, the link tokens over the tone's colour). Its
-  title and text join the window's selection in their place, the title on its own line;
-  `select-none` on the callout leaves both out. Role `note`; the callout reports its plain
-  text.
-- Added: a `List` with children draws them as each item's text, in place of the record's
-  `title`, with `item` and `index` in scope (`Runtime::list_frames`); a link in an item runs its
-  actions with that item. A table `Column` of text and inline tags is one paragraph per cell,
-  on the row's frame; a value holding markup is shown as written.
-- Added: `Title` (only in a `Card`) and `Label` (only in a `Stat`) take the place of the plain
-  `title` and `label` props, with inline tags (`Label` without `Link`). One each; with one the
-  prop is `ignored-prop` (new code); a `Stat` needs one of the two.
-- Added: `Badge` and `Button` take the style tags (`Children::Styled`, `STYLE_TAGS`,
-  `$defs/styled`); a `Link` inside, also inside a style tag, is `invalid-child`. Their labels
-  are styled text that is not selectable; a styled button is named by its plain text.
-- Fixed: a followed link marks only the table row of its own loop instance, and the next
-  press anywhere clears the mark, so a link followed outside a row never swallows a later
-  row click at the same point.
-- Changed: `Children` is `#[non_exhaustive]`.
-- Fixed: with two paragraphs holding links on a view, a press on the first one's link was let
-  go by the second paragraph's release-outside handler, so the link was never followed; each
-  paragraph now lets go only of its own link. A table row ignores the release that followed a link
-  in one of its cells, so the link does not also click the row (stopping the event there would
-  leave the window's own press handling half done).
-- Deviations: the library's alert takes its message only as a string or a markdown text view,
-  so the engine draws the callout itself in the alert's layout and tone colours
-  (`style::callout_colors`; the icon sits 2 px lower than the alert's 5 px, from the spacing
-  scale). The library's tag does not shrink, so a long badge keeps its width and is not cut
-  with an ellipsis (as before). List items take their template from the List's own children,
-  as a `Column` does, instead of a separate item tag. A `Title` is drawn in the card's header
-  with no heading role of its own, as the `title` prop was. To make room in the schema, the
-  props every element accepts are written once (`$defs/class`, `$defs/key`, referred to by
-  `$ref` from each component) and the `key` description is shorter: 245,055 bytes of the
-  262,144-byte budget.
-- Tests: `crates/views-catalog/tests/inline_places.rs` (each place validates; a `Link` in a
-  badge, button or label is `invalid-child` once; other elements stay `invalid-child`; a
-  column mixing components and inline tags; `Title` and `Label` rules; `item` scope; every
-  prefix of the new corpus view is checked without a panic; catalog, schema and guide agree),
-  `crates/views-runtime/tests/list_items.rs` (frames per item, runs from the template not the
-  value, the List's ID while streaming), `crates/views-gpui/tests/inline_places.rs` (selection
-  order and text of each place, `select-none`, links followed in a callout, a list item and a
-  table cell without a row click, two linked paragraphs, badge and button labels, the new
-  corpus view `rich-labels` streamed 7 characters at a time). Tests that compare window
-  pictures do not run on this machine (the renderer stops with an illegal instruction); they
-  run in CI. The existing callout picture tests in `overlay_props.rs` are among them.
-
-## 2026-12-09 · Fields: rings, the text limit, names, segmented controls and ratings
-
-- A field with an error draws the library's danger ring on `NumberInput`, a one-choice
-  `Select` and `DatePicker` (one day, a range, a day and time), as text fields, time
-  pickers and tag inputs already did. The library's combobox (a `Combobox`, a `Select` with
-  `multiple`) has no invalid look, so the pane draws the same ring around it, and around the
-  opener button of a select, combobox or date picker in a contained pane
-  (`style::invalid_ring`). `ViewPane::ringed` tells a test which controls the last frame
-  ringed. Deviation: the library tells assistive technology nothing of the invalid state,
-  and the ring itself is checked through `ringed`, not in pixels (screenshots do not run on
-  every machine).
-- No field or action stores a text longer than the text limit (16 KB): `write_bind` and the
-  storing actions cut every text in the value to its first 16 KB on a character boundary
-  (`Runtime::fit_text`, `views_runtime::cut_text`) and leave a `limit-text` warning; a text
-  field shows and holds at most the limit, also when state from outside the view is longer,
-  and `onChange`, `onSubmit`, `onFocus` and `onBlur` get the cut text. Deviation: a typed
-  letter at the limit is dropped without a warning, since nothing new is stored.
-- Every control kind has a test that its label is its accessible name, now also each `type`
-  of text field, a date range and a date-and-time picker, a field with help and an error,
-  and more controls in a contained pane.
-- A `SegmentedControl` whose value is none of its options draws no segment chosen, so a
-  required one that a form counts as empty looks empty.
-- `Rating`: a digit sets that many stars (above `max` sets `max`, 0 clears); the arrows,
-  Home and End are the library's. Decided and documented: a press on the current value
-  does not clear it but lowers it by one (a press on a lit star sets one below it). A value
-  is shown rounded half away from zero within 0 to `max` (3.5 shows 4, -1 shows 0, 99 shows
-  `max`) and never written back. Deviation: the hover preview is the library's and is
-  checked only for storing nothing; its lit stars are not read by a test.
-- Tests: `crates/views-runtime/tests/text_limit.rs`, `crates/views-gpui/tests/field_rings.rs`,
-  `crates/views-gpui/tests/rating.rs`, more cases in `crates/views-gpui/tests/names.rs`.
-
-## 2026-12-09 · The runtime takes a change as patches
-
-- Changed: after a streamed chunk, a replaced source or an edit, the view pane no longer
-  copies the whole node map into the runtime. `Runtime::apply(next, patches)` copies only the
-  nodes the patches name (with the parents whose child lists change and everything under a
-  removed node), drops the parsed formulas, cached values, diagnostics and repeated-key
-  warnings of removed nodes only, re-checks the action lists of the nodes it copied and asks
-  the host only for the data names those nodes read. `Runtime::set_doc` stays the full path
-  and gives the same result. The work is that of the patches, plus copying the child list of
-  each parent they touch (a row added to a list of 700 copies that list once) and the map's
-  list of diagnostics.
-- Changed: the runtime keeps its parsed formulas and cached values per node, so the entries
-  of a removed node go without a sweep over the others.
-- Added: `Runtime::doc_work` (hidden; for tests) counts the nodes and table entries document
-  updates looked at. One row streamed into a view of over 2,000 nodes costs `apply` 10 and
-  `set_doc` about 3,500.
-- Left as before: the artifact still keeps its own map, so the runtime's map is a second copy
-  that `apply` keeps in step (one clone per touched node, not one per change); merging the
-  root's starting records still compares them in full when the root's start is evaluated, and
-  requests still waiting are checked one by one. Patches that do not lead to the new map are
-  caught only when the maps then differ in size; the whole map is taken then and
-  `Runtime::fallbacks` (hidden; for tests) counts it. Builds with debug assertions also
-  check that the maps are equal, so wrong patches that keep the size fail in tests.
-- Tests: `crates/views-runtime/tests/patches.rs` (every corpus view streamed one character
-  at a time and every line removed, swapped and put back, plus one edit: map, diagnostics,
-  state, data, every value and the number of evaluations equal those of `set_doc`; a starting
-  field added by patches is merged; one streamed row and one removed row of a view of over
-  2,000 nodes stay within a few units of work per patch while `set_doc` passes 2,000;
-  patches that do not fit fall back to the whole map; no fallback while streaming or
-  editing); `crates/views-runtime/tests/patch_scenarios.rs` (requests waiting when their
-  node leaves, action-list syntax errors fixed, broken and removed, a formula changed on the
-  same node, repeated keys, a denied data name on the view as a whole);
-  `crates/views-runtime/tests/patch_random.rs` (60 mixed changes per corpus view and seed
-  under tight limits). The existing stability and state tests pass unchanged.
-
-## 2026-12-09 · 1.0.0-rc.5
-
-- Every crate is at 1.0.0-rc.5; `CHANGELOG.md` has its section, with a Breaking entry for
-  the failed `Effect::Host` of an answer at once that cannot be stored. The sections for
-  1.0.0-rc.4 and 1.0.0-rc.3 moved to `docs/changelog-1.0.0-rc.4.md`.
-  `docs/integration.md` pins the tag `v1.0.0-rc.5`.
+Inline tags in more places, field rings, the text limit, names, segmented controls and
+ratings, the runtime taking a change as patches, and 1.0.0-rc.5 are in
+[status-v1-12.md](status-v1-12.md).
 
 ## Forms, cut frames, crossed bounds and moved cards (9 December 2026)
 

@@ -59,6 +59,8 @@ pub struct Tokens {
     pub table_hover: Hsla,
     pub table_foot: Hsla,
     pub table_foot_foreground: Hsla,
+    /// The keyboard focus ring.
+    pub ring: Hsla,
     pub chart: [Hsla; 5],
     /// The grid lines behind a chart.
     pub chart_grid: Hsla,
@@ -159,6 +161,7 @@ pub fn tokens(cx: &App) -> Tokens {
         table_hover: t.table_hover,
         table_foot: t.table_foot,
         table_foot_foreground: t.table_foot_foreground,
+        ring: t.ring,
         chart: [t.chart_1, t.chart_2, t.chart_3, t.chart_4, t.chart_5],
         chart_grid: t.chart_grid,
         accordion: *t.tokens.accordion,
@@ -262,6 +265,15 @@ pub fn invalid_ring(el: ui::AnyElement, cx: &App) -> ui::AnyElement {
         .shadow(ui::component::look::surface::field_invalid(cx))
         .child(el)
         .into_any_element()
+}
+
+/// A table row's focus ring, inside the (relative) row.
+pub fn row_ring(t: &Tokens) -> ui::Div {
+    let mut d = ui::div().absolute().inset_0().border_color(t.ring);
+    let w = Some(ring().into());
+    let b = &mut d.style().border_widths;
+    (b.top, b.right, b.bottom, b.left) = (w, w, w, w);
+    d
 }
 
 /// The thickness of the ring around a picked swatch: half a spacing step.

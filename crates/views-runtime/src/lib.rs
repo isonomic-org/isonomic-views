@@ -32,6 +32,7 @@ mod runtime;
 mod slot;
 mod store;
 mod table;
+mod table_cells;
 
 pub use action_args::action_arity;
 pub use actions::{ACTIONS, Effect};
@@ -64,4 +65,5 @@ pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime, cut_text};
 pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};
 pub use table::{Page, Sort, order, page, page_text};
+pub use table_cells::{Total, cell, cell_text, filter_text, keeps};
 pub use views_expr::Value;
