@@ -188,6 +188,26 @@ impl ViewPane {
             .map(|c| views_catalog::resolve_class(c, self.width))
     }
 
+    /// Whether `id` lays out in a row: the nearest parent that draws a box is a `Row` or a
+    /// `Stack`. `If`, `Else` and `For` draw no box of their own.
+    fn in_a_row(&self, id: NodeId) -> bool {
+        let doc = self.rt.doc();
+        let mut at = doc.node(id).and_then(|n| n.parent);
+        while let Some(p) = at.and_then(|p| doc.node(p)) {
+            match p.tag.as_str() {
+                "If" | "Else" | "For" => at = p.parent,
+                t => return matches!(t, "Row" | "Stack"),
+            }
+        }
+        false
+    }
+
+    /// The class words applied to `e` (see [`style::apply`]), with a capped box held to its
+    /// height in a column (see [`style::hold`]).
+    pub(crate) fn classed<E: Styled>(&self, e: E, class: Option<&str>, cx: &ui::App) -> E {
+        style::hold(style::apply(e, class, cx), self.in_row)
+    }
+
     pub(crate) fn note(&mut self, id: NodeId, frame: &Frame, text: &str) {
         if frame.inst.0.is_empty() || !self.shown.contains_key(&id) {
             self.shown.insert(id, text.to_string());
@@ -243,8 +263,11 @@ impl ViewPane {
             self.no_select = !on;
         }
         self.one_line |= style::truncates(class.as_deref());
+        // Whether this element lays out in a row holds for it alone.
+        let outer = (outer.0, outer.1, self.in_row);
+        self.in_row = self.in_a_row(id);
         let el = self.tagged(&n, class, &theme, frame, window, cx);
-        (self.no_select, self.one_line) = outer;
+        (self.no_select, self.one_line, self.in_row) = outer;
         el
     }
 
@@ -261,7 +284,8 @@ impl ViewPane {
         let el: AnyElement = match n.tag.as_str() {
             "View" => {
                 let kids = self.kids(id, frame, window, cx);
-                let e = style::apply(v_flex().w_full().gap_3().p_4(), class.as_deref(), cx)
+                let e = self
+                    .classed(v_flex().w_full().gap_3().p_4(), class.as_deref(), cx)
                     .id(self.eid(id, frame))
                     .test_support()
                     .children(kids);
@@ -286,7 +310,7 @@ impl ViewPane {
                 if self.flag(id, "wrap", frame) {
                     e = e.flex_wrap();
                 }
-                let e = style::apply(e, class.as_deref(), cx).children(kids);
+                let e = self.classed(e, class.as_deref(), cx).children(kids);
                 self.hovered(e, id, frame, cx)
             }
             "Col" => {
@@ -299,7 +323,7 @@ impl ViewPane {
                     _ => e,
                 };
                 e = justify(e, self.s(id, "justify", frame).as_deref());
-                let e = style::apply(e, class.as_deref(), cx).children(kids);
+                let e = self.classed(e, class.as_deref(), cx).children(kids);
                 self.hovered(e, id, frame, cx)
             }
             "Form" => self.form_el(id, frame, class.as_deref(), window, cx),
@@ -337,7 +361,7 @@ impl ViewPane {
                     }
                     e = e.child(head);
                 }
-                let e = style::apply(e, class.as_deref(), cx).children(kids);
+                let e = self.classed(e, class.as_deref(), cx).children(kids);
                 self.hovered(e, id, frame, cx)
             }
             "Tabs" => self.tabs_el(id, frame, window, cx),
@@ -356,7 +380,7 @@ impl ViewPane {
             "ScrollArea" => self.scroll_el(id, frame, class.as_deref(), window, cx),
             "Sticky" => {
                 let kids = self.kids(id, frame, window, cx);
-                style::apply(v_flex().gap_2(), class.as_deref(), cx)
+                self.classed(v_flex().gap_2(), class.as_deref(), cx)
                     .children(kids)
                     .into_any_element()
             }
@@ -371,7 +395,7 @@ impl ViewPane {
                     3 => e.text_lg(),
                     _ => e.text_base(),
                 };
-                let e = style::apply(e, class.as_deref(), cx);
+                let e = self.classed(e, class.as_deref(), cx);
                 self.clamped(id, frame, clamp, e, cx)
             }
             "Text" => {
@@ -388,7 +412,7 @@ impl ViewPane {
                 if let Some(w) = self.s(id, "weight", frame) {
                     e = style::weight(e, &w);
                 }
-                let e = style::apply(e, class.as_deref(), cx);
+                let e = self.classed(e, class.as_deref(), cx);
                 self.clamped(id, frame, clamp, e, cx)
             }
             "Markdown" => self.markdown_el(id, frame, class.as_deref(), cx),
@@ -407,7 +431,8 @@ impl ViewPane {
                     e = e.child(div().text_xs().text_color(theme.muted_foreground).child(l));
                 }
                 let body = self.text_el(id, frame, 0, t, cx);
-                style::apply(e.child(body), class.as_deref(), cx).into_any_element()
+                self.classed(e.child(body), class.as_deref(), cx)
+                    .into_any_element()
             }
             "Slot" => self.slot_el(id, frame, window, cx),
             "Menu" => {

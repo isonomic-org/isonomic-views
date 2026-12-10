@@ -56,7 +56,9 @@ impl ViewPane {
         self.forms.push((id, frame.clone()));
         let kids = self.kids(id, frame, window, cx);
         self.forms.pop();
-        let mut el = style::apply(v_flex().w_full().gap_3(), class, cx).children(kids);
+        let mut el = self
+            .classed(v_flex().w_full().gap_3(), class, cx)
+            .children(kids);
         // A submit stopped by the form itself, not by a field, says why under the fields.
         if let Some(note) = self.rt.form_note(id, frame) {
             let t = style::tokens(cx);

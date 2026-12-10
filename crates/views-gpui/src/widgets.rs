@@ -266,7 +266,7 @@ impl ViewPane {
             (false, _) if self.holds_start(id) => div().self_start(),
             (false, _) => div(),
         };
-        style::apply(wrap, class.as_deref(), cx)
+        self.classed(wrap, class.as_deref(), cx)
             .child(el)
             .into_any_element()
     }

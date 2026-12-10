@@ -106,7 +106,8 @@ files do.
 | Public API before 1.0: growable enums and host-built structs `#[non_exhaustive]`, setters and constructors in place of struct literals, test hooks hidden; README "Stability" | | merged (#181) |
 | Search field in the contained `Combobox` list; unknown `List` item icons warned; touch tested through the window's gesture recognition; alt text for a refused Markdown picture | | merged (#182) |
 | `Table`: filter by text, rows by keyboard, a totals row, a header that stays over scrolling rows (`height`), dotted keys, data edges and wide tables stated | | merged (#183) |
-| Overlay focus and keys: tooltips on keyboard focus, wrapped and hidden by Escape or a press; focus into and back out of dialogs; dialog and popover edges; menu letters, Home, End and Space; Tab order kept across streaming and edits | | this pull request |
+| Overlay focus and keys: tooltips on keyboard focus, wrapped and hidden by Escape or a press; focus into and back out of dialogs; dialog and popover edges; menu letters, Home, End and Space; Tab order kept across streaming and edits | | merged (#184) |
+| Layout: a `max-h-*` container scrolls; `Grid tracks` with `cols`, `min` or spans warned; grid tracks, heights and `Stack` specified | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

@@ -67,7 +67,7 @@ impl ViewPane {
                     .text_sm()
                     .text_color(theme.muted_foreground)
                     .child(notice);
-                let e = style::apply(e, class.as_deref(), cx);
+                let e = self.classed(e, class.as_deref(), cx);
                 return self.slot_group(id, frame, label, e);
             }
         };
@@ -84,7 +84,9 @@ impl ViewPane {
                 .rounded(theme.radius)
                 .into_any_element(),
         };
-        let e = style::apply(div().w_full(), class.as_deref(), cx).child(body);
+        let e = self
+            .classed(div().w_full(), class.as_deref(), cx)
+            .child(body);
         self.slot_group(id, frame, label, e)
     }
 

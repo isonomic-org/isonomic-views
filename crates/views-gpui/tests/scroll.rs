@@ -81,6 +81,112 @@ fn max_h_grows_to_the_cap_then_scrolls() {
     assert!((many - 96.).abs() <= 1., "30 rows: {many}");
 }
 
+/// Given a `Col`, a `Card`, a `Row` and a `Grid` each with `max-h-24` and 30 buttons, when
+/// drawn, then each stops at 96 px with its last button out of sight, and after the wheel
+/// turns over it far past the end, its last button shows: a capped container scrolls.
+fn a_capped_container_scrolls() {
+    for (open, close) in [
+        ("<Col class=\"max-h-24\">", "</Col>"),
+        ("<Card class=\"max-h-24\">", "</Card>"),
+        ("<Row wrap class=\"max-h-24\">", "</Row>"),
+        ("<Grid cols={1} class=\"max-h-24\">", "</Grid>"),
+    ] {
+        let src = format!(
+            r#"<View version="0.1">{open}{}{close}<Button>after</Button></View>"#,
+            rows(30)
+        );
+        let mut s = Shown::open(&src, 600., 900.);
+        let codes = s.codes();
+        assert!(codes.is_empty(), "{open}: {codes:?}");
+        let (first, after) = (s.bounds("Button", 0), s.bounds("Button", 30));
+        let h = f(after.origin.y - first.origin.y) - 12.;
+        assert!(h <= 97., "{open}: {h} px, not capped at 96");
+        assert!(
+            !s.visible("Button", 29),
+            "{open}: the last row is hidden at first"
+        );
+        let over = s.eid("Button", 0);
+        s.wheel(over, 0., -5000.);
+        assert!(
+            s.visible("Button", 29),
+            "{open}: the last row shows after the turn"
+        );
+        assert!(s.visible("Button", 30), "{open}: the button after stays");
+    }
+}
+
+/// Given a `Col class="max-h-12"` with 10 rows inside a `Col` or a `ScrollArea` with
+/// `max-h-24` and 20 more rows, when the wheel turns over the inner one far past its end,
+/// then the outer one moves too: its last row shows.
+fn a_capped_container_inside_another_hands_the_wheel_on() {
+    for (open, close) in [
+        ("<Col class=\"max-h-24\">", "</Col>"),
+        ("<ScrollArea class=\"max-h-24\">", "</ScrollArea>"),
+    ] {
+        let src = format!(
+            r#"<View version="0.1">{open}<Col class="max-h-12">{}</Col>{}{close}</View>"#,
+            rows(10),
+            rows(20)
+        );
+        let mut s = Shown::open(&src, 600., 900.);
+        let codes = s.codes();
+        assert!(codes.is_empty(), "{open}: {codes:?}");
+        assert!(
+            !s.visible("Button", 29),
+            "{open}: the outer end is hidden at first"
+        );
+        let over = s.eid("Button", 0);
+        s.wheel(over, 0., -5000.);
+        assert!(
+            s.visible("Button", 29),
+            "{open}: the outer end shows after the turn"
+        );
+    }
+}
+
+/// Given a `Col class="max-h-24"` of 30 rows turned down a little by the wheel, when the
+/// view draws again after a state change elsewhere, then the rows stay where the wheel left
+/// them: the scroll offset is kept.
+fn a_capped_container_keeps_its_offset_when_drawn_again() {
+    let src = format!(
+        r#"<View version="0.1" local={{{{ n: 0 }}}}><Col class="max-h-24">{}</Col><Button onClick={{set(local.n, local.n + 1)}}>again</Button><Text>{{local.n}}</Text></View>"#,
+        rows(30)
+    );
+    let mut s = Shown::open(&src, 600., 900.);
+    let top = s.bounds("Button", 0).origin.y;
+    let over = s.eid("Button", 0);
+    s.wheel(over, 0., -40.);
+    let turned = s.bounds("Button", 0).origin.y;
+    assert!(
+        f(top - turned) > 10.,
+        "the wheel moved the rows: {top:?} to {turned:?}"
+    );
+    let again = s.eid("Button", 30);
+    s.click(again);
+    assert_eq!(s.get(&["local", "n"]), views_expr::Value::Num(1.0));
+    let after = s.bounds("Button", 0).origin.y;
+    assert!(near(after, turned), "kept: {turned:?}, now {after:?}");
+}
+
+/// Given a `Row` of two `Card class="max-h-64"`, each with a line of text far wider than
+/// half the 600 px window and a button, when drawn, then the cards share the row: the
+/// second card's button starts in the right half of the window, ends inside it and shows.
+fn capped_cards_in_a_row_share_its_width() {
+    let words = "wide ".repeat(20);
+    let card = format!(r#"<Card class="max-h-64"><Text>{words}</Text><Button>in</Button></Card>"#);
+    let src = format!(r#"<View version="0.1"><Row>{card}{card}</Row></View>"#);
+    let mut s = Shown::open(&src, 600., 900.);
+    let codes = s.codes();
+    assert!(codes.is_empty(), "{codes:?}");
+    let b = s.bounds("Button", 1);
+    let (start, end) = (f(b.origin.x), f(b.origin.x + b.size.width));
+    assert!(
+        (300. ..=600.).contains(&start) && end <= 600.,
+        "the second button spans {start} to {end}, not in the right half"
+    );
+    assert!(s.visible("Button", 1), "the second card's button shows");
+}
+
 const STICKY: &str = r#"<View version="0.1"><ScrollArea height="sm"><Sticky><Button>head</Button></Sticky>ROWS</ScrollArea></View>"#;
 
 /// Given a `ScrollArea` whose first child is a `Sticky`, when the
@@ -157,6 +263,19 @@ fn main() {
             (
                 "max_h_grows_to_the_cap_then_scrolls",
                 max_h_grows_to_the_cap_then_scrolls,
+            ),
+            ("a_capped_container_scrolls", a_capped_container_scrolls),
+            (
+                "a_capped_container_inside_another_hands_the_wheel_on",
+                a_capped_container_inside_another_hands_the_wheel_on,
+            ),
+            (
+                "capped_cards_in_a_row_share_its_width",
+                capped_cards_in_a_row_share_its_width,
+            ),
+            (
+                "a_capped_container_keeps_its_offset_when_drawn_again",
+                a_capped_container_keeps_its_offset_when_drawn_again,
             ),
             (
                 "a_sticky_first_child_validates",

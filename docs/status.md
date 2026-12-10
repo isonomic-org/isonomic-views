@@ -2,6 +2,28 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-10 · Grid tracks, heights and Stack stated and tested
+
+- Changed: a `Row`, `Col`, `Card` or `Grid` with `max-h-N` grows with its content to the cap
+  and then scrolls with the wheel; it was cut off. In a column a capped box does not
+  shrink below its height, so one inside another keeps its height and hands the wheel on
+  past its end; in a `Row` or `Stack` it still shrinks in width, so capped boxes side by
+  side share the row. The offset is kept when the view draws again. Tested headless in `tests/scroll.rs`.
+- Changed: a `Grid` without `tracks` now runs an `onHover` written on it (the validator
+  still calls the prop `unknown-prop` there).
+- Added: `ignored-prop` for a `Grid` with `tracks` that also sets `cols` or `min`, or whose
+  cell has a span class, unless the literal `tracks` is a `bad-value` (the grid then uses
+  `cols` and `min`). The `ignored-prop` description now covers class words.
+- Stated in `docs/spec/renderer-layout.md`: `Grid min`, row span, the `tracks` vocabulary
+  (1 to 6 words from `1fr` to `6fr`, no pixels or `auto`), `min-h-*`, `max-h-*`, `aspect-*`
+  and `Stack` placement and presses. These were built before; their window tests pass.
+- Internal: the class mapping moved from `style.rs` to `style/classes.rs` (no theme read
+  there), to keep `style.rs` under the size limit.
+- Deviation: the layout engine's grid takes only equal columns, so `tracks` is drawn as rows
+  of cells that grow by their shares; spans and `min` do not apply there (hence the
+  warning), and a `Grid` with `tracks` and `max-h-N` cuts instead of scrolling. A `View`
+  with `max-h-N` is not tested.
+
 ## 2026-12-10 · Overlay focus and keys: tooltips, dialogs, popovers and menus
 
 - Added: a `Tooltip` shows its text while one of its children has the focus the keyboard gave
