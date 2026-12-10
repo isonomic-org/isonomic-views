@@ -196,7 +196,12 @@ fn closing_a_dialog_gives_the_focus_back() {
         // The window gives the focus back once its dialog has finished closing.
         wait(&mut s);
         assert_eq!(s.read(|p, _| p.open_dialogs()), 0, "{}", mode(c));
-        assert_eq!(s.local("closed"), Value::Num(1.0), "{}: not by the reader", mode(c));
+        assert_eq!(
+            s.local("closed"),
+            Value::Num(1.0),
+            "{}: not by the reader",
+            mode(c)
+        );
         assert!(has_focus(&mut s, "Button", 0), "{}: after Done", mode(c));
     }
 }

@@ -283,3 +283,7 @@ harness = false
 [[test]]
 name = "overlay_keys"
 harness = false
+
+[[test]]
+name = "overlay_edges"
+harness = false
