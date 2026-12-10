@@ -168,6 +168,25 @@ fn a_capped_container_keeps_its_offset_when_drawn_again() {
     assert!(near(after, turned), "kept: {turned:?}, now {after:?}");
 }
 
+/// Given a `Row` of two `Card class="max-h-64"`, each with a line of text far wider than
+/// half the 600 px window and a button, when drawn, then the cards share the row: the
+/// second card's button starts in the right half of the window, ends inside it and shows.
+fn capped_cards_in_a_row_share_its_width() {
+    let words = "wide ".repeat(20);
+    let card = format!(r#"<Card class="max-h-64"><Text>{words}</Text><Button>in</Button></Card>"#);
+    let src = format!(r#"<View version="0.1"><Row>{card}{card}</Row></View>"#);
+    let mut s = Shown::open(&src, 600., 900.);
+    let codes = s.codes();
+    assert!(codes.is_empty(), "{codes:?}");
+    let b = s.bounds("Button", 1);
+    let (start, end) = (f(b.origin.x), f(b.origin.x + b.size.width));
+    assert!(
+        (300. ..=600.).contains(&start) && end <= 600.,
+        "the second button spans {start} to {end}, not in the right half"
+    );
+    assert!(s.visible("Button", 1), "the second card's button shows");
+}
+
 const STICKY: &str = r#"<View version="0.1"><ScrollArea height="sm"><Sticky><Button>head</Button></Sticky>ROWS</ScrollArea></View>"#;
 
 /// Given a `ScrollArea` whose first child is a `Sticky`, when the
@@ -249,6 +268,10 @@ fn main() {
             (
                 "a_capped_container_inside_another_hands_the_wheel_on",
                 a_capped_container_inside_another_hands_the_wheel_on,
+            ),
+            (
+                "capped_cards_in_a_row_share_its_width",
+                capped_cards_in_a_row_share_its_width,
             ),
             (
                 "a_capped_container_keeps_its_offset_when_drawn_again",

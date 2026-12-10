@@ -53,10 +53,9 @@ pub fn apply<E: Styled>(mut e: E, class: Option<&str>, cx: &App) -> E {
             Utility::MinH(n) => e.min_h(size(n)),
             // Grows to the cap, then scrolls; the renderer gives a capped container the ID
             // that keeps its scroll offset (see `scrolls`).
+            // How it shrinks in its parent is up to `hold`.
             Utility::MaxH(n) => {
-                // It does not shrink below that in its parent either, so a capped box
-                // inside another capped box keeps its height and the outer one scrolls.
-                let mut e = e.max_h(size(n)).flex_shrink_0();
+                let mut e = e.max_h(size(n));
                 e.style().overflow.x = Some(Overflow::Hidden);
                 e.style().overflow.y = Some(Overflow::Scroll);
                 e
@@ -134,6 +133,18 @@ pub fn weight<E: Styled>(e: E, w: &str) -> E {
         "semibold" => e.font_weight(ui::FontWeight::SEMIBOLD),
         "bold" => e.font_weight(ui::FontWeight::BOLD),
         _ => e.font_weight(ui::FontWeight::NORMAL),
+    }
+}
+
+/// A box that `apply` capped with `max-h-N` does not shrink in a parent that lays out as a
+/// column, so a capped box inside another capped box keeps its height and the outer one
+/// scrolls. In a row (`in_row`) it shrinks in width like any other box, so capped boxes side
+/// by side share the row.
+pub fn hold<E: Styled>(mut e: E, in_row: bool) -> E {
+    if !in_row && scrolls(&mut e) {
+        e.flex_shrink_0()
+    } else {
+        e
     }
 }
 

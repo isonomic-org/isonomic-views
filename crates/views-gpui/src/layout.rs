@@ -69,7 +69,7 @@ impl ViewPane {
         let kids = self.kids(id, frame, window, cx);
         let gap = style::step(3);
         if let Some(shares) = self.s(id, "tracks", frame).and_then(|t| tracks(&t)) {
-            return tracks_el(&shares, kids, gap, class, cx);
+            return tracks_el(&shares, kids, gap, class, self.in_row, cx);
         }
         let min = (self.s(id, "min", frame))
             .and_then(|m| m.parse::<u16>().ok())
@@ -90,7 +90,7 @@ impl ViewPane {
             cols = cols.min((((w + gap.as_f32()) / col).floor() as u16).max(1));
             e = e.child(self.measure(at, cx));
         }
-        let e = style::apply(e.grid_cols(cols), class, cx).children(kids);
+        let e = self.classed(e.grid_cols(cols), class, cx).children(kids);
         self.hovered(e, id, frame, cx)
     }
 
@@ -133,7 +133,7 @@ impl ViewPane {
             body = body.child(placed(place.unwrap_or("top-start"), el));
         }
         // The stack is no wider than its box, so a sized first child sets its size.
-        style::apply(h_flex().items_start(), class, cx)
+        self.classed(h_flex().items_start(), class, cx)
             .child(body)
             .into_any_element()
     }
@@ -184,7 +184,7 @@ impl ViewPane {
         if let Some(h) = height {
             outer = outer.h(h);
         }
-        let outer = style::apply(outer, class, cx);
+        let outer = self.classed(outer, class, cx);
         match head {
             Some(head) => outer.child(head).child(area.flex_shrink(1.).min_h_0()),
             None => outer.child(area.flex_shrink(1.).min_h_0()),
@@ -213,6 +213,7 @@ fn tracks_el(
     kids: Vec<AnyElement>,
     gap: ui::Pixels,
     class: Option<&str>,
+    in_row: bool,
     cx: &mut Context<ViewPane>,
 ) -> AnyElement {
     let mut rows = Vec::new();
@@ -229,7 +230,7 @@ fn tracks_el(
         }
         rows.push(row);
     }
-    style::apply(v_flex().w_full().gap(gap), class, cx)
+    style::hold(style::apply(v_flex().w_full().gap(gap), class, cx), in_row)
         .children(rows)
         .into_any_element()
 }

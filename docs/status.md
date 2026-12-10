@@ -5,9 +5,10 @@ What is built, newest first. Every deviation from the issues is stated here.
 ## 2026-12-10 · Grid tracks, heights and Stack stated and tested
 
 - Changed: a `Row`, `Col`, `Card` or `Grid` with `max-h-N` grows with its content to the cap
-  and then scrolls with the wheel; it was cut off. A capped box does not shrink in its
-  parent, so one inside another keeps its height and hands the wheel on past its end; the
-  offset is kept when the view draws again. Tested headless in `tests/scroll.rs`.
+  and then scrolls with the wheel; it was cut off. In a column a capped box does not
+  shrink below its height, so one inside another keeps its height and hands the wheel on
+  past its end; in a `Row` or `Stack` it still shrinks in width, so capped boxes side by
+  side share the row. The offset is kept when the view draws again. Tested headless in `tests/scroll.rs`.
 - Changed: a `Grid` without `tracks` now runs an `onHover` written on it (the validator
   still calls the prop `unknown-prop` there).
 - Added: `ignored-prop` for a `Grid` with `tracks` that also sets `cols` or `min`, or whose

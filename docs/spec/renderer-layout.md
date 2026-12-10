@@ -56,10 +56,13 @@ span class on a cell have no effect and are an `ignored-prop` warning. Any other
 
 `min-h-N` and `max-h-N` take a size step (× 4 px). A container with `max-h-N` (`Row`, `Col`,
 `Card`, a `Grid` without `tracks`, `ScrollArea`) is as tall as its content up to the cap, and then its
-content scrolls with the wheel inside it. A capped box does not shrink in its parent, so
-one inside another keeps its height, and a wheel turn past its end moves the outer one; a `ScrollArea` with `max-h-N` and no `height` does
-the same. On other elements `max-h-N` cuts what passes the cap. `aspect-W/H` takes one of
-the ratios `Image ratio` takes and sets the height from the width.
+content scrolls with the wheel inside it. A `ScrollArea` with `max-h-N` and no `height` does
+the same. In a parent that lays out as a column, a capped box does not shrink below its
+height, so one inside another capped box keeps its height, and a wheel turn past its end
+moves the outer one. In a `Row` or a `Stack`, a capped box shrinks in width like any other
+box, so capped boxes side by side share the row. On other elements `max-h-N` cuts what
+passes the cap. `aspect-W/H` takes one of the ratios `Image ratio` takes and sets the height
+from the width.
 
 ## Stack
 

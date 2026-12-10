@@ -165,6 +165,7 @@ impl ViewPane {
                     cx.notify();
                 });
             });
-        style::apply(div().w_full().child(view), class, cx).into_any_element()
+        self.classed(div().w_full().child(view), class, cx)
+            .into_any_element()
     }
 }
