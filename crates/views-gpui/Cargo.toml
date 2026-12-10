@@ -266,3 +266,11 @@ harness = false
 [[test]]
 name = "rating"
 harness = false
+
+[[test]]
+name = "contained_search"
+harness = false
+
+[[test]]
+name = "touch_gestures"
+harness = false

@@ -3,7 +3,8 @@
 
 //! The popups a contained pane draws itself (see `contain.rs`): `Popover`, `Tooltip`, and the
 //! lists of `Menu` and `Select`, which take the keys: Up and Down (Home, End) move along the
-//! rows, Enter or Space chooses, Escape closes.
+//! rows, Enter or Space chooses, Escape closes. A list with a search field (see
+//! `contain_search.rs`) leaves Space, Home and End to the field.
 
 use std::rc::Rc;
 
@@ -43,7 +44,7 @@ pub(crate) struct Row {
 }
 
 /// The row the keys start on: unset until the list is drawn.
-const UNSET: usize = usize::MAX;
+pub(crate) const UNSET: usize = usize::MAX;
 
 impl ViewPane {
     fn end_aligned(&self, id: NodeId, frame: &Frame) -> bool {
@@ -104,6 +105,7 @@ impl ViewPane {
     pub(crate) fn list_close() -> Close {
         Rc::new(|this, cx| {
             this.contain.list = None;
+            this.contain.search = None;
             cx.notify();
         })
     }
@@ -119,6 +121,7 @@ impl ViewPane {
         self.contain.list = (!open).then(|| key.clone());
         self.contain.active = UNSET;
         self.contain.rows.clear();
+        self.contain.search = None;
         if !open {
             self.popup_focus(key, cx).focus(window, cx);
         }
@@ -168,7 +171,7 @@ impl ViewPane {
             "up" => at.map_or(0, |a| a.saturating_sub(1)),
             "home" => 0,
             "end" => can.len() - 1,
-            "enter" | "space" => {
+            "enter" | "space" if key == "enter" || self.contain.search.is_none() => {
                 if let Some(a) = at {
                     self.choose(can[a], window, cx);
                 }
@@ -181,11 +184,12 @@ impl ViewPane {
         true
     }
 
-    /// The open list of the opener `key`: its rows in a popup, `role` a menu or a list box.
+    /// The open list of the opener `key`: its rows in a popup, `role` a menu or a list box,
+    /// under `head` (a search field) when there is one.
     pub(crate) fn list_popup(
         &mut self,
         key: &StateKey,
-        role: Role,
+        (role, head): (Role, Option<AnyElement>),
         rows: Vec<Row>,
         end: bool,
         cx: &mut Context<Self>,
@@ -268,6 +272,7 @@ impl ViewPane {
         let body = self
             .surface(cx)
             .p_1()
+            .children(head)
             .child(v_flex().children(els))
             .into_any_element();
         self.popup_at(
@@ -338,7 +343,7 @@ impl ViewPane {
             })
             .collect();
         let end = self.end_aligned(id, frame);
-        self.list_popup(&key, Role::Menu, rows, end, cx);
+        self.list_popup(&key, (Role::Menu, None), rows, end, cx);
         el
     }
 
@@ -397,7 +402,7 @@ impl ViewPane {
                 }
             })
             .collect();
-        self.list_popup(&key, Role::ListBox, rows, false, cx);
+        self.list_popup(&key, (Role::ListBox, None), rows, false, cx);
         el
     }
 

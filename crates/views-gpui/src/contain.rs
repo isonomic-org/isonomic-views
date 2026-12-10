@@ -65,6 +65,8 @@ pub(crate) struct Contain {
     /// Where the open list is in the stack of open popups.
     pub list_depth: usize,
     pub rows: Vec<Option<(Close, bool)>>,
+    /// The search field of the open list, when it has one (see `contain_search.rs`).
+    pub search: Option<crate::contain_search::Search>,
     /// The `Tooltip` under the pointer, and whether the last frame drew it.
     pub tip: Option<StateKey>,
     pub tip_shown: bool,
