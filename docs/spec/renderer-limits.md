@@ -7,8 +7,8 @@ Part of the [renderer](renderer.md) spec.
 The pane counts the elements it builds and checks a `FrameClock` before each node. Past
 `Limits::max_render_elements` elements or `Limits::max_render_us` (50 ms by default; the host
 sets it with `Limits::with_max_render_us`) the rest of the frame is skipped, a notice is shown,
-and `truncated()` is true; a dialog or popover starts its own count and clock. The count cuts a view at the same place on every machine, and a list as long as the
-list limit fits it; the clock is a guard against a frame that would hold the app up. The nodes
+and `truncated()` is true; a dialog or popover starts its own count and clock. The count cuts
+a view at the same place on every machine, and a list as long as the list limit fits it; the clock is a guard against a frame that would hold the app up. The nodes
 drawn are the first ones in document order; the notice is at the top of the pane. The writer
 gets a `limit` warning on the first node not drawn, saying whether the count or the clock ran
 out. A cut frame keeps the component state of the loop rows it skipped, so text typed in a row
