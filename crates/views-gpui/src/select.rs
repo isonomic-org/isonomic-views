@@ -206,7 +206,7 @@ impl Element for Selectable {
             // Selected on its own, by select all: all of it, copied whole.
             let ranges: Vec<Range<usize>> = if handle.has_local_selection(cx) {
                 handle.set_fallback_copy_text(laid.to_string(), cx);
-                vec![0..laid.len()]
+                std::iter::once(0..laid.len()).collect()
             } else {
                 shown.ranges().iter().flatten().cloned().collect()
             };

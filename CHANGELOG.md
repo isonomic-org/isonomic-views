@@ -65,6 +65,11 @@ workspace shares one version.
 
 ### Added
 
+- A `Link` inside a sentence takes the keyboard focus in document order; Enter follows it; a
+  focus ring from the `ring` token shows while the keyboard moved the focus.
+- Copying table rows gives a tab between cells and a line break between rows.
+- Select all (Cmd+A or Ctrl+A) while the view, not a field, has the focus selects all of the
+  view's selectable text; `ViewPane::select_all_text` does the same for a host.
 - A `Tooltip` shows on keyboard focus of its children, hides on Escape and on a press, and wraps
   a long text.
 - A `Dialog` moves the focus to its first control when it opens and gives it back to what had
@@ -143,6 +148,7 @@ workspace shares one version.
 
 ### Fixed
 
+- A press on a `Button` no longer clears the text selection.
 - A link pressed in one paragraph is followed when another paragraph with links is on the
   view; before, the other paragraph's release let it go. A link in a clickable table row no
   longer clicks the row as well.
