@@ -2,6 +2,40 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-10 · A search field in contained lists, list icons checked, touch through gesture recognition, alt text for refused pictures
+
+- Added: the list of a `Combobox` in a contained pane has a search field above its options,
+  as the window's own combobox list has. It takes the focus when the list opens and starts
+  empty each time; what is typed narrows the options to those whose label holds it, in any
+  case and without the spaces around it (`contain_search.rs`). Up and Down move along the
+  options left, Enter picks the one the keys are on (a choice of several stays open), Escape
+  closes; Space, Home and End stay in the field. While a search is typed the "No choice" row
+  is hidden, and with no option left the `empty` text shows under the field. The field has
+  no right-click menu, like every text field in a contained pane. Deviation: a multiple
+  `Select` keeps its list without a search field, in a contained pane as in the window,
+  whose multiple select has none either; only the combobox searches.
+- Added: the validator checks the `icon` of each item record in a `List` whose `items` are
+  written as a constant, like `items={[{title: "A", icon: "nope"}]}`: an unknown name is a
+  `bad-value` warning, "items: 'nope' is not a known icon", with the hint an `Icon name`
+  gets. A warning, since the list still draws the item with its usual marker. An empty or
+  computed name is not checked there.
+- Added: a picture in a `Markdown` body that the host refused (or whose bytes are no
+  picture) shows its alt text in muted type, where the picture would be, read out as an
+  image with that name. The library's text view has no fallback of its own for a picture
+  that fails, so the pane claims such pictures with a Markdown extension of the text view
+  and draws the alt text itself; the body is still drawn as written, and nothing is
+  fetched. Deviation: a refused picture written as an HTML `<img>` tag still draws nothing.
+- Tests: touch through the window's own gesture recognition. Raw finger events go in as the
+  platform reports them: a finger that goes down presses nothing until it lifts in place, a
+  finger that travels is a scroll and presses nothing, and a finger resting past the long
+  press time still taps when it lifts. The long press waits on the test clock, which only a
+  test moves (no real timer, no wall clock read in the tests). The recognition itself reads
+  the wall clock for the gap between two taps and the speed of a finger, and offers no way
+  to give it another clock; each case has one tap at most and a scroll presses nothing at any
+  speed, so those readings cannot change what the cases see.
+- Tests: `crates/views-gpui/tests/contained_search.rs`, `crates/views-gpui/tests/touch_gestures.rs`,
+  `crates/views-catalog/tests/list_icons.rs`, a case in `crates/views-gpui/tests/markdown.rs`.
+
 ## 2026-12-09 · Fields: rings, the text limit, names, segmented controls and ratings
 
 - A field with an error draws the library's danger ring on `NumberInput`, a one-choice
@@ -136,52 +170,10 @@ What is built, newest first. Every deviation from the issues is stated here.
   manifest and lock file; general crates such as `serde` never forbidden; the repository
   passes).
 
-## 2026-12-09 · Crossed bounds told while drawn; a disabled `SegmentedControl`; charts whole at once
+## Crossed bounds and moved cards (9 December 2026)
 
-- Added: a `NumberInput` or `Slider` whose `min` and `max` are computed and cross, like
-  `min={local.lo} max={local.hi}` with `lo` above `hi`, now gives a `bad-value` warning on the
-  node, "max: min 10 is above max 1", while the control is drawn: one per loop row, gone once
-  the bounds are in order again or the control is hidden. Constant bounds stay the validator's
-  warning, told once. The control still swaps the bounds meanwhile, and takes input between
-  them; nothing fails.
-- Fixed: `SegmentedControl disabled` was drawn and taken as enabled. Every segment is now
-  drawn disabled, and presses and keys change nothing and run no `onChange`; the cursor over
-  it is the arrow. The focus timer example keeps its length fixed while it runs.
-- Charts drawn by the library keep their appear animation off; tests now hold it: a chart
-  asks for no next frame after its first, and its first frame is the same picture with motion
-  reduced or not.
-- Tests: `crates/views-gpui/tests/crossed_bounds.rs` (writing and stepping between crossed
-  bounds, the warning once for constants, the warning for computed bounds coming and going);
-  `crates/views-gpui/tests/field_limits.rs` (a disabled `SegmentedControl` beside an enabled
-  one); `crates/views-gpui/tests/cursors.rs` (the arrow over its segments);
-  `crates/views-gpui/tests/chart.rs` (no frame asked for; the first frame the same picture
-  with motion reduced or not, a case that captures the window and runs in CI).
-
-## 2026-12-09 · Comments between expressions add no space; moved cards keep their IDs
-
-- Fixed: a comment directly between two expressions or two inline tags read as a space
-  (`{1}<!-- c -->{2}` read `1 2`). A comment right after an element or an expression (no
-  whitespace between) now joins that node's span, as a comment inside text joins the text,
-  so the gap the runtime reads as a space is whitespace only. `{1}<!-- c -->{2}` reads `12`;
-  `{1}<!-- c --> {2}` still reads `1 2`. Deviation: the span of such a node covers the
-  comment after it. A streamed view sends that wider span as a `set_meta` patch when the
-  comment arrives after the node was finished, so streaming ends with the same map as a
-  full parse. At the top level, where nothing reads the gaps, a comment joins no span.
-- Fixed: identical siblings that moved lost their IDs when matching by place claimed them
-  first: two cards swapped across a fixed sibling were rewritten in place, a reversal
-  removed and inserted cards, and random orders lost cards. Alignment now matches identical
-  finished subtrees right after keys, wherever they moved (as many as possible in order,
-  then the rest in order, so twins keep their order), and only then aligns the rest by
-  place. Of the in-order sets of identical subtrees, the one that leaves the most of the
-  rest in order wins, so a sibling edited into a copy of another keeps its place. Such a card
-  keeps its ID and arrives as a move. Streaming and edit stability are
-  unchanged (their tests pass as they were). The alignment moved to `build/align.rs`.
-- The test of every order of five keyed cards also checks that each key keeps its ID and
-  that the moves are as few as the order allows.
-- Tests: `crates/views-ir/tests/moves.rs`, `crates/views-runtime/tests/comment_gap.rs`,
-  `crates/views-ir/tests/replay.rs`, two streamed sources with comments in
-  `crates/views-ir/tests/stream.rs`; the scanner's span check allows comments after an
-  expression.
+Crossed computed bounds, a disabled `SegmentedControl`, charts whole at once, comments between
+expressions and moved cards are in [status-v1-11.md](status-v1-11.md).
 
 ## Unfinished formulas and the text cursor (9 December 2026)
 

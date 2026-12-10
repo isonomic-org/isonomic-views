@@ -51,5 +51,7 @@ and `0` shows "0".
 The marker is a bullet, or the item's number with `ordered`. A record's `icon`, when it is a
 name from the icon list, takes the bullet's place; in an ordered list the number stays and the
 icon follows it. Any other `icon` (a name outside the list, a number, null) leaves the marker
-as it is. `items` that is not a list draws as an empty list: the `empty` text, by default
+as it is. When `items` is written as a constant, the validator reports each text `icon` of an
+item record that is not in the icon list as a `bad-value` warning, "items: 'nope' is not a known
+icon", with the hint an `Icon name` gets; an empty or computed name is not checked. `items` that is not a list draws as an empty list: the `empty` text, by default
 "Nothing here yet." At most the list limit of items is drawn.

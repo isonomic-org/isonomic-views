@@ -14,6 +14,13 @@ workspace shares one version.
 - `Runtime::fit_text`, `Runtime::max_text` and `views_runtime::cut_text`: the text limit
   applied to a value before it is stored.
 - A digit key sets a focused `Rating` to that many stars.
+- In a contained pane the list of a `Combobox` has a search field that narrows its options;
+  the keys move along the options left, Enter picks and Escape closes.
+- The validator warns of an unknown `icon` in the item records of a `List` written as a
+  constant (`bad-value`, as for `Icon name`).
+- A refused picture in a `Markdown` body shows its alt text in muted type where the picture
+  would be.
+- `ViewPane::contained_rows`: how many rows the open contained list drew, for tests.
 
 ### Changed
 
