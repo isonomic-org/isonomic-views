@@ -368,6 +368,41 @@ fn a_body_in_a_loop_keeps_each_instance_apart() {
     s.fetched_nothing();
 }
 
+/// Where the window drew the element with this name, if it drew one.
+fn drawn_at(s: &mut Shown, name: &str) -> Option<ui::Bounds<ui::Pixels>> {
+    let id = ui::ElementId::Name(name.to_string().into());
+    s.cx.update_window(s.h, |_, window, _| window.try_find(id).map(|e| e.bounds()))
+        .expect("window")
+}
+
+/// A refused picture written in Markdown shows its alt text where it would be, also one
+/// named by a reference; a granted one does not, and nothing is fetched.
+fn a_refused_picture_shows_its_alt_text() {
+    const SRC: &str = r#"<View version="0.1">
+  <Markdown>{"Before ![Harbour](harbour) and ![Lost map](missing) then ![Old][o] after\n\n[o]: gone"}</Markdown>
+</View>"#;
+    let host = Rc::new(Grants::new());
+    let mut s = Shown::new(SRC, host.clone());
+    assert_eq!(
+        host.images.borrow().as_slice(),
+        ["harbour", "missing", "gone"]
+    );
+    assert!(s.drew(&harbour()), "the granted picture is drawn");
+    for at in [31, 57] {
+        let b = drawn_at(&mut s, &format!("refused-picture-{at}"));
+        assert!(
+            b.is_some_and(|b| b.size.width > px(0.)),
+            "the alt text of the picture at {at} is drawn: {b:?}"
+        );
+    }
+    assert_eq!(drawn_at(&mut s, "refused-picture-7"), None, "granted");
+    assert_eq!(
+        s.shown("Markdown").lines().next(),
+        Some("Before ![Harbour](harbour) and ![Lost map](missing) then ![Old][o] after")
+    );
+    s.fetched_nothing();
+}
+
 fn main() {
     runner::run(
         "markdown",
@@ -395,6 +430,10 @@ fn main() {
             (
                 "a_picture_the_scan_misses_is_never_fetched",
                 a_picture_the_scan_misses_is_never_fetched,
+            ),
+            (
+                "a_refused_picture_shows_its_alt_text",
+                a_refused_picture_shows_its_alt_text,
             ),
             (
                 "a_body_in_a_loop_keeps_each_instance_apart",
