@@ -177,8 +177,9 @@ fn the_empty_text_is_shown_when_there_are_no_items() {
 }
 
 /// Given 30 lists of random items (seed 5): texts, numbers, nulls, records with some of
-/// title, description, badge and icon, when drawn, then nothing panics and every title and
-/// description written as text is selectable.
+/// title, description, badge and icon, when drawn, then nothing panics, every title and
+/// description written as text is selectable, and each record with an icon outside the icon
+/// set gives one `bad-value` warning, and nothing else is reported.
 fn random_items_never_break_the_list() {
     let mut rng = Rng(5);
     let icons = ["star", "bell", "nope", "trophy"];
@@ -186,6 +187,7 @@ fn random_items_never_break_the_list() {
         let n = rng.below(6) as usize;
         let mut items = Vec::new();
         let mut want = Vec::new();
+        let mut unknown = 0;
         for i in 0..n {
             match rng.below(4) {
                 0 => {
@@ -208,6 +210,7 @@ fn random_items_never_break_the_list() {
                     }
                     if rng.below(2) == 0 {
                         let icon = icons[rng.below(4) as usize];
+                        unknown += usize::from(icon == "nope");
                         f.push(format!("icon: \"{icon}\""));
                     }
                     items.push(format!("{{{}}}", f.join(", ")));
@@ -217,7 +220,7 @@ fn random_items_never_break_the_list() {
         let src = format!("[{}]", items.join(", "));
         let mut s = list(&src, "");
         assert_eq!(s.lines(), want, "items={src}");
-        assert_eq!(s.codes(), Vec::<String>::new(), "items={src}");
+        assert_eq!(s.codes(), vec!["bad-value"; unknown], "items={src}");
     }
 }
 
