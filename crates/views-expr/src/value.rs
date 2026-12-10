@@ -7,8 +7,10 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use crate::date;
 
-/// A value. Cheap to clone: lists, maps and strings are shared.
+/// A value. Cheap to clone: lists, maps and strings are shared. More kinds of value may be
+/// added, so a `match` outside this crate needs a `_` arm.
 #[derive(Clone, Debug, PartialEq, Default)]
+#[non_exhaustive]
 pub enum Value {
     #[default]
     Null,

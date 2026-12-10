@@ -103,6 +103,7 @@ files do.
 | The runtime takes a change as patches (`Runtime::apply`): a streamed chunk costs in proportion to its patches, not to the view | | merged (#178) |
 | Fields: the danger ring on number fields, selects and date pickers; the text limit on what a field or an action stores; labels name every control kind; a segmented control on no option; rating keys and odd values | | merged (#180) |
 | Inline tags in a callout, list items, table columns, a card's `Title` and a stat's `Label`; style tags in badges and buttons | | merged (#179) |
+| Public API before 1.0: growable enums and host-built structs `#[non_exhaustive]`, setters and constructors in place of struct literals, test hooks hidden; README "Stability" | | merged (#181) |
 | Search field in the contained `Combobox` list; unknown `List` item icons warned; touch tested through the window's gesture recognition; alt text for a refused Markdown picture | | this pull request |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
@@ -180,6 +181,11 @@ files do.
 - Streaming and a full re-parse give identical maps and patches; the property tests guard it.
 - macOS CI runs on manual dispatch only. Licence GPL-3.0-or-later.
 - Changes to the contract in docs/artifact-contract.md are agreed with the Chat project first.
+- Public API (README, "Stability"): every public enum that may grow is `#[non_exhaustive]`,
+  and so is every public struct with public fields that may gain one; a struct a host builds
+  has `Default` or a constructor and `with_*` setters. A new type follows the same rule; a
+  closed enum (two states, a fixed operator set) stays exhaustive. Hooks for tests and the
+  report are `#[doc(hidden)]`.
 
 ## CI
 

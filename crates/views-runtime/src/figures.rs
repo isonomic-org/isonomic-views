@@ -108,6 +108,7 @@ pub enum Trend {
 
 /// A `Stat`'s change, ready to draw.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Delta {
     pub text: String,
     pub trend: Trend,

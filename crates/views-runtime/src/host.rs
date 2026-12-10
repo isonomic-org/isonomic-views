@@ -10,7 +10,9 @@ use views_expr::Value;
 use crate::{Reply, Request};
 
 /// Why the host did not answer a request. Shown to the view as `request.<name>.error`.
+/// More reasons may be added, so a `match` needs a `_` arm.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum HostError {
     /// The host did not grant this.
     Denied(String),
@@ -127,7 +129,10 @@ impl Host for DenyAll {}
 /// the window unless it is made `contained`. Requests named in
 /// `later` are taken for later and listed in `asked`, for the test to settle; the tickets
 /// the runtime stopped waiting for are in `cancelled`.
+///
+/// Make one with `FixtureHost::default()` and the `with_*` setters; fields may be added.
 #[derive(Debug, Default)]
+#[non_exhaustive]
 pub struct FixtureHost {
     pub data: BTreeMap<String, Value>,
     pub results: BTreeMap<String, Value>,

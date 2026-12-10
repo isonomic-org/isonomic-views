@@ -44,7 +44,9 @@ pub enum BinOp {
     Coalesce,
 }
 
+/// A parsed expression. More forms may be added, so a `match` needs a `_` arm.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum Expr {
     Lit(Value),
     Var(String),

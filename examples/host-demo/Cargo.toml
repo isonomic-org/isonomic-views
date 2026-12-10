@@ -3,6 +3,7 @@ name = "views-host-demo"
 description = "A small app that embeds an Isonomic View the way a host app does."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
 

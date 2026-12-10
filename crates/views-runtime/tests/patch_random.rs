@@ -169,11 +169,7 @@ fn step(art: &mut Artifact, cur: &mut String, pos: &mut usize, rng: &mut Rng) ->
 /// number of evaluations, and the patches always fit.
 #[test]
 fn mixed_changes_by_patches_match_taking_the_whole_map() {
-    let lim = Limits {
-        max_nodes: 40,
-        max_source: 900,
-        ..Limits::default()
-    };
+    let lim = Limits::default().with_max_nodes(40).with_max_source(900);
     for (name, src) in corpus() {
         for seed in 0..4u64 {
             let mut rng = Rng(seed * 7919 + name.len() as u64);

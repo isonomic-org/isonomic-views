@@ -10,11 +10,23 @@ use crate::{Frame, HostError, Inst, Runtime};
 /// One rendered instance of a `<Slot>`: what the host is asked to draw. `node` and `inst`
 /// identify the instance and stay the same while the view streams or is edited elsewhere, so
 /// the host can keep its own state (an editor, undo history) for it.
+/// Fields may be added; [`SlotRequest::new`] makes one, for a host's own tests.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub struct SlotRequest {
     pub node: NodeId,
     pub inst: Inst,
     pub name: String,
+}
+
+impl SlotRequest {
+    pub fn new(node: NodeId, inst: Inst, name: impl Into<String>) -> Self {
+        SlotRequest {
+            node,
+            inst,
+            name: name.into(),
+        }
+    }
 }
 
 impl Runtime {

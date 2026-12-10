@@ -39,6 +39,7 @@ fn shape(d: &Document) -> String {
                         // An expression keeps its source as written; CR is whitespace to it.
                         AttrValue::Expr(s) => format!("{{{}}}", s.replace("\r\n", "\n")),
                         AttrValue::Flag => "true".into(),
+                        _ => unreachable!("an attribute form this test does not know"),
                     };
                     out.push_str(&format!(" {}={v}", a.name));
                 }
@@ -47,6 +48,7 @@ fn shape(d: &Document) -> String {
             }
             Node::Text(t) => out.push_str(&format!("text {:?}\n", t.text)),
             Node::Expr(x) => out.push_str(&format!("expr {:?}\n", x.src.replace("\r\n", "\n"))),
+            _ => unreachable!("a node kind this test does not know"),
         }
     }
     for x in &d.diagnostics {

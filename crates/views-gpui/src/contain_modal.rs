@@ -176,7 +176,8 @@ impl ViewPane {
             Tone::Danger => ok.danger(),
             Tone::Warning => ok.warning(),
             Tone::Success => ok.success(),
-            Tone::Info => ok.primary(),
+            // Deliberate fallback for a variant a later release may add.
+            _ => ok.primary(),
         };
         let card = self
             .surface(cx)
@@ -262,10 +263,11 @@ impl ViewPane {
             .into_iter()
             .map(|(n, text, tone)| {
                 let color = match tone {
-                    Tone::Info => t.info,
                     Tone::Success => t.success,
                     Tone::Warning => t.warning,
                     Tone::Danger => t.danger,
+                    // Deliberate fallback for a variant a later release may add.
+                    _ => t.info,
                 };
                 // Announced as it appears; presses on it stay on it.
                 self.surface(cx)

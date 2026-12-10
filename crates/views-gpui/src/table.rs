@@ -429,6 +429,7 @@ impl ViewPane {
     }
 
     /// The element ID of a part of the `Table` node `id`. For tests.
+    #[doc(hidden)]
     pub fn table_part_id(&self, id: NodeId, frame: &Frame, part: TablePart) -> ui::ElementId {
         if let TablePart::Row(i) = part
             && let Some(rf) = self.rt.row_frames(id, frame).get(i)
@@ -440,12 +441,14 @@ impl ViewPane {
 
     /// The element ID of the text in column `col` of the row drawn in `row`, a frame from
     /// `row_frames`. It follows the row's `key`, not its position. For tests.
+    #[doc(hidden)]
     pub fn table_text_id(&mut self, id: NodeId, row: &Frame, col: usize) -> ui::ElementId {
         self.text_id(id, row, col)
     }
 
     /// The sort, page and rows the `Table` node `id` showed in the last frame (first
     /// instance); nothing while it has no rows. For tests and the report.
+    #[doc(hidden)]
     pub fn table_view(&self, id: NodeId) -> Option<TableView> {
         self.tables
             .iter()

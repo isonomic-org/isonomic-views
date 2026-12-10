@@ -59,17 +59,20 @@ pub(crate) fn matches(label: &str, query: &str) -> bool {
 impl ViewPane {
     /// How many rows the open contained list drew, the rules between them included. For
     /// tests.
+    #[doc(hidden)]
     pub fn contained_rows(&self) -> usize {
         self.contain.rows.len()
     }
 
     /// The text in the open list's search field, if it has one. For tests.
+    #[doc(hidden)]
     pub fn contained_search_text(&self, cx: &App) -> Option<String> {
         let s = self.contain.search.as_ref()?;
         Some(s.field.read(cx).value().to_string())
     }
 
     /// The row of the open contained list the keys are on. For tests.
+    #[doc(hidden)]
     pub fn contained_active(&self) -> usize {
         self.contain.active
     }

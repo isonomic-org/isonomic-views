@@ -8,15 +8,18 @@ use serde::{Deserialize, Serialize};
 use crate::grow::Grow;
 use crate::{Doc, Limits, Patch};
 
-/// One find-and-replace edit.
+/// One find-and-replace edit. Make one with [`Edit::new`]; fields may be added.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Edit {
     pub find: String,
     pub replace: String,
 }
 
+/// Why a list of edits was refused. More reasons may be added, so a `match` needs a `_` arm.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "error", rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum EditError {
     /// Edit `index` found nothing.
     NotFound { index: usize },

@@ -167,13 +167,7 @@ fn component_state_survives_an_edit_elsewhere() {
     let patches = cx
         .update(|cx| {
             pane.update(cx, |p, cx| {
-                p.apply_edits(
-                    &[Edit {
-                        find: "Seat cost calculator".into(),
-                        replace: "Seat pricing".into(),
-                    }],
-                    cx,
-                )
+                p.apply_edits(&[Edit::new("Seat cost calculator", "Seat pricing")], cx)
             })
         })
         .expect("edit");
@@ -249,10 +243,7 @@ fn the_render_time_limit_cuts_a_slow_view() {
         &src,
         Rc::new(DenyAll),
         MemoryStore::handle(),
-        Limits {
-            max_render_us: 8_000,
-            ..Limits::default()
-        },
+        Limits::default().with_max_render_us(8_000),
     );
     pane.set_clock(Box::new(FakeClock(Rc::new(Cell::new(0)))));
     let (_, pane) = open(&mut cx, pane);
@@ -357,10 +348,7 @@ fn the_host_draws_granted_slots_and_keeps_them_across_edits() {
     assert!(codes.contains(&"host-denied".to_string()));
     cx.update(|cx| {
         pane.update(cx, |p, cx| {
-            let edit = Edit {
-                find: "<Text>Title</Text>".into(),
-                replace: "<Text>Renamed</Text>".into(),
-            };
+            let edit = Edit::new("<Text>Title</Text>", "<Text>Renamed</Text>");
             p.apply_edits(&[edit], cx).expect("edit");
         })
     });

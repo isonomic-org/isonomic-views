@@ -19,8 +19,9 @@ use crate::{Frame, PATTERNS, Runtime, pattern_holds, pattern_text, picked_color}
 /// What an empty required field says after a stopped submit.
 pub const REQUIRED_TEXT: &str = "This field is required.";
 
-/// The first rule a field breaks.
+/// The first rule a field breaks. More rules may be added, so a `match` needs a `_` arm.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum Problem {
     /// Required, and it holds nothing.
     Required,

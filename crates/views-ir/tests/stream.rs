@@ -101,13 +101,11 @@ fn corpus_streams_match_full_reparses() {
 
 /// Small limits, so streaming crosses every one of them.
 fn tight() -> Limits {
-    Limits {
-        max_nodes: 40,
-        max_depth: 3,
-        max_source: 900,
-        max_text: 12,
-        ..Limits::default()
-    }
+    Limits::default()
+        .with_max_nodes(40)
+        .with_max_depth(3)
+        .with_max_source(900)
+        .with_max_text(12)
 }
 
 #[test]
@@ -196,11 +194,8 @@ fn edits_after_streaming_resync_and_streaming_continues() {
     let lim = Limits::default();
     let mut art = Artifact::create("", lim);
     art.append("<View><Col><Text>one</Text>");
-    art.apply_edits(&[views_ir::Edit {
-        find: "one".into(),
-        replace: "uno".into(),
-    }])
-    .unwrap();
+    art.apply_edits(&[views_ir::Edit::new("one", "uno")])
+        .unwrap();
     assert_eq!(art.full_reparses(), 1);
     let mut reference = art.doc().clone();
     for chunk in ["<Text>two", "</Text></Col>", "</View>"] {

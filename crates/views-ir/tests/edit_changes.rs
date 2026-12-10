@@ -152,13 +152,11 @@ fn random_changes_match_a_reparse_and_replay_through_patches() {
 
 #[test]
 fn random_changes_match_under_tight_limits() {
-    let tight = Limits {
-        max_nodes: 9,
-        max_depth: 2,
-        max_source: 90,
-        max_text: 7,
-        ..lim()
-    };
+    let tight = lim()
+        .with_max_nodes(9)
+        .with_max_depth(2)
+        .with_max_source(90)
+        .with_max_text(7);
     for seed in 1..=12 {
         run_random_changes(seed * 0x51ed_270b, tight, 120);
     }

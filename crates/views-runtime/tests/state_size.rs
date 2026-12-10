@@ -86,10 +86,7 @@ fn a_timer_that_appends_cannot_grow_state_without_bound() {
   <Timer every={1} onTick={append(local.log, local.log); append(local.seq, 1)} />
 </View>"#;
     let host = Rc::new(FixtureHost::default().with_time(1_794_699_000.0, 0));
-    let limits = Limits {
-        max_state_values: 2_000,
-        ..Limits::default()
-    };
+    let limits = Limits::default().with_max_state_values(2_000);
     let rt = rt_with(src, host.clone(), limits);
     for _ in 0..1200 {
         rt.tick();
@@ -143,10 +140,7 @@ fn a_record_has_a_width_limit() {
 
 #[test]
 fn text_in_a_scope_is_bounded_with_its_field_names() {
-    let limits = Limits {
-        max_state_text: 100,
-        ..Limits::default()
-    };
+    let limits = Limits::default().with_max_state_text(100);
     let rt = rt_with("<View></View>", Rc::new(DenyAll), limits);
     rt.set_state("shared.a", Value::str("x".repeat(60)))
         .unwrap();

@@ -42,6 +42,7 @@ pub use value::{Value, fmt_num};
 
 /// A syntax error, with the byte offset where it was found.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ParseError {
     pub message: String,
     pub offset: usize,

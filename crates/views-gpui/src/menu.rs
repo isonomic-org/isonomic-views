@@ -273,11 +273,13 @@ impl ViewPane {
     }
 
     /// The element ID of the button a `Menu` or `Popover` node draws. For tests.
+    #[doc(hidden)]
     pub fn opener_id(&self, id: NodeId, frame: &Frame) -> ui::ElementId {
         self.eid(id, frame)
     }
 
     /// How many popovers are open with content built. For tests and the report.
+    #[doc(hidden)]
     pub fn open_popovers(&self) -> usize {
         self.popovers.len()
     }

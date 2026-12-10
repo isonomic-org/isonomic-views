@@ -183,10 +183,7 @@ fn rows(n: usize) -> String {
 /// entries per patch, while taking the whole map looks at every node.
 #[test]
 fn a_chunk_by_patches_touches_its_patches_not_the_view() {
-    let lim = Limits {
-        max_nodes: 10_000,
-        ..Limits::default()
-    };
+    let lim = Limits::default().with_max_nodes(10_000);
     let mut pair = Pair::new(&rows(ROWS), lim);
     assert!(pair.art.doc().len() > 2_000, "{}", pair.art.doc().len());
     pair.eval_all();
@@ -205,10 +202,7 @@ fn a_chunk_by_patches_touches_its_patches_not_the_view() {
 /// at that row's nodes and entries, not at the view.
 #[test]
 fn a_removed_row_by_patches_touches_only_that_row() {
-    let lim = Limits {
-        max_nodes: 10_000,
-        ..Limits::default()
-    };
+    let lim = Limits::default().with_max_nodes(10_000);
     let src = rows(ROWS) + "</Stack></View>";
     let mut pair = Pair::new(&src, lim);
     pair.eval_all();

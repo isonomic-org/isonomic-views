@@ -296,10 +296,7 @@ fn the_reader_s_sort_and_page_outlast_rows_that_are_briefly_empty() {
 }
 
 fn a_table_over_the_list_limit_shows_the_first_rows_and_says_so_once() {
-    let limits = Limits {
-        max_list: 3,
-        ..Limits::default()
-    };
+    let limits = Limits::default().with_max_list(3);
     // A list over the limit does not build in the view, so the store holds it already.
     const SRC: &str = r#"<View version="0.1" shared={{ items: [] }}>
   <Table rows={shared.items} sortable columns={["name"]} />

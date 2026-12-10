@@ -54,16 +54,16 @@ is never stored.
 
 ## The invalid look
 
-While a field's error is not null, empty or blank (its own `error`, or the one its `Form`
-gives it), its control is drawn with the danger ring the component library gives a field
-with an error: the library's own invalid look on `TextField`, `TextArea`, `NumberInput`, a
-one-choice `Select`, `DatePicker` (one day, a range, or a day and time), `TimePicker` and
-`TagInput`'s input. The library's combobox, which a `Combobox` and a `Select` with `multiple`
-draw, has no invalid look of its own, so the pane draws the same ring around it; it does the
-same for the opener button of a `Select`, `Combobox` or `DatePicker` in a pane that contains
-its popups. The ring goes when the error does. `ViewPane::ringed` says whether the last frame
-drew a field's control with it. The library does not tell assistive technology that a field
-is invalid; the error is the text under the field.
+While a field's error is not null, empty or blank (its own `error`, or the one its `Form` gives it),
+its control is drawn with the danger ring the component library gives a field with an error: the
+library's own invalid look on `TextField`, `TextArea`, `NumberInput`, a one-choice `Select`,
+`DatePicker` (one day, a range, or a day and time), `TimePicker` and `TagInput`'s input. The
+library's combobox, which a `Combobox` and a `Select` with `multiple` draw, has no invalid look of
+its own, so the pane draws the same ring around it; it does the same for the opener button of a
+`Select`, `Combobox` or `DatePicker` in a pane that contains its popups. The ring goes when the
+error does. `ViewPane::ringed` (a test hook outside the stable API) says whether the last frame drew
+a field's control with it. The library does not tell assistive technology that a field is invalid;
+the error is the text under the field.
 
 ## Text limit
 

@@ -7,10 +7,7 @@
 use views_ir::{Artifact, Doc, Limits};
 
 fn lim(max_nodes: usize) -> Limits {
-    Limits {
-        max_nodes,
-        ..Limits::default()
-    }
+    Limits::default().with_max_nodes(max_nodes)
 }
 
 fn node_limits(d: &Doc) -> usize {

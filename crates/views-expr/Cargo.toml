@@ -3,6 +3,7 @@ name = "views-expr"
 description = "The Isonomic Views formula language: pure, total, bounded expressions."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
 

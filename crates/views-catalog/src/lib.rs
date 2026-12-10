@@ -57,8 +57,10 @@ pub const UNIVERSAL: &[Prop] = &[
     ),
 ];
 
+/// Where a component is listed. More categories may be added, so a `match` needs a `_` arm.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Category {
     Layout,
     Text,
@@ -79,8 +81,9 @@ impl Category {
     }
 }
 
-/// What a prop accepts.
+/// What a prop accepts. More types may be added, so a `match` needs a `_` arm.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Type {
     Text,
     Number,
@@ -132,7 +135,9 @@ impl Type {
     }
 }
 
+/// A prop of a component, as the catalog lists it. Fields may be added.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Prop {
     pub name: &'static str,
     pub ty: Type,
@@ -182,7 +187,9 @@ pub enum Children {
     Only(&'static [&'static str]),
 }
 
+/// A component, as the catalog lists it. Fields may be added.
 #[derive(Clone, Copy, Debug)]
+#[non_exhaustive]
 pub struct Component {
     pub tag: &'static str,
     pub category: Category,

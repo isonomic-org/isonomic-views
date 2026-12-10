@@ -64,6 +64,7 @@ let pane = cx.new(|_| ViewPane::with_host(source, host.clone(), MemoryStore::han
   implement `SharedStore` to save it (section 5).
 - `Limits::default()` caps nodes, depth, text, list length, expression steps, and the
   elements and time of one frame. The element count makes a cut the same on every machine.
+  Change a cap with its setter: `Limits::default().with_max_nodes(500)`.
 
 A `ViewPane` is an entity; put it in the app's element tree like any other
 (`.child(pane.clone())`). It fills the width and height it is given, lays out responsively,
@@ -122,7 +123,7 @@ impl Host for AppHost {
 | `image(asset)` | `Image asset`, `Avatar asset` and a picture in `Markdown`; views cannot name URLs |
 | `slot(name)` | `<Slot>`: content the app draws (`ViewPane::set_slot_content`) |
 | `notify(text)`, `confirm(text)`, `dialog(title)` | overlays outside the view's box |
-| `time()` | `today()`, `now()` and `Timer`; none means they stay null and still |
+| `time()` | `today()`, `now()` and `Timer`: `Some(Time::new(seconds, offset_minutes))`; none means they stay null and still |
 | `contain_overlays()` | `false` lets the view's popups reach over the window; `true`, the default, keeps them in the pane (below) |
 
 Return `HostError::Denied` for what the app does not grant and `HostError::Failed` for what
@@ -222,7 +223,9 @@ cx.subscribe(&pane, |app, pane, event, cx| {
 
 The usual loop: the view's `call("approve", …)` reaches `Host::call`, which changes the app's
 data; the app hears `Effect::Host { request: "call approve", ok: true, .. }` and calls
-`reload_data`. `ViewEvent` and `Effect` are `#[non_exhaustive]`, so match with a `_` arm.
+`reload_data`. `ViewEvent`, `Effect` and the other enums a host matches (`Value`, `Severity`,
+`Patch`, `HostError`, `EditError`, `Tone`, …) are `#[non_exhaustive]`, so match with a `_`
+arm.
 
 ## 7. Theme
 
@@ -254,4 +257,7 @@ Tests run headless with the `ui` crate's `test-support` feature and a software V
 on Linux. The UI platform must be created on the main thread, so such a test file sets
 `harness = false` in `Cargo.toml` and has its own `main`; see `examples/host-demo/tests/smoke.rs`.
 `FixtureHost` is a ready-made host with fixed data and results, requests answered later
-(`with_later`) and a clock that only moves when told (`with_time`, `advance`).
+(`with_later`) and a clock that only moves when told (`with_time`, `advance`). Make it with
+`FixtureHost::default()` and its `with_*` setters (`with_data`, `with_result`, `with_slot`,
+`with_image`, `contained`); a host's own tests can build a `Request` with `Request::new` and a
+`SlotRequest` with `SlotRequest::new`.
