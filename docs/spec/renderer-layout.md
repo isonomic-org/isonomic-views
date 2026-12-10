@@ -49,14 +49,15 @@ later cells flow around it in reading order.
 words, each a share from `1fr` to `6fr` (`"1fr 2fr"`, `"2fr 1fr"`, `"1fr 1fr 2fr"`). After
 the gaps, each column of a row takes its share of the width; cells fill the rows in order,
 one per track. There are no pixel values or `auto` tracks. With `tracks`, `cols`, `min` and a
-span class on a cell have no effect and are an `ignored-prop` warning; any other word is a
-`bad-value`.
+span class on a cell have no effect and are an `ignored-prop` warning. Any other word is a
+`bad-value`, and the grid then draws from `cols` and `min` with nothing ignored.
 
 ## Heights and ratio
 
 `min-h-N` and `max-h-N` take a size step (× 4 px). A container with `max-h-N` (`Row`, `Col`,
 `Card`, a `Grid` without `tracks`, `ScrollArea`) is as tall as its content up to the cap, and then its
-content scrolls with the wheel inside it; a `ScrollArea` with `max-h-N` and no `height` does
+content scrolls with the wheel inside it. A capped box does not shrink in its parent, so
+one inside another keeps its height, and a wheel turn past its end moves the outer one; a `ScrollArea` with `max-h-N` and no `height` does
 the same. On other elements `max-h-N` cuts what passes the cap. `aspect-W/H` takes one of
 the ratios `Image ratio` takes and sets the height from the width.
 

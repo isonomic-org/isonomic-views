@@ -22,9 +22,11 @@ pub(super) fn first_element(doc: &Doc, n: &Node) -> Option<NodeId> {
 }
 
 /// A `Grid` with `tracks` draws one cell per track, row by row: its `cols` and `min`, and a
-/// `col-span-N` or `row-span-N` on a cell, have no effect there and are `ignored-prop`.
+/// `col-span-N` or `row-span-N` on a cell, have no effect there and are `ignored-prop`. A
+/// literal `tracks` that is not a list of shares is a `bad-value`, and the grid falls back to
+/// `cols` and `min`, so nothing is ignored then.
 pub(super) fn check_grid(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
-    if !n.is("Grid") || !n.has("tracks") {
+    if !n.is("Grid") || !n.has("tracks") || n.prop("tracks").is_some_and(|v| !good_tracks(v)) {
         return;
     }
     let ignored = |what: &str| {

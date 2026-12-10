@@ -109,7 +109,7 @@ pub const PATTERNS: &[(&str, &str)] = &[
     ),
     (
         "min-h-N max-h-N",
-        "least and greatest height, same steps; a Row, Col, Card, Grid or ScrollArea past its max-h scrolls",
+        "least and greatest height, same steps; a Row, Col, Card, ScrollArea or a Grid without `tracks` past its max-h scrolls",
     ),
     (
         "aspect-1/1|4/3|3/2|16/9|21/9|3/4|2/3|9/16",

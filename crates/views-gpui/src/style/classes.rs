@@ -54,7 +54,9 @@ pub fn apply<E: Styled>(mut e: E, class: Option<&str>, cx: &App) -> E {
             // Grows to the cap, then scrolls; the renderer gives a capped container the ID
             // that keeps its scroll offset (see `scrolls`).
             Utility::MaxH(n) => {
-                let mut e = e.max_h(size(n));
+                // It does not shrink below that in its parent either, so a capped box
+                // inside another capped box keeps its height and the outer one scrolls.
+                let mut e = e.max_h(size(n)).flex_shrink_0();
                 e.style().overflow.x = Some(Overflow::Hidden);
                 e.style().overflow.y = Some(Overflow::Scroll);
                 e

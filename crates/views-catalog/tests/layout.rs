@@ -69,6 +69,18 @@ fn bad_layout_values_are_reported() {
 }
 
 #[test]
+fn a_bad_tracks_value_ignores_nothing() {
+    for body in [
+        r#"<Grid tracks="1fr 7fr" cols={3}><Text>a</Text></Grid>"#,
+        r#"<Grid tracks="200px" min="32"><Text class="row-span-2">a</Text></Grid>"#,
+    ] {
+        let got = codes(body);
+        assert!(got.iter().any(|c| c == "bad-value"), "{body}: {got:?}");
+        assert!(!got.iter().any(|c| c == "ignored-prop"), "{body}: {got:?}");
+    }
+}
+
+#[test]
 fn the_guide_names_the_new_words() {
     let guide = views_catalog::authoring_guide(&[]);
     for word in [

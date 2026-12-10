@@ -115,6 +115,59 @@ fn a_capped_container_scrolls() {
     }
 }
 
+/// Given a `Col class="max-h-12"` with 10 rows inside a `Col` or a `ScrollArea` with
+/// `max-h-24` and 20 more rows, when the wheel turns over the inner one far past its end,
+/// then the outer one moves too: its last row shows.
+fn a_capped_container_inside_another_hands_the_wheel_on() {
+    for (open, close) in [
+        ("<Col class=\"max-h-24\">", "</Col>"),
+        ("<ScrollArea class=\"max-h-24\">", "</ScrollArea>"),
+    ] {
+        let src = format!(
+            r#"<View version="0.1">{open}<Col class="max-h-12">{}</Col>{}{close}</View>"#,
+            rows(10),
+            rows(20)
+        );
+        let mut s = Shown::open(&src, 600., 900.);
+        let codes = s.codes();
+        assert!(codes.is_empty(), "{open}: {codes:?}");
+        assert!(
+            !s.visible("Button", 29),
+            "{open}: the outer end is hidden at first"
+        );
+        let over = s.eid("Button", 0);
+        s.wheel(over, 0., -5000.);
+        assert!(
+            s.visible("Button", 29),
+            "{open}: the outer end shows after the turn"
+        );
+    }
+}
+
+/// Given a `Col class="max-h-24"` of 30 rows turned down a little by the wheel, when the
+/// view draws again after a state change elsewhere, then the rows stay where the wheel left
+/// them: the scroll offset is kept.
+fn a_capped_container_keeps_its_offset_when_drawn_again() {
+    let src = format!(
+        r#"<View version="0.1" local={{{{ n: 0 }}}}><Col class="max-h-24">{}</Col><Button onClick={{set(local.n, local.n + 1)}}>again</Button><Text>{{local.n}}</Text></View>"#,
+        rows(30)
+    );
+    let mut s = Shown::open(&src, 600., 900.);
+    let top = s.bounds("Button", 0).origin.y;
+    let over = s.eid("Button", 0);
+    s.wheel(over, 0., -40.);
+    let turned = s.bounds("Button", 0).origin.y;
+    assert!(
+        f(top - turned) > 10.,
+        "the wheel moved the rows: {top:?} to {turned:?}"
+    );
+    let again = s.eid("Button", 30);
+    s.click(again);
+    assert_eq!(s.get(&["local", "n"]), views_expr::Value::Num(1.0));
+    let after = s.bounds("Button", 0).origin.y;
+    assert!(near(after, turned), "kept: {turned:?}, now {after:?}");
+}
+
 const STICKY: &str = r#"<View version="0.1"><ScrollArea height="sm"><Sticky><Button>head</Button></Sticky>ROWS</ScrollArea></View>"#;
 
 /// Given a `ScrollArea` whose first child is a `Sticky`, when the
@@ -193,6 +246,14 @@ fn main() {
                 max_h_grows_to_the_cap_then_scrolls,
             ),
             ("a_capped_container_scrolls", a_capped_container_scrolls),
+            (
+                "a_capped_container_inside_another_hands_the_wheel_on",
+                a_capped_container_inside_another_hands_the_wheel_on,
+            ),
+            (
+                "a_capped_container_keeps_its_offset_when_drawn_again",
+                a_capped_container_keeps_its_offset_when_drawn_again,
+            ),
             (
                 "a_sticky_first_child_validates",
                 a_sticky_first_child_validates,
