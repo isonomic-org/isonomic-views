@@ -5,16 +5,16 @@ workspace shares one version.
 
 ## 1.0.0-rc.6 (2026-12-10)
 
-The sixth release candidate, and the last planned before 1.0.0. For hosts, the headline is
-the public API made safe to grow: enums that may gain a variant and structs that may gain a
-field are `#[non_exhaustive]`, structs a host builds get constructors and `with_*` setters,
-and hooks for tests are hidden (README, "Stability"). Code that matched or built these must
-change once, as shown below; after that, a new variant, field, prop or diagnostic is a minor
-change. Besides that, the view pane hands the runtime each change as patches, so a streamed
-chunk costs what it changed; inline tags work in callouts, list items, table columns, card
-titles and stat labels; tables filter, take keys and show totals under a header that stays;
-tooltips, dialogs, popovers and menus follow the keyboard; capped containers scroll; links in
-a sentence take the focus; table rows copy with tabs; and select all selects the view's text.
+The sixth release candidate. For hosts, the headline is the public API made safe to grow: enums
+that may gain a variant and structs that may gain a field are `#[non_exhaustive]`, structs a
+host builds get constructors and `with_*` setters, and hooks for tests are hidden (README,
+"Stability"). Code that matched or built these must change once, as shown below; after that, a
+new variant, field, prop or diagnostic is a minor change. Besides that, the view pane hands the
+runtime each change as patches, so a streamed chunk costs what it changed; inline tags work in
+callouts, list items, table columns, card titles and stat labels; tables filter, take keys and
+show totals under a header that stays; tooltips, dialogs, popovers and menus follow the
+keyboard; capped containers scroll; links in a sentence take the focus; table rows copy with
+tabs; and select all selects the view's text.
 
 ### Breaking
 
@@ -65,8 +65,9 @@ a sentence take the focus; table rows copy with tabs; and select all selects the
   `.on(&node)`, `.hint(..)`, as before). Likewise `Node::new(id, kind, tag)`,
   `NodeData::new(id, kind, tag)`, `Request::new(ticket, name, &args)` and
   `SlotRequest::new(node, inst, name)`, then set the public fields; `Node::new`,
-  `NodeData::new`, `Request::new` and `SlotRequest::new` are new. Before: `Run { text, style: RunStyle::default() }`; after: compare
-  `run.text` and `run.style`.
+  `NodeData::new`, `Request::new` and `SlotRequest::new` are new. A `Run` is no longer built
+  to compare with one. Before: `assert_eq!(run, Run { text, style: RunStyle::default() })`;
+  after: `assert_eq!((run.text, run.style), (text, RunStyle::default()))`.
 - Hooks for tests and the report are `#[doc(hidden)]` and outside the stable API (they stay
   callable): on `ViewPane`, `timers`, `overlay_counts`, `open_dialogs`, `open_popovers`,
   `contained_notes_shown`, `contained_popups`, `table_view`, `month_year`, `field`, `ringed`
