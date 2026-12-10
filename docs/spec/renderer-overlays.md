@@ -32,7 +32,18 @@ open, also inside a `For`. When the reader closes it (close button, Escape, a pr
 the pane writes `false` to the bound path and runs `onClose`. `dismissible={false}` removes
 those three ways.
 
-The pane keeps its open dialogs as a stack, oldest first. The window can only close its
+When a dialog opens, the focus moves into it once its content has been drawn: to the first
+control of its content, else to the dialog itself; Tab and Shift+Tab go round inside it. When it
+closes, in any way, the focus goes back to what had it when it opened, if that is still drawn
+and not under another open dialog; else to the dialog on top, else to the view. (Over the
+window, when the reader closed it, the window gives the focus back after the dialog's closing
+transition.) A dialog whose value is true when the view loads opens on the first frames. An
+edit that removes the node of an open dialog closes it without `onClose`, and its value is left
+as it was. Content that streams into an open dialog is drawn in it; the dialog stays open and
+its fields keep their focus and text.
+
+The pane keeps its open dialogs as a stack, oldest first. One action that opens two opens both,
+the later on top with the focus. The window can only close its
 newest dialog, so closing one closes those the pane opened above it, and their values are set
 to false. While a `confirm` question is open above, closing waits for the answer.
 
@@ -45,10 +56,18 @@ asks the host.
 A `Menu` reads its items when the button is drawn, expanding `If` and `For`, and hands them
 to the library's dropdown menu: icon, check mark, disabled and the destructive look for
 `tone="danger"`. Choosing an item runs its `onClick` with the loop variables it was read
-with, and the menu closes. `align="end"` lines the menu up with the button's far edge.
+with, and the menu closes. `align="end"` lines the menu up with the button's far edge. Over the window the
+library's menu takes Up, Down, a typed letter, Enter and Escape (which gives the focus back to
+the button); it binds no Home, End or Space. A contained menu takes them all (see
+[renderer-limits.md](renderer-limits.md)).
 
 A `Popover` is open while its `bind` is true or, without one, while the pane remembers the
 reader opened it; the reader opening or closing it (the button, Escape, a press outside)
-writes the value back. Its content is built by the pane each time the popup is drawn, like a
+writes the value back. When its button is drawn wholly out of sight while it is open
+(scrolled away, or pushed past the edge of a scrolling box or of the pane), it closes as a
+press outside would close it, and its value turns false (`sight.rs`). A disabled popover stays
+closed whatever its `bind` says, leaves the value as it is, and opens once enabled while the
+value is still true. Opened near an edge of the pane, it lies wholly inside the pane (over the
+window: inside the window). Its content is built by the pane each time the popup is drawn, like a
 dialog's, and the component state it uses is kept while it is open. A `Dialog` inside is not
 looked at.

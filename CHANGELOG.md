@@ -65,6 +65,14 @@ workspace shares one version.
 
 ### Added
 
+- A `Tooltip` shows on keyboard focus of its children, hides on Escape and on a press, and wraps
+  a long text.
+- A `Dialog` moves the focus to its first control when it opens and gives it back to what had
+  it when it closes.
+- A contained menu or list jumps to the next row starting with a typed letter; a contained
+  menu's button takes the focus back on Escape and after a choice.
+- `ViewPane::popup_id` (hidden, for tests): the element of an open popover's content or a
+  tooltip's box.
 - `Table filter`: keeps the rows whose shown cell text contains the text, ignoring case and
   outer spaces; sort, pages and totals apply after it, and "No rows match." shows when none do.
 - Rows by keyboard in a `Table` with `onRowClick`: Up, Down, Home, End and Enter, with a focus
@@ -106,6 +114,8 @@ workspace shares one version.
   search text.
 
 ### Changed
+
+- An open `Popover` closes when its button goes wholly out of sight.
 
 - A table column's key with dots follows a path when the row has no field of that exact name
   (was a blank cell); sort reads it the same way. A table's "N rows" note counts the rows a

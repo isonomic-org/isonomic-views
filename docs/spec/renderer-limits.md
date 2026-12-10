@@ -56,8 +56,10 @@ on the pane outside every popup, or outside the pane, closes them all; Escape cl
 The focus then goes back to the popup the closed one was opened from, else to the dialog on top,
 else to the pane; closing the inner of two dialogs focuses the outer. A list (`Menu`, `Select`,
 `Combobox`, a multiple `Select`) takes the focus when it opens: Up, Down, Home and End move the
-active row, Enter or Space chooses it (a multiple one stays open), and rows carry the menu item or
-list option role. A `Dialog` and the question of `confirm` cover the pane, take the focus and keep
+active row, a typed letter or digit moves it to the next enabled row whose label starts with it
+(going round; a list with a search field leaves letters to the field), Enter or Space chooses it
+(a multiple one stays open), and rows carry the menu item or list option role. Escape, or a
+choice, gives the focus back to the menu's or list's button. A `Dialog` and the question of `confirm` cover the pane, take the focus and keep
 it (Tab goes round inside), close on Escape (a dialog only when dismissible; the question is
 declined) and hold back the view's `onKey`; a dialog taller than the pane scrolls its body, and
 popups opened inside a dialog are drawn above it. Notifications stack in the pane's top corner, at
