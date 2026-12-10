@@ -111,7 +111,8 @@ files do.
 | Links in a sentence by keyboard with a focus ring; table rows copied with tabs; select all; a button press keeps the selection | | merged (#186) |
 | 1.0.0-rc.6: version, changelog section, the integration guide pins the tag | | merged (#187) |
 | Files under 20 KB (text fields, scanner checks); the default frame budget, 50 ms, in the spec; README "Stability": accepted children, props and values only widen | | merged (#190) |
-| A request refused as one too many is cancelled with the host | #168 | this pull request |
+| A request refused as one too many is cancelled with the host | #168 | merged (#191) |
+| The demo's end-to-end run on every push to main (pushes replace only earlier pushes) | | merged (#189) |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
@@ -121,7 +122,7 @@ files do.
    in the changelog. `examples/host-demo` and its smoke test must keep passing.
    Its end-to-end cases (`qa/e2e/README.md`) all run: the five that waited on #114, #115,
    #116, #118 and #119 run by default since those were fixed (#132). `ci-ui-qa.yml` runs them
-   nightly on Linux and Windows.
+   on every push to main and nightly on Linux and Windows.
 1. Done 29 November: macOS green on a manual run; `UI_REF` at isonomic-ui `881f9dc`
    (moved to `a209149` and then `5c64ff5` later that day for text selection, Linux checks only); the
    catalog's icons widened to the library's whole set (2,380 names, see status.md). When

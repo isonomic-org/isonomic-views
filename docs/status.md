@@ -2,6 +2,12 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-10 · The demo's end-to-end run on every push to main
+
+- Changed: the end-to-end run of the demo app (`ci-ui-qa`) runs on every push to main as well
+  as nightly, by hand and on a pull request that changes it; a newer push to main replaces the
+  run of the push before it, never a nightly or manual run.
+
 ## 2026-12-10 · A request refused as one too many is cancelled with the host
 
 - Fixed: a request the host answered `Reply::Later` while `MAX_WAITING` others were waiting
