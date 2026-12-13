@@ -57,7 +57,11 @@ patches (property tests over the corpus, random chunk sizes and tight limits). I
 state is not what the step expects, it falls back to that full re-parse; the one known case is
 a duplicate `key` attribute that rewrites a node's key while its tag is still being written.
 Edits and any change that is not text added at the end re-parse in full, then rebuild the
-streaming state, so streaming can continue after them.
+streaming state, so streaming can continue after them. `Artifact::full_reparses` counts every
+full re-parse; `Artifact::reparse_counts` splits them by cause (`fallbacks`: a step that only
+added text but fell back; `edits`: a successful `apply_edits`; `resends`: a `replace_source`
+that does not only grow), and `Artifact::fallbacks` reads the first alone. `cargo xtask report`
+prints the fallbacks of its stream.
 
 ## Patches
 
@@ -158,6 +162,7 @@ guide list all of them.
 | `stray-lt` | a '<' in text that starts no tag |
 | `too-deep` | nesting deeper than the parser reads; the rest is ignored |
 | `unclosed-tag` | an element the source never closes |
+| `unkeyed-list` | a loop over a worked-out list whose rows keep state has no key; a row's state stays at its place |
 | `unknown-component` | a tag that is not in the catalog |
 | `unknown-function` | a call to a function that does not exist |
 | `unknown-markup` | markup the parser reads but this engine does not; it is ignored |

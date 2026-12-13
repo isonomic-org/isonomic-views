@@ -126,7 +126,10 @@ inline tags is the runtime's (`INLINE_TAGS`), so the two cannot drift; the schem
 Inline tags beyond `Text`: `Callout` and `List` take `Inline` children too. A `List` with
 children draws them as each item's text in place of the record's `title`, with `item` and
 `index` in scope there (and not in the List's own props); a record's description, badge and
-icon still show, and a `key` on the List names the List, not its items. A table `Column`
+icon still show, and a `key` on the List names the List, not its items. A `For` without
+`key` over a list worked out by an expression (not a stored path or a literal list) whose rows
+hold an input with no `bind` (not a `Button`, `Menu` or `Form`), `Tabs`, `Accordion` or `Dialog` is an `unkeyed-list` warning: its rows keep
+their state by place, so a sort or filter would hand it to another row. A table `Column`
 whose children are all text, `{expressions}` and inline tags is one paragraph per cell; a
 `Column` that mixes them with components reports the inline tags `misplaced`. `Card` takes a
 `Title` child (`Inline`) and `Stat` a `Label` child, each only directly inside its component

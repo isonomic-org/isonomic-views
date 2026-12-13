@@ -114,6 +114,10 @@ pub const CODES: &[(&str, &str)] = &[
         "nesting deeper than the parser reads; the rest is ignored",
     ),
     ("unclosed-tag", "an element the source never closes"),
+    (
+        "unkeyed-list",
+        "a loop over a worked-out list whose rows keep state has no key; a row's state stays at its place",
+    ),
     ("unknown-component", "a tag that is not in the catalog"),
     (
         "unknown-function",

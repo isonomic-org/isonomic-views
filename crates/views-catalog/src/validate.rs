@@ -13,6 +13,7 @@ mod items;
 mod keys;
 mod layout;
 mod limits;
+mod loops;
 mod menu;
 mod names;
 mod parts;
@@ -177,6 +178,9 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         }
         if c.tag == "List" {
             items::check(n, &mut out);
+        }
+        if c.tag == "For" {
+            loops::check(doc, n, &mut out);
         }
         if c.prop("keys").is_some() {
             keys::check(n, &mut out);
