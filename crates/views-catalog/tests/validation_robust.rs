@@ -262,8 +262,9 @@ fn the_schema_is_closed_and_follows_each_prop() {
             Children::Text => assert_eq!(kids["items"]["anyOf"].as_array().unwrap().len(), 2),
             Children::Inline => assert_eq!(kids["items"]["$ref"], "#/$defs/inline", "{}", c.tag),
             Children::Styled => assert_eq!(kids["items"]["$ref"], "#/$defs/styled", "{}", c.tag),
-            // `If`, `Else` and `For` also take a `MenuItem`, for a menu built from them.
-            Children::Any if matches!(c.tag, "If" | "Else" | "For") => {
+            // `If`, `Else` and `For` also take a `MenuItem`, for a menu built from them, and a
+            // `ContextMenu` takes its items.
+            Children::Any if matches!(c.tag, "If" | "Else" | "For" | "ContextMenu") => {
                 assert_eq!(kids["items"]["$ref"], "#/$defs/branch", "{}", c.tag)
             }
             Children::Any => assert_eq!(kids["items"]["$ref"], "#/$defs/child", "{}", c.tag),
