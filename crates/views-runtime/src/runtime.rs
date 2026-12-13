@@ -163,22 +163,6 @@ pub struct Runtime {
 
 type ImageBytes = std::sync::Arc<[u8]>;
 
-/// An error drawn over a node's whole span follows the node when its span changes: a node
-/// still streaming in grows, and an edit before it moves it. `spans`: node, old, new.
-pub(crate) fn follow_spans(
-    errors: &mut BTreeMap<(NodeId, String), Diagnostic>,
-    spans: &[(NodeId, views_ir::Span, views_ir::Span)],
-) {
-    for (id, was, now) in spans {
-        let at = errors.range_mut((*id, String::new())..);
-        for (_, d) in at.take_while(|((n, _), _)| n == id) {
-            if d.span == Some(*was) {
-                d.span = Some(*now);
-            }
-        }
-    }
-}
-
 pub(crate) const STATE_ROOTS: [&str; 4] = ["local", "shared", "data", "request"];
 
 impl Runtime {
@@ -232,7 +216,7 @@ impl Runtime {
                 })
                 .filter(|(_, was, now)| was != now)
                 .collect();
-            follow_spans(&mut errors, &spans);
+            patch::follow_spans(&mut errors, &spans);
         }
         self.count(self.errors.borrow().len() + self.dup_keys.borrow().len());
         // Diagnostics of the view as a whole (a denied data name) sit on node 0 and stay.
@@ -255,17 +239,6 @@ impl Runtime {
         self.merge_starts();
         self.fetch_data(None);
         self.sync();
-    }
-
-    /// True when `d` is the error of a formula that node `id` no longer has under `prop`:
-    /// an edit took the prop away or made it literal text, or a cut left it unwritten.
-    pub(crate) fn formula_gone(&self, id: NodeId, prop: &str, d: &Diagnostic) -> bool {
-        matches!(d.code.as_str(), "expr-syntax" | "expr-eval")
-            && self
-                .doc
-                .nodes
-                .get(&id)
-                .is_none_or(|n| !n.bindings.contains_key(prop))
     }
 
     pub fn doc(&self) -> &Doc {

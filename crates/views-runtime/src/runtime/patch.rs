@@ -3,9 +3,9 @@
 
 //! Taking a change as patches: only the nodes they name are copied and looked at.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use views_ir::{Doc, NodeId, Patch};
+use views_ir::{Diagnostic, Doc, NodeId, Patch};
 
 use super::Runtime;
 
@@ -78,7 +78,7 @@ impl Runtime {
         {
             // A formula an edit took away, or a cut left unwritten, takes its error along.
             let mut errors = self.errors.borrow_mut();
-            super::follow_spans(&mut errors, &spans);
+            follow_spans(&mut errors, &spans);
             for id in kept.iter().filter(|id| **id != 0) {
                 let gone: Vec<(NodeId, String)> = (errors.range((*id, String::new())..))
                     .take_while(|((n, _), _)| n == id)
@@ -174,5 +174,34 @@ impl Runtime {
     #[doc(hidden)]
     pub fn fallbacks(&self) -> u64 {
         self.fallbacks.get()
+    }
+}
+
+impl Runtime {
+    /// True when `d` is the error of a formula that node `id` no longer has under `prop`:
+    /// an edit took the prop away or made it literal text, or a cut left it unwritten.
+    pub(crate) fn formula_gone(&self, id: NodeId, prop: &str, d: &Diagnostic) -> bool {
+        matches!(d.code.as_str(), "expr-syntax" | "expr-eval")
+            && self
+                .doc
+                .nodes
+                .get(&id)
+                .is_none_or(|n| !n.bindings.contains_key(prop))
+    }
+}
+
+/// An error drawn over a node's whole span follows the node when its span changes: a node
+/// still streaming in grows, and an edit before it moves it. `spans`: node, old, new.
+pub(super) fn follow_spans(
+    errors: &mut BTreeMap<(NodeId, String), Diagnostic>,
+    spans: &[(NodeId, views_ir::Span, views_ir::Span)],
+) {
+    for (id, was, now) in spans {
+        let at = errors.range_mut((*id, String::new())..);
+        for (_, d) in at.take_while(|((n, _), _)| n == id) {
+            if d.span == Some(*was) {
+                d.span = Some(*now);
+            }
+        }
     }
 }
