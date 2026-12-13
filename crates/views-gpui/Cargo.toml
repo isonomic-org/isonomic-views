@@ -307,3 +307,11 @@ harness = false
 [[test]]
 name = "theme_switch"
 harness = false
+
+[[test]]
+name = "selection_change"
+harness = false
+
+[[test]]
+name = "clamp_change"
+harness = false
