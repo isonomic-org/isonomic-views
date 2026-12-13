@@ -103,8 +103,8 @@ value (null for a dropped field).
 refused. `append` and `remove` treat null as an empty list and refuse any other value that is
 not a list. `remove` with a number takes it as a position, rounded down: past the end removes
 nothing, below 0 is refused; with a condition it removes every item it holds for; with any
-other value, every item equal to it. `open` with a blank target is refused. An action given
-more arguments than it takes (`action_arity`) is refused.
+other value, every item equal to it. `open` with a blank target is refused (target kinds:
+[runtime-requests.md](runtime-requests.md)). An action given more arguments than it takes (`action_arity`) is refused.
 
 A failed action leaves what the actions before it stored, and the list goes on: an error, a
 refused `open` or `notify`. A `query` or `call` that fails, at the host or before it reaches

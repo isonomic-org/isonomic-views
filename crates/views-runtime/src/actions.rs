@@ -80,7 +80,7 @@ pub const ACTIONS: &[(&str, &str, &str)] = &[
     (
         "open",
         "open(target)",
-        "Ask the host to open something (a document, a record, a link).",
+        "Ask the host to open a document (doc:<id>), a record (<source>:<id>, as orders:42) or an http, https or mailto address.",
     ),
     (
         "notify",
@@ -400,7 +400,7 @@ impl Runtime {
                 if target.trim().is_empty() {
                     return Err("there is nothing to open".into());
                 }
-                match self.host.open(&target) {
+                match self.host.open_target(&crate::OpenTarget::new(&target)) {
                     Ok(()) => Ok(Effect::Host {
                         request: format!("open {target}"),
                         ok: true,

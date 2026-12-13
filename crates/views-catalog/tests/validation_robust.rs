@@ -18,7 +18,7 @@ const NASTY: &str = r##"<View version="0.1" local={{ n: 1, xs: [] }}>
   <Dialog bind={local.d}><Popover label="p"><Dialog bind={data.e} /></Popover></Dialog>
   <Image asset="data:image/png;base64,AAAA" /><Icon name="" /><Slider bind={!local.n} max="lots" />
   <Button onClick={notify("a", "loud"); nope(1); call("f", {}, request.r)} disabled="yes">Go</Button>
-  <Timer every="1" onTick={open("x")} /><Tabs>loose<Tab /></Tabs><Divider><Text>{{ a: [1, b] }.a[0]}</Text></Divider>
+  <Timer every="1" onTick={open("doc:x")} /><Tabs>loose<Tab /></Tabs><Divider><Text>{{ a: [1, b] }.a[0]}</Text></Divider>
 </View><View/>trailing"##;
 
 #[test]

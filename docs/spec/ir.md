@@ -59,6 +59,15 @@ a duplicate `key` attribute that rewrites a node's key while its tag is still be
 Edits and any change that is not text added at the end re-parse in full, then rebuild the
 streaming state, so streaming can continue after them.
 
+A host may apply an update while a create still streams. The edits apply to the text received
+so far: a `find` in text still to come is `not_found` and changes nothing, the stream going on.
+Later chunks append to the edited text and continue incrementally; the map is the one a fresh
+parse of the final source aligned against the previous map gives. `is_streaming()` is true
+after an append and false after `create`, `replace_source`, a successful update and
+`finish()`; a host whose updates should wait holds them while it is true. `finish()` says the
+stream has ended: it changes neither source, map nor version, and the diagnostics stop waiting
+for nodes still arriving.
+
 ## Patches
 
 `insert`, `remove`, `move`, `set_prop`, `set_text`, plus `set_meta` (span and completeness,

@@ -48,7 +48,13 @@ xtask             screenshots, report, guide generation, dependency allow-list.
 
 The first six crates do not depend on the UI framework and build and test anywhere. They
 contain no network, file or process access; CI checks their dependency closure against an
-allow-list (`cargo xtask deps`).
+allow-list (`cargo xtask deps`). They stand in layers, `views-expr` < `views-markup` <
+`views-ir` < `views-runtime` < `views-catalog`: each depends (normal, build or dev) only on the
+workspace crates before it, so `views-expr` depends on none, and the same task fails otherwise.
+`cargo xtask tidy` (also run by `deps`) reads every text file, the branch name and the pull
+request's title and text for a private key, an access key or token, a twelve-digit account
+number, a storage address or a path into a home folder; a finding names the place and the rule,
+never the matched text.
 
 Only `ui` names the component library. It re-exports Isonomic UI (`isonomic-ui`) from git at the
 commit in `UI_REF`; an app may patch that git source to its own checkout. Moving `UI_REF` is a

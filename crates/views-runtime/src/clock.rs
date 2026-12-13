@@ -45,6 +45,8 @@ impl Time {
 
 struct Running {
     due: f64,
+    /// The period the due time was set with.
+    every: f64,
     fired: u64,
     /// Named by the renderer since the last tick.
     met: bool,
@@ -165,12 +167,14 @@ impl Runtime {
                 continue;
             };
             let once = !repeats(&self.eval(key.0, "repeat", &frame));
-            let next = match self.period(key.0, &frame) {
+            let every = self.period(key.0, &frame);
+            let next = match every {
                 Some(every) if !once => now + every,
                 _ => f64::INFINITY,
             };
             if let Some(t) = self.clock.borrow_mut().timers.get_mut(&key) {
                 t.due = next;
+                t.every = every.unwrap_or(t.every);
                 t.frame = frame.clone();
             }
             out.extend(self.dispatch_list(key.0, "onTick", &frame, Value::Num(n as f64)));
@@ -180,7 +184,9 @@ impl Runtime {
         out
     }
 
-    /// The `Timer` node `id` is shown in this frame. A new one starts counting from now.
+    /// The `Timer` node `id` is shown in this frame. A new one starts counting from now. A
+    /// running one whose `every` changed starts a fresh period from now and keeps its count;
+    /// one whose `every` is no longer a positive number stops.
     pub fn timer(&self, id: NodeId, frame: &Frame) {
         let running = self.timer_on(id, frame);
         let every = self.period(id, frame);
@@ -194,8 +200,17 @@ impl Runtime {
             return;
         }
         if let Some(t) = c.timers.get_mut(&key) {
+            let Some(every) = every else {
+                c.timers.remove(&key);
+                return;
+            };
             t.met = true;
             t.frame = frame.clone();
+            // A one-shot timer that has run stays spent.
+            if every != t.every && t.due.is_finite() {
+                t.every = every;
+                t.due = now + every;
+            }
             return;
         }
         let Some(every) = every else {
@@ -223,6 +238,7 @@ impl Runtime {
             key,
             Running {
                 due: now + every,
+                every,
                 fired: 0,
                 met: true,
                 frame: frame.clone(),

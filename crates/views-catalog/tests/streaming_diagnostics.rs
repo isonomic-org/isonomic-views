@@ -236,4 +236,6 @@ fn an_artifact_holds_back_only_while_it_streams() {
     }
     assert!(!has_version(&s));
     assert_eq!(shape(&validate_artifact(&s)), shape(&validate(s.doc())));
+    s.finish();
+    assert!(has_version(&s), "a finished stream is whole");
 }
