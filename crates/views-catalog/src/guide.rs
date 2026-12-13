@@ -107,7 +107,7 @@ fn views_runtime_actions() -> &'static [(&'static str, &'static str, &'static st
     views_runtime::ACTIONS
 }
 
-const RULES: &str = r#"WRITING A VIEW
+pub(crate) const RULES: &str = r#"WRITING A VIEW
 A view is markup. Tags are components, attributes are props.
 - The root is <View version="0.1">. Everything else goes inside it.
 - name="text" is a literal. name={expression} is computed. A bare name means true.
@@ -197,7 +197,7 @@ A view is markup. Tags are components, attributes are props.
 - Keep views small and readable. Prefer Card, Stat, Table and Chart over hand-built layouts.
 "#;
 
-const LIMITS: &str = r#"
+pub(crate) const LIMITS: &str = r#"
 LIMITS (a view that exceeds them is cut, not rejected)
   2000 nodes, 32 levels of nesting, 256 KB of source, 16 KB per text, 500 list items,
   100000 steps per expression, 10000 elements and 50 ms of rendering per frame.
