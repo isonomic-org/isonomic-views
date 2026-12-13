@@ -17,7 +17,7 @@ Area specs:
 | Formula language | [spec/expressions.md](spec/expressions.md) | views-expr |
 | Markup and the streaming parser | [spec/markup.md](spec/markup.md) | views-markup |
 | Node map, IDs, patches, limits | [spec/ir.md](spec/ir.md) | views-ir |
-| State, bindings, actions, host | [spec/runtime.md](spec/runtime.md), [spec/runtime-time.md](spec/runtime-time.md), [spec/runtime-requests.md](spec/runtime-requests.md) | views-runtime |
+| State, bindings, actions, host | [spec/runtime.md](spec/runtime.md), [spec/runtime-time.md](spec/runtime-time.md), [spec/runtime-requests.md](spec/runtime-requests.md), [spec/runtime-shared.md](spec/runtime-shared.md) | views-runtime |
 | Pointer and keyboard events | [spec/runtime-events.md](spec/runtime-events.md) | views-runtime |
 | Catalog, schema, guide, validator | [spec/catalog.md](spec/catalog.md) | views-catalog |
 | Renderer and playground | [spec/renderer.md](spec/renderer.md), [spec/renderer-limits.md](spec/renderer-limits.md), [spec/renderer-fields.md](spec/renderer-fields.md), [spec/renderer-layout.md](spec/renderer-layout.md), [spec/renderer-feedback.md](spec/renderer-feedback.md), [spec/renderer-overlays.md](spec/renderer-overlays.md), [spec/renderer-host.md](spec/renderer-host.md), [spec/renderer-tables.md](spec/renderer-tables.md), [spec/renderer-selection.md](spec/renderer-selection.md), [spec/renderer-names.md](spec/renderer-names.md), [spec/renderer-tools.md](spec/renderer-tools.md) | views-gpui, views-playground |
@@ -37,6 +37,7 @@ views-markup      streaming, never-failing parser.
 views-ir          node map, stable IDs, patches, diffing, serialization, limits.
 views-runtime     state scopes, reactive cache, bindings, actions, the Host trait.
 views-catalog     registry, prop schemas, JSON Schema, authoring guide, validator.
+views-artifacts   the view tools a model calls (view_create, view_update) and their store.
 ui                the single re-export of the component library.
 views-gpui        renderer: keyed reconciler from the node map to components.
 views-playground  source on the left, live render on the right, diagnostics, replay.
@@ -44,7 +45,7 @@ views-host-demo   (examples/) an app that embeds a view; see docs/integration.md
 xtask             screenshots, report, guide generation, dependency allow-list.
 ```
 
-The first five crates do not depend on the UI framework and build and test anywhere. They
+The first six crates do not depend on the UI framework and build and test anywhere. They
 contain no network, file or process access; CI checks their dependency closure against an
 allow-list (`cargo xtask deps`).
 

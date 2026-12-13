@@ -5,15 +5,15 @@
 //! question that holds the rest of an action list until the reader answers.
 
 use views_expr::{Expr, Value};
-use views_ir::{Diagnostic, NodeId, Severity};
+use views_ir::{Diagnostic, Limits, NodeId, Severity};
 
 use crate::{Effect, Frame, Runtime};
 
-/// Most notifications one action list may show; the rest are dropped.
+/// Most notifications one action list may show by default (`Limits::max_notices`).
 pub const MAX_NOTICES: usize = 3;
-/// Longest text of a notification or a question, in characters; the rest is cut.
+/// Longest text of a notification or a question by default (`Limits::max_notice_chars`).
 pub const MAX_NOTICE_CHARS: usize = 240;
-/// Longest title or button label of a question, in characters.
+/// Longest title or button label of a question by default (`Limits::max_label_chars`).
 pub const MAX_LABEL_CHARS: usize = 40;
 
 /// How a notification or a question is coloured. More tones may be added, so a `match`
@@ -55,22 +55,23 @@ pub struct Ask {
 
 impl Ask {
     /// From the argument of `confirm`: a text, or `{title, text, ok, cancel, tone}`.
-    pub(crate) fn from_value(v: &Value) -> Ask {
+    pub(crate) fn from_value(v: &Value, lim: &Limits) -> Ask {
+        let (label, text) = (lim.max_label_chars, lim.max_notice_chars);
         let field = |k: &str, max: usize, or: &str| match v.field(k) {
             Value::Null => or.to_string(),
             f => cut(f.to_text().trim(), max),
         };
         match v {
             Value::Map(_) => Ask {
-                title: field("title", MAX_LABEL_CHARS, ""),
-                text: field("text", MAX_NOTICE_CHARS, ""),
-                ok: field("ok", MAX_LABEL_CHARS, "OK"),
-                cancel: field("cancel", MAX_LABEL_CHARS, "Cancel"),
+                title: field("title", label, ""),
+                text: field("text", text, ""),
+                ok: field("ok", label, "OK"),
+                cancel: field("cancel", label, "Cancel"),
                 tone: Tone::named(&v.field("tone").to_text()),
             },
             other => Ask {
                 title: String::new(),
-                text: cut(other.to_text().trim(), MAX_NOTICE_CHARS),
+                text: cut(other.to_text().trim(), text),
                 ok: "OK".into(),
                 cancel: "Cancel".into(),
                 tone: Tone::Info,

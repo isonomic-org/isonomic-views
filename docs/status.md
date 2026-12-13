@@ -2,6 +2,47 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-13 · 1.0.0
+
+- Every crate is at 1.0.0; `CHANGELOG.md` has its section, which keeps the host API of
+  1.0.0-rc.6 and adds shared state pushed to viewers, `SyncedStore` and the url and tel text
+  fields. The section for 1.0.0-rc.6 moved to `docs/changelog-1.0.0-rc.6.md`.
+  `docs/integration.md` pins the tag `v1.0.0`, which is made on the merge commit.
+
+## 2026-12-13 · The view tools and their store
+
+- New headless crate `views-artifacts`: `view_create` and `view_update` as the contract
+  defines them (`docs/artifact-contract.md`). `ViewTools::call` decodes a strict input, applies
+  it, validates the result and stores it; `ToolResult` is the contract's result object, and
+  `ViewTools::specs` the two tools' input schemas, with every string and list bounded.
+- `ArtifactStore` is what a host implements to keep versions; `MemoryStore` keeps them in
+  memory with ids `view_1`, `view_2`, … Every version is kept whole. Defaults: 16 views per
+  conversation, 50 versions of each.
+- Deviations from the contract: none in the shapes. The contract's example id `art_123` is
+  only an example; ids are the store's to choose. Errors the contract did not name
+  (`invalid_input`, `unknown_tool`, `unknown_artifact`, the caps, `conflict`, `unavailable`)
+  are listed in it now.
+- `cargo xtask deps` treats the crate as headless: same allow-list, same forbidden calls.
+
+## 2026-12-13 · Shared state pushed to viewers, and copies kept in step (#9)
+
+- `SharedStore` has `subscribe` and `unsubscribe`, with defaults that do nothing, so an
+  existing store still compiles and is still read at the start of each frame. A listener hears
+  a `Change` (path and version) on every change. `MemoryStore` tells its listeners.
+- `ViewPane` subscribes on its first frame and unsubscribes when dropped. On a change it runs
+  `Runtime::sync` in a task on the UI thread and asks for a frame only if the version moved,
+  so another viewer's write redraws the pane with no polling and its own costs no extra frame.
+  `Runtime::watch_shared` and `unwatch_shared` give the same to a host that drives a runtime
+  itself.
+- `SyncedStore`: a copy of `shared` kept in step with copies elsewhere, through the host only
+  (`take_outgoing`, `receive`, `writes`); the headless crates still make no connection. The
+  conflict rules are in `docs/spec/runtime-shared.md`: the greater stamp wins per path, a
+  write to a path hides older writes under it, the starting record only fills, and a write
+  heard twice changes nothing. Tests cover crossing writes, shuffled orders, a late copy, two
+  runtimes, and two panes in windows that converge after crossing edits.
+- Deviation: the issue's "store over the engine's document sync" is the host's side. The
+  engine here gives the store and its rules, and the host carries the writes over its own
+  channel. Saving shared state, and who may write it, stay with the host.
 ## 2026-12-13 · Web address and phone fields (#57)
 
 - `TextField` takes `type="url"` and `type="tel"` besides `text`, `password`, `email` and

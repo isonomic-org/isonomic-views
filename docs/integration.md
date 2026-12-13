@@ -16,8 +16,8 @@ tag, and nothing else from here:
 
 ```toml
 [dependencies]
-views-gpui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.0.0-rc.6" }
-ui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.0.0-rc.6" }
+views-gpui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.0.0" }
+ui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.0.0" }
 ```
 
 `ui` takes the component library from git at the commit in `UI_REF`. An app that builds the
@@ -195,9 +195,16 @@ pane.update(cx, |p, cx| p.set_state("local.filter", Value::str("open"), cx))?;
 ```
 
 `set_state` writes `local.*` and `shared.*` only. To save `shared`, implement `SharedStore`
-(`get`, `set`, `init`, `version`) over the app's storage and pass it as the store. When the
-store changes from elsewhere (another viewer, a sync), call `pane.shared_changed(cx)` so the
-pane draws the new values at once.
+(`get`, `set`, `init`, `version`) over the app's storage and pass it as the store. A store that
+also implements `subscribe` and `unsubscribe` tells the pane of every change, made by another
+viewer or arriving from elsewhere, and the pane draws the new values at once; `MemoryStore`
+and `SyncedStore` do. With a store that does not, call `pane.shared_changed(cx)` after a
+change from elsewhere.
+
+To keep `shared` in step across processes, give each copy a `SyncedStore` with its own replica
+number. Send what `take_outgoing()` returns to the other copies over the app's own channel and
+hand what arrives to `receive(writes)`; a copy that joins late takes `writes()` from any other.
+Writes that cross are settled the same way on every copy (`docs/spec/runtime-shared.md`).
 
 ## 6. Hearing what the view did
 
