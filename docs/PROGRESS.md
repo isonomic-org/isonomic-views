@@ -2,9 +2,9 @@
 
 A successor session can resume from this file alone.
 
-## Where things stand (8 December 2026)
+## Where things stand (13 December 2026)
 
-Milestones 0 and 1 are merged. The build log, with every deviation, is docs/status.md;
+Version 1.0.0 is released (tag `v1.0.0`). Milestones 0 and 1 are merged. The build log, with every deviation, is docs/status.md;
 its older entries are in the `docs/status-*.md` files (milestones, parity steps, forms and the
 1.0 run), each named for its stretch and listed at the end of docs/status.md. When
 docs/status.md nears 20 KB, move its oldest entries into a file of their own and leave a
@@ -108,7 +108,8 @@ pointer, as those files do.
 | A request refused as one too many is cancelled with the host | #168 | merged (#191) |
 | The demo's end-to-end run on every push to main (pushes replace only earlier pushes) | | merged (#189) |
 | `TextField type="url"` and `type="tel"`, closing parity 4c | #57 | merged (#192) |
-| Shared state pushed to viewers: change notices, `SyncedStore` with conflict rules | #9 | this branch |
+| Shared state pushed to viewers: change notices, `SyncedStore` with conflict rules | #9 | merged (#193) |
+| 1.0.0: version, changelog section, the integration guide pins the tag | | this branch; tag `v1.0.0` on its merge commit |
 
 ## Open tasks, in order
 

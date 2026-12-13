@@ -2,6 +2,13 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-13 · 1.0.0
+
+- Every crate is at 1.0.0; `CHANGELOG.md` has its section, which keeps the host API of
+  1.0.0-rc.6 and adds shared state pushed to viewers, `SyncedStore` and the url and tel text
+  fields. The section for 1.0.0-rc.6 moved to `docs/changelog-1.0.0-rc.6.md`.
+  `docs/integration.md` pins the tag `v1.0.0`, which is made on the merge commit.
+
 ## 2026-12-13 · Shared state pushed to viewers, and copies kept in step (#9)
 
 - `SharedStore` has `subscribe` and `unsubscribe`, with defaults that do nothing, so an
