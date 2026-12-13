@@ -1,0 +1,12 @@
+<View version="0.1" title="Contact details" local={{ find: "Ada", site: "https://example.org", phone: "+44 20 7946 0000", contact: "email", tried: false }}>
+  <Card title="Contact details" description="How people can reach you.">
+    <TextField bind={local.find} type="search" label="Find a colleague" placeholder="Search by name" />
+    <TextField bind={local.site} type="url" label="Website" placeholder="https://" error={local.tried && !startsWith(local.site, "https://") ? "Start the address with https://." : null} />
+    <TextField bind={local.phone} type="tel" label="Phone" description="Include the country code." />
+    <RadioGroup bind={local.contact} label="Best way to reach you" direction="horizontal" options={[{label: "Email", value: "email"}, {label: "Phone", value: "phone"}, {label: "Either", value: "either"}]} />
+    <Row class="gap-2">
+      <Button variant="primary" onClick={set(local.tried, true)}>Save</Button>
+      <Button variant="ghost" onClick={reset()}>Start over</Button>
+    </Row>
+  </Card>
+</View>

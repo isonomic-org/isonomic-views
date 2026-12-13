@@ -141,8 +141,9 @@ A view is markup. Tags are components, attributes are props.
   Checkbox and Switch too, where required means it must be on.
 - Pick one of a few options with <RadioGroup bind={local.plan} options={[{label: "Monthly",
   value: "m", description: "Cancel any time."}]} />; a row of stars with <Rating bind={local.stars} />.
-  TextField type="password" hides what is typed, type="email" asks for an address, and
-  type="search" leads with a search icon.
+  TextField type="password" hides what is typed, type="email" asks for an address,
+  type="url" for a web address, type="tel" for a phone number, and type="search" leads with a
+  search icon and a clear button.
 - <Select multiple bind={local.days} options={[...]} /> picks several: the bound value is a
   list of the chosen values, and event in onChange is that list. For a long list use
   <Combobox bind={local.city} options={[...]} />: its dropdown has a search box. It takes

@@ -25,6 +25,8 @@ const SRC: &str = r#"<View version="0.1" local={{ plan: "m", changes: 0, stars: 
   <TextField bind={local.pw} type="password" label="Password" />
   <TextField bind={local.mail} type="email" />
   <TextField bind={local.q} type="search" />
+  <TextField bind={local.site} type="url" />
+  <TextField bind={local.phone} type="tel" />
   <Checkbox bind={local.ok} label="I agree" description="Read the terms." error={local.tried && !local.ok ? "Agree to go on." : null} />
   <RadioGroup bind={local.plan} options={["m", "y"]} disabled />
 </View>"#;
@@ -198,7 +200,10 @@ fn a_rating_stores_the_star_pressed_and_steps_down_from_the_last() {
 fn a_password_field_hides_its_text_until_its_type_changes() {
     let mut s = Shown::new();
     assert!(s.masked(0), "a password is hidden");
-    assert!(!s.masked(1) && !s.masked(2), "email and search are shown");
+    assert!(
+        (1..5).all(|n| !s.masked(n)),
+        "email, search, url and tel are shown"
+    );
     let pane = s.pane.clone();
     s.cx.update(|cx| {
         pane.update(cx, |p, cx| {

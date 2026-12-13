@@ -71,8 +71,8 @@ pub const TEXT_FIELD: Component = Component {
         PLACEHOLDER,
         p(
             "type",
-            Enum(&["text", "password", "email", "search"]),
-            "Kind of text (default text). A password is hidden, with a button that shows it; search leads with an icon and clears with Escape.",
+            Enum(&["text", "password", "email", "url", "tel", "search"]),
+            "Kind of text (default text). A password is hidden, with a button that shows it; email, url and tel tell the platform what the field holds; search leads with an icon and clears with a button or Escape.",
         ),
         MIN_LENGTH,
         MAX_LENGTH,

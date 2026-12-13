@@ -47,7 +47,10 @@ description}`; the description is a line of help under that radio) and lays them
 `direction` (vertical by default, or horizontal). `Rating` stores a whole number from 0 to
 `max` (1 to 10, default 5). `TextField` takes `type`: `text` (default), `password` (hidden,
 with a button that shows it), `email` (an address, for autofill and assistive technology; a
-`Form` checks its shape, and so does `isEmail()`) or `search` (a leading icon, Escape clears).
+`Form` checks its shape, and so does `isEmail()`), `url` (a web address), `tel` (a phone
+number) or `search` (a leading icon, and a clear button while there is text; Escape clears
+too). `url` and `tel` tell the platform and assistive technology what the field holds; a
+view that needs their shape checked says so in `error`.
 
 `Select` takes `multiple`: the bound value is then the list of the chosen values, in the
 order they were chosen, and `event` in `onChange` is that list. `Combobox` is a select whose
