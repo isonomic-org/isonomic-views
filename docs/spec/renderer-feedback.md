@@ -28,8 +28,9 @@ disabled (assistive technology reads it as disabled) and opens nothing on a pres
 When the value turns false the button opens its menu again.
 
 A disabled `MenuItem` is drawn dimmed in the open menu. A press on it runs nothing and leaves
-the menu open, and the Up and Down keys pass over it to the next item. The component library
-does not yet mark the item itself as disabled for assistive technology.
+the menu open, and the Up and Down keys pass over it to the next item. In a contained pane
+(the default) assistive technology reads the item as disabled; over the window the component
+library's menu item does not yet mark it.
 
 ## Callouts
 

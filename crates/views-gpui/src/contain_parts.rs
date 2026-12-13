@@ -11,18 +11,16 @@ use std::rc::Rc;
 
 use ui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Role,
-    StatefulInteractiveElement, Styled, Window,
+    StatefulInteractiveElement, Styled, TestSupportExt, Window,
     component::{Disableable, Icon, button::Button, h_flex, v_flex},
     div,
 };
-use views_expr::Value;
 use views_ir::NodeId;
 use views_runtime::Frame;
 
 use crate::{
     ViewPane,
     contain::Close,
-    menu::Line,
     pane::StateKey,
     style,
     widgets::{options, same_choice},
@@ -42,6 +40,14 @@ pub(crate) struct Row {
     pub rule: bool,
     /// What choosing it does.
     pub act: Option<Close>,
+    /// A menu row's key hint, as a key name.
+    pub shortcut: Option<String>,
+    /// One choice of a `MenuRadio`.
+    pub radio: bool,
+    /// A row that opens a submenu: whether it is open.
+    pub sub: Option<bool>,
+    /// How many submenus deep the row stands.
+    pub level: u8,
 }
 
 /// The row the keys start on: unset until the list is drawn.
@@ -118,6 +124,7 @@ impl ViewPane {
         Rc::new(|this, cx| {
             this.contain.list = None;
             this.contain.search = None;
+            this.contain.subs.open.clear();
             cx.notify();
         })
     }
@@ -134,6 +141,8 @@ impl ViewPane {
         self.contain.active = UNSET;
         self.contain.rows.clear();
         self.contain.search = None;
+        self.contain.subs.open.clear();
+        self.contain.subs.rows.clear();
         if !open {
             self.popup_focus(key, cx).focus(window, cx);
         }
@@ -148,6 +157,7 @@ impl ViewPane {
         self.contain.active = n;
         if !stay {
             self.contain.list = None;
+            self.contain.subs.open.clear();
         }
         act(self, cx);
         if !stay {
@@ -187,6 +197,9 @@ impl ViewPane {
         if can.is_empty() {
             // With a search that left nothing, Enter picks nothing and goes no further.
             return search && key == "enter";
+        }
+        if matches!(key, "left" | "right") {
+            return self.sub_key(key, cx);
         }
         let at = can.iter().position(|i| *i == self.contain.active);
         let to = match key {
@@ -299,6 +312,7 @@ impl ViewPane {
                     .id(ui::ElementId::Name(
                         format!("contained-row-{key:?}-{n}").into(),
                     ))
+                    .test_support()
                     .role(item)
                     .aria_label(r.label.clone())
                     .aria_selected(r.checked)
@@ -310,20 +324,27 @@ impl ViewPane {
                     .text_sm()
                     .child(mark)
                     .children(r.icon.as_deref().and_then(style::icon).map(Icon::new))
-                    .child(r.label);
+                    .child(r.label.clone());
                 if r.danger {
                     row = row.text_color(t.danger);
                 }
                 if r.disabled {
-                    return row.text_color(t.muted_foreground).into_any_element();
+                    row = row.text_color(t.muted_foreground);
+                } else {
+                    if active {
+                        row = row.bg(t.accent).aria_active_descendant();
+                    }
+                    row = row
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(t.accent))
+                        .on_click(
+                            cx.listener(move |this, _, window, cx| this.choose(n, window, cx)),
+                        );
                 }
-                if active {
-                    row = row.bg(t.accent).aria_active_descendant();
+                if role == Role::Menu {
+                    return self.menu_row(row, &r);
                 }
-                row.cursor_pointer()
-                    .hover(move |s| s.bg(t.accent))
-                    .on_click(cx.listener(move |this, _, window, cx| this.choose(n, window, cx)))
-                    .into_any_element()
+                row.into_any_element()
             })
             .collect();
         let body = self
@@ -340,72 +361,6 @@ impl ViewPane {
             (depth, role),
             cx,
         );
-    }
-
-    /// A `Menu` in a contained pane.
-    pub(crate) fn contained_menu(
-        &mut self,
-        id: NodeId,
-        frame: &Frame,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let opener = self.opener(id, frame);
-        let kids = self
-            .rt
-            .doc()
-            .node(id)
-            .map(|n| n.children.clone())
-            .unwrap_or_default();
-        let mut lines = Vec::new();
-        self.lines(&kids, frame, &mut lines);
-        if self.flag(id, "disabled", frame) || lines.is_empty() {
-            return opener.disabled(true).into_any_element();
-        }
-        let key = self.key(id, frame);
-        let k = key.clone();
-        // Escape, or a choice, gives the focus back to the button.
-        let open = self.contain.list.as_ref() == Some(&key);
-        let focus = self.opener_focus(&key, open, cx);
-        let opener = opener
-            .track_focus(&focus)
-            .on_click(cx.listener(move |this, _, w, cx| this.list_toggle(&k, w, cx)));
-        let el = self.anchored(key.clone(), opener.into_any_element());
-        if self.contain.list.as_ref() != Some(&key) {
-            return el;
-        }
-        let rows = lines
-            .into_iter()
-            .map(|line| match line {
-                Line::Rule => Row {
-                    rule: true,
-                    ..Row::default()
-                },
-                Line::Item {
-                    id: item,
-                    frame: f,
-                    label,
-                    icon,
-                    danger,
-                    checked,
-                    disabled,
-                } => Row {
-                    label,
-                    checked,
-                    icon,
-                    danger,
-                    disabled,
-                    act: Some(Rc::new(
-                        move |this: &mut ViewPane, cx: &mut Context<ViewPane>| {
-                            this.fire(item, "onClick", &f, Value::Null, cx)
-                        },
-                    )),
-                    ..Row::default()
-                },
-            })
-            .collect();
-        let end = self.end_aligned(id, frame);
-        self.list_popup(&key, (Role::Menu, None), rows, end, cx);
-        el
     }
 
     /// A one-choice `Select` in a contained pane: a button that opens its options.

@@ -58,7 +58,19 @@ name = "dialog"
 harness = false
 
 [[test]]
+name = "dialog_more"
+harness = false
+
+[[test]]
 name = "menu"
+harness = false
+
+[[test]]
+name = "notice_runs"
+harness = false
+
+[[test]]
+name = "menu_more"
 harness = false
 
 [[test]]
@@ -314,6 +326,14 @@ harness = false
 
 [[test]]
 name = "kbd"
+harness = false
+
+[[test]]
+name = "field_wrapper"
+harness = false
+
+[[test]]
+name = "field_edges"
 harness = false
 
 [[test]]
