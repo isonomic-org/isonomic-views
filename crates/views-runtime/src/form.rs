@@ -59,7 +59,7 @@ pub const TOO_MANY_FIELDS_TEXT: &str = "This form has too many fields, so it can
 
 /// The value the view declared at `path`, or nothing when the path runs through a list item
 /// the declaration does not have (a row added later). A record without the key declares null.
-fn declared(init: &Value, path: &[String]) -> Option<Value> {
+pub(crate) fn declared(init: &Value, path: &[String]) -> Option<Value> {
     let mut cur = init.clone();
     for seg in path {
         if let Value::List(l) = &cur {
@@ -74,7 +74,7 @@ fn declared(init: &Value, path: &[String]) -> Option<Value> {
 }
 
 /// Whether an `error` formula gave nothing.
-fn blank(v: &Value) -> bool {
+pub(crate) fn blank(v: &Value) -> bool {
     match v {
         Value::Null => true,
         Value::Str(s) => s.trim().is_empty(),
@@ -161,13 +161,13 @@ impl Runtime {
 
     /// Whether the field `id` stops a submit: it is not disabled, and it breaks a rule or
     /// carries an error.
-    fn stops(&self, id: NodeId, f: &Frame) -> bool {
+    pub(crate) fn stops(&self, id: NodeId, f: &Frame) -> bool {
         !self.flag(id, "disabled", f)
             && (self.field_problem(id, f).is_some() || !blank(&self.eval(id, "error", f)))
     }
 
     /// The state path the field `id` is bound to, if its `bind` is a path.
-    fn bound_path(&self, id: NodeId, frame: &Frame) -> Option<Vec<String>> {
+    pub(crate) fn bound_path(&self, id: NodeId, frame: &Frame) -> Option<Vec<String>> {
         self.parsed(id, "bind")
             .and_then(|p| p.expr.as_ref().ok().and_then(views_expr::Expr::as_path))
             .and_then(|p| self.resolve(&p, frame).ok())

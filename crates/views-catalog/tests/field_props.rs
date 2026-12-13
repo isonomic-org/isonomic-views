@@ -103,6 +103,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "description",
             "disabled",
             "error",
+            "indeterminate",
             "messages",
             "label",
             "onChange",

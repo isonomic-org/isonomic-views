@@ -30,6 +30,8 @@ impl ViewPane {
         // A field holds at most the text limit, whatever the state holds.
         let held = self.rt.eval(id, "bind", frame).to_text();
         let want = views_runtime::cut_text(&held, self.rt.max_text()).to_string();
+        // A field with no `bind` keeps what is typed in it, cut to the text limit.
+        let loose = !self.rt.has(id, "bind");
         let placeholder = self.s(id, "placeholder", frame).unwrap_or_default();
         let disabled = self.flag(id, "disabled", frame);
         self.note(id, frame, &want);
@@ -78,6 +80,7 @@ impl ViewPane {
                 return div().into_any_element();
             };
             let state = state.clone();
+            let want = self.shows(loose, &state.read(cx).value(), want);
             if state.read(cx).value().as_ref() != want {
                 state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
             }
@@ -130,6 +133,7 @@ impl ViewPane {
             return div().into_any_element();
         };
         let state = state.clone();
+        let want = self.shows(loose, &state.read(cx).value(), want);
         if state.read(cx).value().as_ref() != want {
             state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
         }
@@ -162,6 +166,16 @@ impl ViewPane {
             _ => e,
         }
         .into_any_element()
+    }
+
+    /// What a field shows: `want` from its `bind`, or for a `loose` field (no `bind`)
+    /// `holds`, what it holds, cut to the text limit.
+    fn shows(&self, loose: bool, holds: &str, want: String) -> String {
+        if loose {
+            views_runtime::cut_text(holds, self.rt.max_text()).to_string()
+        } else {
+            want
+        }
     }
 
     /// Hide what a password field holds, and show it again when the field stops being one.

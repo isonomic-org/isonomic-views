@@ -270,6 +270,8 @@ impl Runtime {
         let tag = self.doc.node(id)?.tag.as_str();
         let value = self.eval(id, "bind", frame);
         let empty = match tag {
+            // A box drawn partly checked is not ticked.
+            "Checkbox" if self.flag(id, "indeterminate", frame) => true,
             // A raw color, or a name it does not offer, is no color.
             "ColorPicker" => picked_color(&value, &self.eval(id, "colors", frame)).is_none(),
             _ => blank(tag, &value),

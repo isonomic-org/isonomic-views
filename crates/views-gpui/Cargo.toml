@@ -305,6 +305,10 @@ name = "overlay_edges"
 harness = false
 
 [[test]]
+name = "field_edges"
+harness = false
+
+[[test]]
 name = "selection_change"
 harness = false
 
