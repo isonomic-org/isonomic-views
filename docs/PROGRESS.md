@@ -33,9 +33,9 @@ pointer, as those files do.
 | Parity 3a: actions when a view is first shown, Enter to submit | #49 | merged (#50) |
 | Parity 3b: today(), now() and timers | #51 | merged (#52) |
 | Parity 4a: help text, required mark and error text on fields | #53 | merged (#54) |
-| Parity 4c: `RadioGroup`, `Rating`, `TextField type`, help on every control | | merged |
-| Cursor audit, `Else`, `indexOf`/`padStart`/`padEnd`/`repeat` (FEATURES.md 93, 81, 88) | | same branch, not pushed |
-| Review fixes: password mask after a row returns, `Rating max="NaN"`, pad sizes, radio IDs | | same branch, not pushed |
+| Parity 4c: `RadioGroup`, `Rating`, `TextField type`, help on every control | | merged (#58) |
+| Cursor audit, `Else`, `indexOf`/`padStart`/`padEnd`/`repeat` (FEATURES.md 93, 81, 88) | | merged (#58) |
+| Review fixes: password mask after a row returns, `Rating max="NaN"`, pad sizes, radio IDs | | merged (#58) |
 | Parity 4b: `Form` with one submit, a reset and rules | #55 | merged (#100) |
 | `Select multiple` and `Combobox` (FEATURES.md 49) | | merged (#101) |
 | `TimePicker`, `DatePicker range`, `TagInput` (FEATURES.md 49, 50) | | merged (#102) |
@@ -107,8 +107,8 @@ pointer, as those files do.
 | Files under 20 KB (text fields, scanner checks); the default frame budget, 50 ms, in the spec; README "Stability": accepted children, props and values only widen | | merged (#190) |
 | A request refused as one too many is cancelled with the host | #168 | merged (#191) |
 | The demo's end-to-end run on every push to main (pushes replace only earlier pushes) | | merged (#189) |
-| `TextField type="url"` and `type="tel"`, closing parity 4c | #57 | this branch |
-| Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
+| `TextField type="url"` and `type="tel"`, closing parity 4c | #57 | merged (#192) |
+| Shared state pushed to viewers: change notices, `SyncedStore` with conflict rules | #9 | this branch |
 
 ## Open tasks, in order
 
@@ -128,7 +128,7 @@ pointer, as those files do.
 3. CI cleanup, optional: both repositories are public, so the sibling checkout no longer needs
    the `UI_DEPLOY_KEY` secret. The workflow copy stays identical to the SDK's, so change it
    there first. Deleting the secret or the deploy key is Omar's call.
-4. #9 when the engine has a shared-state store.
+4. #9 is done on the engine side here (`docs/spec/runtime-shared.md`); the app carries writes.
 5. The 2,000-node view draws in 24.2 ms on the software renderer. Measure on a real Mac (the
    test machine is a 2020 Intel MacBook Pro) before optimizing.
 6. Parity with HTML blocks: work down "Order of work" in docs/parity.md, one issue per step

@@ -27,6 +27,7 @@ mod runs;
 mod size;
 mod start;
 mod text;
+mod watch;
 
 pub use fit::cut_text;
 pub use runs::{INLINE_TAGS, Run, RunStyle};

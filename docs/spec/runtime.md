@@ -15,8 +15,10 @@ value, while a value the state holds is kept, null included, and so is a value o
 kind than the new start. A changed starting value does not replace what is held; only a field
 whose starting value was null and that still holds null takes a new start (a start that read
 `data` before it arrived). A field dropped from the start stays. `SharedStore` has an in-memory
-implementation (`MemoryStore`); a collaborative store implements the same trait later. Every
-viewer holds the same store; `Runtime::sync` picks up other viewers' changes by version.
+implementation (`MemoryStore`) and one kept in step with copies elsewhere (`SyncedStore`).
+Viewers in one process hold the same store; `Runtime::sync` picks up other viewers' changes by
+version, and a store that tells of changes makes the pane redraw without polling: see
+[runtime-shared.md](runtime-shared.md).
 
 `data.<name>` is requested from the host once per name; a denied request yields null and a
 `host-denied` diagnostic. When the host's data changes it calls `Runtime::reload_data(name)`

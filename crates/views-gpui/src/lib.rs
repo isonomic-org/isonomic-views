@@ -59,6 +59,7 @@ mod pane;
 mod plot;
 mod render;
 mod select;
+mod shared_watch;
 mod sight;
 mod slot;
 mod spark;
@@ -85,8 +86,9 @@ pub use table::{TablePart, TableView};
 pub use views_ir::{Diagnostic, Edit, EditError, Limits, NodeId, Patch, Severity};
 pub use views_runtime::SlotRequest;
 pub use views_runtime::{
-    Ask, DenyAll, Effect, FixtureHost, Host, HostError, MemoryStore, Reply, Request, SharedHandle,
-    SharedStore, Time, Tone, Value,
+    Ask, Change, DenyAll, Effect, FixtureHost, Host, HostError, Listener, ListenerId, MemoryStore,
+    Reply, Request, SharedHandle, SharedStore, Stamp, SyncedStore, Time, Tone, Value, Write,
+    WriteKind,
 };
 #[doc(hidden)]
 pub use widgets::{ComboEntity, MonthPart};

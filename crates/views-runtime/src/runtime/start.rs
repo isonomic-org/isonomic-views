@@ -54,6 +54,8 @@ impl Runtime {
                 self.store.borrow_mut().set(&path, v);
             }
             *self.shared_init.borrow_mut() = si;
+            // The runtime's own start: seen now, so it asks no second frame.
+            self.sync();
         }
     }
 
