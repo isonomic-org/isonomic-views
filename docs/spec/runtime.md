@@ -65,7 +65,9 @@ corpus view and across mixed random changes under tight limits. The work is that
 patches, plus copying the child lists of the parents they touch and the map's list of
 diagnostics. Patches that do not lead to `next` are caught when the maps then differ in size,
 and the whole map is taken instead (`fallbacks`, hidden, counts it); builds with debug
-assertions also check that the maps are equal. A cached value whose formula changed is still recomputed
+assertions also check that the maps are equal. A value cached in a row of a loop also
+keeps the source of the loops around it (`each`, `rows`, `items`, `as`, `index`, `key`): once
+that changes the value is not used, so every row reads the item it has now. A cached value whose formula changed is still recomputed
 on next use, as before. `doc_work` (hidden; for tests) counts the nodes and table entries
 updates looked at: one row streamed into a view of over 2,000 nodes costs `apply` 10, against
 3,500 for `set_doc`.
@@ -134,7 +136,10 @@ or state the host put there. `Runtime::fit_text` and `cut_text` give the same cu
 
 `notify` gives `Effect::Notify { text, tone }` for the renderer to show. The tone is `info`,
 `success`, `warning` or `danger`; anything else is `info`. One action list shows at most
-`MAX_NOTICES` (3), and a text is cut to `MAX_NOTICE_CHARS` (240).
+`Limits::max_notices` (3), and a text is cut to `Limits::max_notice_chars` (240).
+
+Rate caps over host time on notifications, questions and host requests are in
+[runtime-requests.md](runtime-requests.md).
 
 `confirm` gives `Effect::Confirm(Ask)` and holds the rest of the list, with its loop variables
 and its `event`, until `Runtime::answer(agree)`. Agreeing runs the rest (which may ask again);
@@ -238,9 +243,9 @@ value the view declared, each a write the store may refuse. Without it shared st
 left alone. A
 key the declared state or a declared list row lacks resets to null; a field of a list row
 the view did not declare (one added later) is left as it is. A form of more than 500 fields
-(`MAX_FORM_FIELDS`) is never submitted: the try stops it like a field would, and
-`Runtime::form_note` then gives the line that says why ("This form has more than 500
-fields, so it cannot be submitted.") until a reset.
+(`Limits::max_form_fields`) is never submitted: the try stops it like a field would, and
+`Runtime::form_note` then gives the line that says why ("This form has too many fields, so
+it cannot be submitted.") until a reset.
 
 ## Time
 

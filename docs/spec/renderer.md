@@ -168,11 +168,13 @@ copying table rows, select all and presses that keep the selection are in
 ## Clamped text
 
 `lines={N}` on `Text` and `Heading`, and the `line-clamp-N` class on any element, cut the text
-inside after N lines with an ellipsis (`clamp.rs`). The framework cuts by the total width of N
-lines, so the last line can end a little before the edge. A `lines` value that is not a whole
+inside after N lines with an ellipsis (`clamp.rs`). The framework cuts by wrapped lines, so the
+last line kept is as full as it is in the whole text and reaches the edge. A `lines` value that is not a whole
 number from 1 to 10 is no clamp. With `expandable`, the text element reports after each paint
 whether it was cut; when it was, a link under the text ("Show more", or `more`) shows all of
-it, and then reads "Show less" (or `less`). The open state is renderer state per instance,
+it, and then reads "Show less" (or `less`). Text that fits gets no link; the link comes and
+goes as the pane is resized across the cut and as words stream in; a link inside the text past
+the cut cannot be reached; each row of a `For` opens on its own. The open state is renderer state per instance,
 like an open accordion section. Selecting and copying give the text as it is drawn.
 The `truncate` class keeps the text of its subtree to one line, cut with an ellipsis; with
 `lines` as well the text is cut after that one line, and opened with `expandable` it is still

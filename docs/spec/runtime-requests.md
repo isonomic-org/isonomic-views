@@ -11,7 +11,7 @@ answer at once that cannot be stored (over a limit on the size of state) is such
 nothing is stored, `request.NAME.error` says why, and the effect is `Effect::Host { ok: false }`
 with the message, as for a later answer that cannot be stored. A
 newer request of the same kind and name replaces one still waiting (its answer is then
-ignored), and at most `MAX_WAITING` (16) wait at once: one more that the host answers
+ignored), and at most `Limits::max_waiting` (16) wait at once: one more that the host answers
 `Reply::Later` fails at once ("too many requests are waiting for an answer") and the host hears
 its ticket through `Host::cancel`. `Runtime::waiting()` lists them.
 A request also stops waiting, its rest dropped and a late answer ignored, when a list runs
@@ -54,3 +54,15 @@ The runtime calls `Host::open_target(&OpenTarget)`, which by default hands the t
 `Host::open`; a host should refuse `Other`. A refusal is an `action` warning and the list goes
 on; a followed `Link` goes the same way. The validator warns (`bad-value`) on a literal target
 of kind `Other`.
+
+## Rate caps
+
+Rate caps hold per view over host time, whether a press or a timer started the action: in any
+`Limits::rate_window_ms` (10 s) a view shows at most `max_notices_per_window` (6)
+notifications, puts at most `max_questions_per_window` (3) questions and starts at most
+`max_requests_per_window` (20) host requests (`query`, `call`, `open`). One more is skipped
+before it reaches the host or the screen, as a failed action: a skipped `notify` or `confirm`
+lets the list go on, a skipped `query` or `call` stops it, and the place gets one `limit-rate`
+warning. The window is half-open, so one more goes through exactly one window after the first;
+host time that goes back clears it. Without host time only the per-list cap holds. A `confirm`
+refused because a question is already open is not counted.

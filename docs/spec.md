@@ -37,6 +37,7 @@ views-markup      streaming, never-failing parser.
 views-ir          node map, stable IDs, patches, diffing, serialization, limits.
 views-runtime     state scopes, reactive cache, bindings, actions, the Host trait.
 views-catalog     registry, prop schemas, JSON Schema, authoring guide, validator.
+views-artifacts   the view tools a model calls (view_create, view_update) and their store.
 ui                the single re-export of the component library.
 views-gpui        renderer: keyed reconciler from the node map to components.
 views-playground  source on the left, live render on the right, diagnostics, replay.
@@ -44,7 +45,7 @@ views-host-demo   (examples/) an app that embeds a view; see docs/integration.md
 xtask             screenshots, report, guide generation, dependency allow-list.
 ```
 
-The first five crates do not depend on the UI framework and build and test anywhere. They
+The first six crates do not depend on the UI framework and build and test anywhere. They
 contain no network, file or process access; CI checks their dependency closure against an
 allow-list (`cargo xtask deps`). They stand in layers, `views-expr` < `views-markup` <
 `views-ir` < `views-runtime` < `views-catalog`: each depends (normal, build or dev) only on the

@@ -26,8 +26,8 @@ Isonomic Chat.
 From 1.0 the crates follow semantic versioning, all at one version. The crates are not
 published to a registry: an app takes them from git at a release tag, and the versioning
 applies to those tags. The public API is that of `views-gpui` (the crate an app embeds), the
-headless crates `views-expr`, `views-markup`, `views-ir`, `views-runtime` and
-`views-catalog`, and `ui`. `ui` re-exports the component library at the commit in `UI_REF`,
+headless crates `views-expr`, `views-markup`, `views-ir`, `views-runtime`,
+`views-catalog` and `views-artifacts`, and `ui`. `ui` re-exports the component library at the commit in `UI_REF`,
 so that library's own API follows its own releases.
 
 - Public enums that may grow (diagnostics and severities, effects, events, patches, values,

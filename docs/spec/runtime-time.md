@@ -32,7 +32,7 @@ from 1. A new `every` seen while the timer runs starts a fresh period from that 
 the count (writing the same value again keeps the phase; a one-shot timer that has run stays
 spent); an `every` that is no longer a positive number stops the timer in that frame, and a
 later valid one starts it afresh. A resume after `running` false starts a fresh period from the
-frame of the resume and counts from 1 again. The period is at least `MIN_TIMER_SECONDS` (0.1),
-at most `MAX_TIMERS` (16) run at once (more leave a `limit` diagnostic), and without a clock
-none runs. `onTick` stands as `onLoad` does: no `call` and no `open` without a `confirm`.
+frame of the resume and counts from 1 again. The period is at least `Limits::min_timer_ms`
+(100 ms, never less), at most `Limits::max_timers` (16) run at once (more leave a `limit`
+diagnostic), and without a clock none runs. `onTick` stands as `onLoad` does: no `call` and no `open` without a `confirm`.
 `Runtime::next_tick()` is the wait until the next timer.

@@ -275,7 +275,7 @@ fn a_form_with_too_many_fields_is_not_submitted_and_says_why() {
     assert!(rt_over.submit(form, &f).is_empty());
     assert!(rt_over.form_stopped(form, &f));
     assert_eq!(rt_over.form_note(form, &f), Some(TOO_MANY_FIELDS_TEXT));
-    assert!(TOO_MANY_FIELDS_TEXT.contains(&MAX_FORM_FIELDS.to_string()));
+    assert!(TOO_MANY_FIELDS_TEXT.contains("too many fields"));
     assert_eq!(local(&rt_over, "sent"), Value::Num(0.0));
 
     // A stop by a field gives no note; the fields speak for themselves.

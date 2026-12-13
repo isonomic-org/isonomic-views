@@ -14,6 +14,9 @@ use views_runtime::{Host, MemoryStore};
 
 use crate::ViewPane;
 
+mod host_path;
+pub use host_path::{HostPath, Steps, host_path};
+
 /// A rendered view.
 pub struct Shot {
     pub image: image::RgbaImage,

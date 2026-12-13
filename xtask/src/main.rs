@@ -26,6 +26,7 @@ const HEADLESS: &[&str] = &[
     "views-ir",
     "views-runtime",
     "views-catalog",
+    "views-artifacts",
 ];
 
 /// Everything the headless crates may depend on, transitively (normal dependencies).
@@ -35,6 +36,7 @@ const ALLOWED: &[&str] = &[
     "views-ir",
     "views-runtime",
     "views-catalog",
+    "views-artifacts",
     "serde",
     "serde_core",
     "serde_derive",

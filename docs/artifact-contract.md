@@ -1,8 +1,14 @@
 # Artifact contract
 
-How the chat runtime creates and updates a view. The chat runtime itself is out of scope for
-Milestone 0; this is the contract it will call. The Rust side is `views_ir::Artifact`,
-validated with `views_catalog::validate`, rendered with `views_gpui::ViewPane`.
+How a conversation creates and updates a view. The tools themselves are built in
+`views-artifacts`: `ViewTools` decodes a call, applies it, validates the result with
+`views_catalog::validate_artifact` and keeps every version in an `ArtifactStore`. The host
+supplies the store and draws a stored version with `views_ir::Artifact` and
+`views_gpui::ViewPane`.
+
+An artifact's media type is `application/vnd.isonomic.view` (`views_artifacts::MEDIA_TYPE`);
+its body is the view's source. Every version is kept whole and never changed, so a choice or an
+answer that names a version can always be read back.
 
 ## Model-facing operations
 
@@ -59,6 +65,20 @@ The assistant writes views through two tool calls. Both carry markup, never a no
 - Spans are byte offsets into the current source. `hint` is present when the fix is clear.
 - An update that fails returns `{ "ok": false, "error": "not_found" | "ambiguous" | "empty" |
   "too_large", "index": n, "count": n? }` and the unchanged version.
+- A call that stores nothing for another reason returns `ok: false`, an `error` and a
+  `message`: `invalid_input` (with `field`, such as `edits[2].find`), `unknown_tool`,
+  `unknown_artifact`, `too_many_views`, `too_many_versions` (with the unchanged version),
+  `conflict` or `unavailable` (the store refused).
+- `ToolResult::summary` gives one plain sentence for a log or a reader that cannot draw views.
+
+## Inputs and caps
+
+- Inputs are closed objects (an unknown field is `invalid_input`). `title` is one line of 1 to
+  120 characters; `source`, each `find` and each `replace` at most the source limit (256 KB by
+  default; `ViewTools::specs` puts it in the schemas); an `id` at most 64 characters; 1 to 64
+  edits per update. A `find` may not be empty.
+- A conversation holds at most 16 views and 50 versions of each (`Caps`). The title is set by
+  `view_create` and kept by every update.
 - The model repairs by issuing `view_update` with edits that address the diagnostics.
 
 ## What the model is told
@@ -71,6 +91,10 @@ includes corpus examples. The JSON Schema (`views_catalog::json_schema`, or
 structure. `docs/generated.sha256` has the digest of each file the catalog generates now.
 
 ## Host obligations
+
+- Implement `views_artifacts::ArtifactStore` over the conversation's own storage, or use
+  `MemoryStore`. The store assigns ids, unique within the conversation, and refuses a version
+  that is not one after the newest (`StoreError::Conflict`).
 
 - Provide a `Host`. The default denies everything; grant `data`, `query`, `call`, `open` and
   `image` per view according to the user's settings, and log every grant.
