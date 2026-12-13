@@ -7,6 +7,11 @@ workspace shares one version.
 
 ### Added
 
+- `views-artifacts`, a new headless crate: the `view_create` and `view_update` tools a model
+  calls (`ViewTools`, with closed and bounded input schemas from `ViewTools::specs`), the
+  contract's result object (`ToolResult`), and the versioned store behind them
+  (`ArtifactStore`, with `MemoryStore` in memory). A conversation holds at most 16 views and 50
+  versions of each by default (`Caps`).
 - `TextField type="url"` and `type="tel"`: a web address and a phone number field, which tell
   the platform's autofill and assistive technology what they hold.
 

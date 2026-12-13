@@ -7,6 +7,7 @@ default-members = [
     "crates/views-ir",
     "crates/views-runtime",
     "crates/views-catalog",
+    "crates/views-artifacts",
     "xtask",
 ]
 
@@ -25,6 +26,7 @@ views-markup = { path = "crates/views-markup" }
 views-ir = { path = "crates/views-ir" }
 views-runtime = { path = "crates/views-runtime" }
 views-catalog = { path = "crates/views-catalog" }
+views-artifacts = { path = "crates/views-artifacts" }
 views-gpui = { path = "crates/views-gpui" }
 ui = { path = "crates/ui" }
 

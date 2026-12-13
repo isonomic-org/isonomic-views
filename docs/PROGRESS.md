@@ -108,6 +108,7 @@ pointer, as those files do.
 | A request refused as one too many is cancelled with the host | #168 | merged (#191) |
 | The demo's end-to-end run on every push to main (pushes replace only earlier pushes) | | merged (#189) |
 | `TextField type="url"` and `type="tel"`, closing parity 4c | #57 | this branch |
+| The view tools (`view_create`, `view_update`) and their store, crate `views-artifacts` | | this branch |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order
