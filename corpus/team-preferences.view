@@ -1,4 +1,4 @@
-<View version="0.1" title="Team preferences" local={{ tab: "profile", color: "green", topics: ["design", "billing", "releases", "support", "security"], quiet: "22:00", wake: "07:30", score: 0, saved: 0 }}>
+<View version="0.1" title="Team preferences" local={{ tab: "profile", color: "green", topics: ["design", "billing", "releases", "support", "security"], quiet: "22:00", wake: "07:30", score: 0, saved: 0, alerts: "All" }}>
   <Card>
     <Title>Settings for the <Strong>Platform</Strong> team</Title>
     <Tabs bind={local.tab}>
@@ -12,15 +12,22 @@
         </Stack>
         <ScrollArea height="sm">
           <Sticky><Text weight="semibold">Recent changes</Text></Sticky>
-          <For each={local.topics} as="t"><Text tone="muted">Followed {t}</Text></For>
+          <For each={local.topics} as="t">
+            <ContextMenu>
+              <Text tone="muted">Followed {t}</Text>
+              <MenuItem label="Unfollow" onClick={remove(local.topics, x => x == t)} />
+            </ContextMenu>
+          </For>
         </ScrollArea>
       </Tab>
       <Tab label="Quiet hours" value="quiet">
         <Col class="gap-3 p-3">
-          <Row class="gap-3">
-            <TimePicker bind={local.quiet} label="Quiet from" step={30} />
-            <TimePicker bind={local.wake} label="Until" step={30} disabled />
-          </Row>
+          <Field label="Quiet hours" description="Notices wait until the hours end.">
+            <Row class="gap-3">
+              <TimePicker bind={local.quiet} label="Quiet from" step={30} />
+              <TimePicker bind={local.wake} label="Until" step={30} disabled />
+            </Row>
+          </Field>
           <Row class="items-center gap-2"><Kbd>ctrl-shift-q</Kbd><Text>starts quiet hours now.</Text></Row>
           <Stat value={local.saved}><Label>Saves <Em>this week</Em></Label></Stat>
         </Col>
@@ -33,6 +40,9 @@
       </Tab>
     </Tabs>
     <Row justify="end" class="gap-2">
+      <Menu label="Alerts" variant="ghost" align="end">
+        <MenuRadio bind={local.alerts} options={["All", "Mentions", "None"]} />
+      </Menu>
       <Button variant="primary" onClick={set(local.saved, local.saved + 1); notify("Preferences saved", "success")}>Save</Button>
     </Row>
   </Card>
