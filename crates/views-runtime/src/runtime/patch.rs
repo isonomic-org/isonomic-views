@@ -3,9 +3,9 @@
 
 //! Taking a change as patches: only the nodes they name are copied and looked at.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use views_ir::{Doc, NodeId, Patch};
+use views_ir::{Diagnostic, Doc, NodeId, Patch};
 
 use super::Runtime;
 
@@ -30,10 +30,15 @@ impl Runtime {
             return;
         };
         let mut removed = BTreeSet::new();
+        let mut spans = Vec::new();
         for id in &touched {
             match next.nodes.get(id) {
                 Some(n) => {
-                    self.doc.nodes.insert(*id, n.clone());
+                    if let Some(old) = self.doc.nodes.insert(*id, n.clone())
+                        && old.span != n.span
+                    {
+                        spans.push((*id, old.span, n.span));
+                    }
                 }
                 None => {
                     if self.doc.nodes.remove(id).is_some() {
@@ -70,6 +75,9 @@ impl Runtime {
             }
         }
         let kept: BTreeSet<NodeId> = touched.difference(&removed).copied().collect();
+        follow_spans(&mut self.errors.borrow_mut(), &spans);
+        // A formula an edit took away, or a cut left unwritten, takes its error along.
+        self.drop_gone_formulas(&kept);
         self.recheck_action_syntax(Some(&kept));
         self.end_orphaned();
         {
@@ -153,5 +161,71 @@ impl Runtime {
     #[doc(hidden)]
     pub fn fallbacks(&self) -> u64 {
         self.fallbacks.get()
+    }
+}
+
+impl Runtime {
+    /// After the whole map changed from `old`: errors over a node's span follow the node,
+    /// and the errors of formulas the nodes no longer have go.
+    pub(super) fn errors_follow(&self, old: &Doc) {
+        let with_errors: BTreeSet<NodeId> = self.errors.borrow().keys().map(|k| k.0).collect();
+        let spans: Vec<_> = (with_errors.iter())
+            .filter_map(|id| Some((*id, old.nodes.get(id)?.span, self.doc.nodes.get(id)?.span)))
+            .filter(|(_, was, now)| was != now)
+            .collect();
+        follow_spans(&mut self.errors.borrow_mut(), &spans);
+        self.drop_gone_formulas(&with_errors);
+    }
+
+    /// Drop the errors of formulas that the nodes `ids` no longer have, and forget what
+    /// those nodes' formulas parsed to and gave, so a formula written back the same way is
+    /// read, and reported, again.
+    pub(super) fn drop_gone_formulas(&self, ids: &BTreeSet<NodeId>) {
+        let mut stale = BTreeSet::new();
+        {
+            let mut errors = self.errors.borrow_mut();
+            for id in ids.iter().filter(|id| **id != 0) {
+                let gone: Vec<(NodeId, String)> = (errors.range((*id, String::new())..))
+                    .take_while(|((n, _), _)| n == id)
+                    .filter(|((n, prop), d)| self.formula_gone(*n, prop, d))
+                    .map(|(k, _)| k.clone())
+                    .collect();
+                self.count(gone.len());
+                if !gone.is_empty() {
+                    stale.insert(*id);
+                }
+                for k in gone {
+                    errors.remove(&k);
+                }
+            }
+        }
+        self.forget(&stale);
+    }
+
+    /// True when `d` is the error of a formula that node `id` no longer has under `prop`:
+    /// an edit took the prop away or made it literal text, or a cut left it unwritten.
+    pub(crate) fn formula_gone(&self, id: NodeId, prop: &str, d: &Diagnostic) -> bool {
+        matches!(d.code.as_str(), "expr-syntax" | "expr-eval")
+            && self
+                .doc
+                .nodes
+                .get(&id)
+                .is_none_or(|n| !n.bindings.contains_key(prop))
+    }
+}
+
+/// An error drawn over a node's whole span follows the node when its span changes: a node
+/// still streaming in grows, and an edit before it moves it. `spans`: node, old, new.
+pub(super) fn follow_spans(
+    errors: &mut BTreeMap<(NodeId, String), Diagnostic>,
+    spans: &[(NodeId, views_ir::Span, views_ir::Span)],
+) {
+    for (id, was, now) in spans {
+        let at = errors.range_mut((*id, String::new())..);
+        for (_, d) in at.take_while(|((n, _), _)| n == id) {
+            if d.span == Some(*was) {
+                d.span = Some(*now);
+            }
+        }
     }
 }
