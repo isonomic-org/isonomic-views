@@ -9,8 +9,17 @@ use views_ir::{Diagnostic, NodeId, Severity};
 
 use crate::{Frame, HostError, Inst, Runtime};
 
-/// The largest image a host may hand to a view, in bytes.
+/// The largest image a host may hand to a view by default, in bytes (`Limits::max_image_bytes`).
 pub const MAX_IMAGE_BYTES: usize = 8 * 1024 * 1024;
+
+/// `n` bytes in the largest whole unit.
+fn bytes(n: usize) -> String {
+    match n {
+        n if n >= 1 << 20 && n % (1 << 20) == 0 => format!("{} MB", n >> 20),
+        n if n >= 1 << 10 && n % (1 << 10) == 0 => format!("{} KB", n >> 10),
+        n => format!("{n} bytes"),
+    }
+}
 
 /// True when a name is really a place to fetch from: a URL (in any case), a `data:`,
 /// `file:`, `blob:` or `mailto:` address, a file path or a drive letter (`C:/x`). Such a name
@@ -191,9 +200,9 @@ impl Runtime {
             .borrow_mut()
             .entry(name.to_string())
             .or_insert_with(|| match self.host.image(name) {
-                Ok(b) if b.len() > MAX_IMAGE_BYTES => Err(HostError::Failed(format!(
-                    "image '{name}' is larger than {} MB",
-                    MAX_IMAGE_BYTES / (1024 * 1024)
+                Ok(b) if b.len() > self.limits.max_image_bytes => Err(HostError::Failed(format!(
+                    "image '{name}' is larger than {}",
+                    bytes(self.limits.max_image_bytes)
                 ))),
                 other => other,
             })

@@ -86,6 +86,27 @@ app up. Limits saved without `max_render_elements` or the state
 limits read with their defaults. `Limits` is `#[non_exhaustive]`: a host starts from
 `Limits::default()` and sets what it changes with one `with_<field>` setter per field
 (`Limits::default().with_max_nodes(500).with_max_render_us(8_000)`).
+
+Every limit a host may tune is a field of `Limits`, read from there and never from a constant:
+besides the above, 3 notifications per action list (`max_notices`), 240 characters of a
+notification or question (`max_notice_chars`) and 40 of a question's title or button
+(`max_label_chars`), 16 host requests waiting at once (`max_waiting`), 16 timers
+(`max_timers`), a shortest timer period of 100 ms (`min_timer_ms`, a floor: less reads as
+100), 8 MB per image (`max_image_bytes`), 500 fields per form (`max_form_fields`), 16 inline
+tags nested in a run (`max_inline_depth`), and the rate caps: in any 10 s of host time
+(`rate_window_ms`) a view shows at most 6 notifications, puts at most 3 questions and starts
+at most 20 host requests (`query`, `call`, `open`). The public constants (`MAX_NOTICES`,
+`MAX_TIMERS`, ...) are these defaults. The stored form reads with `#[serde(default)]`: an
+empty object is the defaults, a partial one fills the rest, and a field it does not know is
+ignored. Two depths are not in `Limits` because they guard the stack: the scanner's 128 open
+tags and the formula parser's 48 nested brackets; `max_depth` is the nesting a host lowers.
+
+A diagnostic that reports a limit carries its kind, `Diagnostic::limit` (a `LimitKind`:
+`nodes`, `depth`, `source`, `text`, `list`, `steps`, `state`, `render`, `timers`, `rate`),
+written as `"limit"` in its stored form, so a host matches on the kind instead of reading
+codes or messages. Codes that name one kind set it themselves; the generic `limit` code says
+`render` for a cut frame and `timers` for a timer past the cap, and `expr-eval` says `steps`,
+`list` or `text` when a formula ran out of steps or grew too long. Other diagnostics have none.
 While streaming, `Artifact::append` keeps no more source than
 the limit: the rest of the stream is dropped (counted by `dropped()`), later chunks return no
 patches, and the map says `limit-source` as a build of the whole stream would.
@@ -94,7 +115,7 @@ now running from the new end of the source; `replace_source` ends the cut.
 
 ## Diagnostics
 
-A `Diagnostic` is `{ code, severity, message, span, node, hint }`; `span` is in bytes of the
+A `Diagnostic` is `{ code, severity, message, span, node, hint, limit }`; `span` is in bytes of the
 source. `Diagnostic::position(src)` and `end_position(src)` give a `Position { line, column }`
 (both 1-based; columns count characters, so multi-byte text is one column per character; `\n`,
 `\r\n` and a lone `\r` each end one line; an offset inside a character, inside a `\r\n` or
@@ -146,6 +167,7 @@ guide list all of them.
 | `limit-depth` | nesting deeper than the depth limit is dropped |
 | `limit-list` | a list longer than the list limit; only the first items are shown |
 | `limit-nodes` | more nodes than the node limit; the rest is dropped |
+| `limit-rate` | more notifications, questions or host requests in the rate window than a view may make; this one is skipped |
 | `limit-source` | a source longer than the source limit; the rest is ignored |
 | `limit-state` | a write that would take stored state past a size limit; nothing is stored |
 | `limit-text` | a text longer than the text limit is cut |

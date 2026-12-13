@@ -88,6 +88,17 @@ impl Shown {
         self.frames();
     }
 
+    /// Replace the source, as an edit does.
+    fn edit(&mut self, src: &str) {
+        let pane = self.pane.clone();
+        self.cx.update(|cx| {
+            pane.update(cx, |p, cx| {
+                p.set_source(src, cx);
+            })
+        });
+        self.frames();
+    }
+
     fn key(&mut self, key: &'static str) {
         self.window(|window, cx| window.press(key, cx));
     }
@@ -357,6 +368,47 @@ fn fields_say_when_they_take_and_lose_the_focus() {
     );
 }
 
+const THREE: &str = r#"<View version="0.1" local={{ seen: [] }}>
+  <Button onClick={append(local.seen, "A")}>A</Button>
+  <Button onClick={append(local.seen, "B")}>B</Button>
+  <Button onClick={append(local.seen, "C")}>C</Button>
+</View>"#;
+
+/// Given the focus on the second of three buttons, when an edit takes it out, then the
+/// focus is on the button after it; when the last button goes, on the one before it.
+fn focus_moves_on_when_its_button_goes() {
+    let mut s = Shown::of(THREE);
+    s.focus_view();
+    for _ in 0..2 {
+        s.window(|window, cx| window.focus_next(cx));
+    }
+    s.key("space");
+    assert_eq!(s.local("seen"), ["B"]);
+    s.edit(&THREE.replace(
+        "  <Button onClick={append(local.seen, \"B\")}>B</Button>\n",
+        "",
+    ));
+    s.key("space");
+    assert_eq!(s.local("seen"), ["B", "C"], "C took B's place");
+    s.edit(
+        &THREE
+            .replace(
+                "  <Button onClick={append(local.seen, \"B\")}>B</Button>\n",
+                "",
+            )
+            .replace(
+                "  <Button onClick={append(local.seen, \"C\")}>C</Button>\n",
+                "",
+            ),
+    );
+    s.key("space");
+    assert_eq!(
+        s.local("seen"),
+        ["B", "C", "A"],
+        "with nothing after, the one before"
+    );
+}
+
 type Test = (&'static str, fn());
 
 const TESTS: &[Test] = &[
@@ -407,6 +459,10 @@ const TESTS: &[Test] = &[
     (
         "fields_say_when_they_take_and_lose_the_focus",
         fields_say_when_they_take_and_lose_the_focus,
+    ),
+    (
+        "focus_moves_on_when_its_button_goes",
+        focus_moves_on_when_its_button_goes,
     ),
 ];
 
