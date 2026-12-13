@@ -152,6 +152,8 @@ pub struct ViewPane {
     pub(crate) visits: crate::form::Visits,
     /// Asks for a frame when the next timer of the view is due.
     pub(crate) wake: Option<ui::Task<()>>,
+    /// Set on the first frame: the listener the store took, if it tells of changes.
+    pub(crate) watching: Option<Option<views_runtime::ListenerId>>,
     frames: u64,
     build_us: u64,
 }
@@ -225,6 +227,7 @@ impl ViewPane {
             slot_content: None,
             slots_shown: Vec::new(),
             wake: None,
+            watching: None,
             field_notes: Default::default(),
             rings: HashSet::new(),
             masked: HashSet::new(),
@@ -375,6 +378,7 @@ impl Render for ViewPane {
         self.took(ticked, cx);
         self.show_overlays(window, cx);
         self.enter_dialog(window, cx);
+        self.watch_shared(cx);
         self.rt.sync();
         self.seen.clear();
         self.rows = Rows::default();
