@@ -138,7 +138,7 @@ pub struct Runtime {
     pub(crate) dup_keys: RefCell<BTreeMap<NodeId, BTreeMap<Inst, String>>>,
     /// The action list held by an open `confirm`.
     pub(crate) paused: RefCell<Option<crate::ask::Paused>>,
-    /// Requests to the host: those waiting for an answer and what the view can read of each.
+    /// Requests to the host: those still waiting and what the view can read of each.
     pub(crate) requests: RefCell<crate::request::Requests>,
     /// The root's `onLoad` has run, or the root arrived without one.
     pub(crate) loaded: Cell<bool>,
@@ -146,14 +146,14 @@ pub struct Runtime {
     pub(crate) unasked: Cell<bool>,
     /// The time of this frame and the timers that are shown.
     pub(crate) clock: RefCell<crate::clock::Clock>,
-    /// What lists nobody pressed did lately, for their limits.
+    /// What lists nobody pressed did lately.
     pub(crate) flood: RefCell<crate::flood::Flood>,
-    /// The forms whose last submit was stopped, by a field or by having too many fields.
+    /// Forms whose last submit was stopped by a field or by too many fields.
     pub(crate) stopped: RefCell<crate::form::Stopped>,
     /// What the host answered for each image name.
     pub(crate) images: RefCell<BTreeMap<String, Result<ImageBytes, crate::HostError>>>,
-    /// The image names refused by a size or shape limit rather than by the host.
-    pub(crate) limited: RefCell<std::collections::BTreeSet<String>>,
+    /// Image names refused by a limit, not by the host.
+    pub(crate) limited: RefCell<BTreeSet<String>>,
     /// The last write was refused by a limit on the size of state (see `size.rs`).
     pub(crate) over_cap: Cell<bool>,
     /// The last action stored a text cut to the text limit (see `fit.rs`).
@@ -220,12 +220,13 @@ impl Runtime {
     /// added; cached values whose source changed are recomputed on next use. This looks at
     /// the whole map; [`Runtime::apply`] does the same for the nodes a change touched only.
     pub fn set_doc(&mut self, doc: Doc) {
-        self.doc = doc;
+        let old = std::mem::replace(&mut self.doc, doc);
         self.count(self.errors.borrow().len() + self.dup_keys.borrow().len());
         // Diagnostics of the view as a whole (a denied data name) sit on node 0 and stay.
         self.errors
             .borrow_mut()
             .retain(|(id, _), _| *id == 0 || self.doc.nodes.contains_key(id));
+        self.errors_follow(&old);
         self.recheck_action_syntax(None);
         self.end_orphaned();
         self.dup_keys
@@ -336,8 +337,11 @@ impl Runtime {
         let key: Key = (prop.to_string(), frame.inst.clone());
         let rows = frame.positions();
         // A keyed row keeps its instance when it moves, but what it read was read at its old
-        // position: an entry made at another position is not used.
-        if let Some(c) = self.cache.borrow().get(id, &key)
+        // position: an entry made at another position is not used. A formula that does not
+        // parse is not taken from it: whether it is reported depends on its node being
+        // complete, which a cut can undo while its text stays.
+        if p.expr.is_ok()
+            && let Some(c) = self.cache.borrow().get(id, &key)
             && c.src == p.src
             && c.ctx == frame.ctx
             && c.rows == rows
@@ -348,7 +352,11 @@ impl Runtime {
         let value = match &p.expr {
             // Held back while the node streams: more input may finish the formula. Once
             // the node is complete nothing more comes, so the error is reported below.
-            Err(e) if e.incomplete && !node.complete => return Value::Null,
+            // Nothing is reported meanwhile, not even what an earlier text left.
+            Err(e) if e.incomplete && !node.complete => {
+                self.errors.borrow_mut().remove(&err_key);
+                return Value::Null;
+            }
             Err(e) => {
                 let d = Diagnostic::new(
                     "expr-syntax",
