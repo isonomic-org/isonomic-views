@@ -2,7 +2,7 @@
 //! view, by an edit, a stream or an `if`, the focus moves to the control that took its
 //! place in the tab order, so the keyboard does not fall back to the start of the window.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use ui::{Context, FocusHandle, Window};
 
@@ -15,6 +15,9 @@ pub(crate) struct Stops {
     /// This frame's buttons, in the order they were built, which is the tab order.
     order: Vec<StateKey>,
     last: Vec<StateKey>,
+    /// Buttons inside dialog or menu content, which may be built outside the pane's frame
+    /// and keep the focus by their own rules: kept while their node lives, never moved from.
+    inside: HashSet<StateKey>,
 }
 
 impl ViewPane {
@@ -23,7 +26,11 @@ impl ViewPane {
         let handle = (self.stops.handles.entry(key.clone()))
             .or_insert_with(|| cx.focus_handle())
             .clone();
-        self.stops.order.push(key);
+        if self.in_dialog {
+            self.stops.inside.insert(key);
+        } else {
+            self.stops.order.push(key);
+        }
         handle
     }
 
@@ -39,12 +46,15 @@ impl ViewPane {
         if self.truncated {
             return;
         }
+        let doc = self.rt.doc();
         let Stops {
             handles,
             order,
             last,
+            inside,
         } = &mut self.stops;
-        let gone = |k: &StateKey| !order.contains(k);
+        inside.retain(|k| doc.nodes.contains_key(&k.0));
+        let gone = |k: &StateKey| !order.contains(k) && !inside.contains(k);
         let focused = last
             .iter()
             .position(|k| gone(k) && handles.get(k).is_some_and(|h| h.is_focused(window)));
@@ -55,6 +65,6 @@ impl ViewPane {
                 handles[next].clone().focus(window, cx);
             }
         }
-        handles.retain(|k, _| order.contains(k));
+        handles.retain(|k, _| !gone(k));
     }
 }
