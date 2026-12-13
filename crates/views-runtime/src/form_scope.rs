@@ -82,3 +82,9 @@ impl Runtime {
         first.is_some_and(|first| first != self.eval(id, "bind", frame))
     }
 }
+
+/// Whether a formula with these names reads the `form` of the form around it, not a loop
+/// variable of that name.
+pub(crate) fn reads_form(deps: &std::collections::BTreeSet<String>, frame: &crate::Frame) -> bool {
+    frame.var(FORM).is_none() && deps.iter().any(|d| d.split('.').next() == Some(FORM))
+}

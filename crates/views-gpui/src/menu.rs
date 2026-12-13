@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The `Menu` and `Popover` components: a button that opens a menu of actions, or a small
-//! panel of view content, beside itself. Both popups are the library's. A menu's items are
+//! panel of view content, beside itself; and `ContextMenu`, whose menu opens at the pointer on
+//! a right press. Over the window these popups are the library's. A menu's items are
 //! read when the button is drawn; a popover's content is built by the pane each time the
 //! popup is drawn, so state inside works as it does in the view.
 
@@ -14,7 +15,7 @@ use ui::{
     component::{
         Disableable, Sizable,
         button::{Button, ButtonVariants},
-        menu::{DropdownMenu, PopupMenuItem},
+        menu::{ContextMenuExt, DropdownMenu},
         popover::Popover,
         v_flex,
     },
@@ -22,24 +23,9 @@ use ui::{
 };
 use views_expr::Value;
 use views_ir::NodeId;
-use views_runtime::{Chain, Frame};
+use views_runtime::Frame;
 
 use crate::{ViewPane, pane::StateKey, style};
-
-/// One line of a menu, read from the view when its button is drawn.
-#[derive(Clone)]
-pub(crate) enum Line {
-    Item {
-        id: NodeId,
-        frame: Frame,
-        label: String,
-        icon: Option<String>,
-        danger: bool,
-        checked: bool,
-        disabled: bool,
-    },
-    Rule,
-}
 
 impl ViewPane {
     /// The button that opens a menu or a popover: the node's label, icon, look and size.
@@ -72,45 +58,6 @@ impl ViewPane {
         }
     }
 
-    /// The lines of a menu: its items and dividers, with `If`, `Else` and `For` expanded in place.
-    pub(crate) fn lines(&mut self, ids: &[NodeId], frame: &Frame, out: &mut Vec<Line>) {
-        let mut chain = Chain::default();
-        for &id in ids {
-            let Some(n) = self.rt.doc().node(id) else {
-                continue;
-            };
-            let kids = n.children.clone();
-            if let Some(shown) = self.rt.branch(id, frame, &mut chain) {
-                if shown {
-                    self.lines(&kids, frame, out);
-                }
-                continue;
-            }
-            match n.tag.as_str() {
-                "For" => {
-                    for f in self.rt.for_frames(id, frame) {
-                        self.lines(&kids, &f, out);
-                    }
-                }
-                "Divider" => out.push(Line::Rule),
-                "MenuItem" => {
-                    let label = self.s(id, "label", frame).unwrap_or_default();
-                    self.note(id, frame, &label);
-                    out.push(Line::Item {
-                        id,
-                        frame: frame.clone(),
-                        label,
-                        icon: self.s(id, "icon", frame),
-                        danger: self.s(id, "tone", frame).as_deref() == Some("danger"),
-                        checked: self.flag(id, "checked", frame),
-                        disabled: self.flag(id, "disabled", frame),
-                    });
-                }
-                _ => {}
-            }
-        }
-    }
-
     pub(crate) fn menu_el(
         &mut self,
         id: NodeId,
@@ -124,47 +71,43 @@ impl ViewPane {
             .node(id)
             .map(|n| n.children.clone())
             .unwrap_or_default();
-        let mut lines = Vec::new();
-        self.lines(&kids, frame, &mut lines);
+        let lines = self.lines(&kids, frame, 1);
         if self.flag(id, "disabled", frame) || lines.is_empty() {
             return opener.disabled(true).into_any_element();
         }
         let pane = cx.entity().downgrade();
         opener
-            .dropdown_menu_with_anchor(self.anchor(id, frame), move |mut menu, _, _| {
-                for line in &lines {
-                    let Line::Item {
-                        id,
-                        frame,
-                        label,
-                        icon,
-                        danger,
-                        checked,
-                        disabled,
-                    } = line
-                    else {
-                        menu = menu.separator();
-                        continue;
-                    };
-                    let mut item = PopupMenuItem::new(label.clone())
-                        .checked(*checked)
-                        .disabled(*disabled);
-                    if let Some(icon) = icon.as_deref().and_then(style::icon) {
-                        item = item.icon(icon);
-                    }
-                    if *danger {
-                        item = item.destructive();
-                    }
-                    let (pane, id, frame) = (pane.clone(), *id, frame.clone());
-                    menu = menu.item(item.on_click(move |_, _, cx| {
-                        let _ = pane.update(cx, |pane, cx| {
-                            pane.fire(id, "onClick", &frame, Value::Null, cx);
-                        });
-                    }));
-                }
-                menu
+            .dropdown_menu_with_anchor(self.anchor(id, frame), move |menu, window, cx| {
+                crate::menu_lines::fill(menu, &lines, &pane, window, cx)
             })
             .into_any_element()
+    }
+
+    /// A `ContextMenu` over the window: its content, with the library's menu at the pointer
+    /// on a right press.
+    pub(crate) fn context_el(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        content: Vec<AnyElement>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let kids = self
+            .rt
+            .doc()
+            .node(id)
+            .map(|n| n.children.clone())
+            .unwrap_or_default();
+        let lines = self.lines(&kids, frame, 1);
+        let el = div().id(self.eid(id, frame)).children(content);
+        if lines.is_empty() {
+            return el.into_any_element();
+        }
+        let pane = cx.entity().downgrade();
+        el.context_menu(move |menu, window, cx| {
+            crate::menu_lines::fill(menu, &lines, &pane, window, cx)
+        })
+        .into_any_element()
     }
 
     pub(crate) fn popover_el(

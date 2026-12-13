@@ -170,15 +170,6 @@ type ImageBytes = std::sync::Arc<[u8]>;
 
 pub(crate) const STATE_ROOTS: [&str; 4] = ["local", "shared", "data", "request"];
 
-/// Whether a formula with these names reads the `form` of the form around it, not a loop
-/// variable of that name.
-fn reads_form(deps: &BTreeSet<String>, frame: &Frame) -> bool {
-    frame.var(crate::form_scope::FORM).is_none()
-        && deps
-            .iter()
-            .any(|d| d.split('.').next() == Some(crate::form_scope::FORM))
-}
-
 impl Runtime {
     pub fn new(doc: Doc, host: Rc<dyn Host>, store: SharedHandle, limits: Limits) -> Runtime {
         let rt = Runtime {
@@ -384,7 +375,7 @@ impl Runtime {
             }
         };
         // What `form` holds follows every field of the form: worked out again each time.
-        if reads_form(&p.deps, frame) {
+        if crate::form_scope::reads_form(&p.deps, frame) {
             return value;
         }
         let mut deps = self.state_deps(&p.deps, frame);
@@ -538,23 +529,6 @@ impl Runtime {
         }
         self.invalidate(&path.join("."));
         Ok(())
-    }
-
-    /// Two-way binding: write a new value through a node's `bind` prop. A text in it longer
-    /// than the text limit is cut to the limit first, and a `limit-text` warning on the node
-    /// says so until its next write that needs no cut.
-    pub fn write_bind(&self, id: NodeId, frame: &Frame, value: Value) -> Result<(), String> {
-        let p = self.parsed(id, "bind").ok_or("this node has no bind")?;
-        let e = p.expr.as_ref().map_err(|e| e.message.clone())?;
-        let path = e
-            .as_path()
-            .ok_or("bind must name state, like shared.count")?;
-        let path = self
-            .resolve(&path, frame)
-            .map_err(|e| e.unwrap_or_else(|| "bind must name local.* or shared.* state".into()))?;
-        let (value, cut) = self.fit_text(value);
-        self.text_was_cut(id, cut);
-        self.set(&path, value)
     }
 }
 
