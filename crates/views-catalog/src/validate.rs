@@ -7,6 +7,7 @@
 mod actions;
 mod bind;
 mod clamp;
+pub(crate) mod content;
 mod form;
 mod inline;
 mod items;
@@ -20,6 +21,7 @@ mod scope;
 mod timer;
 
 pub use clamp::{HEADING_LEVELS, MAX_LINES, heading_level, lines as clamp_lines};
+pub use menu::MAX_MENU_DEPTH;
 
 use names::names_in;
 use scope::scope_vars;
@@ -104,13 +106,16 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         // A menu's items may stand inside `If` and `For` in the menu.
         let mut parent = n.parent.and_then(|p| doc.nodes.get(&p));
         while let Some(p) =
-            parent.filter(|p| c.tag == "MenuItem" && matches!(&*p.tag, "If" | "Else" | "For"))
+            parent.filter(|p| c.parent == Some("Menu") && matches!(&*p.tag, "If" | "Else" | "For"))
         {
             parent = p.parent.and_then(|p| doc.nodes.get(&p));
         }
         let parent_tag = parent.map(|p| p.tag.as_str());
+        // A context menu's items stand in it as they do in a menu.
+        let in_context = c.parent == Some("Menu") && parent_tag == Some("ContextMenu");
         if let Some(want) = c.parent
             && parent_tag != Some(want)
+            && !in_context
         {
             let mut d = Diagnostic::new(
                 "misplaced",
@@ -171,6 +176,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         layout::check_grid(doc, n, &mut out);
         layout::check_tabs(doc, n, &mut out);
         form::check(doc, n, &mut out);
+        content::check(doc, n, false, &mut out);
         limits::check(n, &mut out);
         scope::check_names(n, &mut out);
         if c.tag == "Timer" {
@@ -188,6 +194,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
             clamp::check(n, &mut out);
         }
         check_children(doc, n, menu::rule(doc, n).unwrap_or(c), &mut out);
+        menu::check(doc, n, &mut out);
         let vars = scope_vars(doc, n);
         for prop in c.props.iter().filter(|p| p.required) {
             if !n.has(prop.name) {
@@ -228,6 +235,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
             }
         }
     }
+    content::headings(doc, &mut out);
     out
 }
 

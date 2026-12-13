@@ -156,13 +156,16 @@ pub fn stat_delta(delta: &Value, format: Option<&str>, tone: Option<&str>) -> Op
     Some(Delta { text, trend, tone })
 }
 
-/// A `Progress` value: from 0 to 100, or `None` for one that is still unknown (null). A
-/// value that is no number is 0.
+/// A `Progress` value: from 0 to 100, or `None` for one that is unknown: null, not a
+/// number (`0 / 0`), or a value that is no number at all. Below 0 is 0 and above 100 is
+/// 100, infinities too.
 pub fn progress_value(value: &Value) -> Option<f64> {
-    match value {
-        Value::Null => None,
-        v => Some(number(v).unwrap_or(0.0).clamp(0.0, 100.0)),
-    }
+    let n = match value {
+        Value::Num(n) if !n.is_nan() => Some(*n),
+        Value::Str(s) => s.trim().parse().ok().filter(|n: &f64| !n.is_nan()),
+        _ => None,
+    };
+    n.map(|n| n.clamp(0.0, 100.0))
 }
 
 /// A `ProgressRing` fill from 0 to 100; null is an empty ring.

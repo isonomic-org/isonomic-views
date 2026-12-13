@@ -58,7 +58,19 @@ name = "dialog"
 harness = false
 
 [[test]]
+name = "dialog_more"
+harness = false
+
+[[test]]
 name = "menu"
+harness = false
+
+[[test]]
+name = "notice_runs"
+harness = false
+
+[[test]]
+name = "menu_more"
 harness = false
 
 [[test]]
@@ -310,6 +322,42 @@ harness = false
 
 [[test]]
 name = "tabs_edges"
+harness = false
+
+[[test]]
+name = "table_edges"
+harness = false
+
+[[test]]
+name = "chart_edges"
+harness = false
+
+[[test]]
+name = "theme_switch"
+harness = false
+
+[[test]]
+name = "odd_text"
+harness = false
+
+[[test]]
+name = "odd_links"
+harness = false
+
+[[test]]
+name = "markdown_stream"
+harness = false
+
+[[test]]
+name = "kbd"
+harness = false
+
+[[test]]
+name = "field_wrapper"
+harness = false
+
+[[test]]
+name = "field_edges"
 harness = false
 
 [[test]]

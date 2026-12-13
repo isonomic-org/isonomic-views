@@ -13,7 +13,9 @@ pub const TIMER: Component = Component {
     children: Children::None,
     parent: None,
     doc: "Runs actions every so many seconds while it is shown. It draws nothing. Put it \
-          inside an If to run it only then; it starts afresh each time it is shown. Nobody \
+          inside an If to run it only then; it starts afresh each time it is shown. A resume \
+          after running={false} starts a fresh period and counts from 1 again; a new `every` \
+          while it runs starts a fresh period from then and keeps the count. Nobody \
           pressed anything, so call and open need a confirm before them. It needs the host's \
           clock and stays still without one.",
     props: &[

@@ -59,6 +59,15 @@ a duplicate `key` attribute that rewrites a node's key while its tag is still be
 Edits and any change that is not text added at the end re-parse in full, then rebuild the
 streaming state, so streaming can continue after them.
 
+A host may apply an update while a create still streams. The edits apply to the text received
+so far: a `find` in text still to come is `not_found` and changes nothing, the stream going on.
+Later chunks append to the edited text and continue incrementally; the map is the one a fresh
+parse of the final source aligned against the previous map gives. `is_streaming()` is true
+after an append and false after `create`, `replace_source`, a successful update and
+`finish()`; a host whose updates should wait holds them while it is true. `finish()` says the
+stream has ended: it changes neither source, map nor version, and the diagnostics stop waiting
+for nodes still arriving.
+
 ## Patches
 
 `insert`, `remove`, `move`, `set_prop`, `set_text`, plus `set_meta` (span and completeness,
@@ -147,7 +156,7 @@ guide list all of them.
 | `bad-attribute` | a character in a tag that starts no attribute |
 | `bad-bind` | bind names something that is not writable local or shared state |
 | `bad-class` | a class word that is not an allowed utility |
-| `bad-value` | a literal outside its prop's type, range or options, or an icon name from an expression outside the icon set |
+| `bad-value` | a literal outside its prop's type, range or options; an icon, tone or palette word from an expression outside its set; or chart records that cannot be drawn |
 | `bare-text` | text directly inside a container; wrap it in <Text> |
 | `duplicate-attribute` | an attribute set twice on one tag; the last one wins |
 | `duplicate-key` | rows of a For repeat a key, or two tabs of one Tabs share a value |
@@ -157,7 +166,10 @@ guide list all of them.
 | `expr-eval` | an expression failed when it was evaluated |
 | `expr-syntax` | an expression that does not parse |
 | `extra-root` | an element after the root element; it is ignored |
+| `field-without-label` | a form field with no label; a screen reader names it only by its kind |
+| `heading-skip` | a heading more than one level below the heading before it |
 | `host-denied` | the host refused or failed a request for data, an image, a slot or a call |
+| `icon-button-without-label` | a button that shows only an icon and has no name; add a word or a Tooltip |
 | `ignored-prop` | a prop or class word with no effect, as a child or another prop takes its place; it is ignored |
 | `invalid-child` | a child its parent does not accept |
 | `limit` | more of something than the runtime allows, such as timers; the rest does not run |
@@ -175,6 +187,7 @@ guide list all of them.
 | `nested-view` | a <View> that is not the root |
 | `outside-root` | text or an expression outside the root element; it is ignored |
 | `root-not-view` | the root element is not <View> |
+| `secret-in-shared` | a password field bound to shared state, which everyone sharing the view sees |
 | `shadowed-name` | a loop item, loop index or lambda parameter named like a scope or event; it hides that name there |
 | `stray-close` | a closing tag with no matching open tag |
 | `stray-lt` | a '<' in text that starts no tag |

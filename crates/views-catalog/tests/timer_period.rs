@@ -77,3 +77,14 @@ fn a_word_for_the_period_is_reported_once() {
         ("bad-value", Severity::Error)
     );
 }
+
+/// The guide says what a resume and a new `every` do to the period.
+#[test]
+fn the_guide_states_the_phase_after_a_pause_or_a_new_period() {
+    let guide = views_catalog::authoring_guide(&[]);
+    let start = guide.find("<Timer>").expect("Timer in the guide");
+    let rest = &guide[start..];
+    let block = rest[..rest.find("\n\n").unwrap_or(rest.len())].to_lowercase();
+    assert!(block.contains("fresh period"), "{block}");
+    assert!(block.contains("new `every`"), "{block}");
+}

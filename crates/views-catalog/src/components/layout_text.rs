@@ -415,7 +415,7 @@ pub const KBD: Component = Component {
     role: "none",
     children: Children::Text,
     parent: None,
-    doc: "A keyboard shortcut.",
+    doc: "A keyboard shortcut: keys joined by - or +, keystrokes of a sequence by a space.",
     props: &[],
     example: "<Kbd>cmd-k</Kbd>",
 };
