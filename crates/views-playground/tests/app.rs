@@ -217,10 +217,151 @@ fn the_clock_is_set_from_the_clock_in_utc() {
     );
 }
 
+/// Given a view in the editor, when a replay starts at three characters a tick and stops at
+/// byte 10, then each tick feeds three characters and the stream ends at the tenth byte.
+fn a_replay_runs_at_a_speed_and_stops_at_a_byte() {
+    let src = "<View version=\"0.1\"><Text>x</Text></View>";
+    let mut o = Open::at(NEW_YEARS_EVE);
+    o.act(|p, window, cx| p.load(src, window, cx));
+    o.act(|p, _, cx| p.start_replay_with(3, Some(10), cx));
+    o.pass(REPLAY_TICK);
+    assert_eq!(o.shown_source(), &src[..3]);
+    for _ in 0..10 {
+        o.pass(REPLAY_TICK);
+    }
+    assert!(!o.read(|p, _| p.replaying()));
+    assert_eq!(o.shown_source(), &src[..10]);
+}
+
+/// Given a press asked for during a replay, when frames pass while it runs, then nothing is
+/// pressed; when the replay is in, the window is pressed there: here the button of the second
+/// example, which then shows.
+fn a_press_waits_for_the_stream_and_reaches_the_window() {
+    let mut o = Open::at(NEW_YEARS_EVE);
+    let mut at = None;
+    o.window(|window, _| at = Some(window.find(("example", 1usize)).bounds().center()));
+    let at = at
+        .map(|p| (f32::from(p.x), f32::from(p.y)))
+        .unwrap_or_default();
+    o.act(|p, _, cx| p.start_replay_with(1_000_000, None, cx));
+    o.act(|p, _, cx| p.press_when_ready(at.0, at.1, cx));
+    o.frame();
+    o.frame();
+    assert!(o.read(|p, _| p.replaying()), "the press waits");
+    assert_eq!(o.shown_source(), "");
+    o.pass(REPLAY_TICK);
+    o.frame();
+    assert!(!o.read(|p, _| p.replaying()));
+    assert_eq!(
+        o.shown_source(),
+        EXAMPLES[1].1,
+        "the press opened the second example"
+    );
+}
+
+/// Given a replay under way, when the reader types in the editor, then the replay ends and the
+/// view is drawn from what the editor holds, typing included.
+fn typing_during_a_replay_ends_it_and_counts() {
+    let src = "<View version=\"0.1\"><Text>abc</Text></View>";
+    let mut o = Open::at(NEW_YEARS_EVE);
+    o.act(|p, window, cx| p.load(src, window, cx));
+    o.act(|p, _, cx| p.start_replay(cx));
+    o.pass(REPLAY_TICK);
+    assert!(o.read(|p, _| p.replaying()));
+    o.act(|p, window, cx| p.focus_editor(window, cx));
+    o.window(|window, cx| window.input("Z", cx));
+    o.frame();
+    assert!(!o.read(|p, _| p.replaying()));
+    let typed = o.read(|p, cx| p.editor_text(cx));
+    assert!(
+        typed.contains('Z') && typed.len() == src.len() + 1,
+        "{typed}"
+    );
+    assert_eq!(o.shown_source(), typed);
+    o.pass(REPLAY_TICK * 4);
+    assert_eq!(o.shown_source(), typed, "nothing more is fed");
+}
+
+/// Given the playground open in light, when the appearance turns dark and back, then the next
+/// frame draws in it and the view keeps its source, state and diagnostics.
+fn a_theme_switch_while_open_is_followed() {
+    let mut o = Open::at(NEW_YEARS_EVE);
+    let before = (o.shown_source(), o.read(|p, cx| p.diagnostic_lines(cx)));
+    let text = o.first_text();
+    let mut backgrounds = vec![];
+    for look in [views_gpui::Appearance::Dark, views_gpui::Appearance::Light] {
+        o.cx.update(|cx| views_gpui::set_appearance(look, cx));
+        o.frame();
+        assert_eq!(o.cx.update(|cx| views_gpui::appearance(cx)), look);
+        backgrounds.push(o.cx.update(|cx| views_gpui::style::tokens(cx).background));
+        let mut replay = None;
+        o.window(|window, _| replay = window.try_find("replay").map(|s| s.visible()));
+        assert_eq!(replay, Some(true), "the playground is drawn in {look:?}");
+        assert_eq!(o.first_text(), text, "the view is drawn in {look:?}");
+        assert_eq!(
+            (o.shown_source(), o.read(|p, cx| p.diagnostic_lines(cx))),
+            before
+        );
+    }
+    assert_ne!(backgrounds[0], backgrounds[1]);
+}
+
+/// Given a source at the size limit, and one a byte over it, when each is opened, then the
+/// view draws, and the one over the limit says `limit-source` and draws what came before.
+fn a_source_at_the_size_limit_draws() {
+    let limit = views_ir::Limits::default().max_source;
+    let head = "<View version=\"0.1\"><Text>";
+    let tail = "</Text></View>";
+    let at = format!(
+        "{head}{}{tail}",
+        "a".repeat(limit - head.len() - tail.len())
+    );
+    assert_eq!(at.len(), limit);
+    let mut o = Open::at(NEW_YEARS_EVE);
+    o.act(|p, window, cx| p.load(&at, window, cx));
+    assert_eq!(o.read(|p, cx| p.editor_text(cx)).len(), limit);
+    assert!(
+        !o.read(|p, cx| p.diagnostic_lines(cx))
+            .iter()
+            .any(|l| l.contains("limit-source"))
+    );
+    let over = format!(
+        "{head}{}{tail}",
+        "a".repeat(limit + 1 - head.len() - tail.len())
+    );
+    o.act(|p, window, cx| p.load(&over, window, cx));
+    let lines = o.read(|p, cx| p.diagnostic_lines(cx));
+    assert!(
+        lines.iter().any(|l| l.contains("limit-source")),
+        "{lines:?}"
+    );
+    assert!(o.first_text().starts_with("aaa"));
+}
+
 fn main() {
     runner::run(
         "app",
         &[
+            (
+                "a_replay_runs_at_a_speed_and_stops_at_a_byte",
+                a_replay_runs_at_a_speed_and_stops_at_a_byte,
+            ),
+            (
+                "a_press_waits_for_the_stream_and_reaches_the_window",
+                a_press_waits_for_the_stream_and_reaches_the_window,
+            ),
+            (
+                "typing_during_a_replay_ends_it_and_counts",
+                typing_during_a_replay_ends_it_and_counts,
+            ),
+            (
+                "a_theme_switch_while_open_is_followed",
+                a_theme_switch_while_open_is_followed,
+            ),
+            (
+                "a_source_at_the_size_limit_draws",
+                a_source_at_the_size_limit_draws,
+            ),
             (
                 "the_list_below_the_view_has_line_column_code_and_message",
                 the_list_below_the_view_has_line_column_code_and_message,

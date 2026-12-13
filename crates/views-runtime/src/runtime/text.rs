@@ -169,6 +169,20 @@ impl Runtime {
             d.hint = hint.map(str::to_string);
             self.errors.borrow_mut().insert((id, prop.into()), d);
         }
+        let ctx = {
+            let mut h = DefaultHasher::new();
+            let source = |name: &str| (n.bindings.get(name), n.props.get(name));
+            (
+                frame.ctx,
+                id,
+                source(prop),
+                source("key"),
+                &item_name,
+                &index_name,
+            )
+                .hash(&mut h);
+            h.finish()
+        };
         let mut seen: HashMap<String, usize> = HashMap::new();
         let frames: Vec<Frame> = items
             .iter()
@@ -180,6 +194,7 @@ impl Runtime {
                     vars: frame.vars.clone(),
                     deps: deps.clone(),
                     shallow: shallow.clone(),
+                    ctx,
                 };
                 f.vars.push(Var {
                     name: item_name.clone(),

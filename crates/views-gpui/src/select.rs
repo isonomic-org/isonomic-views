@@ -219,6 +219,7 @@ impl Element for Selectable {
                 let selected = ranges.iter().filter_map(|r| laid.get(r.clone())).collect();
                 to.borrow_mut().push(Painted {
                     handle: handle.clone(),
+                    text: laid.clone(),
                     cell: cell.clone(),
                     selected,
                     ring: ringed,

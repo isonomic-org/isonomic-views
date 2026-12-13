@@ -90,6 +90,8 @@ pub struct Playground {
     clock: Clock,
     replay: Option<Replay>,
     replay_task: Option<Task<()>>,
+    /// A press to give the window once a replay is in: a point in pixels from its top left.
+    press: Option<(f32, f32)>,
     _clock: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
@@ -119,9 +121,9 @@ impl Playground {
         });
         let sub = cx.subscribe_in(&editor, window, |this, editor, ev: &InputEvent, _, cx| {
             if let InputEvent::Change = ev {
-                if this.replay.is_some() {
-                    return;
-                }
+                // Typing during a replay ends it, and what is in the editor is drawn.
+                this.replay = None;
+                this.replay_task = None;
                 let text = editor.read(cx).value().to_string();
                 this.pane.update(cx, |p, cx| {
                     p.set_source(&text, cx);
@@ -147,6 +149,7 @@ impl Playground {
             clock,
             replay: None,
             replay_task: None,
+            press: None,
             _subs: vec![sub],
         }
     }
@@ -198,6 +201,11 @@ impl Playground {
         (diags, lines)
     }
 
+    /// Give the editor the keyboard focus, so typed text goes into it.
+    pub fn focus_editor(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.editor.update(cx, |e, cx| e.focus(window, cx));
+    }
+
     /// A replay is under way.
     pub fn replaying(&self) -> bool {
         self.replay.is_some()
@@ -224,11 +232,22 @@ impl Playground {
     /// Feed the current source in from empty, [`REPLAY_CHUNK`] characters every
     /// [`REPLAY_TICK`].
     pub fn start_replay(&mut self, cx: &mut Context<Self>) {
+        self.start_replay_with(REPLAY_CHUNK, None, cx);
+    }
+
+    /// Feed the current source in from empty, `per_tick` characters every [`REPLAY_TICK`],
+    /// stopping at byte `stop_at` when given (moved back to the start of a character).
+    pub fn start_replay_with(
+        &mut self,
+        per_tick: usize,
+        stop_at: Option<usize>,
+        cx: &mut Context<Self>,
+    ) {
         let src = self.editor.read(cx).value().to_string();
         self.pane.update(cx, |p, cx| {
             p.set_source("", cx);
         });
-        self.replay = Some(Replay::new(&src, REPLAY_CHUNK, REPLAY_TICK));
+        self.replay = Some(Replay::stopping(&src, per_tick, stop_at, REPLAY_TICK));
         self.replay_task = self.clock.timers.then(|| {
             cx.spawn(async move |this, cx| {
                 loop {
@@ -243,6 +262,13 @@ impl Playground {
                 }
             })
         });
+        cx.notify();
+    }
+
+    /// Press the window at `(x, y)`, in pixels from its top left, once no replay is under way:
+    /// on the next frame, or the first frame after the replay is in.
+    pub fn press_when_ready(&mut self, x: f32, y: f32, cx: &mut Context<Self>) {
+        self.press = Some((x, y));
         cx.notify();
     }
 
@@ -265,8 +291,39 @@ impl Playground {
     }
 }
 
+/// A left press and release at `(x, y)`, given to the window as the platform would.
+fn press(window: &mut Window, cx: &mut ui::App, (x, y): (f32, f32)) {
+    let position = ui::point(ui::px(x), ui::px(y));
+    let events = [
+        ui::PlatformInput::MouseMove(ui::MouseMoveEvent {
+            position,
+            ..Default::default()
+        }),
+        ui::PlatformInput::MouseDown(ui::MouseDownEvent {
+            button: ui::MouseButton::Left,
+            position,
+            click_count: 1,
+            ..Default::default()
+        }),
+        ui::PlatformInput::MouseUp(ui::MouseUpEvent {
+            button: ui::MouseButton::Left,
+            position,
+            click_count: 1,
+            ..Default::default()
+        }),
+    ];
+    for e in events {
+        window.dispatch_event(e, cx);
+    }
+}
+
 impl Render for Playground {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.replay.is_none()
+            && let Some(at) = self.press.take()
+        {
+            window.defer(cx, move |window, cx| press(window, cx, at));
+        }
         let theme = views_gpui::style::tokens(cx);
         let (diags, lines) = self.diagnostics_and_lines(cx);
         let replaying = self.replay.is_some();
