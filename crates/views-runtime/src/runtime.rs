@@ -163,6 +163,22 @@ pub struct Runtime {
 
 type ImageBytes = std::sync::Arc<[u8]>;
 
+/// An error drawn over a node's whole span follows the node when its span changes: a node
+/// still streaming in grows, and an edit before it moves it. `spans`: node, old, new.
+pub(crate) fn follow_spans(
+    errors: &mut BTreeMap<(NodeId, String), Diagnostic>,
+    spans: &[(NodeId, views_ir::Span, views_ir::Span)],
+) {
+    for (id, was, now) in spans {
+        let at = errors.range_mut((*id, String::new())..);
+        for (_, d) in at.take_while(|((n, _), _)| n == id) {
+            if d.span == Some(*was) {
+                d.span = Some(*now);
+            }
+        }
+    }
+}
+
 pub(crate) const STATE_ROOTS: [&str; 4] = ["local", "shared", "data", "request"];
 
 impl Runtime {
@@ -207,12 +223,22 @@ impl Runtime {
     /// added; cached values whose source changed are recomputed on next use. This looks at
     /// the whole map; [`Runtime::apply`] does the same for the nodes a change touched only.
     pub fn set_doc(&mut self, doc: Doc) {
-        self.doc = doc;
+        let old = std::mem::replace(&mut self.doc, doc);
+        {
+            let mut errors = self.errors.borrow_mut();
+            let spans: Vec<_> = (errors.keys().map(|k| k.0))
+                .filter_map(|id| {
+                    Some((id, old.nodes.get(&id)?.span, self.doc.nodes.get(&id)?.span))
+                })
+                .filter(|(_, was, now)| was != now)
+                .collect();
+            follow_spans(&mut errors, &spans);
+        }
         self.count(self.errors.borrow().len() + self.dup_keys.borrow().len());
         // Diagnostics of the view as a whole (a denied data name) sit on node 0 and stay.
-        self.errors
-            .borrow_mut()
-            .retain(|(id, _), _| *id == 0 || self.doc.nodes.contains_key(id));
+        self.errors.borrow_mut().retain(|(id, prop), d| {
+            *id == 0 || (self.doc.nodes.contains_key(id) && !self.formula_gone(*id, prop, d))
+        });
         self.recheck_action_syntax(None);
         self.end_orphaned();
         self.dup_keys
@@ -229,6 +255,17 @@ impl Runtime {
         self.merge_starts();
         self.fetch_data(None);
         self.sync();
+    }
+
+    /// True when `d` is the error of a formula that node `id` no longer has under `prop`:
+    /// an edit took the prop away or made it literal text, or a cut left it unwritten.
+    pub(crate) fn formula_gone(&self, id: NodeId, prop: &str, d: &Diagnostic) -> bool {
+        matches!(d.code.as_str(), "expr-syntax" | "expr-eval")
+            && self
+                .doc
+                .nodes
+                .get(&id)
+                .is_none_or(|n| !n.bindings.contains_key(prop))
     }
 
     pub fn doc(&self) -> &Doc {

@@ -30,10 +30,15 @@ impl Runtime {
             return;
         };
         let mut removed = BTreeSet::new();
+        let mut spans = Vec::new();
         for id in &touched {
             match next.nodes.get(id) {
                 Some(n) => {
-                    self.doc.nodes.insert(*id, n.clone());
+                    if let Some(old) = self.doc.nodes.insert(*id, n.clone())
+                        && old.span != n.span
+                    {
+                        spans.push((*id, old.span, n.span));
+                    }
                 }
                 None => {
                     if self.doc.nodes.remove(id).is_some() {
@@ -70,6 +75,22 @@ impl Runtime {
             }
         }
         let kept: BTreeSet<NodeId> = touched.difference(&removed).copied().collect();
+        {
+            // A formula an edit took away, or a cut left unwritten, takes its error along.
+            let mut errors = self.errors.borrow_mut();
+            super::follow_spans(&mut errors, &spans);
+            for id in kept.iter().filter(|id| **id != 0) {
+                let gone: Vec<(NodeId, String)> = (errors.range((*id, String::new())..))
+                    .take_while(|((n, _), _)| n == id)
+                    .filter(|((n, prop), d)| self.formula_gone(*n, prop, d))
+                    .map(|(k, _)| k.clone())
+                    .collect();
+                self.count(gone.len());
+                for k in gone {
+                    errors.remove(&k);
+                }
+            }
+        }
         self.recheck_action_syntax(Some(&kept));
         self.end_orphaned();
         {

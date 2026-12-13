@@ -35,6 +35,11 @@ lambda (`map(xs, (v, i)`). A finished formula with a fault (`a b`, `a = b`) is n
 runtime holds an incomplete formula back (null, nothing reported) only while the node that
 holds it is still being written; once the node is complete no more input can finish it, so
 it is an `expr-syntax` error like any other (`{local.n +}` in a finished view).
+An error of a formula goes with the formula: when an edit takes the prop away or makes it
+literal text, or the source is cut back to before the prop was written, the error goes,
+whether the runtime took the change as patches (`Runtime::apply`) or as a whole map
+(`set_doc`); and an error drawn over its node's span moves and grows with the node
+(`crates/views-runtime/tests/formula_gone.rs`).
 
 ## Semantics
 
