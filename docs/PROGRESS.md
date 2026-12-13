@@ -33,9 +33,9 @@ pointer, as those files do.
 | Parity 3a: actions when a view is first shown, Enter to submit | #49 | merged (#50) |
 | Parity 3b: today(), now() and timers | #51 | merged (#52) |
 | Parity 4a: help text, required mark and error text on fields | #53 | merged (#54) |
-| Parity 4c: `RadioGroup`, `Rating`, `TextField type`, help on every control | | merged |
-| Cursor audit, `Else`, `indexOf`/`padStart`/`padEnd`/`repeat` (FEATURES.md 93, 81, 88) | | same branch, not pushed |
-| Review fixes: password mask after a row returns, `Rating max="NaN"`, pad sizes, radio IDs | | same branch, not pushed |
+| Parity 4c: `RadioGroup`, `Rating`, `TextField type`, help on every control | | merged (#58) |
+| Cursor audit, `Else`, `indexOf`/`padStart`/`padEnd`/`repeat` (FEATURES.md 93, 81, 88) | | merged (#58) |
+| Review fixes: password mask after a row returns, `Rating max="NaN"`, pad sizes, radio IDs | | merged (#58) |
 | Parity 4b: `Form` with one submit, a reset and rules | #55 | merged (#100) |
 | `Select multiple` and `Combobox` (FEATURES.md 49) | | merged (#101) |
 | `TimePicker`, `DatePicker range`, `TagInput` (FEATURES.md 49, 50) | | merged (#102) |
@@ -107,7 +107,7 @@ pointer, as those files do.
 | Files under 20 KB (text fields, scanner checks); the default frame budget, 50 ms, in the spec; README "Stability": accepted children, props and values only widen | | merged (#190) |
 | A request refused as one too many is cancelled with the host | #168 | merged (#191) |
 | The demo's end-to-end run on every push to main (pushes replace only earlier pushes) | | merged (#189) |
-| `TextField type="url"` and `type="tel"`, closing parity 4c | #57 | this branch |
+| `TextField type="url"` and `type="tel"`, closing parity 4c | #57 | merged (#192) |
 | Shared state pushed to viewers: change notices, `SyncedStore` with conflict rules | #9 | this branch |
 
 ## Open tasks, in order
