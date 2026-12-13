@@ -162,7 +162,7 @@ See [runtime-events.md](runtime-events.md).
 `form.rs` and `rules.rs`. The fields of a `Form` are the `TextField`, `TextArea`,
 `NumberInput`, `Select`, `Combobox`, `DatePicker`, `TimePicker`, `MonthPicker`, `TagInput`,
 `RadioGroup`, `SegmentedControl`, `Rating`, `Slider`,
-`Checkbox` and `Switch` nodes it shows now: `If`, `Else` and `For` are followed, and a
+`Checkbox` and `Switch` nodes, and each `Field` (only its `error` counts), it shows now: `If`, `Else` and `For` are followed, and a
 `Form`, `Dialog`, `Popover` or `Menu` inside it is not entered: each of those is a surface
 or a group of its own, and the renderer and the validator draw the same line.
 A field in a `Tab` that is not selected or in a closed `Section` still belongs to its form: which

@@ -268,6 +268,10 @@ impl Runtime {
     /// not looked at here.
     pub fn field_problem(&self, id: NodeId, frame: &Frame) -> Option<Problem> {
         let tag = self.doc.node(id)?.tag.as_str();
+        // A `Field` holds no value: only its own `error` says it is wrong.
+        if tag == "Field" {
+            return None;
+        }
         let value = self.eval(id, "bind", frame);
         let empty = match tag {
             // A raw color, or a name it does not offer, is no color.

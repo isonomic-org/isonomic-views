@@ -16,6 +16,7 @@ use ui::{
         select::SelectState,
         switch::Switch,
         tab::{Tab, TabBar},
+        v_flex,
     },
     div,
 };
@@ -32,6 +33,7 @@ mod day;
 mod month;
 mod number;
 mod pick;
+mod slide;
 mod tags;
 mod text;
 mod time;
@@ -76,6 +78,7 @@ const COLUMNS: &[&str] = &[
     "Tab",
     "Section",
     "Form",
+    "Field",
     "Sticky",
     "ScrollArea",
     "Dialog",
@@ -222,6 +225,11 @@ impl ViewPane {
             "CodeInput" => self.code_el(id, frame, window, cx),
             "RadioGroup" => self.radio_el(id, frame, cx),
             "Rating" => self.rating_el(id, frame, cx),
+            "Field" => {
+                let kids = self.kids(id, frame, window, cx);
+                let col = v_flex().gap_2().w_full().children(kids).into_any_element();
+                self.named_group(id, frame, col)
+            }
             _ => return self.display(n, frame, window, cx),
         };
         let field = matches!(
@@ -237,6 +245,7 @@ impl ViewPane {
                 | "TagInput"
                 | "Slider"
                 | "RadioGroup"
+                | "Field"
         );
         // These keep their natural width but still take a label, help or error around them.
         let framed = field

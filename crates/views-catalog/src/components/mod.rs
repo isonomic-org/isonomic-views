@@ -60,6 +60,7 @@ pub static COMPONENTS: &[Component] = &[
     MONO,
     LINK,
     FORM,
+    FIELD,
     BUTTON,
     MENU,
     MENU_ITEM,

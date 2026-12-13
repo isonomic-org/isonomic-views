@@ -198,12 +198,31 @@ pub const SLIDER: Component = Component {
     parent: None,
     doc: "Drag to pick a number in a range.",
     props: &[
-        p("bind", Bind("number"), "Where the number is stored."),
+        p(
+            "bind",
+            Bind("number, or {start, end} with range"),
+            "Where the number is stored; with `range`, the first and last.",
+        ),
         LABEL,
         DESCRIPTION,
         p("min", Number, "Lowest value (default 0)."),
         p("max", Number, "Highest value (default 100)."),
         p("step", Number, "Step (default 1)."),
+        p(
+            "range",
+            Bool,
+            "Two thumbs: `bind` holds a first and a last number as {start, end}.",
+        ),
+        p(
+            "marks",
+            List,
+            "Points drawn on the track: numbers, or records {value, label} with a label under the point.",
+        ),
+        p(
+            "showValue",
+            Bool,
+            "Show the value beside the track (default true).",
+        ),
         DISABLED,
         ON_CHANGE,
     ],

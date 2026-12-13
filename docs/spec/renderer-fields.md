@@ -102,3 +102,18 @@ disabled rating takes no press and no key.
 by pointer and by Shift with the arrows, cut, copy, paste, undo and redo, the word and line
 keys and composition by an input method are the library's; the pane keeps the input, its
 focus and its text between frames and writes the state on each change.
+
+## Field
+
+`Field` draws its `label` (with the mark when `required`), its children top to bottom, and
+under them its help or, while it is not blank, its `error`, as a control's are drawn. The
+children fill its width. The label is the accessible name of a group around the children;
+each control inside keeps its own name.
+
+## Slider
+
+`Slider range` draws two thumbs and stores `{start, end}`, each on the grid of `step`; a
+missing end is the slider's own `min` or `max`, and ends that cross are shown in order. The
+value beside the track reads "20 – 60". `marks` draws points on the track, numbers or records
+`{value, label}`, at most 40, leaving out those outside `min` to `max`. `showValue={false}`
+leaves the value out beside the track, so the track takes the room.
