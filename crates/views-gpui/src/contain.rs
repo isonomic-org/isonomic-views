@@ -45,7 +45,7 @@ pub(crate) struct Contain {
     /// The pane's bounds in the window when it was last drawn.
     pane: Rc<Cell<Option<Bounds<Pixels>>>>,
     /// Where each opener was drawn in the window, by its node and loop instance.
-    anchors: Rc<RefCell<HashMap<StateKey, Bounds<Pixels>>>>,
+    pub anchors: Rc<RefCell<HashMap<StateKey, Bounds<Pixels>>>>,
     /// The popups to draw over the pane this frame, in order; a slot is taken before a popup's
     /// content is built, so one opened inside another is drawn above it.
     layer: Vec<Option<AnyElement>>,
@@ -69,13 +69,16 @@ pub(crate) struct Contain {
     /// The search field of the open list, when it has one (see `contain_search.rs`).
     pub search: Option<crate::contain_search::Search>,
     pub openers: crate::contain_search::Openers,
+    pub subs: crate::contain_menu::Subs,
     /// What the tooltips show (see `tooltip.rs`).
     pub tips: crate::tooltip::Tips,
     /// The question of a `confirm` action waiting for its answer, and its focus.
     pub ask: Option<Ask>,
     ask_focus: Option<FocusHandle>,
+    /// The Cancel button of the question, where a `danger` one starts.
+    pub ask_cancel: Option<FocusHandle>,
     /// Notifications shown, oldest first.
-    pub notes: Vec<(u64, String, Tone)>,
+    pub notes: Vec<(u64, String, Tone, u64)>,
     pub note_seq: u64,
     /// The typed time field of each `TimePicker` in a contained pane.
     pub times: HashMap<StateKey, TimeHeld>,
@@ -187,6 +190,7 @@ impl ViewPane {
         self.contain.focus.retain(|k, _| gone(k));
         self.contain.openers.begin(&gone);
         self.contain.anchors.borrow_mut().retain(|k, _| gone(k));
+        self.contain.subs.at.retain(|(k, _)| gone(k));
         self.contain.tips.keep(&gone);
     }
 
@@ -484,10 +488,18 @@ impl ViewPane {
 
     /// A notification the host allowed, shown in the pane's corner.
     /// It goes by itself after the time the window's own notifications stay up.
-    pub(crate) fn contained_note(&mut self, text: String, tone: Tone, cx: &mut Context<Self>) {
+    /// Show a notification; one of the same `run` (the same text again) replaces it.
+    pub(crate) fn contained_note(
+        &mut self,
+        text: String,
+        tone: Tone,
+        run: u64,
+        cx: &mut Context<Self>,
+    ) {
         self.contain.note_seq += 1;
         let n = self.contain.note_seq;
-        self.contain.notes.push((n, text, tone));
+        self.contain.notes.retain(|(_, _, _, r)| *r != run);
+        self.contain.notes.push((n, text, tone, run));
         let over = self.contain.notes.len().saturating_sub(MAX_NOTES);
         self.contain.notes.drain(..over);
         cx.spawn(async move |this, cx| {

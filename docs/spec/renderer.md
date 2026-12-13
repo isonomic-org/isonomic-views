@@ -227,7 +227,8 @@ words. Utility classes map to the theme's spacing scale,
 radii and colors (`style.rs`). Tones map to the theme's semantic colors, palette names to its
 named colors and chart series. Fields fill the width of a column and share the width of a row;
 buttons and toggles keep their natural size. An unknown tag renders as a visible placeholder.
-`Code` and `Markdown` keep line breaks; `Code` content is literal. One series of bars, a line
+`Code` and `Markdown` keep line breaks; `Code` content is literal. Empty text, a `Markdown` body
+while it streams, `Kbd` and a narrow `Badge`: [renderer-text.md](renderer-text.md). One series of bars, a line
 or an area draws with the library's charts; several series, stacked charts and scatter charts
 draw on a canvas from the library's plot parts, with a legend under them. A sparkline is a
 canvas line per series with no axes. `format` and `xFormat` go through the runtime's

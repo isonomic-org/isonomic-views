@@ -25,6 +25,7 @@ use crate::{
     widgets::SelectEntity,
 };
 
+mod checked;
 mod held;
 
 /// Identifies the component state of one rendered instance of a node.
@@ -57,6 +58,10 @@ pub(crate) struct Held {
 /// components and keeps their state across updates, keyed by node ID.
 pub struct ViewPane {
     pub(crate) artifact: Artifact,
+    /// The validator's report on the artifact, kept until the artifact changes, and the
+    /// times it ran.
+    checked: checked::Cache,
+    /// Times the validator ran. For tests and the report.
     pub(crate) rt: Runtime,
     pub(crate) held: HashMap<StateKey, Held>,
     pub(crate) seen: HashSet<StateKey>,
@@ -116,6 +121,7 @@ pub struct ViewPane {
     /// Whether a question's dialog is open, and how many of each were shown.
     pub(crate) asked: bool,
     pub(crate) overlays: (u64, u64),
+    pub(crate) newest: crate::notes::Newest,
     /// The dialogs the pane has open, oldest first; the `Dialog` nodes this frame found with
     /// a true value; and whether the content of a dialog is being built.
     pub(crate) dialogs: Vec<crate::dialog::OpenDialog>,
@@ -188,6 +194,7 @@ impl ViewPane {
         let rt = Runtime::new(artifact.doc().clone(), host, store, limits);
         ViewPane {
             artifact,
+            checked: Default::default(),
             rt,
             held: HashMap::new(),
             seen: HashSet::new(),
@@ -221,6 +228,7 @@ impl ViewPane {
             pressed: HashSet::new(),
             asked: false,
             overlays: (0, 0),
+            newest: Default::default(),
             dialogs: Vec::new(),
             dialogs_wanted: Vec::new(),
             in_dialog: false,
@@ -301,7 +309,7 @@ impl ViewPane {
     /// Everything wrong with the view: parse and limit problems, catalog checks, and runtime
     /// errors. While the view streams in, catalog checks of the nodes still arriving wait.
     pub fn diagnostics(&self) -> Vec<Diagnostic> {
-        let mut d = views_catalog::validate_artifact(&self.artifact);
+        let mut d = self.checked_artifact();
         // A problem both find (a formula that does not parse) is listed once, with the
         // validator's hint. The two may name an expression child's prop differently, so the
         // message is compared after its "prop: " part.

@@ -7,7 +7,7 @@ use ui::{
     AnyElement, AppContext, Context, IntoElement, ParentElement, Styled, Window,
     component::{
         Disableable,
-        input::{InputEvent, InputState, NumberInput, NumberInputEvent, StepAction},
+        input::{InputEvent, InputState, MaskPattern, NumberInput, NumberInputEvent, StepAction},
     },
     div,
 };
@@ -36,7 +36,13 @@ impl ViewPane {
         if !self.held.contains_key(&key) {
             let w = want.clone();
             let state = cx.new(|cx| {
-                let mut s = InputState::new(window, cx).default_value(w);
+                // The field takes what can be a number while it is typed: ASCII digits, a
+                // sign first, one point, and commas between the digits before it, which
+                // are dropped when the text is read ("1,000" is 1000).
+                let mut s = InputState::new(window, cx)
+                    .default_value(w)
+                    .mask_pattern(MaskPattern::None)
+                    .validate(|t, _| number_text(t));
                 // The library steps the text by 1 itself unless it is told not to; leave the
                 // step to the pane, which reads `step`, `min` and `max`.
                 s.set_step(None, window, cx);
@@ -184,6 +190,15 @@ impl ViewPane {
             self.fire(id, "onChange", f, v, cx);
         }
     }
+}
+
+/// Whether `t` can be a number while it is typed: an optional sign first, then ASCII digits
+/// with commas between them and at most one point, after which come digits only.
+pub(crate) fn number_text(t: &str) -> bool {
+    let body = t.strip_prefix(['-', '+']).unwrap_or(t);
+    let (whole, frac) = body.split_once('.').unwrap_or((body, ""));
+    whole.chars().all(|c| c.is_ascii_digit() || c == ',')
+        && frac.chars().all(|c| c.is_ascii_digit())
 }
 
 /// How many decimals `n` is written with, if it is written exactly in ten or fewer: 0.1 has

@@ -107,7 +107,7 @@ fn views_runtime_actions() -> &'static [(&'static str, &'static str, &'static st
     views_runtime::ACTIONS
 }
 
-const RULES: &str = r#"WRITING A VIEW
+pub(crate) const RULES: &str = r#"WRITING A VIEW
 A view is markup. Tags are components, attributes are props.
 - The root is <View version="0.1">. Everything else goes inside it.
 - name="text" is a literal. name={expression} is computed. A bare name means true.
@@ -165,6 +165,10 @@ A view is markup. Tags are components, attributes are props.
   it after the first try, so no flag in state is needed. Write any other rule as a formula:
   error={local.end < local.start ? "Ends before it starts." : null} also stops the submit.
   <Button type="reset"> puts fields bound to local state back to their declared values.
+  <Field label="Size" error={...}> puts a label, help and error around a group of
+  controls that make one value; its error stops a Form's submit too.
+  Inside a Form, formulas read form.valid, form.dirty and form.errors (the lines of the
+  fields that would stop a submit): <Button type="submit" disabled={!form.dirty}>.
   Outside a Form nothing is checked; use isEmail(text) in an error formula there. A Dialog
   or Popover inside a Form is not part of it: give a dialog its own Form.
 - Event props (onClick, onChange, onSubmit) take actions: onClick={set(local.n, local.n + 1); toggle(local.open)}.
@@ -193,7 +197,7 @@ A view is markup. Tags are components, attributes are props.
 - Keep views small and readable. Prefer Card, Stat, Table and Chart over hand-built layouts.
 "#;
 
-const LIMITS: &str = r#"
+pub(crate) const LIMITS: &str = r#"
 LIMITS (a view that exceeds them is cut, not rejected)
   2000 nodes, 32 levels of nesting, 256 KB of source, 16 KB per text, 500 list items,
   100000 steps per expression, 10000 elements and 50 ms of rendering per frame.

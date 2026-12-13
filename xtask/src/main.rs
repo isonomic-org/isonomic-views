@@ -70,6 +70,11 @@ const FORBIDDEN: &[&str] = &[
     "env::var",
 ];
 
+/// `CI` is set, and not `0` or `false`.
+fn under_ci() -> bool {
+    std::env::var("CI").is_ok_and(|v| !matches!(v.trim(), "" | "0" | "false"))
+}
+
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -83,6 +88,8 @@ fn main() -> ExitCode {
         "screenshots" => screenshots(),
         "report" => report(),
         "guide" if std::env::args().any(|a| a == "--check") => generated::check(&root()),
+        // Under CI the files are written for the run and the committed digests must match.
+        "guide" if under_ci() => generated::write_files(&root()) && generated::check(&root()),
         "guide" => generated::write(&root()),
         "deps" => deps(),
         "tidy" => tidy(),
@@ -145,7 +152,7 @@ fn screenshots() -> bool {
 /// (`CI` set, and not `0` or `false`), where the build the screenshots made is reused so the check stays quick: there
 /// the report checks that every view draws and streams in whole, and its timings only inform.
 fn report() -> bool {
-    let ci = std::env::var("CI").is_ok_and(|v| !matches!(v.trim(), "" | "0" | "false"));
+    let ci = under_ci();
     let mut c = cargo();
     c.args(["run", "--locked", "--quiet"]);
     if !ci {

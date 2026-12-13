@@ -3,7 +3,7 @@
 
 //! The form: a group of fields with one submit and one reset.
 
-use super::layout_text::p;
+use super::layout_text::{DESCRIPTION, ERROR, LABEL, REQUIRED, p};
 use crate::{Category as C, Children, Component, Type::*};
 
 pub const FORM: Component = Component {
@@ -26,7 +26,10 @@ pub const FORM: Component = Component {
           bind path. While a request onSubmit started waits for its answer, the submit \
           buttons are busy and the form takes no other submit. A Button with \
           type=\"reset\" puts the fields bound to local state back to the values the \
-          view declared, and with resetShared those bound to shared state too.",
+          view declared, and with resetShared those bound to shared state too. Formulas \
+          inside it read form.valid (no field would stop a submit now), form.dirty (a \
+          field bound to state holds something other than what the view declared) and \
+          form.errors (the line of each field that would stop a submit, in order).",
     props: &[
         p(
             "onSubmit",
@@ -41,4 +44,19 @@ pub const FORM: Component = Component {
         p("onReset", Action, "Runs after the form was reset."),
     ],
     example: "<Form onSubmit={call(\"invite\", event)}><TextField bind={local.email} label=\"Email\" type=\"email\" required /><Button type=\"submit\" variant=\"primary\">Invite</Button></Form>",
+};
+
+pub const FIELD: Component = Component {
+    tag: "Field",
+    category: C::Input,
+    role: "group",
+    children: Children::Any,
+    parent: None,
+    doc: "A label, help and error around any content: a row of controls that make one \
+          value, or a control drawn by the host. The label names the group; the error \
+          takes the place of the help text. Inside a Form an error that is not empty stops \
+          the submit, as a control's does; required only draws the mark, and the controls \
+          inside are checked as they are anywhere in the form.",
+    props: &[LABEL, DESCRIPTION, REQUIRED, ERROR],
+    example: "<Field label=\"Size\" error={local.w * local.h > 100 ? \"Too large.\" : null}><Row><NumberInput bind={local.w} /><NumberInput bind={local.h} /></Row></Field>",
 };
