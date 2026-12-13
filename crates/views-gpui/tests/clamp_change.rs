@@ -218,7 +218,7 @@ fn each_row_of_a_for_opens_on_its_own() {
 fn every_prefix_of_a_clamped_view_draws() {
     let src = r#"<View version="0.1" local={{ n: 2, rows: ["a", "b"] }}>
   <Heading lines={1}>A heading long enough to be cut on one line of a narrow column, it goes on</Heading>
-  <Row class="w-48"><Text lines={local.n} expandable more="Más" less="Menos">Żółć gęślą jaźń 日本語のテキストは長いです、とても長いです and more and more</Text></Row>
+  <Row class="w-48"><Text lines={local.n} expandable more="Más" less="Menos">Żółć gęślą jaźń 日本語のテキストは長いです、とても長いです and more and more, and then it goes on and on for a good many words past any two lines</Text></Row>
   <Col class="line-clamp-1 w-48"><Text>One clamp from a class, <Strong>bold</Strong> and <Link to="https://example.com">a link</Link> past it</Text></Col>
   <Text class="truncate w-48">Truncated text that runs on past one line</Text>
   <For each={local.rows}><Row class="w-48"><Text lines={1} expandable>{item}: a row long enough to be cut on one line</Text></Row></For>
