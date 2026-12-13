@@ -107,8 +107,9 @@ pointer, as those files do.
 | Files under 20 KB (text fields, scanner checks); the default frame budget, 50 ms, in the spec; README "Stability": accepted children, props and values only widen | | merged (#190) |
 | A request refused as one too many is cancelled with the host | #168 | merged (#191) |
 | The demo's end-to-end run on every push to main (pushes replace only earlier pushes) | | merged (#189) |
-| `TextField type="url"` and `type="tel"`, closing parity 4c | #57 | this branch |
-| Shared state pushed to viewers: change notices, `SyncedStore` with conflict rules | #9 | this branch |
+| `TextField type="url"` and `type="tel"`, closing parity 4c | #57 | merged before 1.0.0 |
+| Shared state pushed to viewers: change notices, `SyncedStore` with conflict rules | #9 | merged before 1.0.0 |
+| 1.0.0: version, changelog section, the integration guide pins the tag | | this branch; tag `v1.0.0` on its merge commit |
 
 ## Open tasks, in order
 
