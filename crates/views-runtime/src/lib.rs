@@ -26,6 +26,7 @@ mod keys;
 mod listen;
 mod load;
 mod pattern;
+mod rate;
 mod request;
 mod request_end;
 mod rules;

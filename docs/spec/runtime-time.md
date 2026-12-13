@@ -29,6 +29,6 @@ false stops it. Written as text, `every="2"` is the period and `repeat="false"` 
 `running="false"` are false. A pause written between frames holds before that frame's run, and
 a one-shot timer that has run keeps no place under the limit; a timer that then gets a place
 loses its `limit` warning. `event` in `onTick` counts the runs from 1. The period is at least
-`MIN_TIMER_SECONDS` (0.1), at most `MAX_TIMERS` (16) run at once (more leave a `limit`
+`Limits::min_timer_ms` (100 ms, never less), at most `Limits::max_timers` (16) run at once (more leave a `limit`
 diagnostic), and without a clock none runs. `onTick` stands as `onLoad` does: no `call`
 and no `open` without a `confirm`. `Runtime::next_tick()` is the wait until the next timer.

@@ -98,6 +98,8 @@ pub struct ViewPane {
     pub(crate) clock: Box<dyn FrameClock>,
     /// Elements built since the clock started, against `Limits::max_render_elements`.
     pub(crate) built: usize,
+    /// Elements the pane's own view built in the last frame.
+    pub(crate) frame_elements: usize,
     pub(crate) truncated: bool,
     /// Where the last frame was cut, if it was.
     pub(crate) cut_at: Option<Cut>,
@@ -155,7 +157,7 @@ pub struct ViewPane {
     /// Set on the first frame: the listener the store took, if it tells of changes.
     pub(crate) watching: Option<Option<views_runtime::ListenerId>>,
     frames: u64,
-    build_us: u64,
+    pub(crate) build_us: u64,
 }
 
 impl ViewPane {
@@ -207,6 +209,7 @@ impl ViewPane {
             shown: HashMap::new(),
             clock: Box::new(RealClock(None)),
             built: 0,
+            frame_elements: 0,
             truncated: false,
             cut_at: None,
             rows: Rows::default(),
@@ -351,8 +354,7 @@ impl ViewPane {
         self.held.len()
     }
 
-    #[doc(hidden)]
-    /// The last frame ran out of its time budget and skipped part of the view.
+    /// The last frame ran out of its budget and skipped part of the view.
     pub fn truncated(&self) -> bool {
         self.truncated
     }
@@ -362,7 +364,6 @@ impl ViewPane {
         self.frames
     }
 
-    #[doc(hidden)]
     /// Time the last frame spent building elements, in microseconds (layout and paint follow).
     pub fn build_us(&self) -> u64 {
         self.build_us
@@ -408,6 +409,7 @@ impl Render for ViewPane {
             Some(root) => self.children_of_list(&[root], &Frame::root(), window, cx),
             None => vec![],
         };
+        self.frame_elements = self.built;
         self.wake_for_timers(cx);
         // Keep state for nodes that still exist; drop loop instances not rendered this frame.
         self.sync_dialogs(window, cx);
