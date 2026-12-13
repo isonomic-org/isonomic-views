@@ -28,7 +28,7 @@ pub use build::fingerprint;
 pub use cap::{MAX_PER_CODE, cap};
 pub use codes::{CODES, code_meaning, is_code};
 pub use diff::{apply, diff};
-pub use limits::Limits;
+pub use limits::{LimitKind, Limits, TIMER_FLOOR_MS};
 pub use position::{Position, position};
 pub use views_markup as markup;
 
@@ -160,18 +160,30 @@ pub struct Diagnostic {
     /// How to fix it, when there is a clear answer.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hint: Option<String>,
+    /// The limit this reports, if it reports one: set from the code where the code names
+    /// one kind, and by the reporter where it does not (`limit`, `expr-eval`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<LimitKind>,
 }
 
 impl Diagnostic {
     pub fn new(code: impl Into<String>, severity: Severity, message: impl Into<String>) -> Self {
+        let code = code.into();
         Diagnostic {
-            code: code.into(),
+            limit: LimitKind::of_code(&code),
+            code,
             severity,
             message: message.into(),
             span: None,
             node: None,
             hint: None,
         }
+    }
+
+    /// Say which limit this reports.
+    pub fn with_limit(mut self, kind: LimitKind) -> Self {
+        self.limit = Some(kind);
+        self
     }
 
     pub fn at(mut self, span: Span) -> Self {

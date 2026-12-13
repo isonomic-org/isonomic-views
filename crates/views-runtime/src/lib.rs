@@ -24,14 +24,17 @@ mod form_scope;
 mod host;
 mod image;
 mod keys;
+mod listen;
 mod load;
 mod pattern;
+mod rate;
 mod request;
 mod request_end;
 mod rules;
 mod runtime;
 mod slot;
 mod store;
+mod sync;
 mod table;
 mod table_cells;
 
@@ -55,6 +58,7 @@ pub use keys::{
     MAX_KEYS, MODIFIERS, NAMED_KEYS, ON_BLUR, ON_FOCUS, ON_HOVER, ON_KEY, is_typing, key_name,
     option_key, parse_key,
 };
+pub use listen::{Change, Listener, ListenerId, Listeners};
 pub use load::ON_LOAD;
 pub use pattern::{PATTERNS, pattern_holds, pattern_text};
 pub use request::{MAX_WAITING, Reply, Request};
@@ -65,6 +69,7 @@ pub use rules::{
 pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime, cut_text};
 pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};
+pub use sync::{MAX_CLOCK, Stamp, SyncedStore, Write, WriteKind};
 pub use table::{Page, Sort, order, page, page_text};
 pub use table_cells::{Total, cell, cell_text, filter_text, keeps};
 pub use views_expr::Value;

@@ -15,6 +15,7 @@ use std::{cell::Cell, rc::Rc};
 
 use field_support::*;
 use ui::ElementId;
+use views_ir::LimitKind;
 
 /// A clock that moves `step` microseconds every time the pane reads it; a step of 0 stops it.
 struct Steps {
@@ -176,10 +177,33 @@ fn a_view_cut_on_every_frame_drops_the_state_of_rows_that_left() {
     assert_eq!(held(&mut s), 28, "the rows that left took their state");
 }
 
+/// Given a frame cut by the clock and then a whole one, when the host reads the frame report,
+/// then it gives the budgets, the build time and elements of each frame and whether it was cut;
+/// the cut's warning says it is a render limit.
+fn the_host_reads_what_a_frame_cost() {
+    let (mut s, step) = open("n: 0", &rows(40), 1_000);
+    let r = s.read(|p, _| p.frame_report());
+    assert!(r.truncated);
+    assert_eq!((r.budget_us, r.budget_elements), (8_000, 10_000));
+    assert!(r.build_us > 8_000, "{r:?}");
+    assert!(r.elements > 0 && r.elements < 42, "{r:?}");
+    assert_eq!(limits(&mut s)[0].limit, Some(LimitKind::Render));
+    step.set(0);
+    s.set("local.n", Value::Num(1.0));
+    let r = s.read(|p, _| p.frame_report());
+    assert!(!r.truncated);
+    assert!(r.elements >= 41, "{r:?}");
+    assert_eq!(r.build_us, s.read(|p, _| p.build_us()));
+}
+
 fn main() {
     runner::run(
         "budget_cut",
         &[
+            (
+                "the_host_reads_what_a_frame_cost",
+                the_host_reads_what_a_frame_cost,
+            ),
             (
                 "a_cut_frame_draws_a_prefix_and_says_where_it_was_cut",
                 a_cut_frame_draws_a_prefix_and_says_where_it_was_cut,

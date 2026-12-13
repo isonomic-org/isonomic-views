@@ -78,6 +78,23 @@ impl Rows {
     }
 }
 
+/// What the last frame cost against its budget, for a host that holds its own share of a
+/// frame. Building elements is measured; layout and paint come after it. Fields may be added.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct FrameReport {
+    /// Time spent building the pane's elements, in microseconds.
+    pub build_us: u64,
+    /// The time budget it was held to (`Limits::max_render_us`).
+    pub budget_us: u64,
+    /// Elements built in the pane's own view (a dialog or popover counts its own).
+    pub elements: usize,
+    /// The element budget (`Limits::max_render_elements`).
+    pub budget_elements: usize,
+    /// The frame ran out of its budget and skipped part of the view.
+    pub truncated: bool,
+}
+
 /// Where the last frame was cut: the first node it skipped, and whether the count of
 /// elements (rather than the clock) ran out.
 #[derive(Clone, Copy, Debug)]
@@ -87,6 +104,18 @@ pub(crate) struct Cut {
 }
 
 impl ViewPane {
+    /// What the last frame cost against its budget.
+    pub fn frame_report(&self) -> FrameReport {
+        let limits = self.rt.limits();
+        FrameReport {
+            build_us: self.build_us,
+            budget_us: limits.max_render_us,
+            elements: self.frame_elements,
+            budget_elements: limits.max_render_elements,
+            truncated: self.truncated,
+        }
+    }
+
     /// Start the budget of a surface: its clock and its count of elements.
     pub(crate) fn start_budget(&mut self) {
         self.clock.start();
@@ -166,7 +195,8 @@ impl ViewPane {
             Severity::Warning,
             format!("{why}, so this node and the rest of the view are hidden"),
         )
-        .hint("draw less at once: show a page of a long list, filter it, or split the view");
+        .hint("draw less at once: show a page of a long list, filter it, or split the view")
+        .with_limit(views_ir::LimitKind::Render);
         if let Some(n) = self.rt.doc().node(cut.node) {
             d = d.on(n);
         }

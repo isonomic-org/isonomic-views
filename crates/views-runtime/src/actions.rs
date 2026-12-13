@@ -10,7 +10,7 @@ use views_ir::{Diagnostic, NodeId, Severity};
 
 use crate::{
     Ask, Frame, Runtime, Tone,
-    ask::{MAX_NOTICE_CHARS, MAX_NOTICES, Paused, cut},
+    ask::{Paused, cut},
 };
 
 /// What an action did, in the order the actions ran. The renderer shows notifications and
@@ -209,11 +209,12 @@ impl Runtime {
         for (i, c) in calls.iter().enumerate() {
             let named = |n: &str| matches!(c, Expr::Call(name, _) if name == n);
             let asks = named("confirm");
-            if named("notify") && notices >= MAX_NOTICES {
+            if named("notify") && notices >= self.limits.max_notices {
                 continue;
             }
             self.over_cap.set(false);
             self.text_cut.set(false);
+            self.rate_hit.set(false);
             let eff = self.action(c, frame, event);
             if self.text_cut.take() {
                 let mut d =
@@ -232,6 +233,8 @@ impl Runtime {
             {
                 let code = if self.over_cap.take() {
                     "limit-state"
+                } else if self.rate_hit.take() {
+                    "limit-rate"
                 } else {
                     "action"
                 };
@@ -329,6 +332,11 @@ impl Runtime {
                 message: Some(crate::load::UNASKED.into()),
             });
         }
+        if let Some(kind) = crate::rate::Rated::of(name)
+            && !(kind == crate::rate::Rated::Question && self.paused.borrow().is_some())
+        {
+            self.rate_take(kind)?;
+        }
         if let Some(msg) = crate::action_args::too_many(name, args.len()) {
             return Err(msg);
         }
@@ -406,7 +414,7 @@ impl Runtime {
                 }
             }
             "notify" => {
-                let text = cut(val(0)?.to_text().trim(), MAX_NOTICE_CHARS);
+                let text = cut(val(0)?.to_text().trim(), self.limits.max_notice_chars);
                 if text.is_empty() {
                     return Err("there is nothing to say".into());
                 }
@@ -424,7 +432,7 @@ impl Runtime {
                 })
             }
             "confirm" => {
-                let ask = Ask::from_value(&val(0)?);
+                let ask = Ask::from_value(&val(0)?, &self.limits);
                 if ask.text.is_empty() && ask.title.is_empty() {
                     return Err("there is nothing to ask".into());
                 }
