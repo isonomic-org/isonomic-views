@@ -70,6 +70,10 @@ name = "notice_runs"
 harness = false
 
 [[test]]
+name = "menu_more"
+harness = false
+
+[[test]]
 name = "overlay_props"
 harness = false
 
@@ -306,6 +310,14 @@ harness = false
 
 [[test]]
 name = "overlay_edges"
+harness = false
+
+[[test]]
+name = "field_wrapper"
+harness = false
+
+[[test]]
+name = "field_edges"
 harness = false
 
 [[test]]

@@ -443,6 +443,15 @@ impl ViewPane {
                 };
                 self.natural(id, el)
             }
+            "ContextMenu" => {
+                let content = self.context_content(id);
+                let content = self.children_of_list(&content, frame, window, cx);
+                if self.contained() {
+                    self.contained_context(id, frame, content, cx)
+                } else {
+                    self.context_el(id, frame, content, cx)
+                }
+            }
             "Popover" => {
                 let el = if self.contained() {
                     self.contained_popover(id, frame, window, cx)

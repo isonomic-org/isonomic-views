@@ -45,7 +45,7 @@ pub(crate) struct Contain {
     /// The pane's bounds in the window when it was last drawn.
     pane: Rc<Cell<Option<Bounds<Pixels>>>>,
     /// Where each opener was drawn in the window, by its node and loop instance.
-    anchors: Rc<RefCell<HashMap<StateKey, Bounds<Pixels>>>>,
+    pub anchors: Rc<RefCell<HashMap<StateKey, Bounds<Pixels>>>>,
     /// The popups to draw over the pane this frame, in order; a slot is taken before a popup's
     /// content is built, so one opened inside another is drawn above it.
     layer: Vec<Option<AnyElement>>,
@@ -69,6 +69,7 @@ pub(crate) struct Contain {
     /// The search field of the open list, when it has one (see `contain_search.rs`).
     pub search: Option<crate::contain_search::Search>,
     pub openers: crate::contain_search::Openers,
+    pub subs: crate::contain_menu::Subs,
     /// What the tooltips show (see `tooltip.rs`).
     pub tips: crate::tooltip::Tips,
     /// The question of a `confirm` action waiting for its answer, and its focus.
@@ -189,6 +190,7 @@ impl ViewPane {
         self.contain.focus.retain(|k, _| gone(k));
         self.contain.openers.begin(&gone);
         self.contain.anchors.borrow_mut().retain(|k, _| gone(k));
+        self.contain.subs.at.retain(|(k, _)| gone(k));
         self.contain.tips.keep(&gone);
     }
 
