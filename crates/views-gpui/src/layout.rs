@@ -173,13 +173,16 @@ impl ViewPane {
             _ => v_flex().w_full().gap_2().children(kids),
         };
         // Sideways the content sits in a row, so it keeps its own width and can overflow.
-        let area = div().id(self.eid(id, frame)).w_full();
+        let eid = self.eid(id, frame);
+        let area = div().id(eid.clone()).w_full();
         let area = match direction.as_deref() {
-            Some("horizontal") => area.flex().items_start().overflow_x_scroll(),
-            Some("both") => area.flex().items_start().overflow_scroll(),
-            _ => area.overflow_y_scroll(),
-        }
-        .child(content);
+            Some("horizontal") => area.flex().items_start().overflow_x_scroll().child(content),
+            Some("both") => area.flex().items_start().overflow_scroll().child(content),
+            _ => {
+                let h = crate::scroll_keys::handle(&eid, window, cx);
+                crate::scroll_keys::chained(area.overflow_y_scroll(), content, h, cx)
+            }
+        };
         let mut outer = v_flex().w_full();
         if let Some(h) = height {
             outer = outer.h(h);

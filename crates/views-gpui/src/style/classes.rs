@@ -69,7 +69,9 @@ pub fn apply<E: Styled>(mut e: E, class: Option<&str>, cx: &App) -> E {
             },
             // Read by the `Stack` the element is in.
             Utility::Place(_) => e,
-            Utility::Flex1 => e.flex_1(),
+            // A box that takes what is left may also give up its content width, so a long
+            // word inside it never pushes its neighbours out of the row.
+            Utility::Flex1 => e.flex_1().min_w_0(),
             Utility::Grow => e.flex_grow_1(),
             Utility::Shrink0 => e.flex_shrink_0(),
             Utility::Wrap => e.flex_wrap(),
@@ -140,8 +142,17 @@ pub fn weight<E: Styled>(e: E, w: &str) -> E {
 /// column, so a capped box inside another capped box keeps its height and the outer one
 /// scrolls. In a row (`in_row`) it shrinks in width like any other box, so capped boxes side
 /// by side share the row.
+///
+/// In a row every box may shrink below its content width (unless it says `shrink-0`), so a
+/// row that does not wrap never draws past its pane: its children share what there is.
 pub fn hold<E: Styled>(mut e: E, in_row: bool) -> E {
-    if !in_row && scrolls(&mut e) {
+    if in_row {
+        if e.style().flex_shrink == Some(0.) {
+            e
+        } else {
+            e.min_w_0()
+        }
+    } else if scrolls(&mut e) {
         e.flex_shrink_0()
     } else {
         e

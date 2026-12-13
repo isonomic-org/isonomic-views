@@ -165,6 +165,10 @@ name = "scroll"
 harness = false
 
 [[test]]
+name = "overflow_rules"
+harness = false
+
+[[test]]
 name = "budget"
 harness = false
 
@@ -310,6 +314,14 @@ harness = false
 
 [[test]]
 name = "overlay_edges"
+harness = false
+
+[[test]]
+name = "scroll_keys"
+harness = false
+
+[[test]]
+name = "tabs_edges"
 harness = false
 
 [[test]]
