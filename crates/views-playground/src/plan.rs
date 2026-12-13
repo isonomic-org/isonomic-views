@@ -58,8 +58,13 @@ pub struct Replay {
 impl Replay {
     /// Feed `src` from empty, `per_tick` characters every `tick`.
     pub fn new(src: &str, per_tick: usize, tick: Duration) -> Self {
+        Self::stopping(src, per_tick, None, tick)
+    }
+
+    /// As [`Replay::new`], ending at byte `stop_at` when given.
+    pub fn stopping(src: &str, per_tick: usize, stop_at: Option<usize>, tick: Duration) -> Self {
         Replay {
-            chunks: replay_chunks(src, per_tick, None).into_iter(),
+            chunks: replay_chunks(src, per_tick, stop_at).into_iter(),
             tick: tick.max(Duration::from_nanos(1)),
             waited: Duration::ZERO,
         }
