@@ -247,6 +247,11 @@ the view did not declare (one added later) is left as it is. A form of more than
 `Runtime::form_note` then gives the line that says why ("This form has too many fields, so
 it cannot be submitted.") until a reset.
 
+Inside a `Form` a formula reads `form` (see `form_scope.rs`): `valid` (no field would stop
+a submit now), `dirty` (a bound field differs from what the view declared) and `errors` (the
+line of each field that would stop a submit). It is never cached; a field's `error` that
+reads it gets null. Outside a form `form` is an unknown name.
+
 ## Time
 
 The clock, `today()`, `now()` and the `Timer` component are in [runtime-time.md](runtime-time.md).

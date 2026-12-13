@@ -87,11 +87,15 @@ impl ViewPane {
             return div().into_any_element();
         };
         let state = state.clone();
-        if state.read(cx).selected_index(cx).map(|i| i.row) != sel
-            && let Some(i) = sel
-        {
+        // Follow the state when it no longer matches the choice the select holds (its
+        // confirmed choice, not the row the keys highlight in the open list): a value that is
+        // none of the options, null too, leaves nothing chosen.
+        let want = sel
+            .and_then(|i| labels.get(i))
+            .map(|l| SharedString::from(l.clone()));
+        if state.read(cx).selected_value() != want.as_ref() {
             state.update(cx, |s, cx| {
-                s.set_selected_index(Some(IndexPath::new(i)), window, cx)
+                s.set_selected_index(sel.map(IndexPath::new), window, cx)
             });
         }
         self.note(

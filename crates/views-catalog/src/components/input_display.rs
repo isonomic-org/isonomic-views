@@ -159,6 +159,11 @@ pub const CHECKBOX: Component = Component {
             Bind("boolean"),
             "Where the checked state is stored.",
         ),
+        p(
+            "indeterminate",
+            Bool,
+            "Draws a dash, partly checked, whatever `bind` holds (a box over a list some of whose items are checked); a press stores true. A required box that is indeterminate counts as off.",
+        ),
         LABEL,
         DESCRIPTION,
         MUST_BE_ON,

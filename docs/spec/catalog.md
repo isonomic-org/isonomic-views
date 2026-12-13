@@ -111,8 +111,17 @@ no `confirm` before it is a `bad-action`.
 
 `Menu` is a button (`label`, `icon`, `variant`, `size`, `disabled`, `align`) that opens a
 menu. Its children are `MenuItem` (`label`, `icon`, `tone` default or danger, `checked`,
-`disabled`, `onClick`) and `Divider`, directly or inside `If`, `Else` and `For`; anything else is an
-`invalid-child`, and a `MenuItem` anywhere else is `misplaced`. `Popover` is the same button
+`disabled`, `shortcut`, `onClick`), `MenuRadio`, `Divider` and `Menu`, directly or inside `If`,
+`Else` and `For`; anything else is an `invalid-child`, and a `MenuItem` or `MenuRadio` anywhere
+else is `misplaced`. A `Menu` inside a menu is a submenu: a row with its `label` (and `icon`)
+that opens its own items. A submenu stands at most three menus deep (`MAX_MENU_DEPTH`); a fourth
+level is an `invalid-child`. `shortcut` is a key hint written as `onKey` keys are (`ctrl+s`,
+`meta+shift+z`); one that names no key is a `bad-value`. It is a hint only: the key is bound
+with `onKey`. `MenuRadio` (`bind`, `options`, `disabled`, `onChange`) is one item per option,
+the bound one checked; choosing one writes its value and runs `onChange` when the value
+changed. `ContextMenu` holds content and a menu: its `MenuItem`, `MenuRadio`, `Menu` and
+`Divider` children (directly, or inside `If`, `Else` and `For`) are the menu, every other child is
+the content, and the menu opens on a right press on the content. It counts as one menu level. `Popover` is the same button
 opening a panel of any content, with a `width` (sm, md, lg) and an optional `bind` (a
 true/false state path) to open and close it from actions. A `Popover` or a `Dialog` inside
 a `Popover` is `misplaced`.

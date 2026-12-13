@@ -64,6 +64,8 @@ pub static COMPONENTS: &[Component] = &[
     BUTTON,
     MENU,
     MENU_ITEM,
+    MENU_RADIO,
+    CONTEXT_MENU,
     TEXT_FIELD,
     TEXT_AREA,
     NUMBER_INPUT,

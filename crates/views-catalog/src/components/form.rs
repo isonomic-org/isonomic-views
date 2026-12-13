@@ -26,7 +26,10 @@ pub const FORM: Component = Component {
           bind path. While a request onSubmit started waits for its answer, the submit \
           buttons are busy and the form takes no other submit. A Button with \
           type=\"reset\" puts the fields bound to local state back to the values the \
-          view declared, and with resetShared those bound to shared state too.",
+          view declared, and with resetShared those bound to shared state too. Formulas \
+          inside it read form.valid (no field would stop a submit now), form.dirty (a \
+          field bound to state holds something other than what the view declared) and \
+          form.errors (the line of each field that would stop a submit, in order).",
     props: &[
         p(
             "onSubmit",
