@@ -25,6 +25,8 @@ pub struct ChartData {
     pub labels: Vec<String>,
     pub xs: Vec<Option<f64>>,
     pub series: Vec<Series>,
+    /// A scatter chart's `size` field per record, where it is a number; empty without one.
+    pub sizes: Vec<Option<f64>>,
 }
 
 /// The series `y` names: a field name, or a list of field names and records
@@ -70,6 +72,7 @@ pub fn chart_data(rows: &[Value], x: &str, y: &Value) -> ChartData {
         labels: rows.iter().map(|r| r.field(x).to_text()).collect(),
         xs: rows.iter().map(|r| number(&r.field(x))).collect(),
         series,
+        sizes: vec![],
     }
 }
 

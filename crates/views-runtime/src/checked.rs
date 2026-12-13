@@ -86,6 +86,40 @@ impl Runtime {
         text
     }
 
+    /// A problem the renderer found with what `id` draws in `frame`, such as a chart's
+    /// records it cannot draw, under `about` (a prop name), as a message and a hint; or None
+    /// when there is none now. Whether the values are written or computed, it is a
+    /// `bad-value` warning on the node, kept like [`Runtime::checked_text`]'s: one per loop
+    /// instance, gone when the problem is or when the node is no longer drawn.
+    pub fn checked_found(
+        &self,
+        id: NodeId,
+        about: &str,
+        frame: &Frame,
+        problem: Option<(String, String)>,
+    ) {
+        let Some(node) = self.doc.nodes.get(&id) else {
+            return;
+        };
+        let key = (id, checked_key(about, &frame.inst));
+        self.checked_now.borrow_mut().insert(key.clone());
+        match problem {
+            Some((message, hint)) => {
+                let d = Diagnostic::new(
+                    "bad-value",
+                    Severity::Warning,
+                    format!("{about}: {message}"),
+                )
+                .on(node)
+                .hint(hint);
+                self.errors.borrow_mut().insert(key, d);
+            }
+            None => {
+                self.errors.borrow_mut().remove(&key);
+            }
+        }
+    }
+
     /// Check the `min` and `max` of a numeric control as drawn in `frame`, each a finite
     /// number or None. When `min` is above `max` and at least one of them is computed, that
     /// is a `bad-value` warning on the node naming both; the control swaps them meanwhile.

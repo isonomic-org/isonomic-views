@@ -220,13 +220,20 @@ press. A `ScrollArea` draws a `Sticky` first child above the part that scrolls; 
 its content keeps its own width. The pane itself scrolls vertically when the view is taller
 than the space the app gives it, so a long view is reachable with the wheel. A `Stat` value
 stays on one line and ends in an ellipsis when its box is too narrow; its label wraps between
-words. Utility classes map to the theme's spacing scale,
+words. A null value shows an en dash. The value, and the percent beside a `Progress` label,
+use digits of one width, so a ticking number does not jitter. A `Progress` value below 0 is 0
+and above 100 is 100; one that is unknown (null, not a number such as `0 / 0`, or text that
+is no number) draws the moving bar with no number. Utility classes map to the theme's spacing scale,
 radii and colors (`style.rs`). Tones map to the theme's semantic colors, palette names to its
-named colors and chart series. Fields fill the width of a column and share the width of a row;
+named colors and chart series. A tone or palette word an expression gives that is outside its
+list draws as the neutral tone or the first chart color, with a `bad-value` warning on the
+node naming the word. Fields fill the width of a column and share the width of a row;
 buttons and toggles keep their natural size. An unknown tag renders as a visible placeholder.
 `Code` and `Markdown` keep line breaks; `Code` content is literal. One series of bars, a line
 or an area draws with the library's charts; several series, stacked charts and scatter charts
-draw on a canvas from the library's plot parts, with a legend under them. A sparkline is a
+draw on a canvas from the library's plot parts, with a legend under them. How a reader hovers a chart and
+hides its series, and what a chart does with records it cannot draw, are in
+[renderer-charts.md](renderer-charts.md). A sparkline is a
 canvas line per series with no axes. `format` and `xFormat` go through the runtime's
 `format_value`. `ProgressRing` is the library's progress circle with the node's children in
 its middle. Charts have their appear

@@ -24,7 +24,7 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let theme = style::tokens(cx);
-        let tone = self.s(id, "tone", frame);
+        let tone = self.tone_word(id, "tone", frame);
         let tone = tone.as_deref().unwrap_or("neutral");
         let (fg, bg, rule) = style::callout_colors(&theme, tone);
         let icon = self

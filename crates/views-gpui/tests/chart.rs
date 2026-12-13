@@ -176,14 +176,11 @@ fn a_pie_lists_its_slices_when_asked() {
 
 fn scatter_empty_and_broken_data_draw() {
     let mut s = Shown::of(SRC);
-    assert_eq!(s.shown(6), "3 points");
-    assert_eq!(s.shown(7), "0 points, 2 series: web, store");
-    assert_eq!(s.keys(7), 2);
-    assert_eq!(
-        s.shown(8),
-        "0 points",
-        "entries without a key are no series"
-    );
+    // A record whose x or y is no number is left out of a scatter chart.
+    assert_eq!(s.shown(6), "1 points");
+    assert_eq!(s.shown(7), "No data");
+    assert_eq!(s.keys(7), 0, "nothing to name");
+    assert_eq!(s.shown(8), "No data", "entries without a key are no series");
 }
 
 /// Given each chart the library draws (bars, a line, an area, a pie, a donut) with motion

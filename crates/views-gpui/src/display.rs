@@ -27,7 +27,7 @@ impl ViewPane {
     ) -> AnyElement {
         let id = n.id;
         let theme = style::tokens(cx);
-        let tone = self.s(id, "tone", frame);
+        let tone = self.tone_word(id, "tone", frame);
         match n.tag.as_str() {
             "Badge" => {
                 let (t, label) = self.label_text(id, frame, cx);

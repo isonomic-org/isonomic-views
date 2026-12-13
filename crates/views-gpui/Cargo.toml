@@ -299,3 +299,11 @@ harness = false
 [[test]]
 name = "overlay_edges"
 harness = false
+
+[[test]]
+name = "chart_edges"
+harness = false
+
+[[test]]
+name = "theme_switch"
+harness = false

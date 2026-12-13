@@ -131,12 +131,12 @@ fn progress_values_at_their_edges() {
         got,
         [
             None,
-            Some(0.0),
+            None,
             Some(0.0),
             Some(100.0),
             Some(40.0),
-            Some(0.0),
-            Some(0.0)
+            None,
+            Some(100.0)
         ]
     );
 }

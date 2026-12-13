@@ -142,6 +142,11 @@ pub const CHART: Component = Component {
             "How values show on the axis and under the pointer.",
         ),
         p("xFormat", Enum(FORMATS), "How the x labels show."),
+        p(
+            "size",
+            Text,
+            "Field that scales each dot's area in a scatter chart.",
+        ),
         p("stacked", Bool, "Stack the series of a bar or area chart."),
         p(
             "legend",

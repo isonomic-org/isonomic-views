@@ -129,6 +129,8 @@ pub struct ViewPane {
     pub(crate) months: HashMap<StateKey, i64>,
     /// The sort and page a reader picked in each table, and what it showed last.
     pub(crate) tables: HashMap<StateKey, crate::table::TableState>,
+    /// The series a reader hid in each chart's legend, and where the pointer is over it.
+    pub(crate) charts: HashMap<StateKey, crate::chart_hover::ChartState>,
     pub(crate) slot_content: Option<Box<dyn crate::SlotContent>>,
     pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
     /// What each field showed around its control in the last frame.
@@ -224,6 +226,7 @@ impl ViewPane {
             unseen: Default::default(),
             months: HashMap::new(),
             tables: HashMap::new(),
+            charts: HashMap::new(),
             slot_content: None,
             slots_shown: Vec::new(),
             wake: None,
@@ -424,6 +427,7 @@ impl Render for ViewPane {
         (self.sel.links)
             .retain(|k, _| doc.nodes.contains_key(&k.0.0) && doc.nodes.contains_key(&k.1));
         self.tables.retain(|k, _| doc.nodes.contains_key(&k.0));
+        self.charts.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.expanded.retain(|k| doc.nodes.contains_key(&k.0));
         self.cut.retain(|k| doc.nodes.contains_key(&k.0));
         (self.widths.borrow_mut())
