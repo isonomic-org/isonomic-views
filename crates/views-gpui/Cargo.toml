@@ -312,3 +312,11 @@ required-features = ["headless"]
 [[test]]
 name = "slot_media"
 harness = false
+
+[[test]]
+name = "selection_change"
+harness = false
+
+[[test]]
+name = "clamp_change"
+harness = false

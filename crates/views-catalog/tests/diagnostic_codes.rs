@@ -164,7 +164,7 @@ const THROUGH_VARIABLES: &[(&str, &str, &[&str])] = &[
     (
         "views-runtime/src/actions.rs",
         "code",
-        &["limit-state", "action"],
+        &["limit-state", "limit-rate", "action"],
     ),
     (
         "views-runtime/src/request.rs",

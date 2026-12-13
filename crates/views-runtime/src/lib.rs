@@ -27,6 +27,7 @@ mod listen;
 mod load;
 mod pattern;
 mod picture;
+mod rate;
 mod request;
 mod request_end;
 mod rules;

@@ -1,0 +1,70 @@
+//! Focus that outlives its control: when the control that has the focus goes from the
+//! view, by an edit, a stream or an `if`, the focus moves to the control that took its
+//! place in the tab order, so the keyboard does not fall back to the start of the window.
+
+use std::collections::{HashMap, HashSet};
+
+use ui::{Context, FocusHandle, Window};
+
+use crate::pane::{StateKey, ViewPane};
+
+/// The focus of each button the pane draws, and the order the last two frames drew them.
+#[derive(Default)]
+pub(crate) struct Stops {
+    handles: HashMap<StateKey, FocusHandle>,
+    /// This frame's buttons, in the order they were built, which is the tab order.
+    order: Vec<StateKey>,
+    last: Vec<StateKey>,
+    /// Buttons inside dialog or menu content, which may be built outside the pane's frame
+    /// and keep the focus by their own rules: kept while their node lives, never moved from.
+    inside: HashSet<StateKey>,
+}
+
+impl ViewPane {
+    /// The focus of the button at `key`, the same handle every frame it is drawn.
+    pub(crate) fn stop_focus(&mut self, key: StateKey, cx: &mut Context<Self>) -> FocusHandle {
+        let handle = (self.stops.handles.entry(key.clone()))
+            .or_insert_with(|| cx.focus_handle())
+            .clone();
+        if self.in_dialog {
+            self.stops.inside.insert(key);
+        } else {
+            self.stops.order.push(key);
+        }
+        handle
+    }
+
+    /// Start a frame: the last frame's buttons become the ones to compare with.
+    pub(crate) fn stops_begin(&mut self) {
+        self.stops.last = std::mem::take(&mut self.stops.order);
+    }
+
+    /// End a frame: if the button with the focus was not drawn, give the focus to the next
+    /// button the last frame drew that this one drew too, or else the one before it.
+    pub(crate) fn stops_end(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // A frame cut short by the budget did not draw everything: nothing went.
+        if self.truncated {
+            return;
+        }
+        let doc = self.rt.doc();
+        let Stops {
+            handles,
+            order,
+            last,
+            inside,
+        } = &mut self.stops;
+        inside.retain(|k| doc.nodes.contains_key(&k.0));
+        let gone = |k: &StateKey| !order.contains(k) && !inside.contains(k);
+        let focused = last
+            .iter()
+            .position(|k| gone(k) && handles.get(k).is_some_and(|h| h.is_focused(window)));
+        if let Some(at) = focused {
+            let after = last[at + 1..].iter();
+            let before = last[..at].iter().rev();
+            if let Some(next) = after.chain(before).find(|k| !gone(k)) {
+                handles[next].clone().focus(window, cx);
+            }
+        }
+        handles.retain(|k, _| !gone(k));
+    }
+}
