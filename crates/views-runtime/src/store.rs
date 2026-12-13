@@ -7,8 +7,10 @@ use std::{cell::RefCell, rc::Rc};
 
 use views_expr::Value;
 
-/// Where `shared` state lives. A collaborative store implements this later; every viewer of
-/// a view holds the same store.
+use crate::listen::{Change, Listener, ListenerId, Listeners};
+
+/// Where `shared` state lives. Viewers in one process hold the same store; viewers elsewhere
+/// hold copies kept in step by the host (see [`crate::SyncedStore`]).
 pub trait SharedStore {
     /// The whole `shared` record.
     fn get(&self) -> Value;
@@ -19,6 +21,17 @@ pub trait SharedStore {
     fn init(&mut self, defaults: &Value);
     /// Increases on every change, so viewers know when to refresh.
     fn version(&self) -> u64;
+    /// Hear of every change from now on, made here or arriving from elsewhere, so a viewer
+    /// redraws without polling. None when the store never tells: its viewers then read it at
+    /// the start of each frame only, which is what a store without this method gets.
+    fn subscribe(&mut self, listener: Listener) -> Option<ListenerId> {
+        let _ = listener;
+        None
+    }
+    /// Stop telling a listener [`SharedStore::subscribe`] gave.
+    fn unsubscribe(&mut self, id: ListenerId) {
+        let _ = id;
+    }
 }
 
 pub type SharedHandle = Rc<RefCell<dyn SharedStore>>;
@@ -28,6 +41,7 @@ pub type SharedHandle = Rc<RefCell<dyn SharedStore>>;
 pub struct MemoryStore {
     value: Value,
     version: u64,
+    listeners: Listeners,
 }
 
 impl MemoryStore {
@@ -35,11 +49,18 @@ impl MemoryStore {
         MemoryStore {
             value: Value::empty_map(),
             version: 0,
+            listeners: Listeners::default(),
         }
     }
 
     pub fn handle() -> SharedHandle {
         Rc::new(RefCell::new(MemoryStore::new()))
+    }
+
+    /// How many listeners the store tells. For tests.
+    #[doc(hidden)]
+    pub fn listening(&self) -> usize {
+        self.listeners.len()
     }
 }
 
@@ -51,17 +72,28 @@ impl SharedStore for MemoryStore {
     fn set(&mut self, path: &[String], value: Value) {
         self.value = self.value.with_path(path, value);
         self.version += 1;
+        self.listeners
+            .tell(&Change::new(path.to_vec(), self.version));
     }
 
     fn init(&mut self, defaults: &Value) {
         if let Some(next) = add_missing(&self.value, defaults) {
             self.value = next;
             self.version += 1;
+            self.listeners.tell(&Change::new(Vec::new(), self.version));
         }
     }
 
     fn version(&self) -> u64 {
         self.version
+    }
+
+    fn subscribe(&mut self, listener: Listener) -> Option<ListenerId> {
+        Some(self.listeners.add(listener))
+    }
+
+    fn unsubscribe(&mut self, id: ListenerId) {
+        self.listeners.remove(id);
     }
 }
 

@@ -51,12 +51,11 @@ pub(crate) enum Stop {
     TooManyFields,
 }
 
-/// At most this many fields of one form are checked; a longer form is not submitted.
+/// Fields of one form by default (`Limits::max_form_fields`); a longer form is not submitted.
 pub const MAX_FORM_FIELDS: usize = 500;
 
 /// What a form of more than [`MAX_FORM_FIELDS`] fields says after a stopped submit.
-pub const TOO_MANY_FIELDS_TEXT: &str =
-    "This form has more than 500 fields, so it cannot be submitted.";
+pub const TOO_MANY_FIELDS_TEXT: &str = "This form has too many fields, so it cannot be submitted.";
 
 /// The value the view declared at `path`, or nothing when the path runs through a list item
 /// the declaration does not have (a row added later). A record without the key declares null.
@@ -96,7 +95,7 @@ impl Runtime {
     fn collect_fields(&self, ids: &[NodeId], frame: &Frame, out: &mut Vec<(NodeId, Frame)>) {
         let mut chain = Chain::default();
         for &id in ids {
-            if out.len() > MAX_FORM_FIELDS {
+            if out.len() > self.limits.max_form_fields {
                 return;
             }
             let Some(n) = self.doc.node(id) else {
@@ -216,7 +215,7 @@ impl Runtime {
             return vec![];
         }
         let key = (form, frame.inst.clone());
-        let stop = if self.form_fields(form, frame).len() > MAX_FORM_FIELDS {
+        let stop = if self.form_fields(form, frame).len() > self.limits.max_form_fields {
             Some(Stop::TooManyFields)
         } else if !self.form_problems(form, frame).is_empty() {
             Some(Stop::Field)

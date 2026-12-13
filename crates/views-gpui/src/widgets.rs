@@ -283,7 +283,8 @@ impl ViewPane {
         let f = frame.clone();
         // A submit button waits, busy, for the request its form's submit started.
         let pending = self.submit_pending(id, frame);
-        let mut b = Button::new(self.eid(id, frame));
+        let focus = self.stop_focus(self.key(id, frame), cx);
+        let mut b = Button::new(self.eid(id, frame)).track_focus(&focus);
         // A label with style tags is drawn as the plain label is, on one line, and is
         // named by its plain text.
         b = match styled {
