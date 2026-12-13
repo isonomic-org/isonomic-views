@@ -138,7 +138,7 @@ pub struct Runtime {
     pub(crate) dup_keys: RefCell<BTreeMap<NodeId, BTreeMap<Inst, String>>>,
     /// The action list held by an open `confirm`.
     pub(crate) paused: RefCell<Option<crate::ask::Paused>>,
-    /// Requests to the host: those waiting for an answer and what the view can read of each.
+    /// Requests to the host: those still waiting and what the view can read of each.
     pub(crate) requests: RefCell<crate::request::Requests>,
     /// The root's `onLoad` has run, or the root arrived without one.
     pub(crate) loaded: Cell<bool>,
