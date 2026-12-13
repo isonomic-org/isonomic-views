@@ -14,7 +14,8 @@ RadioGroup, Rating, Combobox, DatePicker, TimePicker, MonthPicker, TagInput); di
 Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, Else, For, Timer). `Tab` and `Section` are child tags of
 Tabs and Accordion (a deviation recorded in status.md). `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal
-and never a URL.
+and never a URL. A video, audio, a map or an embedded page is a `Slot` too. `Image` and `Slot`
+take `ratio` or `height`; with both, `height` is `ignored-prop`.
 
 `Else` shows its children when the `If` right before it among its siblings is hidden. With a
 `when` it is an else-if: it shows when its own condition holds and nothing earlier in the chain

@@ -141,10 +141,11 @@ is test support, outside the stable API); the playground sets it from the system
 
 `Image` and `Avatar` draw `Runtime::image`. The format (PNG, JPEG, GIF, WebP, BMP, SVG) is read
 from the first bytes; decoding happens off the frame in the framework's image element. The
-picture element is its own box: full width, with the height from `ratio`, from `height`, or
+picture element is its own box: full width and never wider than its column, with the height from `ratio`, from `height`, or
 from the picture's own proportions. A denied or missing asset, bytes that are no image and a
 failed decode all show a placeholder in tokens with the alt text; while a picture decodes the
-placeholder is empty. Headless rendering lets decoding finish before it captures.
+placeholder is empty. `ViewPane::retry_images` asks again for the refused names only.
+Headless rendering lets decoding finish before it captures.
 
 ## Text
 
@@ -207,7 +208,7 @@ in [renderer-overlays.md](renderer-overlays.md).
 
 A granted `Slot` is drawn by the pane's `SlotContent` (`ViewPane::set_slot_content`), which gets the
 `SlotRequest` and returns an element, or None while it has nothing to show; then a skeleton of the
-slot's `height` (default `sm`) holds the space. A denied slot shows a muted notice
+slot's `height` (default `sm`), or of its `ratio` of the width, holds the space. A denied slot shows a muted notice
 ([names](renderer-names.md)) and is never handed to the host. `ViewPane::slots_shown` lists the
 slots drawn in the last frame so the host can drop state for slots that left the view. Screenshots
 and the playground grant `notes` and draw sample text (`fixtures::SampleSlots`, test support outside

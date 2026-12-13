@@ -76,17 +76,28 @@ impl ViewPane {
         let drawn = content.as_mut().and_then(|c| c.element(&req, window, cx));
         self.slot_content = content;
         self.slots_shown.push(req);
+        // With a ratio the box keeps it before and after the content comes, and the
+        // content is laid out inside it; otherwise the height is kept until it comes.
+        let ratio = self
+            .s(id, "ratio", frame)
+            .as_deref()
+            .and_then(crate::image::ratio);
         let body = match drawn {
             Some(el) => el,
-            None => Skeleton::new()
-                .w_full()
-                .h(px(views_catalog::size_px(&height)))
-                .rounded(theme.radius)
-                .into_any_element(),
+            None => {
+                let s = Skeleton::new().w_full().rounded(theme.radius);
+                match ratio {
+                    Some(_) => s.h_full(),
+                    None => s.h(px(views_catalog::size_px(&height))),
+                }
+                .into_any_element()
+            }
         };
-        let e = self
-            .classed(div().w_full(), class.as_deref(), cx)
-            .child(body);
+        let mut e = div().w_full();
+        if let Some(r) = ratio {
+            e = e.aspect_ratio(r).overflow_hidden();
+        }
+        let e = self.classed(e, class.as_deref(), cx).child(body);
         self.slot_group(id, frame, label, e)
     }
 

@@ -269,6 +269,14 @@ impl ViewPane {
         self.clock = clock;
     }
 
+    /// Ask the host again for the pictures it denied or failed to give (after a grant
+    /// changed); granted ones are kept and not asked for again.
+    pub fn retry_images(&mut self, cx: &mut Context<Self>) {
+        if self.rt.forget_refused_images() {
+            cx.notify();
+        }
+    }
+
     /// The source as it stands now.
     pub fn source(&self) -> &str {
         self.artifact.source()

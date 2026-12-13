@@ -138,7 +138,7 @@ pub struct Runtime {
     pub(crate) dup_keys: RefCell<BTreeMap<NodeId, BTreeMap<Inst, String>>>,
     /// The action list held by an open `confirm`.
     pub(crate) paused: RefCell<Option<crate::ask::Paused>>,
-    /// Requests to the host: those waiting for an answer and what the view can read of each.
+    /// Requests to the host: those still waiting and what the view can read of each.
     pub(crate) requests: RefCell<crate::request::Requests>,
     /// The root's `onLoad` has run, or the root arrived without one.
     pub(crate) loaded: Cell<bool>,
@@ -146,12 +146,14 @@ pub struct Runtime {
     pub(crate) unasked: Cell<bool>,
     /// The time of this frame and the timers that are shown.
     pub(crate) clock: RefCell<crate::clock::Clock>,
-    /// What lists nobody pressed did lately, for their limits.
+    /// What lists nobody pressed did lately.
     pub(crate) flood: RefCell<crate::flood::Flood>,
-    /// The forms whose last submit was stopped, by a field or by having too many fields.
+    /// Forms whose last submit was stopped by a field or by too many fields.
     pub(crate) stopped: RefCell<crate::form::Stopped>,
     /// What the host answered for each image name.
     pub(crate) images: RefCell<BTreeMap<String, Result<ImageBytes, crate::HostError>>>,
+    /// Image names refused by a limit, not by the host.
+    pub(crate) limited: RefCell<BTreeSet<String>>,
     /// The last write was refused by a limit on the size of state (see `size.rs`).
     pub(crate) over_cap: Cell<bool>,
     /// The last action stored a text cut to the text limit (see `fit.rs`).
@@ -200,6 +202,7 @@ impl Runtime {
             flood: RefCell::default(),
             stopped: RefCell::default(),
             images: RefCell::new(BTreeMap::new()),
+            limited: RefCell::default(),
             over_cap: Cell::new(false),
             text_cut: Cell::new(false),
             at: Cell::new(None),

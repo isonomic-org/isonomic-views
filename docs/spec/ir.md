@@ -174,6 +174,7 @@ guide list all of them.
 | `invalid-child` | a child its parent does not accept |
 | `limit` | more of something than the runtime allows, such as timers; the rest does not run |
 | `limit-depth` | nesting deeper than the depth limit is dropped |
+| `limit-image` | an image too large or cut short to draw safely; a placeholder takes its place |
 | `limit-list` | a list longer than the list limit; only the first items are shown |
 | `limit-nodes` | more nodes than the node limit; the rest is dropped |
 | `limit-rate` | more notifications, questions or host requests in the rate window than a view may make; this one is skipped |

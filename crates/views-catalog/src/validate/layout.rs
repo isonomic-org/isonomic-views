@@ -58,6 +58,22 @@ pub(super) fn check_grid(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
     }
 }
 
+/// An `Image` or a `Slot` with both `ratio` and `height`: the ratio sets the box, so the
+/// height is `ignored-prop`.
+pub(super) fn check_ratio(n: &Node, out: &mut Vec<Diagnostic>) {
+    if (n.is("Image") || n.is("Slot")) && n.has("ratio") && n.has("height") {
+        out.push(
+            Diagnostic::new(
+                "ignored-prop",
+                Severity::Warning,
+                format!("<{}> ratio sets the box, so height is ignored", n.tag),
+            )
+            .on(n)
+            .hint("remove height, or ratio"),
+        );
+    }
+}
+
 /// Two `Tab`s of one `Tabs` with the same written value (its `value`, else its `label`): a
 /// bound value cannot tell them apart, so the second can never be shown from state. The
 /// later tab gets one `duplicate-key` warning. A value from an expression is not compared.

@@ -321,6 +321,19 @@ name = "overlay_edges"
 harness = false
 
 [[test]]
+name = "image_limits"
+harness = false
+
+[[test]]
+name = "image_pixels"
+harness = false
+required-features = ["headless"]
+
+[[test]]
+name = "slot_media"
+harness = false
+
+[[test]]
 name = "scroll_keys"
 harness = false
 

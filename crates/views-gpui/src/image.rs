@@ -43,7 +43,7 @@ pub(crate) fn sniff(b: &[u8]) -> Option<ImageFormat> {
 pub(crate) type Picture = (Arc<[u8]>, Option<Arc<Image>>);
 
 /// `"16/9"` as a number. Only the catalog's ratios reach here; anything else is None.
-fn ratio(s: &str) -> Option<f32> {
+pub(crate) fn ratio(s: &str) -> Option<f32> {
     let (w, h) = s.split_once('/')?;
     let (w, h) = (w.trim().parse::<f32>().ok()?, h.trim().parse::<f32>().ok()?);
     (w > 0.0 && h > 0.0).then_some(w / h)
@@ -162,7 +162,8 @@ impl ViewPane {
             }
         };
         let class = self.class(id);
-        let mut e = v_flex().w_full().gap_1().child(body);
+        // A width class narrows the picture, but it is never wider than its column.
+        let mut e = v_flex().w_full().max_w_full().gap_1().child(body);
         if let Some(c) = self.s(id, "caption", frame) {
             e = e.child(div().text_sm().text_color(theme.muted_foreground).child(c));
         }
