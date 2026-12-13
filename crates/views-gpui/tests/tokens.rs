@@ -115,9 +115,10 @@ fn full_width_and_height() {
 }
 
 /// Given `flex-1`, `grow`, `shrink-0`, `min-w-0` and `wrap`, when each
-/// is applied, then the element gets the same flex style as the library call of that name.
+/// is applied, then the element gets the same flex style as the library call of that name;
+/// `flex-1` also lets the box shrink below its content (`min-w-0`).
 fn flex_behaviour() {
-    assert_eq!(styled("flex-1"), plain(|e| e.flex_1()));
+    assert_eq!(styled("flex-1"), plain(|e| e.flex_1().min_w_0()));
     assert_eq!(styled("grow"), plain(|e| e.flex_grow_1()));
     assert_eq!(styled("shrink-0"), plain(|e| e.flex_shrink_0()));
     assert_eq!(styled("min-w-0"), plain(|e| e.min_w_0()));
