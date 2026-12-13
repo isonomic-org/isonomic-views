@@ -25,6 +25,7 @@ mod image;
 mod keys;
 mod listen;
 mod load;
+pub mod markdown;
 mod pattern;
 mod request;
 mod request_end;

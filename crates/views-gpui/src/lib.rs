@@ -49,6 +49,7 @@ mod form;
 mod icon;
 mod image;
 mod inline;
+mod kbd;
 mod keys;
 mod layout;
 mod markdown;

@@ -388,6 +388,9 @@ impl ViewPane {
                 let clamp = self.clamp(id, frame, cx);
                 let (t, body) = self.inline(id, frame, cx);
                 self.note(id, frame, &t);
+                if t.is_empty() {
+                    return self.empty_text();
+                }
                 let e = div().font_weight(FontWeight::SEMIBOLD).child(body);
                 let e = match views_catalog::heading_level(self.num(id, "level", frame)) {
                     1 => e.text_2xl().font_weight(FontWeight::BOLD),
@@ -402,6 +405,9 @@ impl ViewPane {
                 let clamp = self.clamp(id, frame, cx);
                 let (t, body) = self.inline(id, frame, cx);
                 self.note(id, frame, &t);
+                if t.is_empty() {
+                    return self.empty_text();
+                }
                 let mut e = div().child(body);
                 if let Some(tn) = self.s(id, "tone", frame).filter(|t| t != "default") {
                     e = e.text_color(style::tone(theme, &tn));
