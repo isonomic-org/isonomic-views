@@ -81,6 +81,10 @@ harness = false
 name = "form"
 harness = false
 
+[[test]]
+name = "shared_push"
+harness = false
+
 [lints]
 workspace = true
 
@@ -298,4 +302,12 @@ harness = false
 
 [[test]]
 name = "overlay_edges"
+harness = false
+
+[[test]]
+name = "selection_change"
+harness = false
+
+[[test]]
+name = "clamp_change"
 harness = false

@@ -7,11 +7,12 @@ default-members = [
     "crates/views-ir",
     "crates/views-runtime",
     "crates/views-catalog",
+    "crates/views-artifacts",
     "xtask",
 ]
 
 [workspace.package]
-version = "1.0.0-rc.6"
+version = "1.0.0"
 edition = "2024"
 publish = false
 license = "GPL-3.0-or-later"
@@ -25,6 +26,7 @@ views-markup = { path = "crates/views-markup" }
 views-ir = { path = "crates/views-ir" }
 views-runtime = { path = "crates/views-runtime" }
 views-catalog = { path = "crates/views-catalog" }
+views-artifacts = { path = "crates/views-artifacts" }
 views-gpui = { path = "crates/views-gpui" }
 ui = { path = "crates/ui" }
 

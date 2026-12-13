@@ -66,6 +66,8 @@ pub struct ViewPane {
     pub(crate) open: HashMap<StateKey, Vec<NodeId>>,
     /// The focus of each accordion section's header.
     pub(crate) heads: HashMap<StateKey, FocusHandle>,
+    /// The focus of each button, so it can move on when its button goes.
+    pub(crate) stops: crate::keep_focus::Stops,
     /// The link inside a paragraph that the pointer is over, and the one it is pressing.
     pub(crate) link_hover: Option<crate::inline::LinkAt>,
     pub(crate) link_down: Option<crate::inline::LinkAt>,
@@ -98,6 +100,8 @@ pub struct ViewPane {
     pub(crate) clock: Box<dyn FrameClock>,
     /// Elements built since the clock started, against `Limits::max_render_elements`.
     pub(crate) built: usize,
+    /// Elements the pane's own view built in the last frame.
+    pub(crate) frame_elements: usize,
     pub(crate) truncated: bool,
     /// Where the last frame was cut, if it was.
     pub(crate) cut_at: Option<Cut>,
@@ -152,8 +156,10 @@ pub struct ViewPane {
     pub(crate) visits: crate::form::Visits,
     /// Asks for a frame when the next timer of the view is due.
     pub(crate) wake: Option<ui::Task<()>>,
+    /// Set on the first frame: the listener the store took, if it tells of changes.
+    pub(crate) watching: Option<Option<views_runtime::ListenerId>>,
     frames: u64,
-    build_us: u64,
+    pub(crate) build_us: u64,
 }
 
 impl ViewPane {
@@ -188,6 +194,7 @@ impl ViewPane {
             tabs: HashMap::new(),
             open: HashMap::new(),
             heads: HashMap::new(),
+            stops: Default::default(),
             link_hover: None,
             link_down: None,
             followed_at: None,
@@ -205,6 +212,7 @@ impl ViewPane {
             shown: HashMap::new(),
             clock: Box::new(RealClock(None)),
             built: 0,
+            frame_elements: 0,
             truncated: false,
             cut_at: None,
             rows: Rows::default(),
@@ -225,6 +233,7 @@ impl ViewPane {
             slot_content: None,
             slots_shown: Vec::new(),
             wake: None,
+            watching: None,
             field_notes: Default::default(),
             rings: HashSet::new(),
             masked: HashSet::new(),
@@ -348,8 +357,7 @@ impl ViewPane {
         self.held.len()
     }
 
-    #[doc(hidden)]
-    /// The last frame ran out of its time budget and skipped part of the view.
+    /// The last frame ran out of its budget and skipped part of the view.
     pub fn truncated(&self) -> bool {
         self.truncated
     }
@@ -359,7 +367,6 @@ impl ViewPane {
         self.frames
     }
 
-    #[doc(hidden)]
     /// Time the last frame spent building elements, in microseconds (layout and paint follow).
     pub fn build_us(&self) -> u64 {
         self.build_us
@@ -375,6 +382,7 @@ impl Render for ViewPane {
         self.took(ticked, cx);
         self.show_overlays(window, cx);
         self.enter_dialog(window, cx);
+        self.watch_shared(cx);
         self.rt.sync();
         self.seen.clear();
         self.rows = Rows::default();
@@ -389,10 +397,11 @@ impl Render for ViewPane {
         self.pressed.clear();
         self.no_select = false;
         self.one_line = false;
-        self.sel.begin_frame();
+        self.sel.begin_frame(window, cx);
         self.dialogs_wanted.clear();
         self.sweep_popovers();
         self.contain_begin();
+        self.stops_begin();
         let focus = self.focus.get_or_insert_with(|| cx.focus_handle()).clone();
         let viewport = window.viewport_size().width.as_f32();
         self.width = self.width_of(&None).min(viewport).max(0.0);
@@ -404,9 +413,11 @@ impl Render for ViewPane {
             Some(root) => self.children_of_list(&[root], &Frame::root(), window, cx),
             None => vec![],
         };
+        self.frame_elements = self.built;
         self.wake_for_timers(cx);
         // Keep state for nodes that still exist; drop loop instances not rendered this frame.
         self.sync_dialogs(window, cx);
+        self.stops_end(window, cx);
         self.focus_asked(window, cx);
         self.keep_held();
         let doc = self.rt.doc();

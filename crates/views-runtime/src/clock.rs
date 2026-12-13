@@ -17,9 +17,9 @@ use crate::{Effect, Frame, Inst, Runtime};
 
 mod reach;
 
-/// The shortest period of a `Timer`, in seconds; a shorter one is held to this.
+/// The shortest period of a `Timer` by default, in seconds (`Limits::min_timer_ms`).
 pub const MIN_TIMER_SECONDS: f64 = 0.1;
-/// Most timers one view runs at once; the rest stay still.
+/// Most timers one view runs at once by default (`Limits::max_timers`).
 pub const MAX_TIMERS: usize = 16;
 
 /// What a host knows of the time. Make one with [`Time::new`]; fields may be added.
@@ -202,13 +202,15 @@ impl Runtime {
             return;
         };
         // A one-shot timer that has run keeps no place.
-        if c.timers.values().filter(|t| t.due.is_finite()).count() >= MAX_TIMERS {
+        let most = self.limits.max_timers;
+        if c.timers.values().filter(|t| t.due.is_finite()).count() >= most {
             drop(c);
             let mut d = Diagnostic::new(
                 "limit",
                 Severity::Warning,
-                format!("more than {MAX_TIMERS} timers; this one does not run"),
-            );
+                format!("more than {most} timers; this one does not run"),
+            )
+            .with_limit(views_ir::LimitKind::Timers);
             if let Some(n) = self.doc.nodes.get(&id) {
                 d = d.on(n);
             }
@@ -237,7 +239,7 @@ impl Runtime {
         };
         every
             .filter(|e| e.is_finite() && *e > 0.0)
-            .map(|e| e.max(MIN_TIMER_SECONDS))
+            .map(|e| e.max(self.limits.min_timer_seconds()))
     }
 
     /// Whether `running` lets the timer run: missing, `null` or truthy, but not the text
