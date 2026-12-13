@@ -54,6 +54,7 @@ mod layout;
 mod markdown;
 mod menu;
 mod named;
+mod notes;
 mod overlay;
 mod pane;
 mod plot;

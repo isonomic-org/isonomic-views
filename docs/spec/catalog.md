@@ -25,7 +25,9 @@ any other element does. An `Else` that does not follow an `If` or an `Else when=
 `Dialog` shows its children in a modal dialog over the window while its required `bind` (a
 true/false state path) is true, and takes no room in the view. It has a `title`, a
 `description`, a `size` (sm, md, lg), `dismissible` (default true) and `onClose`. A `Dialog`
-inside another `Dialog`, at any depth, is `misplaced`.
+inside another `Dialog`, at any depth, is `misplaced`. A `DialogFooter` directly in a `Dialog`
+holds content (most often its buttons) that stays at the bottom of the dialog while the rest
+scrolls; anywhere else it is `misplaced`.
 
 `View` takes `onLoad`, run once when the view is first shown; a `call` or an `open` in it
 with no `confirm` before it is a `bad-action`, because the runtime refuses both there.

@@ -82,7 +82,9 @@ bounded by the text limit. `Runtime::text` is the runs joined.
 `set(path, value)`, `toggle(path)`, `append(path, item)`, `remove(path, index | x => cond)`,
 `reset(path?)`, `query(name, args?, into)`, `call(name, args?, into?)`, `cancel(name)`,
 `open(target)`, `notify(text, tone?)`, `confirm(text | {title, text, ok, cancel, tone})`.
-Several actions are separated by `;`. `event` holds the new value in `onChange`.
+A notification's text is cut to 240 characters (`MAX_NOTICE_CHARS`), and so is a question's
+text; a question's title and its two labels are cut to 40 (`MAX_LABEL_CHARS`), counted in
+characters, each cut ending in an ellipsis. Several actions are separated by `;`. `event` holds the new value in `onChange`.
 Paths must name `local.*` or `shared.*` state (or a loop item standing for one). A whole
 scope (`set(local, 5)`) is not a path, and neither is a list position that does not exist
 (`local.items[9]`, also the position just past the end or below 0; `append` adds an item)

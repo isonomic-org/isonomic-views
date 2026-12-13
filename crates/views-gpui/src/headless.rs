@@ -63,8 +63,9 @@ pub fn render_after(
     height: Option<f32>,
 ) -> Result<Shot, String> {
     cx.update(|cx| {
-        // What a press opens arrives at once, so the shot does not catch it half way in.
-        cx.set_reduce_motion(drag.is_some());
+        // Every shot shows end states: nothing that moves (what a press opens, a value that
+        // changed after the first frame, a spinner) is caught half way.
+        cx.set_reduce_motion(true);
         crate::style::set_appearance(
             if dark {
                 crate::style::Appearance::Dark

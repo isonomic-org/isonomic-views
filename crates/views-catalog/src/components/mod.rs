@@ -46,6 +46,7 @@ pub static COMPONENTS: &[Component] = &[
     SCROLL_AREA,
     STICKY,
     DIALOG,
+    DIALOG_FOOTER,
     POPOVER,
     HEADING,
     TEXT,
