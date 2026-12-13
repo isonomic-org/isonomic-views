@@ -30,14 +30,22 @@ pub(super) fn sees_own(n: &Node, name: &str) -> bool {
     }
 }
 
-/// Loop names visible at a node: those of every enclosing `For`, and of every enclosing
-/// `Table` the node is not a direct child of.
+/// Names visible at a node: the loop names of every enclosing `For`, and of every enclosing
+/// `Table` the node is not a direct child of, innermost first; then `form` inside a `Form`.
 pub(super) fn scope_vars(doc: &Doc, n: &Node) -> Vec<String> {
-    doc.ancestors(n.id)
+    let mut vars: Vec<String> = doc
+        .ancestors(n.id)
         .filter(|a| !(a.tag == "Table" && n.parent == Some(a.id)))
         .flat_map(own_vars)
-        .collect()
+        .collect();
+    if doc.ancestors(n.id).any(|a| a.tag == "Form") {
+        vars.push(FORM.to_string());
+    }
+    vars
 }
+
+/// What a formula inside a `Form` reads of it: `form.valid`, `form.dirty`, `form.errors`.
+pub(super) const FORM: &str = "form";
 
 /// The names a formula reads as state or as the event; a loop variable named like one hides
 /// it inside the loop.

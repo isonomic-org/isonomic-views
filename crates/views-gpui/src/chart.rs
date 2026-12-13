@@ -4,14 +4,16 @@
 //! The chart. One series of bars, a line or an area, and every pie, draw with the
 //! library's charts, which show a value under the pointer. Several series, stacked bars
 //! and areas, and scatter charts draw on a canvas from the library's plot parts: grid,
-//! labels, lines and areas. A legend under the chart names the series, or a pie's slices.
+//! labels, lines and areas, with a crosshair and the values under the pointer (see
+//! `chart_hover.rs`). A legend under the chart names the series, or a pie's slices; a press
+//! on an entry hides or shows it. Records the chart cannot draw are left out with one
+//! warning, and a chart with nothing to draw says so.
 
 use ui::{
-    AnyElement, Context, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
-    SharedString, Styled, TestSupportExt, canvas,
+    AnyElement, Context, FontWeight, Hsla, IntoElement, ParentElement, SharedString, Styled,
     component::{
         chart::{AreaChart, BarChart, LineChart, PieChart},
-        h_flex, v_flex,
+        v_flex,
     },
     div, px,
 };
@@ -24,6 +26,9 @@ use crate::{
     style,
 };
 
+/// More records than this label only [`FEW_LABELS`] of them along x.
+const MANY_LABELS: usize = 12;
+const FEW_LABELS: usize = 6;
 /// A pie's radius, as a share of the chart's height.
 const PIE_RADIUS: f32 = 0.42;
 /// A donut's hole, as a share of its radius.
@@ -49,6 +54,11 @@ impl ViewPane {
         let x = self.s(id, "x", frame).unwrap_or_default();
         let mut data = views_runtime::chart_data(&rows, &x, &self.rt.eval(id, "y", frame));
         let kind = self.s(id, "type", frame).unwrap_or_default();
+        if kind == "scatter"
+            && let Some(size) = self.s(id, "size", frame)
+        {
+            data.sizes = views_runtime::sizes_of(&rows, &size);
+        }
         let format = self
             .s(id, "format", frame)
             .filter(|f| FORMATS.contains(&f.as_str()));
@@ -60,13 +70,16 @@ impl ViewPane {
                 .map(|r| format_or_text(&r.field(&x), x_format.as_deref()))
                 .collect();
         }
+        let tidied = views_runtime::tidy(&mut data, &rows, &kind);
+        let problem = tidied.problem().map(|m| (m, DATA_HINT.to_string()));
+        self.rt.checked_found(id, "data", frame, problem);
         let listed = if self.rt.has(id, "colors") {
             offered_colors(&self.rt.eval(id, "colors", frame))
         } else {
             vec![]
         };
         let several = data.series.len() > 1;
-        let color = self.s(id, "color", frame);
+        let color = self.palette_word(id, "color", frame);
         let colors: Vec<Hsla> = data
             .series
             .iter()
@@ -96,6 +109,10 @@ impl ViewPane {
         };
         let stacked = self.flag(id, "stacked", frame) && matches!(kind.as_str(), "bar" | "area");
 
+        let key = self.key(id, frame);
+        let hidden = (self.charts.get(&key))
+            .map(|c| c.hidden.clone())
+            .unwrap_or_default();
         // A pie's legend names its slices; any other names its series.
         let keys: Vec<(Hsla, String)> = if round {
             (data.labels.iter().cloned().enumerate())
@@ -106,6 +123,7 @@ impl ViewPane {
                 .zip(data.series.iter().map(|s| s.label.clone()))
                 .collect()
         };
+        let empty = views_runtime::chart_is_empty(&data, &kind);
         let mut note = format!("{} points", data.labels.len());
         if several {
             note.push_str(&format!(", {} series", data.series.len()));
@@ -116,8 +134,28 @@ impl ViewPane {
         if legend && !keys.is_empty() {
             let names: Vec<&str> = keys.iter().map(|k| k.1.as_str()).collect();
             note.push_str(&format!(": {}", names.join(", ")));
+            let off: Vec<&str> = (keys.iter().enumerate())
+                .filter(|(i, _)| hidden.contains(i))
+                .map(|(_, k)| k.1.as_str())
+                .collect();
+            if !off.is_empty() {
+                note.push_str(&format!(" ({} hidden)", off.join(", ")));
+            }
+        }
+        if empty {
+            note = NO_DATA.into();
         }
         self.note(id, frame, &note);
+        let legend = legend && !empty;
+        // What the reader hid in the legend is not drawn, and the axis fits what is left.
+        let slice_colors: Vec<Hsla> = (0..data.labels.len())
+            .map(|i| slice_color(&theme, &listed, i))
+            .collect();
+        let (data, colors, slice_colors) = shown_only(data, colors, slice_colors, &hidden, round);
+        let all_hidden = !empty
+            && legend
+            && hidden.len() >= keys.len()
+            && (0..keys.len()).all(|i| hidden.contains(&i));
 
         let mark = match kind.as_str() {
             "line" => Mark::Lines,
@@ -127,23 +165,26 @@ impl ViewPane {
         };
         let fmt = format.clone();
         let value_text = move |v: f64| format_or_text(&Value::Num(v), fmt.as_deref());
-        let chart = if spark {
+        let chart = if empty || all_hidden {
+            let text = if empty { NO_DATA } else { ALL_HIDDEN };
+            div()
+                .size_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_sm()
+                .text_color(theme.muted_foreground)
+                .child(text)
+                .into_any_element()
+        } else if spark {
             crate::spark::sparkline(&data, colors)
         } else if round {
-            let colors: Vec<Hsla> = (0..data.labels.len())
-                .map(|i| slice_color(&theme, &listed, i))
-                .collect();
-            pie(&data, colors, h, kind == "donut", value_text)
+            pie(&data, slice_colors, h, kind == "donut", value_text)
         } else if several || stacked || mark == Mark::Dots {
             let mut plot = plot(data, colors, mark, stacked, &theme);
             plot.format = format;
             plot.x_format = x_format;
-            canvas(
-                |_, _, _| (),
-                move |bounds, _, window, cx| plot.paint(bounds, window, cx),
-            )
-            .size_full()
-            .into_any_element()
+            self.hovered_plot(id, frame, plot, cx)
         } else {
             single(
                 &data,
@@ -159,32 +200,49 @@ impl ViewPane {
         }
         e = e.child(div().w_full().h(px(h)).child(chart));
         if legend && !keys.is_empty() {
-            e = e.child(
-                h_flex()
-                    .flex_wrap()
-                    .gap_x_3()
-                    .gap_y_1()
-                    .text_xs()
-                    .text_color(theme.muted_foreground)
-                    .children(keys.into_iter().enumerate().map(|(i, (color, label))| {
-                        h_flex()
-                            .id(self.chart_key_id(id, frame, i))
-                            .gap_1()
-                            .items_center()
-                            .child(div().size(style::step(2)).rounded(style::round()).bg(color))
-                            .child(label)
-                            .test_support()
-                    })),
-            );
+            e = e.child(self.legend(id, frame, keys, &hidden, cx));
         }
         e.into_any_element()
     }
+}
 
-    /// The element ID of the legend's entry `i`. For tests.
-    #[doc(hidden)]
-    pub fn chart_key_id(&self, id: NodeId, frame: &Frame, i: usize) -> ui::ElementId {
-        self.eid_as(&format!("lg{i}-"), id, frame)
+/// What a chart with nothing to draw shows.
+const NO_DATA: &str = "No data";
+/// What a chart shows when the reader hid every series in its legend.
+const ALL_HIDDEN: &str = "Every series is hidden. Press one in the legend to show it.";
+/// The hint of the warning on records a chart cannot draw.
+const DATA_HINT: &str = "give each record a number in the y field (and in x, for a scatter \
+                         chart); a pie takes no value below zero";
+
+/// `data` and its colors without what the reader hid: series, or a pie's slices.
+fn shown_only(
+    mut data: ChartData,
+    colors: Vec<Hsla>,
+    slices: Vec<Hsla>,
+    hidden: &std::collections::BTreeSet<usize>,
+    round: bool,
+) -> (ChartData, Vec<Hsla>, Vec<Hsla>) {
+    let keep = |i: &usize| !hidden.contains(i);
+    if round {
+        if let Some(s) = data.series.first_mut() {
+            for (i, v) in s.values.iter_mut().enumerate() {
+                if !keep(&i) {
+                    *v = None;
+                }
+            }
+        }
+        return (data, colors, slices);
     }
+    let colors = (colors.into_iter().enumerate())
+        .filter(|(i, _)| keep(i))
+        .map(|(_, c)| c)
+        .collect();
+    let mut i = 0;
+    data.series.retain(|_| {
+        i += 1;
+        keep(&(i - 1))
+    });
+    (data, colors, slices)
 }
 
 /// One series with the library's charts.
@@ -206,29 +264,43 @@ fn single(
         )
         .map(|(l, v)| (SharedString::from(l.clone()), v.unwrap_or(0.0)))
         .collect();
+    // Past a dozen records, a few labels spread from the first to the last, so that a long
+    // run of them on a narrow pane does not overlap.
+    let few = points.len() > MANY_LABELS;
     match mark {
-        Mark::Lines => LineChart::new(points)
-            .appear(false)
-            .x(|p| p.0.clone())
-            .y(|p| p.1)
-            .stroke(color)
-            .tooltip_value(tip)
-            .into_any_element(),
-        Mark::Areas => AreaChart::new(points)
-            .appear(false)
-            .x(|p| p.0.clone())
-            .y(|p| p.1)
-            .stroke(color)
-            .fill(color.opacity(AREA_FILL))
-            .tooltip_value(move |p, _, v| tip(p, v))
-            .into_any_element(),
-        _ => BarChart::new(points)
-            .appear(false)
-            .band(|p| p.0.clone())
-            .value(|p| p.1)
-            .fill(move |_, _, _, _| color)
-            .tooltip_value(tip)
-            .into_any_element(),
+        Mark::Lines => {
+            let c = LineChart::new(points)
+                .appear(false)
+                .x(|p| p.0.clone())
+                .y(|p| p.1)
+                .stroke(color)
+                .tooltip_value(tip);
+            if few { c.x_tick_count(FEW_LABELS) } else { c }.into_any_element()
+        }
+        Mark::Areas => {
+            let c = AreaChart::new(points)
+                .appear(false)
+                .x(|p| p.0.clone())
+                .y(|p| p.1)
+                .stroke(color)
+                .fill(color.opacity(AREA_FILL))
+                .tooltip_value(move |p, _, v| tip(p, v));
+            if few { c.x_tick_count(FEW_LABELS) } else { c }.into_any_element()
+        }
+        _ => {
+            let c = BarChart::new(points)
+                .appear(false)
+                .band(|p| p.0.clone())
+                .value(|p| p.1)
+                .fill(move |_, _, _, _| color)
+                .tooltip_value(tip);
+            if few {
+                c.band_tick_count(FEW_LABELS)
+            } else {
+                c
+            }
+            .into_any_element()
+        }
     }
 }
 
@@ -246,8 +318,8 @@ fn pie(
         .map(|s| {
             s.values
                 .iter()
-                .map(|v| v.unwrap_or(0.0))
                 .enumerate()
+                .filter_map(|(i, v)| Some((i, (*v)?)))
                 .collect()
         })
         .unwrap_or_default();

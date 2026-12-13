@@ -21,9 +21,19 @@ pub fn cell(row: &Value, key: &str) -> Value {
 }
 
 /// A cell's value as the column's `format` writes it. A value the format does not take is
-/// shown as its text, and null as nothing.
+/// shown as its text, and null and a number that is none (NaN) as nothing. A list shows its
+/// items and a record its fields as `name: value`, each joined by ", ".
 pub fn cell_text(v: &Value, format: &str) -> String {
     match (format, v) {
+        (_, Value::Num(n)) if n.is_nan() => String::new(),
+        (_, Value::Map(m)) => (m.iter())
+            .map(|(k, v)| format!("{k}: {}", cell_text(v, "")))
+            .collect::<Vec<_>>()
+            .join(", "),
+        (_, Value::List(l)) => (l.iter())
+            .map(|v| cell_text(v, ""))
+            .collect::<Vec<_>>()
+            .join(", "),
         ("currency", Value::Num(n)) => views_expr::currency(*n, "USD", None),
         ("number", Value::Num(n)) => views_expr::grouped(*n, if n.fract() == 0.0 { 0 } else { 2 }),
         ("percent", Value::Num(n)) => views_expr::percent(*n, 0),

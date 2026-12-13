@@ -81,8 +81,9 @@ impl ViewPane {
             total: None,
             key,
         };
+        // An empty `columns` is no columns given: the first row's fields, as while it streams.
         match self.rt.eval(id, "columns", frame) {
-            Value::List(l) => l
+            Value::List(l) if !l.is_empty() => l
                 .iter()
                 .map(|c| match c {
                     Value::Map(_) => {

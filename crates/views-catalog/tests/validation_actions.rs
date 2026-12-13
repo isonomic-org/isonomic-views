@@ -5,6 +5,7 @@
 //! it may write.
 
 use views_catalog::check;
+use views_ir::Severity;
 
 fn diags(actions: &str) -> Vec<(String, String)> {
     check(&format!(
@@ -156,23 +157,54 @@ fn only_a_confirm_earlier_in_the_same_list_allows_open_on_a_timer() {
         .map(|d| d.code)
         .collect::<Vec<_>>()
     };
-    assert_eq!(timer("confirm(\"go?\"); open(\"x\"); call(\"f\")"), [""; 0]);
+    assert_eq!(
+        timer("confirm(\"go?\"); open(\"doc:x\"); call(\"f\")"),
+        [""; 0]
+    );
     assert_eq!(
         timer("set(local.n, local.n + 1); notify(\"tick\")"),
         [""; 0]
     );
     assert_eq!(
-        timer("open(\"x\"); confirm(\"go?\"); reset()"),
+        timer("open(\"doc:x\"); confirm(\"go?\"); reset()"),
         ["bad-action"]
     );
     assert_eq!(
-        timer("open(\"x\"); call(\"f\")"),
+        timer("open(\"doc:x\"); call(\"f\")"),
         ["bad-action", "bad-action"]
     );
     // The same prop name on something that is not a timer is just unknown.
-    let d =
-        check(r#"<View version="0.1"><Button onTick={open("x")}>a</Button></View>"#).diagnostics;
+    let d = check(r#"<View version="0.1"><Button onTick={open("doc:x")}>a</Button></View>"#)
+        .diagnostics;
     assert_eq!(d.len(), 1);
     assert_eq!(d[0].code, "unknown-prop");
     assert_eq!(d[0].hint.as_deref(), Some("did you mean 'onClick'?"));
+}
+
+#[test]
+fn a_literal_open_target_of_no_written_kind_is_a_warning() {
+    let codes = |t: &str| {
+        check(&format!(
+            r#"<View version="0.1"><Button onClick={{open("{t}")}}>Go</Button></View>"#
+        ))
+        .diagnostics
+        .into_iter()
+        .map(|d| (d.code, d.severity))
+        .collect::<Vec<_>>()
+    };
+    for t in [
+        "doc:plan",
+        "orders:42",
+        "https://example.test",
+        "mailto:a@b.test",
+    ] {
+        assert_eq!(codes(t), [], "{t}");
+    }
+    for t in ["javascript:x", "file:///etc/passwd", "plan"] {
+        assert_eq!(
+            codes(t),
+            [("bad-value".to_string(), Severity::Warning)],
+            "{t}"
+        );
+    }
 }

@@ -11,7 +11,7 @@
 mod layout_support;
 
 use layout_support::{Shown, check_codes, f, near, run};
-use ui::{Bounds, ElementId, Pixels, component::input::InputEvent};
+use ui::{Bounds, ElementId, Pixels, component::input::InputEvent, px};
 use views_expr::Value;
 use views_gpui::TablePart;
 use views_runtime::Frame;
@@ -380,9 +380,10 @@ fn data_at_its_edges() {
 }
 
 /// Given 12 columns and a cell of 2,000 characters in a 400 px pane, when it is drawn, then
-/// the table stays inside the pane, each column keeps an equal share, and the long text is
-/// cut to one line, so its row is as tall as a row of short text.
-fn a_wide_table_and_long_text_are_cut_to_the_pane() {
+/// each column keeps its least width (80 px) and an equal share, the table scrolls sideways
+/// in its own box, header and rows together, and the long text is cut to one line, so its
+/// row is as tall as a row of short text.
+fn a_wide_table_scrolls_sideways_and_long_text_is_cut() {
     let long = "word ".repeat(400);
     let cols: Vec<String> = (0..12)
         .map(|i| format!("{{key: \"c{i}\", sortable: true}}"))
@@ -393,15 +394,12 @@ fn a_wide_table_and_long_text_are_cut_to_the_pane() {
     );
     let mut s = Shown::open(&src, 400., 600.);
     let (a, b) = (row(&mut s, 0, 0).0, row(&mut s, 0, 1).0);
-    assert!(
-        f(a.origin.x + a.size.width) <= 401.,
-        "inside the pane: {a:?}"
-    );
+    assert!(near(a.size.width, px(960.)), "least widths: {a:?}");
     assert!(near(a.size.height, b.size.height), "one line: {a:?} {b:?}");
     let first = part(&mut s, TablePart::Header(0));
     let last = part(&mut s, TablePart::Header(11));
     let (h0, h11) = (
-        s.snap(first).expect("h").bounds(),
+        s.snap(first.clone()).expect("h").bounds(),
         s.snap(last).expect("h").bounds(),
     );
     assert!(near(h0.size.width, h11.size.width), "{h0:?} {h11:?}");
@@ -409,6 +407,15 @@ fn a_wide_table_and_long_text_are_cut_to_the_pane() {
         h11.origin.x + h11.size.width,
         a.origin.x + a.size.width
     ));
+    // Sideways, the header and the rows move together.
+    s.wheel(first.clone(), -200., 0.);
+    let h0_after = s.snap(first).expect("h").bounds();
+    let a_after = row(&mut s, 0, 0).0;
+    assert!(
+        f(h0_after.origin.x) < f(h0.origin.x) - 50.,
+        "{h0:?} {h0_after:?}"
+    );
+    assert!(near(h0_after.origin.x, a_after.origin.x));
 }
 
 fn main() {
@@ -457,8 +464,8 @@ fn main() {
             ),
             ("data_at_its_edges", data_at_its_edges),
             (
-                "a_wide_table_and_long_text_are_cut_to_the_pane",
-                a_wide_table_and_long_text_are_cut_to_the_pane,
+                "a_wide_table_scrolls_sideways_and_long_text_is_cut",
+                a_wide_table_scrolls_sideways_and_long_text_is_cut,
             ),
         ],
     );

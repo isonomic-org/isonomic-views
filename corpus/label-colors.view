@@ -2,7 +2,7 @@
   <Card title="Labels" description="Give each label a color from the palette.">
     <Form onSubmit={append(local.labels, { name: local.name, color: local.color }); reset(local.name)}>
       <TextField bind={local.name} label="Name" required maxLength={24} />
-      <ColorPicker bind={local.color} label="Color" colors={["blue", "green", "red", "yellow", "magenta", "cyan", "gray"]} required description="Shown on the label and in charts." />
+      <ColorPicker bind={local.color} label="Color" colors={["blue", "green", "red", "yellow", "magenta", "cyan", "gray"]} required description="Shown on the label and in charts." error={local.color == "gray" ? "Gray is kept for archived labels." : null} />
       <Row class="gap-2 items-center">
         <Button type="submit" variant="primary" icon="plus">Add label</Button>
       </Row>
