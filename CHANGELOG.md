@@ -11,7 +11,8 @@ host API of 1.0.0-rc.6 is kept as it is and added to. A host on 1.0.0-rc.6 chang
 but the tag it pins. Since 1.0.0-rc.6, shared state is pushed to viewers: a store tells its
 viewers of each change, so a pane redraws when another viewer writes, with no polling, and
 `SyncedStore` keeps copies of shared state in different processes in step through the host,
-with stated rules for writes that cross. `TextField` also takes `type="url"` and `type="tel"`.
+with stated rules for writes that cross. `TextField` also takes `type="url"` and `type="tel"`, and the new crate `views-artifacts`
+holds the view tools a model calls, `view_create` and `view_update`.
 
 ### Added
 
@@ -22,6 +23,11 @@ with stated rules for writes that cross. `TextField` also takes `type="url"` and
 - `SyncedStore`, `Write`, `WriteKind`, `Stamp` and `MAX_CLOCK`: a copy of `shared` kept in step with
   copies in other processes through the host, with conflict rules for writes that cross
   (`docs/spec/runtime-shared.md`).
+- `views-artifacts`, a new headless crate: the `view_create` and `view_update` tools a model
+  calls (`ViewTools`, with closed and bounded input schemas from `ViewTools::specs`), the
+  contract's result object (`ToolResult`), and the versioned store behind them
+  (`ArtifactStore`, with `MemoryStore` in memory). A conversation holds at most 16 views and 50
+  versions of each by default (`Caps`).
 - `TextField type="url"` and `type="tel"`: a web address and a phone number field, which tell
   the platform's autofill and assistive technology what they hold.
 

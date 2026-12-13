@@ -9,6 +9,21 @@ What is built, newest first. Every deviation from the issues is stated here.
   fields. The section for 1.0.0-rc.6 moved to `docs/changelog-1.0.0-rc.6.md`.
   `docs/integration.md` pins the tag `v1.0.0`, which is made on the merge commit.
 
+## 2026-12-13 · The view tools and their store
+
+- New headless crate `views-artifacts`: `view_create` and `view_update` as the contract
+  defines them (`docs/artifact-contract.md`). `ViewTools::call` decodes a strict input, applies
+  it, validates the result and stores it; `ToolResult` is the contract's result object, and
+  `ViewTools::specs` the two tools' input schemas, with every string and list bounded.
+- `ArtifactStore` is what a host implements to keep versions; `MemoryStore` keeps them in
+  memory with ids `view_1`, `view_2`, … Every version is kept whole. Defaults: 16 views per
+  conversation, 50 versions of each.
+- Deviations from the contract: none in the shapes. The contract's example id `art_123` is
+  only an example; ids are the store's to choose. Errors the contract did not name
+  (`invalid_input`, `unknown_tool`, `unknown_artifact`, the caps, `conflict`, `unavailable`)
+  are listed in it now.
+- `cargo xtask deps` treats the crate as headless: same allow-list, same forbidden calls.
+
 ## 2026-12-13 · Shared state pushed to viewers, and copies kept in step (#9)
 
 - `SharedStore` has `subscribe` and `unsubscribe`, with defaults that do nothing, so an
@@ -28,7 +43,6 @@ What is built, newest first. Every deviation from the issues is stated here.
 - Deviation: the issue's "store over the engine's document sync" is the host's side. The
   engine here gives the store and its rules, and the host carries the writes over its own
   channel. Saving shared state, and who may write it, stay with the host.
-
 ## 2026-12-13 · Web address and phone fields (#57)
 
 - `TextField` takes `type="url"` and `type="tel"` besides `text`, `password`, `email` and

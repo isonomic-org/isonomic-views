@@ -109,6 +109,7 @@ pointer, as those files do.
 | The demo's end-to-end run on every push to main (pushes replace only earlier pushes) | | merged (#189) |
 | `TextField type="url"` and `type="tel"`, closing parity 4c | #57 | merged (#192) |
 | Shared state pushed to viewers: change notices, `SyncedStore` with conflict rules | #9 | merged (#193) |
+| The view tools (`view_create`, `view_update`) and their store, crate `views-artifacts` | | merged (#205) |
 | 1.0.0: version, changelog section, the integration guide pins the tag | | this branch; tag `v1.0.0` on its merge commit |
 
 ## Open tasks, in order
