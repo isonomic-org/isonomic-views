@@ -24,26 +24,47 @@ pub(crate) struct Flood {
 
 impl Runtime {
     /// Why the action `name` of a list nobody pressed is refused, or nothing when it may
-    /// run; one that may run is counted. Without a clock nothing is counted.
+    /// run. Without a clock nothing is refused. It counts nothing: `flood_count` does, once
+    /// the action has passed every other limit too.
     pub(crate) fn flooded(&self, name: &str) -> Option<String> {
+        let (now, most, what) = self.flood_kind(name)?;
+        let mut f = self.flood.borrow_mut();
+        let times = f.times(name)?;
+        // A clock set back keeps nothing from the future.
+        times.retain(|t| *t > now - 60.0 && *t <= now);
+        (times.len() >= most)
+            .then(|| format!("more than {most} {what} a minute from lists nobody pressed"))
+    }
+
+    /// Count the action `name` of a list nobody pressed, which runs.
+    pub(crate) fn flood_count(&self, name: &str) {
+        if let Some((now, _, _)) = self.flood_kind(name)
+            && let Some(times) = self.flood.borrow_mut().times(name)
+        {
+            times.push_back(now);
+        }
+    }
+
+    /// The host time, the limit and its words for a counted action of a list nobody pressed.
+    fn flood_kind(&self, name: &str) -> Option<(f64, usize, &'static str)> {
         if !self.unasked.get() {
             return None;
         }
         let now = self.clock.borrow().seconds()?;
-        let mut f = self.flood.borrow_mut();
-        let (times, most, what) = match name {
-            "notify" => (&mut f.notices, MAX_UNASKED_NOTICES_PER_MINUTE, "notices"),
-            "query" => (&mut f.queries, MAX_UNASKED_QUERIES_PER_MINUTE, "queries"),
-            _ => return None,
-        };
-        // A clock set back keeps nothing from the future.
-        times.retain(|t| *t > now - 60.0 && *t <= now);
-        if times.len() >= most {
-            return Some(format!(
-                "more than {most} {what} a minute from lists nobody pressed"
-            ));
+        match name {
+            "notify" => Some((now, MAX_UNASKED_NOTICES_PER_MINUTE, "notices")),
+            "query" => Some((now, MAX_UNASKED_QUERIES_PER_MINUTE, "queries")),
+            _ => None,
         }
-        times.push_back(now);
-        None
+    }
+}
+
+impl Flood {
+    fn times(&mut self, name: &str) -> Option<&mut VecDeque<f64>> {
+        match name {
+            "notify" => Some(&mut self.notices),
+            "query" => Some(&mut self.queries),
+            _ => None,
+        }
     }
 }

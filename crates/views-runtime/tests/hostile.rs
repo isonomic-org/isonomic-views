@@ -145,8 +145,13 @@ fn the_reader_pressing_is_not_counted() {
         spy.clone(),
     );
     frame(&r);
+    // Two seconds apart, so the rate cap over host time (in runtime-requests.md) holds none.
     let shown: usize = (0..MAX_UNASKED_NOTICES_PER_MINUTE * 2)
-        .map(|_| notices(&press(&r)).len())
+        .map(|_| {
+            spy.clock.advance(2.0);
+            frame(&r);
+            notices(&press(&r)).len()
+        })
         .sum();
     assert_eq!(shown, MAX_UNASKED_NOTICES_PER_MINUTE * 2);
 }
