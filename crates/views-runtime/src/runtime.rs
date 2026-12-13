@@ -146,7 +146,7 @@ pub struct Runtime {
     pub(crate) unasked: Cell<bool>,
     /// The time of this frame and the timers that are shown.
     pub(crate) clock: RefCell<crate::clock::Clock>,
-    /// What lists nobody pressed did lately, for their limits.
+    /// What lists nobody pressed did lately.
     pub(crate) flood: RefCell<crate::flood::Flood>,
     /// Forms whose last submit was stopped by a field or by too many fields.
     pub(crate) stopped: RefCell<crate::form::Stopped>,
