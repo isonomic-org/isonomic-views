@@ -149,6 +149,11 @@ pub struct Runtime {
     pub(crate) over_cap: Cell<bool>,
     /// The last action stored a text cut to the text limit (see `fit.rs`).
     pub(crate) text_cut: Cell<bool>,
+    /// The last action was skipped by a rate cap.
+    pub(crate) rate_hit: Cell<bool>,
+    pub(crate) rate: RefCell<crate::rate::Rate>,
+    /// The limit the last failed evaluation ran into, if any.
+    last_limit: Cell<Option<views_ir::LimitKind>>,
 }
 
 type ImageBytes = std::sync::Arc<[u8]>;
@@ -184,6 +189,9 @@ impl Runtime {
             images: RefCell::new(BTreeMap::new()),
             over_cap: Cell::new(false),
             text_cut: Cell::new(false),
+            rate_hit: Cell::new(false),
+            rate: RefCell::default(),
+            last_limit: Cell::new(None),
         };
         let mut rt = rt;
         rt.set_doc(doc);
@@ -340,9 +348,10 @@ impl Runtime {
                         v
                     }
                     Err(msg) => {
-                        let d =
+                        let mut d =
                             Diagnostic::new("expr-eval", Severity::Error, format!("{prop}: {msg}"))
                                 .on(node);
+                        d.limit = self.last_limit.take();
                         self.errors.borrow_mut().insert(err_key, d);
                         Value::Null
                     }
@@ -385,7 +394,16 @@ impl Runtime {
             .with_max_steps(self.limits.max_expr_steps)
             .with_max_list(self.limits.max_list)
             .with_max_text(self.limits.max_text);
-        expr::evaluate(e, &env, lim).map_err(|e| e.to_string())
+        expr::evaluate(e, &env, lim).map_err(|e| {
+            use views_ir::LimitKind;
+            self.last_limit.set(match e.kind {
+                expr::ErrorKind::Steps => Some(LimitKind::Steps),
+                expr::ErrorKind::Size if e.message.contains("text") => Some(LimitKind::Text),
+                expr::ErrorKind::Size => Some(LimitKind::List),
+                _ => None,
+            });
+            e.to_string()
+        })
     }
 
     /// Map expression dependencies to state paths, through loop variables when they stand

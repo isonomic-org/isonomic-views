@@ -46,9 +46,6 @@ pub struct Run {
     pub style: RunStyle,
 }
 
-/// Inline tags nested deeper than this are ignored.
-const MAX_INLINE_DEPTH: usize = 16;
-
 impl Runtime {
     /// The text of a node as styled runs: its text and `{expression}` children, and those of
     /// the inline tags inside it. Neighbouring runs never share a style, the whole is trimmed,
@@ -134,7 +131,8 @@ impl Runtime {
                 }
                 Kind::Expr => push(out, &self.eval(*c, "value", frame).to_text(), style),
                 Kind::Element
-                    if depth < MAX_INLINE_DEPTH && INLINE_TAGS.contains(&cn.tag.as_str()) =>
+                    if depth < self.limits.max_inline_depth
+                        && INLINE_TAGS.contains(&cn.tag.as_str()) =>
                 {
                     self.collect_runs(*c, frame, style.inside(&cn.tag, *c), depth + 1, out);
                 }

@@ -25,6 +25,7 @@ mod image;
 mod keys;
 mod load;
 mod pattern;
+mod rate;
 mod request;
 mod request_end;
 mod rules;

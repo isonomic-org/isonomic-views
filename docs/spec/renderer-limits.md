@@ -16,7 +16,11 @@ component state of the loop rows it skipped, so text typed in a row past the cut
 the state of rows that a list it reached no longer holds, so a view cut on every frame does not
 keep the state of rows that left, and a whole frame drops the state of every row not drawn; the
 next frame that fits its budget is whole again. The budget covers building elements; layout and
-paint come after it. Tests inject a fake clock. A `For` over a list longer than `max_list` draws
+paint come after it. Tests inject a fake clock. The cut's warning carries the `render` limit kind.
+`ViewPane::frame_report()` gives a host what the last frame cost against its budget: the build
+time in microseconds and the time budget, the elements the pane's own view built and the element
+budget, and whether it was cut (`truncated()` and `build_us()` give the last two alone), so an
+embedding app can hold the view to its own share of a frame. A `For` over a list longer than `max_list` draws
 its first `max_list` items and under them a muted line, "Showing the first 500 of 10,000.",
 which is also what `shown` gives for the `For`. A `Stat` whose value failed to evaluate (a
 broken expression or one out of steps) shows its dash and under it "Could not be worked out" in
