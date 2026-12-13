@@ -355,3 +355,15 @@ harness = false
 [[test]]
 name = "clamp_change"
 harness = false
+
+[[test]]
+name = "shown_display"
+harness = false
+
+[[test]]
+name = "shown_figures"
+harness = false
+
+[[test]]
+name = "actions_driven"
+harness = false
