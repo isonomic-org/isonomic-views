@@ -66,6 +66,8 @@ pub struct ViewPane {
     pub(crate) open: HashMap<StateKey, Vec<NodeId>>,
     /// The focus of each accordion section's header.
     pub(crate) heads: HashMap<StateKey, FocusHandle>,
+    /// The focus of each button, so it can move on when its button goes.
+    pub(crate) stops: crate::keep_focus::Stops,
     /// The link inside a paragraph that the pointer is over, and the one it is pressing.
     pub(crate) link_hover: Option<crate::inline::LinkAt>,
     pub(crate) link_down: Option<crate::inline::LinkAt>,
@@ -188,6 +190,7 @@ impl ViewPane {
             tabs: HashMap::new(),
             open: HashMap::new(),
             heads: HashMap::new(),
+            stops: Default::default(),
             link_hover: None,
             link_down: None,
             followed_at: None,
@@ -393,6 +396,7 @@ impl Render for ViewPane {
         self.dialogs_wanted.clear();
         self.sweep_popovers();
         self.contain_begin();
+        self.stops_begin();
         let focus = self.focus.get_or_insert_with(|| cx.focus_handle()).clone();
         let viewport = window.viewport_size().width.as_f32();
         self.width = self.width_of(&None).min(viewport).max(0.0);
@@ -407,6 +411,7 @@ impl Render for ViewPane {
         self.wake_for_timers(cx);
         // Keep state for nodes that still exist; drop loop instances not rendered this frame.
         self.sync_dialogs(window, cx);
+        self.stops_end(window, cx);
         self.focus_asked(window, cx);
         self.keep_held();
         let doc = self.rt.doc();

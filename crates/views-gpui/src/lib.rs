@@ -49,6 +49,7 @@ mod form;
 mod icon;
 mod image;
 mod inline;
+mod keep_focus;
 mod keys;
 mod layout;
 mod markdown;
