@@ -13,6 +13,12 @@ fn main() {
     let out = args.next().unwrap_or_else(|| "target/screenshots".into());
     let _ = std::fs::create_dir_all(&out);
     let mut cx = views_gpui::headless::context();
+    // Shots made with a fallback font differ in every glyph: stop and say which is missing.
+    let missing = views_gpui::headless::missing_fonts(&mut cx);
+    if !missing.is_empty() {
+        eprintln!("fonts not found: {}", missing.join(", "));
+        std::process::exit(1);
+    }
     let mut failed = 0;
     for path in args {
         let src = std::fs::read_to_string(&path).unwrap_or_default();

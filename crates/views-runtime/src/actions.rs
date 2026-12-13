@@ -332,11 +332,19 @@ impl Runtime {
                 message: Some(crate::load::UNASKED.into()),
             });
         }
+        if let Some(message) = self.flooded(name) {
+            return Ok(Effect::Host {
+                request: name.to_string(),
+                ok: false,
+                message: Some(message),
+            });
+        }
         if let Some(kind) = crate::rate::Rated::of(name)
             && !(kind == crate::rate::Rated::Question && self.paused.borrow().is_some())
         {
             self.rate_take(kind)?;
         }
+        self.flood_count(name);
         if let Some(msg) = crate::action_args::too_many(name, args.len()) {
             return Err(msg);
         }

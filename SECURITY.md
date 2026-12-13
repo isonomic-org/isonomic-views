@@ -35,6 +35,11 @@ A view is untrusted text, usually written by a model, so the engine treats it as
 - **Bounded size.** Nodes, depth, source, text, list items, waiting requests, timers and
   notices all have limits; a stream past the source limit is not kept
   (`crates/views-ir/tests/source_limit.rs`).
+- **No flood by itself.** Lists nobody pressed show at most 12 notices and start at most 60
+  queries a minute; one list shows at most 3 notices and one question is open at a time.
+  Arguments and `open` targets reach the host whole, so it sees what would leave. A link
+  whose text names another site than it opens is a validator warning
+  (`crates/views-runtime/tests/hostile.rs`, `crates/views-catalog/tests/link_text.rs`).
 
 ## What a host must do
 
@@ -47,8 +52,8 @@ view anything must:
   pass for the host.
 - Grant data, queries and calls by name, to the views that need them, and treat every
   argument a view sends as untrusted input.
-- Limit the rate of requests, notices and questions per view: the engine bounds them per
-  action list and at once, not over time.
+- Limit the rate of requests, notices and questions per view as it needs: the engine bounds
+  them per action list, at once, and per minute only for lists nobody pressed.
 - Never hand a view a token, password or other secret as data: anything a view can read it
   can show.
 

@@ -146,6 +146,27 @@ fn the_corpus_covers_the_catalog_scopes_and_actions() {
     }
 }
 
+/// No component's look rests on one view: each is in at least two.
+#[test]
+fn every_component_is_in_at_least_two_views() {
+    let mut views: std::collections::BTreeMap<String, BTreeSet<String>> = Default::default();
+    for (name, src) in corpus() {
+        let doc = Doc::parse(&src, &Limits::default());
+        for n in doc.nodes.values() {
+            views.entry(n.tag.clone()).or_default().insert(name.clone());
+        }
+    }
+    let once: Vec<&str> = COMPONENTS
+        .iter()
+        .map(|c| c.tag)
+        .filter(|t| views.get(*t).is_none_or(|v| v.len() < 2))
+        .collect();
+    assert!(
+        once.is_empty(),
+        "components in fewer than two views: {once:?}"
+    );
+}
+
 /// Utilities whose word is a kind of its own: each text size, weight, surface and radius.
 const VALUED: &[&str] = &["TextSize", "Font", "Bg", "Rounded"];
 

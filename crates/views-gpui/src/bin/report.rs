@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Timings for `cargo xtask report`: parse, evaluate and build a view of about 500 nodes and
-//! one at the 2,000-node limit, the cost of streaming each one in, and the path a host runs:
-//! `ViewPane::append` a chunk at a time with a frame after each, and the frames of a drag of
-//! the slider every card follows.
+//! one at the 2,000-node limit, the frame rate while their state changes, the cost of
+//! streaming each one in, and the path a host runs: `ViewPane::append` a chunk at a time with
+//! a frame after each, and the frames of a drag of the slider every card follows.
 //!
 //! Exits non-zero when a view does not draw, has an error, or streams in to a different
 //! view than the one parsed at once. The timing targets are printed, not enforced: a shared
@@ -41,6 +41,8 @@ const DRAG_STEPS: usize = 30;
 /// Per streamed node and worst single chunk, in microseconds.
 const PER_NODE_TARGET: f64 = 300.0;
 const WORST_CHUNK_TARGET: f64 = 1000.0;
+/// Frames drawn while state changes, for the frame rate.
+const FRAMES: usize = 30;
 
 struct Stream {
     chunks: usize,
@@ -111,6 +113,24 @@ fn section(cx: &mut ui::HeadlessAppContext, cards: usize, lim: Limits) -> Result
     if shot.image.width() == 0 || shot.image.height() == 0 {
         return Err("the view drew nothing".into());
     }
+    // Frames while every card's numbers change: the frame rate a reader sees. Measured on
+    // whatever renderer runs the report (a software one in CI), so it informs only.
+    let mut times = views_gpui::headless::changing_frames(
+        cx,
+        &src,
+        1200.0,
+        Rc::new(DenyAll),
+        FRAMES,
+        &|rt, i| {
+            let _ = rt.set(
+                &["shared".into(), "n".into()],
+                views_runtime::Value::Num(8.0 + i as f64),
+            );
+        },
+    )?;
+    times.sort_unstable();
+    let median = times[times.len() / 2] as f64;
+    let worst = times[times.len() - 1];
     let s = stream(&src, lim);
     if s.doc.root != doc.root || s.doc.nodes != doc.nodes {
         return Err(format!(
@@ -146,6 +166,11 @@ fn section(cx: &mut ui::HeadlessAppContext, cards: usize, lim: Limits) -> Result
     println!(
         "  total               {total:>9.0} us  target {budget:.0} us (one frame at 60 Hz): {}",
         verdict(total <= budget)
+    );
+    println!(
+        "  changing frames     {median:>9.0} us  median of {FRAMES}, worst {worst} us: {:.0} frames a second, target 60: {}",
+        1e6 / median.max(1.0),
+        verdict(median <= budget)
     );
     println!(
         "  first frame         {:>9} us  includes window creation and first glyph rasterization",

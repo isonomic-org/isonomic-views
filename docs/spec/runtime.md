@@ -140,7 +140,11 @@ or state the host put there. `Runtime::fit_text` and `cut_text` give the same cu
 
 `notify` gives `Effect::Notify { text, tone }` for the renderer to show. The tone is `info`,
 `success`, `warning` or `danger`; anything else is `info`. One action list shows at most
-`Limits::max_notices` (3), and a text is cut to `Limits::max_notice_chars` (240).
+`Limits::max_notices` (3), and a text is cut to `Limits::max_notice_chars` (240). Lists nobody
+pressed (`onLoad`, `onTick`) show at most `MAX_UNASKED_NOTICES_PER_MINUTE` (12) notices and
+start at most `MAX_UNASKED_QUERIES_PER_MINUTE` (60) queries in a minute of host time; past that
+the action is a refused host request (an `action` warning; a refused query drops the rest of
+its list).
 
 Rate caps over host time on notifications, questions and host requests are in
 [runtime-requests.md](runtime-requests.md).

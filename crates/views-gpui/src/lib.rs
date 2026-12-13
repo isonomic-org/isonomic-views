@@ -80,6 +80,8 @@ mod widgets;
 mod words;
 
 #[cfg(feature = "headless")]
+pub mod baseline;
+#[cfg(feature = "headless")]
 pub mod headless;
 
 pub use budget::{FrameClock, FrameReport};

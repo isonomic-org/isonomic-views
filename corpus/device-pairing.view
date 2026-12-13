@@ -1,0 +1,22 @@
+<View version="0.1" title="Pair a device" local={{ device: null, code: "", pairing: false, left: 30, open: false, battery: 12 }}>
+  <Card title="Pair a device">
+    <Timer every={1} running={local.pairing && local.left > 0} onTick={set(local.left, local.left - 1)} />
+    <Combobox bind={local.device} label="Device" options={[{label: "Hall display", value: "hall"}, {label: "Kitchen speaker", value: "kitchen"}, {label: "Front door lock", value: "door", disabled: true}]} placeholder="Find a device" empty="No device by that name." error={local.pairing && local.device == null ? "Choose a device first." : null} />
+    <CodeInput bind={local.code} label="Pairing code" length={4} disabled={!local.pairing} description={local.pairing ? "Shown on the device for " + local.left + " more seconds." : "Start pairing to get a code."} />
+    <Row class="items-center gap-3">
+      <ProgressRing value={local.battery} label="Device battery" tone="danger" size="sm" />
+      <Text tone="muted" size="sm">Low battery: keep the device plugged in while it pairs.</Text>
+    </Row>
+    <Slot name="device-preview" label="Device preview" height="sm" />
+    <Row justify="end" class="gap-2">
+      <Button variant="outline" onClick={set(local.open, true)}>Help</Button>
+      <Button variant="primary" disabled={local.pairing} onClick={set(local.pairing, true); set(local.left, 30)}>Start pairing</Button>
+    </Row>
+  </Card>
+  <Dialog bind={local.open} title="Pairing help" description="Keep the device within a few steps of you.">
+    <Text>The code changes every thirty seconds. <Underline>If it runs out</Underline>, start again: <Strike>the old code</Strike> no longer works.</Text>
+    <DialogFooter>
+      <Button onClick={set(local.open, false)}>Close</Button>
+    </DialogFooter>
+  </Dialog>
+</View>
