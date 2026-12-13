@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Timings for `cargo xtask report`: parse, evaluate and build a view of about 500 nodes and
-//! one at the 2,000-node limit, and the cost of streaming each one in.
+//! one at the 2,000-node limit, the cost of streaming each one in, and the path a host runs:
+//! `ViewPane::append` a chunk at a time with a frame after each, and the frames of a drag of
+//! the slider every card follows.
 //!
 //! Exits non-zero when a view does not draw, has an error, or streams in to a different
 //! view than the one parsed at once. The timing targets are printed, not enforced: a shared
@@ -13,11 +15,11 @@ use std::{process::ExitCode, rc::Rc, time::Instant};
 use views_ir::{Artifact, Doc, Limits};
 use views_runtime::{DenyAll, Frame, MemoryStore, Runtime};
 
-/// A grid of `cards` cards, each with a heading, a computed line, a badge and a progress bar,
-/// all bound to shared state: 9 nodes per card plus 2.
+/// A slider and a grid of `cards` cards, each with a heading, a computed line, a badge and a
+/// progress bar, all bound to the slider's shared state: 9 nodes per card plus 3.
 fn grid_view(cards: usize) -> String {
     let mut s = String::from(
-        "<View version=\"0.1\" shared={{ n: 7 }}>\n  <Grid cols={4} class=\"gap-3\">\n",
+        "<View version=\"0.1\" shared={{ n: 7 }}>\n  <Slider label=\"N\" bind={shared.n} min={0} max={100} />\n  <Grid cols={4} class=\"gap-3\">\n",
     );
     for i in 0..cards {
         s.push_str(&format!(
@@ -34,6 +36,8 @@ fn us(t: Instant) -> f64 {
 
 /// Bytes per streamed chunk, about what a model emits per token batch.
 const CHUNK: usize = 24;
+/// Values the slider is dragged through.
+const DRAG_STEPS: usize = 30;
 /// Per streamed node and worst single chunk, in microseconds.
 const PER_NODE_TARGET: f64 = 300.0;
 const WORST_CHUNK_TARGET: f64 = 1000.0;
@@ -116,6 +120,11 @@ fn section(cx: &mut ui::HeadlessAppContext, cards: usize, lim: Limits) -> Result
         ));
     }
 
+    let host = views_gpui::headless::host_path(cx, &src, CHUNK, DRAG_STEPS, Rc::new(DenyAll))?;
+    if host.source != src {
+        return Err("streamed into a pane, the source differs from the one sent".into());
+    }
+
     let budget = 1e6 / 60.0;
     // Parse, evaluate and build the elements, then lay out and paint them. The warm frame
     // re-runs build, layout and paint for the same tree.
@@ -160,6 +169,21 @@ fn section(cx: &mut ui::HeadlessAppContext, cards: usize, lim: Limits) -> Result
         s.worst_us,
         verdict(s.worst_us < WORST_CHUNK_TARGET)
     );
+    let (st, dr) = (host.stream, host.drag);
+    println!(
+        "  pane append+frame   {:>9} us  {} chunks, worst chunk {} us  target {budget:.0} us: {}",
+        st.total_us,
+        st.count,
+        st.worst_us,
+        verdict(st.worst_us as f64 <= budget)
+    );
+    println!(
+        "  slider drag         {:>9} us  {} frames, worst frame {} us  target {budget:.0} us: {}",
+        dr.total_us,
+        dr.count,
+        dr.worst_us,
+        verdict(dr.count > 0 && dr.worst_us as f64 <= budget)
+    );
     Ok(())
 }
 
@@ -170,7 +194,7 @@ fn main() -> ExitCode {
     let mut ok = true;
     for (name, cards) in [
         ("about 500 nodes", 71),
-        ("at the node limit", (lim.max_nodes - 2) / 9),
+        ("at the node limit", (lim.max_nodes - 3) / 9),
     ] {
         println!("{name}");
         if let Err(e) = section(&mut cx, cards, lim) {
