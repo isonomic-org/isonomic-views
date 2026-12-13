@@ -66,6 +66,13 @@ pub trait Host {
         Err(HostError::Denied(format!("opening '{target}'")))
     }
 
+    /// Open a target with the kind the runtime read in it. The runtime calls this one; by
+    /// default it hands the text to [`Host::open`]. A host that judges by kind overrides
+    /// it, and should refuse [`TargetKind::Other`](crate::TargetKind::Other).
+    fn open_target(&self, target: &crate::OpenTarget<'_>) -> Result<(), HostError> {
+        self.open(target.text)
+    }
+
     /// Image bytes for an asset the host knows. Views cannot name URLs.
     fn image(&self, asset: &str) -> Result<Arc<[u8]>, HostError> {
         Err(HostError::Denied(format!("image '{asset}'")))

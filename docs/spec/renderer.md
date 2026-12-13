@@ -110,7 +110,8 @@ submits the form around it.
 Enter in a `TextField` or a `NumberInput` stores what the field holds and runs `onSubmit`
 with it as `event`; a number is first held to `min` and `max`. A `TextArea` does the same on
 Ctrl+Enter or Cmd+Enter, and a plain Enter stays a line break. A disabled field submits
-nothing. Inside a `Form` (`form.rs`) a field without `onSubmit` submits the form instead; a
+nothing. Enter while an input method composes only commits what it composed and submits
+nothing; the composed text stays in the field until it is committed. Inside a `Form` (`form.rs`) a field without `onSubmit` submits the form instead; a
 `NumberInput` that holds nothing that reads as a number then stores null first, so a
 required one stops the submit, while its own `onSubmit` does not run without a number. A
 `Button` runs `onClick` and then submits or resets the form its `type` names; the pane

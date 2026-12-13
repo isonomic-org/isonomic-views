@@ -25,6 +25,7 @@ mod image;
 mod keys;
 mod listen;
 mod load;
+mod open_target;
 mod pattern;
 mod request;
 mod request_end;
@@ -58,6 +59,7 @@ pub use keys::{
 };
 pub use listen::{Change, Listener, ListenerId, Listeners};
 pub use load::ON_LOAD;
+pub use open_target::{OpenTarget, TargetKind, target_kind};
 pub use pattern::{PATTERNS, pattern_holds, pattern_text};
 pub use request::{MAX_WAITING, Reply, Request};
 pub use rules::{

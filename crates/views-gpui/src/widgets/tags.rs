@@ -88,6 +88,8 @@ impl ViewPane {
                             let rest = rest.trim_start().to_string();
                             st.update(cx, |s, cx| s.set_value(rest, window, cx));
                         }
+                        InputEvent::PressEnter { .. } if super::text::composing(st, window, cx) => {
+                        }
                         InputEvent::PressEnter { .. } if text.trim().is_empty() => {
                             // Nothing typed: Enter is for the form around the field.
                             if !this.flag(id, "disabled", &f) {

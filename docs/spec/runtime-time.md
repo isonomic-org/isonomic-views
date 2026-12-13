@@ -22,13 +22,17 @@ row whose item changed runs with the item as it is now. Timers due in one frame 
 order, the rows of a `For` in the order of its list and those of a `Table` in the order of
 `rows`, and one hidden by a timer that ran before it in that frame does not run. In a part only
 the renderer hides (a closed `Dialog`, a `Table` row on another page) the timer is checked as it
-was last named. It first fires `every` seconds
-after it was first named, then every `every` seconds counted from the frame in which it
-fired; one that is several periods late fires once. `repeat` false fires a single time; `running`
-false stops it. Written as text, `every="2"` is the period and `repeat="false"` and
-`running="false"` are false. A pause written between frames holds before that frame's run, and
-a one-shot timer that has run keeps no place under the limit; a timer that then gets a place
-loses its `limit` warning. `event` in `onTick` counts the runs from 1. The period is at least
-`MIN_TIMER_SECONDS` (0.1), at most `MAX_TIMERS` (16) run at once (more leave a `limit`
-diagnostic), and without a clock none runs. `onTick` stands as `onLoad` does: no `call`
-and no `open` without a `confirm`. `Runtime::next_tick()` is the wait until the next timer.
+was last named. It first fires `every` seconds after it was first named, then every `every`
+seconds counted from the frame in which it fired; one that is several periods late fires once.
+`repeat` false fires a single time; `running` false stops it. Written as text, `every="2"` is
+the period and `repeat="false"` and `running="false"` are false. A pause written between frames
+holds before that frame's run, and a one-shot timer that has run keeps no place under the limit;
+a timer that then gets a place loses its `limit` warning. `event` in `onTick` counts the runs
+from 1. A new `every` seen while the timer runs starts a fresh period from that frame and keeps
+the count (writing the same value again keeps the phase; a one-shot timer that has run stays
+spent); an `every` that is no longer a positive number stops the timer in that frame, and a
+later valid one starts it afresh. A resume after `running` false starts a fresh period from the
+frame of the resume and counts from 1 again. The period is at least `MIN_TIMER_SECONDS` (0.1),
+at most `MAX_TIMERS` (16) run at once (more leave a `limit` diagnostic), and without a clock
+none runs. `onTick` stands as `onLoad` does: no `call` and no `open` without a `confirm`.
+`Runtime::next_tick()` is the wait until the next timer.

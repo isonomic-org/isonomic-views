@@ -43,12 +43,16 @@ impl ViewPane {
                 s
             });
             let f = frame.clone();
-            let change =
-                cx.subscribe_in(&state, window, move |this, st, ev: &InputEvent, _, cx| {
+            let change = cx.subscribe_in(
+                &state,
+                window,
+                move |this, st, ev: &InputEvent, window, cx| {
                     let text = st.read(cx).value().replace(',', "");
                     let n = text.trim().parse::<f64>().ok();
                     match (ev, n) {
                         (InputEvent::Change, Some(n)) => this.set_number(id, &f, n, cx),
+                        (InputEvent::PressEnter { .. }, _)
+                            if super::text::composing(st, window, cx) => {}
                         (InputEvent::PressEnter { .. }, n) => this.number_entered(id, &f, n, cx),
                         (InputEvent::Focus | InputEvent::Blur, _) => {
                             let v = this.rt.eval(id, "bind", &f);
@@ -56,7 +60,8 @@ impl ViewPane {
                         }
                         _ => {}
                     }
-                });
+                },
+            );
             let f = frame.clone();
             let step = cx.subscribe_in(
                 &state,
@@ -111,7 +116,12 @@ impl ViewPane {
             typed.is_none() && ui::Focusable::focus_handle(state.read(cx), cx).is_focused(window);
         // The text is replaced only when it differs from the value's text too: a value finer
         // than the ten decimals shown reads back as another number but is shown as it stands.
-        if typed != cur && shown != want && !(cur.is_none() && shown.is_empty()) && !typing {
+        if typed != cur
+            && shown != want
+            && !(cur.is_none() && shown.is_empty())
+            && !typing
+            && !super::text::marked(&state, window, cx)
+        {
             state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
         }
         self.note(id, frame, &want);

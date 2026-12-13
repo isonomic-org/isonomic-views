@@ -4,7 +4,7 @@
 //! Text fields and text areas: their state, the password mask, typing and Enter.
 
 use ui::{
-    AnyElement, AppContext, Context, IntoElement, Window,
+    AnyElement, App, AppContext, Context, Entity, EntityInputHandler, IntoElement, Window,
     component::input::{Input, InputContentType, InputEvent, InputState, Textarea, TextareaState},
     div,
 };
@@ -49,19 +49,22 @@ impl ViewPane {
                         .default_value(w)
                 });
                 let f = frame.clone();
-                let sub =
-                    cx.subscribe_in(&state, window, move |this, st, ev: &InputEvent, _, cx| {
+                let sub = cx.subscribe_in(
+                    &state,
+                    window,
+                    move |this, st, ev: &InputEvent, window, cx| {
                         let v = Value::str(st.read(cx).value());
                         match ev {
                             InputEvent::Change => this.text_changed(id, &f, v, cx),
                             InputEvent::PressEnter {
                                 secondary: true, ..
-                            } => this.submit(id, &f, v, cx),
+                            } if !composing(st, window, cx) => this.submit(id, &f, v, cx),
                             InputEvent::Focus => this.focused(id, &f, true, v, cx),
                             InputEvent::Blur => this.focused(id, &f, false, v, cx),
                             _ => {}
                         }
-                    });
+                    },
+                );
                 self.held.insert(
                     key.clone(),
                     Held {
@@ -78,7 +81,7 @@ impl ViewPane {
                 return div().into_any_element();
             };
             let state = state.clone();
-            if state.read(cx).value().as_ref() != want {
+            if state.read(cx).value().as_ref() != want && !marked(&state, window, cx) {
                 state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
             }
             if self.given.get(&key) != Some(&wanted) {
@@ -105,15 +108,20 @@ impl ViewPane {
                     .default_value(w)
             });
             let f = frame.clone();
-            let sub = cx.subscribe_in(&state, window, move |this, st, ev: &InputEvent, _, cx| {
-                let v = Value::str(st.read(cx).value());
-                match ev {
-                    InputEvent::Change => this.text_changed(id, &f, v, cx),
-                    InputEvent::PressEnter { .. } => this.submit(id, &f, v, cx),
-                    InputEvent::Focus => this.focused(id, &f, true, v, cx),
-                    InputEvent::Blur => this.focused(id, &f, false, v, cx),
-                }
-            });
+            let sub = cx.subscribe_in(
+                &state,
+                window,
+                move |this, st, ev: &InputEvent, window, cx| {
+                    let v = Value::str(st.read(cx).value());
+                    match ev {
+                        InputEvent::Change => this.text_changed(id, &f, v, cx),
+                        InputEvent::PressEnter { .. } if composing(st, window, cx) => {}
+                        InputEvent::PressEnter { .. } => this.submit(id, &f, v, cx),
+                        InputEvent::Focus => this.focused(id, &f, true, v, cx),
+                        InputEvent::Blur => this.focused(id, &f, false, v, cx),
+                    }
+                },
+            );
             self.held.insert(
                 key.clone(),
                 Held {
@@ -130,7 +138,8 @@ impl ViewPane {
             return div().into_any_element();
         };
         let state = state.clone();
-        if state.read(cx).value().as_ref() != want {
+        // Text an input method is composing is not in the state yet; it stays.
+        if state.read(cx).value().as_ref() != want && !marked(&state, window, cx) {
             state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
         }
         if self.given.get(&key) != Some(&wanted) {
@@ -216,4 +225,29 @@ impl ViewPane {
             self.fire(id, "onChange", f, fit, cx);
         }
     }
+}
+
+/// Whether an input method is composing in the field.
+pub(super) fn marked<T: EntityInputHandler>(
+    st: &Entity<T>,
+    window: &mut Window,
+    cx: &mut App,
+) -> bool {
+    st.update(cx, |s, cx| s.marked_text_range(window, cx).is_some())
+}
+
+/// Whether an input method was composing in the field when Enter came. Enter then only
+/// commits what was composed: it submits nothing.
+pub(super) fn composing<T: EntityInputHandler>(
+    st: &Entity<T>,
+    window: &mut Window,
+    cx: &mut App,
+) -> bool {
+    st.update(cx, |s, cx| {
+        let marked = s.marked_text_range(window, cx).is_some();
+        if marked {
+            s.unmark_text(window, cx);
+        }
+        marked
+    })
 }

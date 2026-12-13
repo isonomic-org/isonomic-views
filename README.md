@@ -65,7 +65,8 @@ cargo xtask screenshots          # render the corpus offscreen, light and dark
 cargo xtask report               # parse / evaluate / build timings
 cargo xtask guide                # regenerate the authoring guide, JSON Schema and icon list
 cargo xtask guide --check        # fail if docs/generated.sha256 is stale
-cargo xtask deps                 # dependency allow-list for the headless crates
+cargo xtask deps                 # dependency allow-list and layers of the headless crates, then tidy
+cargo xtask tidy                 # no keys, account numbers, storage addresses or home paths
 ```
 
 On Linux the renderer needs Vulkan; Mesa's software driver (`mesa-vulkan-drivers`) is enough

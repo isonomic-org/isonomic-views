@@ -1,13 +1,15 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Repository tasks: `cargo xtask <screenshots|report|guide [--check]|deps|scratch-host>`.
+//! Repository tasks: `cargo xtask <screenshots|report|guide [--check]|deps|tidy|scratch-host>`.
 
 mod generated;
 mod hermetic;
 mod host;
+mod layers;
 mod names;
 mod theme;
+mod tidy;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -16,7 +18,8 @@ use std::{
     process::{Command, ExitCode},
 };
 
-/// The crates that must build and test anywhere, with no UI framework and no I/O.
+/// The crates that must build and test anywhere, with no UI framework and no I/O, in layer
+/// order: each depends only on those before it (see `layers`).
 const HEADLESS: &[&str] = &[
     "views-expr",
     "views-markup",
@@ -80,10 +83,11 @@ fn main() -> ExitCode {
         "guide" if std::env::args().any(|a| a == "--check") => generated::check(&root()),
         "guide" => generated::write(&root()),
         "deps" => deps(),
+        "tidy" => tidy(),
         "scratch-host" => host::scratch_host(&root(), std::env::args().any(|a| a == "--build")),
         _ => {
             eprintln!(
-                "usage: cargo xtask <screenshots|report|guide [--check]|deps|scratch-host [--build]>"
+                "usage: cargo xtask <screenshots|report|guide [--check]|deps|tidy|scratch-host [--build]>"
             );
             false
         }
@@ -166,7 +170,30 @@ fn deps() -> bool {
     ok &= headless_deps();
     ok &= theme_reads();
     ok &= library_names();
+    ok &= tidy();
     ok
+}
+
+/// No account number, storage address, key or home folder in the repository's text, the
+/// branch name or the pull request (rule 10). Part of `deps`, so CI runs it.
+fn tidy() -> bool {
+    let (read, mut found) = tidy::scan_tree(&root());
+    found.extend(tidy::scan_change(
+        std::env::var("GITHUB_HEAD_REF").ok(),
+        std::env::var("GITHUB_EVENT_PATH")
+            .ok()
+            .and_then(|p| fs::read_to_string(p).ok()),
+    ));
+    for f in &found {
+        eprintln!("{f} (rule 10)");
+    }
+    if found.is_empty() {
+        println!(
+            "tidy: {read} files, the branch and the pull request, {} rules, nothing found",
+            tidy::RULES.len()
+        );
+    }
+    found.is_empty()
 }
 
 /// No package but `ui` names the component library or the framework (rule 5).
@@ -244,7 +271,20 @@ fn headless_deps() -> bool {
         );
     }
     let mut graph: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    // Direct dependencies of every kind, by name, for the layer order.
+    let mut direct: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for n in meta["resolve"]["nodes"].as_array().into_iter().flatten() {
+        let id = n["id"].as_str().unwrap_or("");
+        direct.insert(
+            names.get(id).cloned().unwrap_or_default(),
+            n["deps"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|d| d["pkg"].as_str())
+                .filter_map(|d| names.get(d).cloned())
+                .collect(),
+        );
         let deps = n["deps"]
             .as_array()
             .into_iter()
@@ -260,7 +300,23 @@ fn headless_deps() -> bool {
             .collect();
         graph.insert(n["id"].as_str().unwrap_or("").into(), deps);
     }
-    let mut ok = true;
+    let members: BTreeSet<String> = meta["workspace_members"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|m| m.as_str().and_then(|m| names.get(m)).cloned())
+        .collect();
+    let broken = layers::breaks(HEADLESS, &direct, |n| members.contains(n));
+    for (krate, dep) in &broken {
+        eprintln!("{krate}: depends on {dep}, which is not below it (rules 3 and 4)");
+    }
+    if broken.is_empty() {
+        println!(
+            "layers: {}, each on those before it only",
+            HEADLESS.join(" < ")
+        );
+    }
+    let mut ok = broken.is_empty();
     for krate in HEADLESS {
         let Some(start) = names
             .iter()
