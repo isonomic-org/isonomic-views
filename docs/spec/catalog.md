@@ -8,7 +8,7 @@ Every element also accepts `class` and `key`. A view declares `<View version="0.
 
 Components: layout (View, Row, Col, Grid, Card, Tabs + Tab, Accordion + Section, Divider,
 Spacer, ScrollArea + Sticky, Stack, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
-Strike, Mono, Link); input (Form, Button,
+Strike, Mono, Link); input (Form, Field, Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
 RadioGroup, Rating, Combobox, DatePicker, TimePicker, MonthPicker, TagInput); display (Stat (a dash for null, a number delta with an arrow, a sparkline inside), Table, Column, List, Progress (moves while null), ProgressRing, Chart (bar, line, area, pie, donut, scatter, sparkline; one series or several, stacked, legend; value and x formats; series colors), Icon, Avatar,
 Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, Else, For, Timer). `Tab` and `Section` are child tags of
@@ -40,7 +40,9 @@ beside the box, and the mark after it). `TextField` and `TextArea` take `minLeng
 `maxLength`, in characters, and `pattern`, a name from a fixed list (`digits`, `letters`,
 `alphanumeric`, `slug`, `phone`; anything else is a `bad-value`). Every field that takes
 `error` takes `messages`, a record of its own words for a rule by the prop that sets it. A
-`Form` checks these rules; outside one they check nothing.
+`Form` checks these rules; outside one they check nothing. `Field` puts a `label`, a
+`description`, a `required` mark and an `error` around any children (a row of controls that
+make one value); its label names the group, and inside a `Form` its error stops a submit.
 
 `RadioGroup` stores one value from `options` (texts, or records `{label, value,
 description}`; the description is a line of help under that radio) and lays them out by

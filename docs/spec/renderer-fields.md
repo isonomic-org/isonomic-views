@@ -126,3 +126,18 @@ move from the chosen option; the state is put back only when it changes.
 `Checkbox indeterminate` draws a dash, partly checked, whatever `bind` holds, and assistive
 technology is told the box is mixed. A press on it stores true. Inside a `Form`, a required
 box that is indeterminate counts as off.
+
+## Field
+
+`Field` draws its `label` (with the mark when `required`), its children top to bottom, and
+under them its help or, while it is not blank, its `error`, as a control's are drawn. The
+children fill its width. The label is the accessible name of a group around the children;
+each control inside keeps its own name.
+
+## Slider
+
+`Slider range` draws two thumbs and stores `{start, end}`, each on the grid of `step`; a
+missing end is the slider's own `min` or `max`, and ends that cross are shown in order. The
+value beside the track reads "20 – 60". `marks` draws points on the track, numbers or records
+`{value, label}`, at most 40, leaving out those outside `min` to `max`. `showValue={false}`
+leaves the value out beside the track, so the track takes the room.
