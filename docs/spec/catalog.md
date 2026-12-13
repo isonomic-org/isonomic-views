@@ -189,10 +189,19 @@ names from `suggest_icons` (the closest spelling, then names sharing a word, so 
   functions, actions, class utilities, tokens, limits, the diagnostic codes with their
   meanings, and examples from the corpus.
 
-`cargo xtask guide` writes both, and the icon list, to `target/generated`. They are not
-committed (each is over the 20 KB file limit); `docs/generated.sha256` is, with the SHA-256
-of each in the format `sha256sum -c` reads, and the guide task rewrites it. `cargo xtask
-guide --check` and a test of the xtask crate fail when it is stale, so a change to the
+- `authoring_guide_short()`: the short form for a model with little room: the same rules,
+  and every component with its props as `name:type` (`*` required, `=` literal only), every
+  function and action signature, class pattern, token, the icon count, the limits and the
+  diagnostic codes, without descriptions, the icon list or examples. It stays under
+  `SHORT_GUIDE_BUDGET` (24 KB) and the long form with the corpus examples under `GUIDE_BUDGET`
+  (96 KB); a test of the xtask crate holds both.
+
+`cargo xtask guide` writes the long and short guides, the schema and the icon list to
+`target/generated`. They are not committed (each is over the 20 KB file limit);
+`docs/generated.sha256` is, with the SHA-256 of each in the format `sha256sum -c` reads, and
+the guide task rewrites it. `cargo xtask guide --check` and a test of the xtask crate fail
+when it is stale, and under CI `cargo xtask guide` is one of the required checks: it writes
+the files for the run and fails when the committed digests do not match, so a change to the
 catalog or the corpus that forgets the guide task fails the required checks. The schema is
 written with its keys in order. Other tests check that the files are complete and the same
 on every run.
@@ -205,7 +214,11 @@ Codes include `root-not-view`, `missing-version`, `unknown-component`, `misplace
 `invalid-child`, `bare-text`, `missing-prop`, `unknown-prop`, `bad-value`, `bad-class`,
 `literal-required`, `url-not-allowed`, `expr-syntax`, `unknown-name`, `unknown-function`,
 `bad-bind`, `bad-action`, and the parser's and limits' codes; the full list with meanings is
-`views_ir::CODES` (see the node map page). Hints suggest the nearest valid name.
+`views_ir::CODES` (see the node map page). Hints suggest the nearest valid name. Where the
+repair is certain a diagnostic also carries `fixes`, and content rules warn of a button or
+field with no name, a heading that skips a level and a password in shared state: see
+[catalog-fixes.md](catalog-fixes.md). `validate_artifact` runs once per version of the
+artifact in the pane, which keeps the report until the source changes.
 
 `bind` must name a field of `local` or `shared`, or a loop item that stands for a stored row:
 the item of a `For` (or the row of a `Table`) whose list is a path through `local`, `shared`

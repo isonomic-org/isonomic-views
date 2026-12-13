@@ -25,6 +25,7 @@ use crate::{
     widgets::SelectEntity,
 };
 
+mod checked;
 mod held;
 
 /// Identifies the component state of one rendered instance of a node.
@@ -57,6 +58,10 @@ pub(crate) struct Held {
 /// components and keeps their state across updates, keyed by node ID.
 pub struct ViewPane {
     pub(crate) artifact: Artifact,
+    /// The validator's report on the artifact, kept until the artifact changes, and the
+    /// times it ran.
+    checked: checked::Cache,
+    /// Times the validator ran. For tests and the report.
     pub(crate) rt: Runtime,
     pub(crate) held: HashMap<StateKey, Held>,
     pub(crate) seen: HashSet<StateKey>,
@@ -182,6 +187,7 @@ impl ViewPane {
         let rt = Runtime::new(artifact.doc().clone(), host, store, limits);
         ViewPane {
             artifact,
+            checked: Default::default(),
             rt,
             held: HashMap::new(),
             seen: HashSet::new(),
@@ -292,7 +298,7 @@ impl ViewPane {
     /// Everything wrong with the view: parse and limit problems, catalog checks, and runtime
     /// errors. While the view streams in, catalog checks of the nodes still arriving wait.
     pub fn diagnostics(&self) -> Vec<Diagnostic> {
-        let mut d = views_catalog::validate_artifact(&self.artifact);
+        let mut d = self.checked_artifact();
         // A problem both find (a formula that does not parse) is listed once, with the
         // validator's hint. The two may name an expression child's prop differently, so the
         // message is compared after its "prop: " part.

@@ -7,6 +7,7 @@
 mod actions;
 mod bind;
 mod clamp;
+pub(crate) mod content;
 mod form;
 mod inline;
 mod items;
@@ -170,6 +171,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         parts::check(doc, n, &mut out);
         layout::check_grid(doc, n, &mut out);
         form::check(doc, n, &mut out);
+        content::check(doc, n, false, &mut out);
         limits::check(n, &mut out);
         scope::check_names(n, &mut out);
         if c.tag == "Timer" {
@@ -227,6 +229,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
             }
         }
     }
+    content::headings(doc, &mut out);
     out
 }
 

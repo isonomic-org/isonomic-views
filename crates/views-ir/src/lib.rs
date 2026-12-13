@@ -15,6 +15,7 @@ mod build;
 mod cap;
 mod codes;
 mod diff;
+mod fix;
 mod grow;
 mod limits;
 mod position;
@@ -28,6 +29,7 @@ pub use build::fingerprint;
 pub use cap::{MAX_PER_CODE, cap};
 pub use codes::{CODES, code_meaning, is_code};
 pub use diff::{apply, diff};
+pub use fix::{Fix, apply_fixes};
 pub use limits::Limits;
 pub use position::{Position, position};
 pub use views_markup as markup;
@@ -160,6 +162,10 @@ pub struct Diagnostic {
     /// How to fix it, when there is a clear answer.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hint: Option<String>,
+    /// Edits that repair it, offered only where the repair is certain. Together they are one
+    /// repair (a tag renamed at both ends); they never overlap.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fixes: Vec<Fix>,
 }
 
 impl Diagnostic {
@@ -171,6 +177,7 @@ impl Diagnostic {
             span: None,
             node: None,
             hint: None,
+            fixes: Vec::new(),
         }
     }
 
@@ -184,6 +191,12 @@ impl Diagnostic {
         if self.span.is_none() {
             self.span = Some(node.span);
         }
+        self
+    }
+
+    /// Offer `fix` as part of the repair.
+    pub fn fix(mut self, fix: Fix) -> Self {
+        self.fixes.push(fix);
         self
     }
 
