@@ -2,6 +2,17 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-13 · The component library by its new address
+
+- `crates/ui/Cargo.toml` takes `isonomic-ui` from `https://github.com/isonomic-org/isonomic-ui-kit`
+  (the former address redirects there) at `ef4cf32`, a descendant of the former pin `8d32204`;
+  `UI_REF` and `Cargo.lock` follow. The library's icon set did not change between the two, so
+  the catalog's icon lists and the count in `style.rs` stay as they are.
+- `docs/integration.md` gives the patch stanza for the new address, and the same stanza for
+  the former one for an app in which any crate still names it: to cargo each address is a
+  source of its own. `cargo xtask scratch-host` patches both and still finds one copy;
+  `cargo xtask deps` checks the pin against the new address.
+
 ## 2026-12-13 · 1.0.0
 
 - Every crate is at 1.0.0; `CHANGELOG.md` has its section, which keeps the host API of
