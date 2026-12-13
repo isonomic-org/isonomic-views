@@ -109,6 +109,10 @@ impl ViewPane {
                     false => vec![],
                 };
                 let mut list = v_flex().w_full();
+                // Numbers sit right-aligned in a gutter as wide as the widest, in digits of
+                // one width, so every title starts at one place.
+                let count = items.len().min(max);
+                let gutter = ordered.then(|| style::text_width(&format!("{count}."), window));
                 for (i, it) in items.iter().take(max).enumerate() {
                     let (title, desc, badge, icon) = match it {
                         Value::Map(_) => (
@@ -126,8 +130,14 @@ impl ViewPane {
                         .gap_1p5()
                         .items_center()
                         .text_color(theme.muted_foreground);
-                    if ordered {
-                        mark = mark.child(format!("{}.", i + 1));
+                    if let Some(w) = gutter {
+                        mark = mark.child(
+                            div()
+                                .min_w(w)
+                                .text_right()
+                                .font_features(style::tabular())
+                                .child(format!("{}.", i + 1)),
+                        );
                     }
                     match icon {
                         Some(icon) => {
@@ -137,7 +147,8 @@ impl ViewPane {
                         None if !ordered => mark = mark.child("•"),
                         None => {}
                     }
-                    let mut body = v_flex().flex_1().gap_0p5();
+                    // `min_w_0` lets a long title wrap within the row instead of widening it.
+                    let mut body = v_flex().flex_1().min_w_0().gap_0p5();
                     match frames.get(i) {
                         Some(f) => body = body.child(self.inline(id, f, cx).1),
                         // A record with a description and no title shows the description
@@ -167,6 +178,14 @@ impl ViewPane {
                         row = row.child(Tag::secondary().small().child(badge));
                     }
                     list = list.child(row);
+                }
+                if items.len() > max {
+                    list = list.child(div().pt_2().child(self.cut_note(
+                        id,
+                        frame,
+                        items.len(),
+                        cx,
+                    )));
                 }
                 list.into_any_element()
             }

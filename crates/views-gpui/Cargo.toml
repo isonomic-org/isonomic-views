@@ -313,6 +313,10 @@ name = "overlay_edges"
 harness = false
 
 [[test]]
+name = "table_edges"
+harness = false
+
+[[test]]
 name = "chart_edges"
 harness = false
 

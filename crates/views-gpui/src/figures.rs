@@ -20,6 +20,9 @@ use views_runtime::{Frame, Trend, progress_value, ring_value, stat_delta, stat_t
 
 use crate::{ViewPane, style};
 
+/// The place of the cut line's text among its node's texts: past any a table draws.
+const CUT_TEXT: usize = u16::MAX as usize;
+
 impl ViewPane {
     pub(crate) fn stat(
         &mut self,
@@ -122,7 +125,7 @@ impl ViewPane {
         div()
             .text_sm()
             .text_color(theme.muted_foreground)
-            .child(self.text_el(id, frame, 0, text, cx))
+            .child(self.text_el(id, frame, CUT_TEXT, text, cx))
             .into_any_element()
     }
 

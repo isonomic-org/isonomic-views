@@ -301,9 +301,21 @@ pub fn slider_value_width() -> Pixels {
     px(UNIT * 10.)
 }
 
-/// Digits of one width, so a number that ticks does not jitter sideways.
+/// Digits of one width, so numbers in a column or a ticking number line up.
 pub fn tabular() -> ui::FontFeatures {
     ui::FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]))
+}
+
+/// The width of `text` in the window's text style, with digits of one width.
+pub fn text_width(text: &str, window: &ui::Window) -> Pixels {
+    let style = window.text_style();
+    let size = style.font_size.to_pixels(window.rem_size());
+    let mut run = style.to_run(text.len());
+    run.font.features = tabular();
+    window
+        .text_system()
+        .shape_line(text.to_string().into(), size, &[run], None)
+        .width
 }
 
 /// The radius that makes any box fully round.

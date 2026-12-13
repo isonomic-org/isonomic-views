@@ -19,7 +19,7 @@ use ui::{
 use views_expr::Value;
 use views_gpui::{FrameClock, ViewPane};
 use views_ir::Limits;
-use views_runtime::{DenyAll, Frame, MemoryStore};
+use views_runtime::{DenyAll, Frame, MemoryStore, SharedHandle};
 
 /// The last block of every test view. A drag over the whole window selects up to the start of
 /// the last text, so the sentinel keeps the table's own last cell inside the selection.
@@ -65,6 +65,12 @@ impl Shown {
 
     /// As [`Shown::sized`] with other limits, such as a smaller list limit.
     pub fn limited(src: &str, w: f32, ht: f32, limits: Limits) -> Self {
+        Self::stored(src, w, ht, limits, MemoryStore::handle())
+    }
+
+    /// As [`Shown::limited`] over a store that may already hold shared state, such as a list
+    /// longer than the list limit, which a view cannot build itself.
+    pub fn stored(src: &str, w: f32, ht: f32, limits: Limits, store: SharedHandle) -> Self {
         let mut cx = HeadlessAppContext::with_platform(
             ui::platform::current_platform(true).text_system(),
             Arc::new(AllAssets),
@@ -88,12 +94,8 @@ impl Shown {
                     cx,
                     |_, cx| {
                         cx.new(|_| {
-                            let mut pane = ViewPane::with_host(
-                                &src,
-                                Rc::new(DenyAll),
-                                MemoryStore::handle(),
-                                limits,
-                            );
+                            let mut pane =
+                                ViewPane::with_host(&src, Rc::new(DenyAll), store, limits);
                             pane.set_clock(Box::new(StillClock));
                             pane
                         })

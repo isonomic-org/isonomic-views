@@ -79,6 +79,13 @@ impl Runtime {
         self.frames_over(id, "rows", "row", frame).0
     }
 
+    /// The frames of `row_frames`, and how many rows `rows` holds when that is more than the
+    /// table shows (`max_list`); None when it shows them all.
+    pub fn row_items(&self, id: NodeId, frame: &Frame) -> (Vec<Frame>, Option<usize>) {
+        let (frames, len) = self.frames_over(id, "rows", "row", frame);
+        (frames, (len > self.limits.max_list).then_some(len))
+    }
+
     /// Frames for the items of a `List` whose children draw them: each item as `item` and its position
     /// as `index`, in the order of `items`, at most `max_list` of them. A `key` on the List
     /// names the List among its siblings, so it does not key the items.
@@ -104,6 +111,29 @@ impl Runtime {
         let Some(n) = self.doc.nodes.get(&id) else {
             return (vec![], items.len());
         };
+        // A list that is not there yet (null) is no rows, without a word; a record, a number
+        // or a text is a mistake the author should see.
+        if !matches!(list, Value::List(_) | Value::Null) {
+            let d = Diagnostic::new(
+                "bad-value",
+                Severity::Warning,
+                format!(
+                    "{prop}: a {} is not a list; nothing is repeated",
+                    list.type_name()
+                ),
+            )
+            .on(n)
+            .hint(NOT_A_LIST);
+            self.errors.borrow_mut().insert((id, prop.into()), d);
+        }
+        // A list made past the list limit fails to evaluate; a table's says how to page.
+        if prop == "rows"
+            && let Some(d) = self.errors.borrow_mut().get_mut(&(id, prop.into()))
+            && d.code == "expr-eval"
+            && d.message.contains("list limit")
+        {
+            d.hint = Some(PAGE_ROWS.into());
+        }
         let item_name = n.prop("as").unwrap_or(item_name).to_string();
         let index_name = n.prop("index").unwrap_or("index").to_string();
         let written = self
@@ -126,12 +156,17 @@ impl Runtime {
             }
         }
         if items.len() > self.limits.max_list {
-            let d = Diagnostic::new(
+            let (what, hint) = match prop {
+                "rows" => ("rows", Some(PAGE_ROWS)),
+                _ => ("items", None),
+            };
+            let mut d = Diagnostic::new(
                 "limit-list",
                 Severity::Warning,
-                format!("only the first {} items are shown", self.limits.max_list),
+                format!("only the first {} {what} are shown", self.limits.max_list),
             )
             .on(n);
+            d.hint = hint.map(str::to_string);
             self.errors.borrow_mut().insert((id, prop.into()), d);
         }
         let ctx = {
@@ -288,3 +323,11 @@ impl Runtime {
         }
     }
 }
+
+/// The hint on a `For`, `List` or `Table` given something that is not a list.
+const NOT_A_LIST: &str =
+    "give a list: range(n) repeats a count, keys(r) and values(r) walk a record's fields";
+
+/// The hint on a table given more rows than the list limit.
+const PAGE_ROWS: &str =
+    "page the rows with pageSize, or show them in a grid the host draws, through a <Slot>";

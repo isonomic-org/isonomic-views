@@ -194,6 +194,14 @@ A view is markup. Tags are components, attributes are props.
   Colors, sizes, radii and durations come from tokens; raw values like #ff0000 or p-[13px] are rejected.
 - There is no network, no file access and no script. Images and data come only from the host;
   a view cannot name a URL.
+- <For each={...}> repeats over a list. range(n) repeats a count; keys(r) and values(r) walk a
+  record's fields. A record, a number or a text in each repeats nothing and is reported.
+- Several screens: let the reader pick with <Tabs>, or keep the screen in state and show it
+  with a chain: <If when={local.page == "list"}>...</If><Else when={local.page == "edit"}>
+  ...</Else><Else>...</Else>, with buttons such as onClick={set(local.page, "edit")}. Keep
+  what a screen's fields hold in bound state, so it is still there when the reader comes back.
+- A Table draws at most the list limit of rows and says so under it; page longer data with
+  pageSize, or show it in a grid the host draws, through a <Slot>.
 - Keep views small and readable. Prefer Card, Stat, Table and Chart over hand-built layouts.
 "#;
 
