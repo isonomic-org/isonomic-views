@@ -208,21 +208,12 @@ impl Runtime {
     /// the whole map; [`Runtime::apply`] does the same for the nodes a change touched only.
     pub fn set_doc(&mut self, doc: Doc) {
         let old = std::mem::replace(&mut self.doc, doc);
-        {
-            let mut errors = self.errors.borrow_mut();
-            let spans: Vec<_> = (errors.keys().map(|k| k.0))
-                .filter_map(|id| {
-                    Some((id, old.nodes.get(&id)?.span, self.doc.nodes.get(&id)?.span))
-                })
-                .filter(|(_, was, now)| was != now)
-                .collect();
-            patch::follow_spans(&mut errors, &spans);
-        }
         self.count(self.errors.borrow().len() + self.dup_keys.borrow().len());
         // Diagnostics of the view as a whole (a denied data name) sit on node 0 and stay.
-        self.errors.borrow_mut().retain(|(id, prop), d| {
-            *id == 0 || (self.doc.nodes.contains_key(id) && !self.formula_gone(*id, prop, d))
-        });
+        self.errors
+            .borrow_mut()
+            .retain(|(id, _), _| *id == 0 || self.doc.nodes.contains_key(id));
+        self.errors_follow(&old);
         self.recheck_action_syntax(None);
         self.end_orphaned();
         self.dup_keys
@@ -333,8 +324,11 @@ impl Runtime {
         let key: Key = (prop.to_string(), frame.inst.clone());
         let rows = frame.positions();
         // A keyed row keeps its instance when it moves, but what it read was read at its old
-        // position: an entry made at another position is not used.
-        if let Some(c) = self.cache.borrow().get(id, &key)
+        // position: an entry made at another position is not used. A formula that does not
+        // parse is not taken from it: whether it is reported depends on its node being
+        // complete, which a cut can undo while its text stays.
+        if p.expr.is_ok()
+            && let Some(c) = self.cache.borrow().get(id, &key)
             && c.src == p.src
             && c.ctx == frame.ctx
             && c.rows == rows
@@ -345,7 +339,11 @@ impl Runtime {
         let value = match &p.expr {
             // Held back while the node streams: more input may finish the formula. Once
             // the node is complete nothing more comes, so the error is reported below.
-            Err(e) if e.incomplete && !node.complete => return Value::Null,
+            // Nothing is reported meanwhile, not even what an earlier text left.
+            Err(e) if e.incomplete && !node.complete => {
+                self.errors.borrow_mut().remove(&err_key);
+                return Value::Null;
+            }
             Err(e) => {
                 let d = Diagnostic::new(
                     "expr-syntax",

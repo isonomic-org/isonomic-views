@@ -75,22 +75,9 @@ impl Runtime {
             }
         }
         let kept: BTreeSet<NodeId> = touched.difference(&removed).copied().collect();
-        {
-            // A formula an edit took away, or a cut left unwritten, takes its error along.
-            let mut errors = self.errors.borrow_mut();
-            follow_spans(&mut errors, &spans);
-            for id in kept.iter().filter(|id| **id != 0) {
-                let gone: Vec<(NodeId, String)> = (errors.range((*id, String::new())..))
-                    .take_while(|((n, _), _)| n == id)
-                    .filter(|((n, prop), d)| self.formula_gone(*n, prop, d))
-                    .map(|(k, _)| k.clone())
-                    .collect();
-                self.count(gone.len());
-                for k in gone {
-                    errors.remove(&k);
-                }
-            }
-        }
+        follow_spans(&mut self.errors.borrow_mut(), &spans);
+        // A formula an edit took away, or a cut left unwritten, takes its error along.
+        self.drop_gone_formulas(&kept);
         self.recheck_action_syntax(Some(&kept));
         self.end_orphaned();
         {
@@ -178,6 +165,43 @@ impl Runtime {
 }
 
 impl Runtime {
+    /// After the whole map changed from `old`: errors over a node's span follow the node,
+    /// and the errors of formulas the nodes no longer have go.
+    pub(super) fn errors_follow(&self, old: &Doc) {
+        let with_errors: BTreeSet<NodeId> = self.errors.borrow().keys().map(|k| k.0).collect();
+        let spans: Vec<_> = (with_errors.iter())
+            .filter_map(|id| Some((*id, old.nodes.get(id)?.span, self.doc.nodes.get(id)?.span)))
+            .filter(|(_, was, now)| was != now)
+            .collect();
+        follow_spans(&mut self.errors.borrow_mut(), &spans);
+        self.drop_gone_formulas(&with_errors);
+    }
+
+    /// Drop the errors of formulas that the nodes `ids` no longer have, and forget what
+    /// those nodes' formulas parsed to and gave, so a formula written back the same way is
+    /// read, and reported, again.
+    pub(super) fn drop_gone_formulas(&self, ids: &BTreeSet<NodeId>) {
+        let mut stale = BTreeSet::new();
+        {
+            let mut errors = self.errors.borrow_mut();
+            for id in ids.iter().filter(|id| **id != 0) {
+                let gone: Vec<(NodeId, String)> = (errors.range((*id, String::new())..))
+                    .take_while(|((n, _), _)| n == id)
+                    .filter(|((n, prop), d)| self.formula_gone(*n, prop, d))
+                    .map(|(k, _)| k.clone())
+                    .collect();
+                self.count(gone.len());
+                if !gone.is_empty() {
+                    stale.insert(*id);
+                }
+                for k in gone {
+                    errors.remove(&k);
+                }
+            }
+        }
+        self.forget(&stale);
+    }
+
     /// True when `d` is the error of a formula that node `id` no longer has under `prop`:
     /// an edit took the prop away or made it literal text, or a cut left it unwritten.
     pub(crate) fn formula_gone(&self, id: NodeId, prop: &str, d: &Diagnostic) -> bool {

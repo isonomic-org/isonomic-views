@@ -76,7 +76,9 @@ fn seed_of(rule: &str, base: u64, i: u64) -> u64 {
     let name = rule.bytes().fold(0xCBF2_9CE4_8422_2325u64, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01B3)
     });
-    Rng::new(name ^ base.wrapping_add(i)).next()
+    // Each base starts somewhere unrelated, so two bases share no run of seeds.
+    let start = Rng::new(name ^ base.wrapping_mul(0x9E37_79B9_7F4A_7C15)).next();
+    Rng::new(start.wrapping_add(i)).next()
 }
 
 /// Run `case` once per seed: first the `regressions`, then `default` seeds (or as many as

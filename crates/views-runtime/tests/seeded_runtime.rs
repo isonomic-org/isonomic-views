@@ -108,9 +108,15 @@ fn change(
     }
 }
 
-/// Seeds that once failed: a formula's error left behind when a cut took the formula away
-/// (see `formula_gone.rs`).
-const PATCH_SEEDS: &[u64] = &[0x0c4f_33c9_a4bf_2a55];
+/// Seeds that once failed (see `formula_gone.rs`): a formula's error left behind when a cut
+/// took the formula away, one not reported again when the same text came back, and two
+/// left behind when a node's formula, new or the same, was held back as not yet finished.
+const PATCH_SEEDS: &[u64] = &[
+    0x0c4f_33c9_a4bf_2a55,
+    0xbfa7_2df7_1fcb_216e,
+    0xb5df_b9d3_d07f_c0bd,
+    0x6351_30f1_2da0_cc2f,
+];
 
 #[test]
 fn patches() {
