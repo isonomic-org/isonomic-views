@@ -1,0 +1,49 @@
+<View version="0.1" title="Team preferences" local={{ tab: "profile", color: "green", topics: ["design", "billing", "releases", "support", "security"], quiet: "22:00", wake: "07:30", score: 0, saved: 0, alerts: "All" }}>
+  <Card>
+    <Title>Settings for the <Strong>Platform</Strong> team</Title>
+    <Tabs bind={local.tab}>
+      <Tab label="Profile" value="profile">
+        <Stack>
+          <Col class="gap-3 p-3">
+            <ColorPicker bind={local.color} label="Team color" colors={["blue", "green", "red"]} description="Three to choose from." />
+            <TagInput bind={local.topics} label="Topics followed" placeholder="Add a topic" max={5} description="Five at most; the list is full." />
+          </Col>
+          <Col class="place-top-end p-2"><Badge tone="info">{len(local.topics)} of 5</Badge></Col>
+        </Stack>
+        <ScrollArea height="sm">
+          <Sticky><Text weight="semibold">Recent changes</Text></Sticky>
+          <For each={local.topics} as="t">
+            <ContextMenu>
+              <Text tone="muted">Followed {t}</Text>
+              <MenuItem label="Unfollow" onClick={remove(local.topics, x => x == t)} />
+            </ContextMenu>
+          </For>
+        </ScrollArea>
+      </Tab>
+      <Tab label="Quiet hours" value="quiet">
+        <Col class="gap-3 p-3">
+          <Field label="Quiet hours" description="Notices wait until the hours end.">
+            <Row class="gap-3">
+              <TimePicker bind={local.quiet} label="Quiet from" step={30} />
+              <TimePicker bind={local.wake} label="Until" step={30} disabled />
+            </Row>
+          </Field>
+          <Row class="items-center gap-2"><Kbd>ctrl-shift-q</Kbd><Text>starts quiet hours now.</Text></Row>
+          <Stat value={local.saved}><Label>Saves <Em>this week</Em></Label></Stat>
+        </Col>
+      </Tab>
+      <Tab label="Feedback" value="feedback">
+        <Col class="gap-3 p-3">
+          <Rating bind={local.score} label="How well do the settings fit your team?" max={10} />
+          <Text tone="muted">{local.score == 0 ? "Not rated yet." : "Rated " + local.score + " of 10."}</Text>
+        </Col>
+      </Tab>
+    </Tabs>
+    <Row justify="end" class="gap-2">
+      <Menu label="Alerts" variant="ghost" align="end">
+        <MenuRadio bind={local.alerts} options={["All", "Mentions", "None"]} />
+      </Menu>
+      <Button variant="primary" onClick={set(local.saved, local.saved + 1); notify("Preferences saved", "success")}>Save</Button>
+    </Row>
+  </Card>
+</View>

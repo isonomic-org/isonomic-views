@@ -9,7 +9,8 @@
 //! is drawn exactly as written; the text view gets the pictures it draws from the pane, which
 //! hands it only bytes the host gave, so a refused picture is not loaded and nothing in a body
 //! is ever fetched. A refused picture written in Markdown shows its alt text, in muted type,
-//! where the picture would be; one written as an HTML tag draws nothing.
+//! where the picture would be; one written as an HTML tag draws nothing. While the body
+//! streams in it is drawn settled ([`settle`](views_runtime::markdown::settle)).
 
 mod scan;
 
@@ -104,7 +105,10 @@ impl ViewPane {
         class: Option<&str>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let t = self.rt.text_raw(id, frame);
+        // While the body streams in, what its end leaves open is closed or held back, so no
+        // frame shows raw syntax.
+        let complete = self.rt.doc().node(id).is_none_or(|n| n.complete);
+        let t = views_runtime::markdown::settle(&self.rt.text_raw(id, frame), complete);
         let key = self.key(id, frame);
         let pics = match self.markdown.get(&key) {
             Some((src, pics)) if *src == t => pics.clone(),

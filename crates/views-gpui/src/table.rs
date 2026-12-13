@@ -47,6 +47,8 @@ impl TablePart {
 
 /// The tag of a row's element ID; the row's frame tells the rows apart.
 const ROW: &str = "tr-";
+/// The least width of a column, in size steps: past it, the table scrolls sideways.
+const COLUMN_MIN: u16 = 20;
 
 /// What a reader chose for one table, and what it showed last.
 #[derive(Clone, Debug, Default)]
@@ -93,7 +95,7 @@ impl ViewPane {
         let theme = style::tokens(cx);
         // `rows` is evaluated once, by the runtime, which keeps at most `max_list` of them
         // and says so when it drops the rest. Rows that are not a list are no rows.
-        let frames = self.rt.row_frames(id, frame);
+        let (frames, cut) = self.rt.row_items(id, frame);
         self.rows.note(id, frame, &frames);
         let max = self.rt.limits().max_list;
         let rows: Vec<Value> = frames
@@ -317,6 +319,16 @@ impl ViewPane {
                 .overflow_y_scroll()
                 .track_scroll(&scroll);
         }
+        // Each column keeps a least width; a table wider than the pane scrolls sideways in its
+        // own box, the header and the totals with the rows.
+        let mut grid = v_flex()
+            .w_full()
+            .min_w(style::size(COLUMN_MIN) * cols.len() as f32)
+            .child(header)
+            .child(rows_el.children(body));
+        if let Some(t) = totals {
+            grid = grid.child(self.totals_row(id, frame, &cols, t, cx));
+        }
         let mut table = v_flex()
             .id(self.eid_as("tt-", id, frame))
             .test_support()
@@ -325,8 +337,13 @@ impl ViewPane {
             .border_color(theme.border)
             .rounded(theme.radius)
             .overflow_hidden()
-            .child(header)
-            .child(rows_el.children(body));
+            .child(
+                div()
+                    .id(self.eid_as("tx-", id, frame))
+                    .w_full()
+                    .overflow_x_scroll()
+                    .child(grid),
+            );
         if let Some(focus) = &focus {
             let f = frame.clone();
             let focus2 = focus.clone();
@@ -338,9 +355,6 @@ impl ViewPane {
                     }
                 },
             ));
-        }
-        if let Some(t) = totals {
-            table = table.child(self.totals_row(id, frame, &cols, t, cx));
         }
         let range = views_runtime::page_text(&page, order.len());
         if size > 0 {
@@ -395,7 +409,20 @@ impl ViewPane {
             format!("{} rows", order.len())
         };
         self.note(id, frame, &note);
-        table.into_any_element()
+        // Rows past the list limit are not drawn; the reader is told under the table.
+        match cut {
+            Some(all) => {
+                let line = self.cut_note(id, frame, all, cx);
+                self.note(id, frame, &note);
+                v_flex()
+                    .w_full()
+                    .gap_1()
+                    .child(table)
+                    .child(line)
+                    .into_any_element()
+            }
+            None => table.into_any_element(),
+        }
     }
 
     fn sort_by(&mut self, id: NodeId, frame: &Frame, col: &str) {

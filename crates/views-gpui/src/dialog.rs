@@ -8,8 +8,9 @@
 use std::{cell::Cell, collections::HashSet, rc::Rc};
 
 use ui::{
-    AnyElement, App, Context, FocusHandle, InteractiveElement, IntoElement, ParentElement, Styled,
-    WeakEntity, WeakFocusHandle, Window, canvas,
+    AnyElement, App, Context, FocusHandle, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, TestSupportExt, WeakEntity, WeakFocusHandle, Window,
+    canvas,
     component::{WindowExt, dialog::Dialog, v_flex},
     div,
 };
@@ -152,6 +153,7 @@ impl ViewPane {
         self.no_select = false;
         self.start_budget();
         let kids: Vec<AnyElement> = self.kids(id, &frame, window, cx);
+        let footer = self.dialog_footer(id, &frame, window, cx);
         self.in_dialog = false;
         self.forms = outer_forms;
         (self.truncated, self.no_select, self.one_line) = outer;
@@ -182,9 +184,50 @@ impl ViewPane {
         }
         let body = self.dialog_content(ix, body.children(kids), cx);
         let (pane, inst) = (cx.entity().downgrade(), inst.clone());
+        if let Some(footer) = footer {
+            dialog = dialog.footer(footer);
+        }
         dialog
             .on_close(move |_, window, cx| closed_by_reader(&pane, id, &inst, window, cx))
             .child(body)
+    }
+
+    /// The children of a dialog's `DialogFooter`s, in a row at the end: drawn below the
+    /// dialog's scrolling content, so they stay in place.
+    pub(crate) fn dialog_footer(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let doc = self.rt.doc();
+        let feet: Vec<NodeId> = doc
+            .node(id)?
+            .children
+            .iter()
+            .copied()
+            .filter(|k| doc.node(*k).is_some_and(|n| n.is("DialogFooter")))
+            .collect();
+        if feet.is_empty() {
+            return None;
+        }
+        let mut kids = Vec::new();
+        for f in feet {
+            kids.extend(self.kids(f, frame, window, cx));
+        }
+        Some(
+            ui::component::h_flex()
+                .id(self.eid_as("df", id, frame))
+                .test_support()
+                .role(ui::Role::Group)
+                .w_full()
+                .flex_wrap()
+                .justify_end()
+                .gap_2()
+                .children(kids)
+                .into_any_element(),
+        )
     }
 
     /// The content of the open dialog `ix`, which takes the focus once it has been drawn.

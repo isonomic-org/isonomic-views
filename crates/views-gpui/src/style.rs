@@ -301,6 +301,23 @@ pub fn slider_value_width() -> Pixels {
     px(UNIT * 10.)
 }
 
+/// Digits of one width, so numbers in a column or a ticking number line up.
+pub fn tabular() -> ui::FontFeatures {
+    ui::FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]))
+}
+
+/// The width of `text` in the window's text style, with digits of one width.
+pub fn text_width(text: &str, window: &ui::Window) -> Pixels {
+    let style = window.text_style();
+    let size = style.font_size.to_pixels(window.rem_size());
+    let mut run = style.to_run(text.len());
+    run.font.features = tabular();
+    window
+        .text_system()
+        .shape_line(text.to_string().into(), size, &[run], None)
+        .width
+}
+
 /// The radius that makes any box fully round.
 pub fn round() -> Pixels {
     px(9999.)
@@ -398,6 +415,50 @@ pub fn fallback_icon() -> IconName {
 /// The icon on the button that takes a tag out of a list.
 pub fn remove_icon() -> IconName {
     IconName::Close
+}
+
+/// The mark at the end of a menu row that opens a submenu: an arrow pointing right, or down
+/// when the submenu is shown open below it.
+pub fn submenu_icon(open: bool) -> IconName {
+    icon(if open {
+        "chevron-down"
+    } else {
+        "chevron-right"
+    })
+    .unwrap_or_else(fallback_icon)
+}
+
+/// A key name as a view writes it (`"ctrl+shift+s"`, `"meta+enter"`, `"ctrl++"`) in the
+/// component library's keystroke text (`"ctrl-shift-s"`, `"cmd-enter"`, `"ctrl-+"`).
+pub fn keystroke(key: &str) -> String {
+    let (mods, last) = match key.strip_suffix("++") {
+        Some(m) => (m, "+"),
+        None => match key.rsplit_once('+') {
+            Some((m, k)) if !k.is_empty() => (m, k),
+            _ => ("", key),
+        },
+    };
+    let mut out: Vec<&str> = mods
+        .split('+')
+        .filter(|m| !m.is_empty())
+        .map(|m| if m == "meta" { "cmd" } else { m })
+        .collect();
+    out.push(last);
+    out.join("-")
+}
+
+/// The key hint at the end of a menu row, drawn as the library's menus draw theirs: the keys
+/// in the platform's own symbols, with no box around them. None for a key it cannot read.
+pub fn key_hint(key: &str) -> Option<ui::AnyElement> {
+    use ui::{IntoElement, Styled as _};
+    let stroke = ui::Keystroke::parse(crate::menu_lines::hint(key)?).ok()?;
+    Some(
+        ui::component::key_hint::KeyHint::new(stroke)
+            .p_0()
+            .flex_nowrap()
+            .border_0()
+            .into_any_element(),
+    )
 }
 
 /// The arrow beside the header of the column a table is sorted by: up, or down for

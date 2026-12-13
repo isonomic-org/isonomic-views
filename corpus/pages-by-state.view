@@ -1,0 +1,23 @@
+<View version="0.1" title="Trip planner" local={{ page: "trips", name: "", nights: 3 }}>
+  <Col class="gap-4 p-4">
+    <Row class="gap-2">
+      <Button variant={local.page == "trips" ? "primary" : "ghost"} onClick={set(local.page, "trips")}>Trips</Button>
+      <Button variant={local.page == "new" ? "primary" : "ghost"} onClick={set(local.page, "new")}>New trip</Button>
+      <Button variant={local.page == "help" ? "primary" : "ghost"} onClick={set(local.page, "help")}>Help</Button>
+    </Row>
+    <If when={local.page == "trips"}>
+      <Heading>Your trips</Heading>
+      <List items={[{title: "Lisbon", description: "4 nights in May"}, {title: "Kyoto", description: "6 nights in October"}]} />
+    </If>
+    <Else when={local.page == "new"}>
+      <Heading>New trip</Heading>
+      <TextField label="Where to" bind={local.name} />
+      <NumberInput label="Nights" bind={local.nights} min={1} max={30} />
+      <Button onClick={set(local.page, "trips")}>Save and go back</Button>
+    </Else>
+    <Else>
+      <Heading>Help</Heading>
+      <Text>Pick a screen above. What you type in New trip stays while you look around.</Text>
+    </Else>
+  </Col>
+</View>

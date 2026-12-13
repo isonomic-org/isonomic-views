@@ -29,9 +29,11 @@
 mod budget;
 mod callout;
 mod chart;
+mod chart_hover;
 mod clamp;
 mod contain;
 mod contain_input;
+mod contain_menu;
 mod contain_modal;
 mod contain_parts;
 mod contain_search;
@@ -49,16 +51,20 @@ mod form;
 mod icon;
 mod image;
 mod inline;
+mod kbd;
 mod keep_focus;
 mod keys;
 mod layout;
 mod markdown;
 mod menu;
+mod menu_lines;
 mod named;
+mod notes;
 mod overlay;
 mod pane;
 mod plot;
 mod render;
+mod scroll_keys;
 mod select;
 mod shared_watch;
 mod sight;
@@ -71,7 +77,10 @@ mod table_keys;
 mod timers;
 mod tooltip;
 mod widgets;
+mod words;
 
+#[cfg(feature = "headless")]
+pub mod baseline;
 #[cfg(feature = "headless")]
 pub mod headless;
 

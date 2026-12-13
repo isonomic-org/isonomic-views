@@ -110,7 +110,8 @@ submits the form around it.
 Enter in a `TextField` or a `NumberInput` stores what the field holds and runs `onSubmit`
 with it as `event`; a number is first held to `min` and `max`. A `TextArea` does the same on
 Ctrl+Enter or Cmd+Enter, and a plain Enter stays a line break. A disabled field submits
-nothing. Inside a `Form` (`form.rs`) a field without `onSubmit` submits the form instead; a
+nothing. Enter while an input method composes only commits what it composed and submits
+nothing; the composed text stays in the field until it is committed. Inside a `Form` (`form.rs`) a field without `onSubmit` submits the form instead; a
 `NumberInput` that holds nothing that reads as a number then stores null first, so a
 required one stops the submit, while its own `onSubmit` does not run without a number. A
 `Button` runs `onClick` and then submits or resets the form its `type` names; the pane
@@ -146,69 +147,10 @@ failed decode all show a placeholder in tokens with the alt text; while a pictur
 placeholder is empty. `ViewPane::retry_images` asks again for the refused names only.
 Headless rendering lets decoding finish before it captures.
 
-## Selecting text
+## Text
 
-Text drawn from `Text`, `Heading`, inline paragraphs, `Code`, `Stat`, `List`, `Card` titles,
-`Callout` titles and text, and `Table` cells is a `Selectable` (`select.rs`): styled text that registers with the window's text
-selection, which the library's window root draws and copies from. Each one registers from paint
-and is numbered by where it paints, as the library's own text is, so one drag runs across blocks
-and copy gives the text top to bottom with a line break between blocks. The selection colour is
-the `selection` token. A drag over text gives the view the focus, so the copy shortcut reaches
-the window. The pointer is a text cursor over selectable text and a hand over a link; a press
-and release on a link follows it only when no text was selected on the way. `select-none` on any
-element turns selection off for its subtree and `select-text` turns it back on. A double
-click selects a word, a triple click the block, and a shift-click extends the selection (by
-words after a double click), as the window's selection does for all text. Labels of
-controls are not selectable. `Markdown` is the library's text view, selectable by default, and
-takes its place in the same order; `select-none` leaves it out as it does other text; its links
-and pictures go through the host ([renderer-host.md](renderer-host.md)). Links by keyboard,
-copying table rows, select all and presses that keep the selection are in
-[renderer-selection.md](renderer-selection.md).
-
-## Clamped text
-
-`lines={N}` on `Text` and `Heading`, and the `line-clamp-N` class on any element, cut the text
-inside after N lines with an ellipsis (`clamp.rs`). The framework cuts by wrapped lines, so the
-last line kept is as full as it is in the whole text and reaches the edge. A `lines` value that is not a whole
-number from 1 to 10 is no clamp. With `expandable`, the text element reports after each paint
-whether it was cut; when it was, a link under the text ("Show more", or `more`) shows all of
-it, and then reads "Show less" (or `less`). Text that fits gets no link; the link comes and
-goes as the pane is resized across the cut and as words stream in; a link inside the text past
-the cut cannot be reached; each row of a `For` opens on its own. The open state is renderer state per instance,
-like an open accordion section. Selecting and copying give the text as it is drawn.
-The `truncate` class keeps the text of its subtree to one line, cut with an ellipsis; with
-`lines` as well the text is cut after that one line, and opened with `expandable` it is still
-one line.
-
-## Text with inline tags
-
-`Text`, `Heading` and a `Link` with inline tags inside draw `Runtime::runs` as one styled text
-element, so the sentence wraps as a whole: bold, italic, underline, strike-through and the
-monospaced family are styles on ranges of it. Text without inline tags is a plain string. Link
-ranges take clicks (`onClick`, else `Host::open(to)`), show the pointer cursor, and have a hover and
-a pressed look from the link tokens in `style.rs`. Which link the pointer is over or pressing is
-pane state keyed by `(node ID, loop instance)` and the `Link` node; `ViewPane::link_look(link)`
-reads it as `LinkLook::Rest`, `Hover` or `Pressed` (both test hooks, `#[doc(hidden)]` and outside
-the stable API). The text asks for the hand as it paints, and the paragraph's own element asks for
-it too while one of its links is under the pointer, so the hand holds over the gaps inside a link
-and a test can read it from the element's snapshot. A release outside a paragraph lets go only of a
-link pressed in that paragraph, so a link stays pressed while other linked paragraphs see the
-release. A table row takes no click from the release that followed a link in one of its cells.
-
-The same runs draw a `Callout`'s text, each item of a `List` with children (on the item's
-frame, so a link's actions see `item`), each cell of a table `Column` of text and inline tags
-(on the row's frame), a `Card`'s `Title` and a `Stat`'s `Label` (links drawn as text). The
-callout is drawn by the engine in the library's alert layout and tone colours
-(`style::callout_colors`), with the role `note`: its title is selectable on its own line before
-the text. `Badge` and `Button` labels take the style runs as styled text that is not
-selectable and never a link; a button with styled text is named by its plain text.
-
-Cursors: every control a reader presses is the library's and shows the pointing hand, and the
-arrow when disabled; text fields show the text cursor (a `CodeInput` on its boxes' row).
-`tests/cursors.rs` checks each one by its element ID (button, link, checkbox, switch, segmented
-control, radio, tab, accordion header, menu and popover buttons, the link that opens clamped
-text). The library does not register a rating's stars or a date picker's field for lookup, so
-those two are not checked there; both are `pressable` in the library's source.
+Selecting text, clamped text and text with inline tags are in
+[renderer-text.md](renderer-text.md).
 
 ## Mapping
 
@@ -223,13 +165,21 @@ press. A `ScrollArea` draws a `Sticky` first child above the part that scrolls; 
 its content keeps its own width. The pane itself scrolls vertically when the view is taller
 than the space the app gives it, so a long view is reachable with the wheel. A `Stat` value
 stays on one line and ends in an ellipsis when its box is too narrow; its label wraps between
-words. Utility classes map to the theme's spacing scale,
+words. A null value shows an en dash. The value, and the percent beside a `Progress` label,
+use digits of one width, so a ticking number does not jitter. A `Progress` value below 0 is 0
+and above 100 is 100; one that is unknown (null, not a number such as `0 / 0`, or text that
+is no number) draws the moving bar with no number. Utility classes map to the theme's spacing scale,
 radii and colors (`style.rs`). Tones map to the theme's semantic colors, palette names to its
-named colors and chart series. Fields fill the width of a column and share the width of a row;
+named colors and chart series. A tone or palette word an expression gives that is outside its
+list draws as the neutral tone or the first chart color, with a `bad-value` warning on the
+node naming the word. Fields fill the width of a column and share the width of a row;
 buttons and toggles keep their natural size. An unknown tag renders as a visible placeholder.
-`Code` and `Markdown` keep line breaks; `Code` content is literal. One series of bars, a line
+`Code` and `Markdown` keep line breaks; `Code` content is literal. Empty text, a `Markdown` body
+while it streams, `Kbd` and a narrow `Badge`: [renderer-text.md](renderer-text.md). One series of bars, a line
 or an area draws with the library's charts; several series, stacked charts and scatter charts
-draw on a canvas from the library's plot parts, with a legend under them. A sparkline is a
+draw on a canvas from the library's plot parts, with a legend under them. How a reader hovers a chart and
+hides its series, and what a chart does with records it cannot draw, are in
+[renderer-charts.md](renderer-charts.md). A sparkline is a
 canvas line per series with no axes. `format` and `xFormat` go through the runtime's
 `format_value`. `ProgressRing` is the library's progress circle with the node's children in
 its middle. Charts have their appear

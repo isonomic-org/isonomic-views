@@ -31,9 +31,11 @@ impl ViewPane {
             .and_then(|n| style::icon(&n))
             .unwrap_or_else(style::fallback_icon);
         let color = self
-            .s(id, "color", frame)
+            .palette_word(id, "color", frame)
             .map(|c| style::palette(&theme, &c))
-            .or(self.s(id, "tone", frame).map(|t| style::tone(&theme, &t)))
+            .or(self
+                .tone_word(id, "tone", frame)
+                .map(|t| style::tone(&theme, &t)))
             .unwrap_or(theme.foreground);
         let icon = Icon::new(name).text_color(color);
         let icon = match self.s(id, "size", frame).as_deref() {

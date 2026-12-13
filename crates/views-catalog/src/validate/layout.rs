@@ -1,7 +1,8 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Checks for layout props: `Grid tracks` and the place of a `Sticky`.
+//! Checks for layout props: `Grid tracks`, the place of a `Sticky`, and `Tabs` whose tabs
+//! share a value.
 
 use views_ir::{Diagnostic, Doc, Kind, Node, NodeId, Severity};
 
@@ -70,5 +71,39 @@ pub(super) fn check_ratio(n: &Node, out: &mut Vec<Diagnostic>) {
             .on(n)
             .hint("remove height, or ratio"),
         );
+    }
+}
+
+/// Two `Tab`s of one `Tabs` with the same written value (its `value`, else its `label`): a
+/// bound value cannot tell them apart, so the second can never be shown from state. The
+/// later tab gets one `duplicate-key` warning. A value from an expression is not compared.
+pub(super) fn check_tabs(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
+    if !n.is("Tabs") {
+        return;
+    }
+    let mut seen: Vec<&str> = vec![];
+    for tab in n.children.iter().filter_map(|k| doc.nodes.get(k)) {
+        if !tab.is("Tab") || tab.bindings.contains_key("value") {
+            continue;
+        }
+        let written = tab.prop("value").or_else(|| {
+            (!tab.bindings.contains_key("label"))
+                .then(|| tab.prop("label"))
+                .flatten()
+        });
+        let Some(v) = written else { continue };
+        if seen.contains(&v) {
+            out.push(
+                Diagnostic::new(
+                    "duplicate-key",
+                    Severity::Warning,
+                    format!("two tabs have the value \"{v}\""),
+                )
+                .on(tab)
+                .hint("give each Tab its own value; a bound value selects the first of them"),
+            );
+        } else {
+            seen.push(v);
+        }
     }
 }

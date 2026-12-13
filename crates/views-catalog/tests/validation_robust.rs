@@ -18,7 +18,7 @@ const NASTY: &str = r##"<View version="0.1" local={{ n: 1, xs: [] }}>
   <Dialog bind={local.d}><Popover label="p"><Dialog bind={data.e} /></Popover></Dialog>
   <Image asset="data:image/png;base64,AAAA" /><Icon name="" /><Slider bind={!local.n} max="lots" />
   <Button onClick={notify("a", "loud"); nope(1); call("f", {}, request.r)} disabled="yes">Go</Button>
-  <Timer every="1" onTick={open("x")} /><Tabs>loose<Tab /></Tabs><Divider><Text>{{ a: [1, b] }.a[0]}</Text></Divider>
+  <Timer every="1" onTick={open("doc:x")} /><Tabs>loose<Tab /></Tabs><Divider><Text>{{ a: [1, b] }.a[0]}</Text></Divider>
 </View><View/>trailing"##;
 
 #[test]
@@ -262,8 +262,9 @@ fn the_schema_is_closed_and_follows_each_prop() {
             Children::Text => assert_eq!(kids["items"]["anyOf"].as_array().unwrap().len(), 2),
             Children::Inline => assert_eq!(kids["items"]["$ref"], "#/$defs/inline", "{}", c.tag),
             Children::Styled => assert_eq!(kids["items"]["$ref"], "#/$defs/styled", "{}", c.tag),
-            // `If`, `Else` and `For` also take a `MenuItem`, for a menu built from them.
-            Children::Any if matches!(c.tag, "If" | "Else" | "For") => {
+            // `If`, `Else` and `For` also take a `MenuItem`, for a menu built from them, and a
+            // `ContextMenu` takes its items.
+            Children::Any if matches!(c.tag, "If" | "Else" | "For" | "ContextMenu") => {
                 assert_eq!(kids["items"]["$ref"], "#/$defs/branch", "{}", c.tag)
             }
             Children::Any => assert_eq!(kids["items"]["$ref"], "#/$defs/child", "{}", c.tag),

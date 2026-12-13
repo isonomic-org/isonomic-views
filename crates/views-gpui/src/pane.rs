@@ -25,6 +25,7 @@ use crate::{
     widgets::SelectEntity,
 };
 
+mod checked;
 mod held;
 
 /// Identifies the component state of one rendered instance of a node.
@@ -57,12 +58,18 @@ pub(crate) struct Held {
 /// components and keeps their state across updates, keyed by node ID.
 pub struct ViewPane {
     pub(crate) artifact: Artifact,
+    /// The validator's report on the artifact, kept until the artifact changes, and the
+    /// times it ran.
+    checked: checked::Cache,
+    /// Times the validator ran. For tests and the report.
     pub(crate) rt: Runtime,
     pub(crate) held: HashMap<StateKey, Held>,
     pub(crate) seen: HashSet<StateKey>,
-    /// UI-only state: selected tab index and, once the reader has pressed one, the open
-    /// accordion sections (by node), per instance.
-    pub(crate) tabs: HashMap<StateKey, usize>,
+    /// UI-only state: the tab the reader pressed and the tab bar's scroll, and, once the
+    /// reader has pressed one, the open accordion sections (by node), per instance.
+    pub(crate) tabs: HashMap<StateKey, crate::containers::TabsState>,
+    /// The tabs not shown in this frame: what is inside them lets go of its state.
+    pub(crate) hidden_tabs: Vec<StateKey>,
     pub(crate) open: HashMap<StateKey, Vec<NodeId>>,
     /// The focus of each accordion section's header.
     pub(crate) heads: HashMap<StateKey, FocusHandle>,
@@ -116,6 +123,7 @@ pub struct ViewPane {
     /// Whether a question's dialog is open, and how many of each were shown.
     pub(crate) asked: bool,
     pub(crate) overlays: (u64, u64),
+    pub(crate) newest: crate::notes::Newest,
     /// The dialogs the pane has open, oldest first; the `Dialog` nodes this frame found with
     /// a true value; and whether the content of a dialog is being built.
     pub(crate) dialogs: Vec<crate::dialog::OpenDialog>,
@@ -133,6 +141,8 @@ pub struct ViewPane {
     pub(crate) months: HashMap<StateKey, i64>,
     /// The sort and page a reader picked in each table, and what it showed last.
     pub(crate) tables: HashMap<StateKey, crate::table::TableState>,
+    /// The series a reader hid in each chart's legend, and where the pointer is over it.
+    pub(crate) charts: HashMap<StateKey, crate::chart_hover::ChartState>,
     pub(crate) slot_content: Option<Box<dyn crate::SlotContent>>,
     pub(crate) slots_shown: Vec<views_runtime::SlotRequest>,
     /// What each field showed around its control in the last frame.
@@ -188,10 +198,12 @@ impl ViewPane {
         let rt = Runtime::new(artifact.doc().clone(), host, store, limits);
         ViewPane {
             artifact,
+            checked: Default::default(),
             rt,
             held: HashMap::new(),
             seen: HashSet::new(),
             tabs: HashMap::new(),
+            hidden_tabs: vec![],
             open: HashMap::new(),
             heads: HashMap::new(),
             stops: Default::default(),
@@ -221,6 +233,7 @@ impl ViewPane {
             pressed: HashSet::new(),
             asked: false,
             overlays: (0, 0),
+            newest: Default::default(),
             dialogs: Vec::new(),
             dialogs_wanted: Vec::new(),
             in_dialog: false,
@@ -230,6 +243,7 @@ impl ViewPane {
             unseen: Default::default(),
             months: HashMap::new(),
             tables: HashMap::new(),
+            charts: HashMap::new(),
             slot_content: None,
             slots_shown: Vec::new(),
             wake: None,
@@ -309,7 +323,7 @@ impl ViewPane {
     /// Everything wrong with the view: parse and limit problems, catalog checks, and runtime
     /// errors. While the view streams in, catalog checks of the nodes still arriving wait.
     pub fn diagnostics(&self) -> Vec<Diagnostic> {
-        let mut d = views_catalog::validate_artifact(&self.artifact);
+        let mut d = self.checked_artifact();
         // A problem both find (a formula that does not parse) is listed once, with the
         // validator's hint. The two may name an expression child's prop differently, so the
         // message is compared after its "prop: " part.
@@ -393,6 +407,7 @@ impl Render for ViewPane {
         self.watch_shared(cx);
         self.rt.sync();
         self.seen.clear();
+        self.hidden_tabs.clear();
         self.rows = Rows::default();
         self.shown.clear();
         self.field_notes.clear();
@@ -439,6 +454,7 @@ impl Render for ViewPane {
         (self.sel.links)
             .retain(|k, _| doc.nodes.contains_key(&k.0.0) && doc.nodes.contains_key(&k.1));
         self.tables.retain(|k, _| doc.nodes.contains_key(&k.0));
+        self.charts.retain(|k, _| doc.nodes.contains_key(&k.0));
         self.expanded.retain(|k| doc.nodes.contains_key(&k.0));
         self.cut.retain(|k| doc.nodes.contains_key(&k.0));
         (self.widths.borrow_mut())

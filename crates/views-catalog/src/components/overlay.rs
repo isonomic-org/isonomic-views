@@ -51,6 +51,18 @@ pub const DIALOG: Component = Component {
     example: "<Dialog bind={local.adding} title=\"Add a row\"><TextField bind={local.name} label=\"Name\" /><Button onClick={set(local.adding, false)}>Done</Button></Dialog>",
 };
 
+pub const DIALOG_FOOTER: Component = Component {
+    tag: "DialogFooter",
+    category: C::Layout,
+    role: "group",
+    children: Children::Any,
+    parent: Some("Dialog"),
+    doc: "The foot of a Dialog: its children (most often its buttons) stay at the bottom, \
+          lined up at the end, while the content above them scrolls.",
+    props: &[],
+    example: "<DialogFooter><Button variant=\"ghost\" onClick={set(local.adding, false)}>Cancel</Button><Button variant=\"primary\" onClick={set(local.adding, false)}>Add</Button></DialogFooter>",
+};
+
 pub const POPOVER: Component = Component {
     tag: "Popover",
     category: C::Layout,
@@ -82,10 +94,19 @@ pub const MENU: Component = Component {
     tag: "Menu",
     category: C::Input,
     role: "menu",
-    children: Children::Only(&["MenuItem", "Divider", "If", "Else", "For"]),
+    children: Children::Only(&[
+        "MenuItem",
+        "MenuRadio",
+        "Menu",
+        "Divider",
+        "If",
+        "Else",
+        "For",
+    ]),
     parent: None,
     doc: "A button that opens a menu of actions. Choosing an item runs its actions and \
-          closes the menu. A Divider between items draws a line.",
+          closes the menu. A Divider between items draws a line. A Menu inside a Menu is a \
+          submenu: a row with its label that opens its own items (at most 3 menus deep).",
     props: &[
         p("label", Text, "Text of the button.").required(),
         p("icon", Icon, "Leading icon of the button."),
@@ -114,7 +135,53 @@ pub const MENU_ITEM: Component = Component {
         ),
         p("checked", Bool, "Show a check mark beside the item."),
         p("disabled", Bool, "Whether the item can be chosen."),
+        p(
+            "shortcut",
+            Text,
+            "A key hint drawn at the end of the item, written as onKey keys are (ctrl+s, \
+             meta+shift+z). A hint only: bind the key with onKey on the View.",
+        ),
         p("onClick", Action, "Actions to run when the item is chosen."),
     ],
     example: "<MenuItem label=\"Rename\" icon=\"edit\" onClick={set(local.renaming, true)} />",
+};
+
+pub const MENU_RADIO: Component = Component {
+    tag: "MenuRadio",
+    category: C::Input,
+    role: "group",
+    children: Children::None,
+    parent: Some("Menu"),
+    doc: "A set of items in a Menu of which one is chosen: one item per option, the bound \
+          one checked. Choosing an item writes its value and closes the menu.",
+    props: &[
+        p("bind", Bind("any"), "The chosen value.").required(),
+        p(
+            "options",
+            List,
+            "The choices: texts, or records with label and value.",
+        )
+        .required(),
+        p("disabled", Bool, "Whether its items can be chosen."),
+        p(
+            "onChange",
+            Action,
+            "Runs after the reader chooses another item; event is the new value.",
+        ),
+    ],
+    example: "<MenuRadio bind={local.sort} options={[\"Name\", \"Date\", \"Size\"]} />",
+};
+
+pub const CONTEXT_MENU: Component = Component {
+    tag: "ContextMenu",
+    category: C::Input,
+    role: "menu",
+    children: Children::Any,
+    parent: None,
+    doc: "Content with a menu that opens at the pointer when the reader presses it with the \
+          right button. Its MenuItem, MenuRadio, Menu (a submenu) and Divider children are \
+          the menu; every other child is the content. The menu has no visible button, so \
+          offer the same actions another way too.",
+    props: &[],
+    example: "<ContextMenu><Text>Report.pdf</Text><MenuItem label=\"Rename\" onClick={set(local.renaming, true)} /><MenuItem label=\"Delete\" tone=\"danger\" onClick={call(\"delete\")} /></ContextMenu>",
 };

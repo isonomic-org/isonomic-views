@@ -1,0 +1,17 @@
+<View version="0.1" title="Charts at their edges" local={{ cities: [
+  {city: "Lisbon", rent: 1100, salary: 1500, people: 545},
+  {city: "Madrid", rent: 1300, salary: 2100, people: 3300},
+  {city: "Paris", rent: 1700, salary: 2900, people: 2100},
+  {city: "Berlin", rent: 1250, salary: 3100, people: 3700},
+  {city: "Vienna", rent: 950, salary: 2800, people: 1900}
+], shares: map(range(16), i => {name: "Item " + text(i + 1), share: 16 - i}) }}>
+  <Col class="gap-4 p-4">
+    <Heading>Charts at their edges</Heading>
+    <Grid cols={2} class="gap-4">
+      <Chart type="scatter" label="Rent against salary, by city size" data={local.cities} x="salary" y="rent" size="people" height="sm" />
+      <Chart type="pie" label="Sixteen shares, the tail folded" data={local.shares} x="name" y="share" legend height="sm" />
+      <Chart type="bar" label="Nothing yet" data={[]} x="month" y="value" height="xs" />
+      <Stat label="Open tickets" value={null} caption="Still loading" />
+    </Grid>
+  </Col>
+</View>

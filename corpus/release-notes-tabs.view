@@ -1,0 +1,31 @@
+<View version="0.1" title="Release notes" local={{ release: "4.2" }}>
+  <Tabs bind={local.release}>
+    <Tab label="4.2"><Text>Faster search and a new export menu.</Text></Tab>
+    <Tab label="4.1"><Text>Shared folders and comments.</Text></Tab>
+    <Tab label="4.0"><Text>A new editor.</Text></Tab>
+    <Tab label="3.9"><Text>Dark theme.</Text></Tab>
+    <Tab label="3.8"><Text>Offline mode.</Text></Tab>
+    <Tab label="3.7"><Text>Keyboard shortcuts.</Text></Tab>
+    <Tab label="3.6"><Text>Templates.</Text></Tab>
+    <Tab label="3.5"><Text>Calendar view.</Text></Tab>
+    <Tab label="3.4"><Text>Two-step sign-in.</Text></Tab>
+    <Tab label="3.3"><Text>Faster start.</Text></Tab>
+  </Tabs>
+  <Row>
+    <Badge>search</Badge><Badge>export</Badge><Badge>menus</Badge><Badge>performance</Badge><Badge>sharing</Badge><Badge>comments</Badge><Badge>editor</Badge><Badge>themes</Badge>
+  </Row>
+  <Row>
+    <Text class="flex-1">Changes-since-the-last-release-of-the-desktop-and-the-web-apps-listed-by-area</Text>
+    <Button>Download</Button>
+  </Row>
+  <ScrollArea height="sm">
+    <Text>Search: results show as you type.</Text>
+    <Text>Search: filters by owner and date.</Text>
+    <Text>Export: PDF, CSV and Markdown.</Text>
+    <Text>Export: a whole folder at once.</Text>
+    <Text>Menus: shortcuts beside each item.</Text>
+    <Text>Menus: recent items first.</Text>
+    <Text>Performance: lists of thousands scroll smoothly.</Text>
+    <Text>Performance: the app opens in under a second.</Text>
+  </ScrollArea>
+</View>

@@ -7,7 +7,7 @@
 
 use ui::{
     AnyElement, Context, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, ParentElement,
-    Role, StatefulInteractiveElement, Styled, Window,
+    Role, StatefulInteractiveElement, Styled, TestSupportExt, Window,
     component::{
         FocusTrapElement, Sizable,
         button::{Button, ButtonVariants},
@@ -43,6 +43,7 @@ impl ViewPane {
             self.start_budget();
             let layer = self.take_layer();
             let kids: Vec<AnyElement> = self.kids(id, &frame, window, cx);
+            let footer = self.dialog_footer(id, &frame, window, cx);
             let inside = std::mem::replace(self.contain_layer_mut(), layer);
             self.in_dialog = false;
             self.forms = outer_forms;
@@ -108,6 +109,8 @@ impl ViewPane {
                     .overflow_y_scroll()
                     .child(body),
             );
+            // The footer stays below the content that scrolls.
+            let card = card.children(footer);
             let mut scrim = div()
                 .id(self.eid_as("ds", id, &frame))
                 .absolute()
@@ -167,6 +170,11 @@ impl ViewPane {
             }
         };
         let focus = self.ask_focus(cx);
+        let cancel = self
+            .contain
+            .ask_cancel
+            .get_or_insert_with(|| cx.focus_handle())
+            .clone();
         let ok = Button::new("contained-ok").label(ask.ok.clone());
         let ok = match ask.tone {
             Tone::Danger => ok.danger(),
@@ -200,6 +208,7 @@ impl ViewPane {
                     .gap_2()
                     .child(
                         Button::new("contained-cancel")
+                            .track_focus(&cancel)
                             .outline()
                             .label(ask.cancel.clone())
                             .on_click(cx.listener(reply(false))),
@@ -257,7 +266,7 @@ impl ViewPane {
             .notes
             .clone()
             .into_iter()
-            .map(|(n, text, tone)| {
+            .map(|(n, text, tone, _)| {
                 let color = match tone {
                     Tone::Success => t.success,
                     Tone::Warning => t.warning,
@@ -270,6 +279,7 @@ impl ViewPane {
                     .id(ui::ElementId::Name(
                         format!("contained-note-box-{n}").into(),
                     ))
+                    .test_support()
                     .role(Role::Alert)
                     .aria_label(text.clone())
                     .occlude()

@@ -8,6 +8,7 @@ use std::rc::Rc;
 use ui::{
     AnyElement, Context, Div, ElementId, IntoElement, ParentElement, Styled,
     component::{link::Link, v_flex},
+    div,
 };
 use views_ir::NodeId;
 use views_runtime::Frame;
@@ -54,6 +55,14 @@ impl ViewPane {
             expandable,
             open,
         }
+    }
+
+    /// A `Text` or `Heading` with no text (no children, only spaces, only expressions that
+    /// give nothing): no box, no line and no gap, so what follows sits where it would if the
+    /// node were absent. The node keeps its ID; it shows again when its text comes.
+    pub(crate) fn empty_text(&mut self) -> AnyElement {
+        self.watch_cut = None;
+        div().hidden().into_any_element()
     }
 
     /// Clamp the text box `e` and, when the text is cut or open, put the link under it.
