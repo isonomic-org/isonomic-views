@@ -14,6 +14,16 @@ pane state keyed by the paragraph's `(node ID, loop instance)` and the `Link` no
 on its link as text streams in. `ViewPane::focused_link(window)` and
 `ViewPane::link_ring_shown()` are test hooks (`#[doc(hidden)]`).
 
+## The focus when its button goes
+
+Each `Button`'s focus is pane state keyed by its `(node ID, loop instance)`, the same handle
+every frame it is drawn. When the button that has the focus is not drawn in a frame (an edit,
+a stream, an `if` or a loop took it out), the focus moves to the next button the last frame
+drew that this frame draws too, in document order, or else to the one before it, so the
+keyboard does not fall back to the start of the window. A frame cut short by the render budget
+moves nothing. Buttons inside a dialog or menu keep the focus by that surface's own rules
+([renderer-overlays.md](renderer-overlays.md)) and are not moved from.
+
 ## Copying table rows
 
 Each text the renderer draws records, as it paints, the part of it that is selected and, in a
@@ -42,3 +52,13 @@ A press on a `Button` neither clears the text selection nor starts a new one, so
 that works on the selected text still finds it; the button acts as usual. A press on text or
 on the view's background still clears or replaces the selection. Other controls (checkboxes,
 switches, tabs) still clear it.
+
+## A selection while the view changes
+
+Text that streams in below a selection is not selected, and the selection is kept; rows added
+to a `For` before the selected text keep the selection on the same text. Selected text that
+held an end of the selection and is no longer drawn in its place (a row removed from a list, an
+item replaced by another) clears the selection, so it never lands on other text. Selected text
+between the ends that leaves (a hidden `If`) drops out: the ends stay and copy no longer gives
+it. A drag that starts on a button selects nothing and does not press it; a drag that leaves
+the window keeps extending to the nearest text.

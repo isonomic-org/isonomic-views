@@ -27,6 +27,7 @@ mod listen;
 mod load;
 pub mod markdown;
 mod pattern;
+mod rate;
 mod request;
 mod request_end;
 mod rules;

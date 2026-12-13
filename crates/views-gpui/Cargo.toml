@@ -315,3 +315,11 @@ harness = false
 [[test]]
 name = "kbd"
 harness = false
+
+[[test]]
+name = "selection_change"
+harness = false
+
+[[test]]
+name = "clamp_change"
+harness = false

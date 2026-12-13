@@ -50,6 +50,7 @@ mod icon;
 mod image;
 mod inline;
 mod kbd;
+mod keep_focus;
 mod keys;
 mod layout;
 mod markdown;
@@ -75,7 +76,7 @@ mod widgets;
 #[cfg(feature = "headless")]
 pub mod headless;
 
-pub use budget::FrameClock;
+pub use budget::{FrameClock, FrameReport};
 pub use embed::ViewEvent;
 #[doc(hidden)]
 pub use inline::LinkLook;
@@ -84,7 +85,7 @@ pub use slot::SlotContent;
 pub use style::{Appearance, appearance, set_appearance};
 #[doc(hidden)]
 pub use table::{TablePart, TableView};
-pub use views_ir::{Diagnostic, Edit, EditError, Limits, NodeId, Patch, Severity};
+pub use views_ir::{Diagnostic, Edit, EditError, LimitKind, Limits, NodeId, Patch, Severity};
 pub use views_runtime::SlotRequest;
 pub use views_runtime::{
     Ask, Change, DenyAll, Effect, FixtureHost, Host, HostError, Listener, ListenerId, MemoryStore,
