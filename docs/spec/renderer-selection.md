@@ -21,7 +21,8 @@ every frame it is drawn. When the button that has the focus is not drawn in a fr
 a stream, an `if` or a loop took it out), the focus moves to the next button the last frame
 drew that this frame draws too, in document order, or else to the one before it, so the
 keyboard does not fall back to the start of the window. A frame cut short by the render budget
-moves nothing.
+moves nothing. Buttons inside a dialog or menu keep the focus by that surface's own rules
+([renderer-overlays.md](renderer-overlays.md)) and are not moved from.
 
 ## Copying table rows
 
