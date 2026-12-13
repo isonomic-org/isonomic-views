@@ -62,13 +62,23 @@ impl ViewPane {
                 match effect {
                     Effect::Notify { text, tone } => {
                         self.overlays.0 += 1;
-                        self.contained_note(text, tone, cx);
+                        let (shown, run) = self.note_run(&text, tone, cx);
+                        self.contained_note(shown, tone, run, cx);
                     }
                     Effect::Confirm(ask) => {
                         self.overlays.1 += 1;
                         self.asked = true;
+                        // A danger question starts on Cancel, so Enter does not destroy.
+                        let f = match ask.tone {
+                            Tone::Danger => self
+                                .contain
+                                .ask_cancel
+                                .get_or_insert_with(|| cx.focus_handle())
+                                .clone(),
+                            _ => self.ask_focus(cx),
+                        };
                         self.contain.ask = Some(ask);
-                        self.ask_focus(cx).focus(window, cx);
+                        f.focus(window, cx);
                     }
                     _ => {}
                 }
@@ -97,6 +107,7 @@ impl ViewPane {
             match effect {
                 Effect::Notify { text, tone } => {
                     self.overlays.0 += 1;
+                    let (text, run) = self.note_run(&text, tone, cx);
                     window.defer(cx, move |window, cx| {
                         let kind = match tone {
                             Tone::Success => NotificationType::Success,
@@ -111,6 +122,8 @@ impl ViewPane {
                         } else {
                             Notification::new().message(text)
                         };
+                        // The same text again replaces the one shown: it has the same id.
+                        let note = note.id1::<ViewPane>(ui::ElementId::Integer(run));
                         crate::style::fit_notifications(window, cx);
                         window.push_notification(note.with_type(kind), cx);
                     });

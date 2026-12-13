@@ -192,10 +192,45 @@ fn every_labelled_control_has_its_label_as_its_accessible_name() {
     assert!(missing.is_empty(), "no accessible name on {missing:?}");
 }
 
+/// Given a view, when its diagnostics are read on many frames, then the validator ran once;
+/// each chunk streamed in and each edit runs it once more, and the report follows the source.
+fn the_validator_runs_once_per_version() {
+    let mut s = Shown::open(r#"<View version="0.1"><Txt>a</Txt>"#, 720., 600.);
+    let read = |s: &mut Shown| {
+        let pane = s.pane.clone();
+        s.cx.update(|cx| {
+            let p = pane.read(cx);
+            (p.diagnostics().len(), p.validations())
+        })
+    };
+    let (n, first) = read(&mut s);
+    assert!(n > 0);
+    for _ in 0..5 {
+        s.frames();
+        assert_eq!(read(&mut s), (n, first));
+    }
+    s.append("<Text>b</Text></View>");
+    let (_, after) = read(&mut s);
+    assert_eq!(after, first + 1);
+    assert_eq!(read(&mut s).1, after);
+    let pane = s.pane.clone();
+    s.cx.update(|cx| {
+        pane.update(cx, |p, cx| {
+            p.set_source(r#"<View version="0.1"><Text>a</Text></View>"#, cx)
+        })
+    });
+    s.frames();
+    assert_eq!(read(&mut s), (0, after + 1));
+}
+
 fn main() {
     run(
         "streamed",
         &[
+            (
+                "the_validator_runs_once_per_version",
+                the_validator_runs_once_per_version,
+            ),
             (
                 "a_section_marked_open_is_open_after_streaming",
                 a_section_marked_open_is_open_after_streaming,

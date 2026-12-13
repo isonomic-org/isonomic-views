@@ -4,7 +4,8 @@
 //! Display components.
 
 use ui::{
-    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window,
+    AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, TestSupportExt, Window,
     component::{
         Icon, Sizable, avatar::Avatar, h_flex, skeleton::Skeleton, spinner::Spinner, tag::Tag,
         v_flex,
@@ -15,7 +16,7 @@ use views_expr::Value;
 use views_ir::Node;
 use views_runtime::Frame;
 
-use crate::{ViewPane, style};
+use crate::{ViewPane, kbd, style};
 
 impl ViewPane {
     pub(crate) fn display(
@@ -40,30 +41,48 @@ impl ViewPane {
                     Some("accent") => Tag::primary(),
                     _ => Tag::secondary(),
                 };
-                match label {
-                    Some(styled) => tag.small().child(styled),
-                    None => tag.small().child(t),
-                }
-                .into_any_element()
+                // In a row narrower than its text the badge shrinks, keeps to one line and
+                // ends in an ellipsis; its name stays the whole text.
+                let text = div().min_w_0().truncate();
+                let text = match label {
+                    Some(styled) => text.child(styled),
+                    None => text.child(t),
+                };
+                tag.small()
+                    .flex_shrink(1.)
+                    .min_w_0()
+                    .overflow_hidden()
+                    .child(text)
+                    .into_any_element()
             }
             "Kbd" => {
                 let t = self.rt.text(id, frame);
                 self.note(id, frame, &t);
-                // Key caps drawn from theme tokens; each key of a chord gets its own cap.
+                // Key caps drawn from theme tokens; each key of a keystroke gets its own cap,
+                // and the keystrokes of a sequence stand a little further apart. The whole
+                // shortcut is one element, named in words.
+                let strokes = kbd::strokes(&t);
+                let spoken = kbd::spoken(&strokes);
                 h_flex()
-                    .gap_1()
-                    .children(t.split(['-', '+']).filter(|k| !k.is_empty()).map(|k| {
-                        div()
-                            .px_1p5()
-                            .min_w(style::key_cap_width())
-                            .text_center()
-                            .rounded(theme.radius * 0.5)
-                            .border_1()
-                            .border_color(theme.border)
-                            .bg(theme.secondary)
-                            .text_xs()
-                            .font_family(theme.mono_font_family.clone())
-                            .child(key_label(k))
+                    .id(self.eid(id, frame))
+                    .test_support()
+                    .role(ui::Role::Label)
+                    .aria_label(spoken)
+                    .gap_2()
+                    .children(strokes.into_iter().map(|keys| {
+                        h_flex().gap_1().children(keys.into_iter().map(|k| {
+                            div()
+                                .px_1p5()
+                                .min_w(style::key_cap_width())
+                                .text_center()
+                                .rounded(theme.radius * 0.5)
+                                .border_1()
+                                .border_color(theme.border)
+                                .bg(theme.secondary)
+                                .text_xs()
+                                .font_family(theme.mono_font_family.clone())
+                                .child(kbd::cap(&k))
+                        }))
                     }))
                     .into_any_element()
             }
@@ -245,18 +264,5 @@ impl ViewPane {
                     .into_any_element()
             }
         }
-    }
-}
-
-fn key_label(k: &str) -> String {
-    match k.to_ascii_lowercase().as_str() {
-        "cmd" | "command" => "⌘".into(),
-        "shift" => "⇧".into(),
-        "alt" | "option" => "⌥".into(),
-        "ctrl" | "control" => "⌃".into(),
-        "enter" | "return" => "↵".into(),
-        "escape" | "esc" => "esc".into(),
-        other if other.len() == 1 => other.to_uppercase(),
-        other => other.to_string(),
     }
 }

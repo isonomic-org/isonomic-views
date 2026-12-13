@@ -19,8 +19,9 @@ Area specs:
 | Node map, IDs, patches, limits | [spec/ir.md](spec/ir.md) | views-ir |
 | State, bindings, actions, host | [spec/runtime.md](spec/runtime.md), [spec/runtime-time.md](spec/runtime-time.md), [spec/runtime-requests.md](spec/runtime-requests.md), [spec/runtime-shared.md](spec/runtime-shared.md) | views-runtime |
 | Pointer and keyboard events | [spec/runtime-events.md](spec/runtime-events.md) | views-runtime |
+| Forms | [spec/runtime-forms.md](spec/runtime-forms.md) | views-runtime |
 | Catalog, schema, guide, validator | [spec/catalog.md](spec/catalog.md) | views-catalog |
-| Renderer and playground | [spec/renderer.md](spec/renderer.md), [spec/renderer-limits.md](spec/renderer-limits.md), [spec/renderer-fields.md](spec/renderer-fields.md), [spec/renderer-layout.md](spec/renderer-layout.md), [spec/renderer-feedback.md](spec/renderer-feedback.md), [spec/renderer-overlays.md](spec/renderer-overlays.md), [spec/renderer-host.md](spec/renderer-host.md), [spec/renderer-tables.md](spec/renderer-tables.md), [spec/renderer-charts.md](spec/renderer-charts.md), [spec/renderer-selection.md](spec/renderer-selection.md), [spec/renderer-names.md](spec/renderer-names.md), [spec/renderer-tools.md](spec/renderer-tools.md) | views-gpui, views-playground |
+| Renderer and playground | [spec/renderer.md](spec/renderer.md), [spec/renderer-limits.md](spec/renderer-limits.md), [spec/renderer-fields.md](spec/renderer-fields.md), [spec/renderer-layout.md](spec/renderer-layout.md), [spec/renderer-feedback.md](spec/renderer-feedback.md), [spec/renderer-overlays.md](spec/renderer-overlays.md), [spec/renderer-host.md](spec/renderer-host.md), [spec/renderer-tables.md](spec/renderer-tables.md), [spec/renderer-charts.md](spec/renderer-charts.md), [spec/renderer-selection.md](spec/renderer-selection.md), [spec/renderer-text.md](spec/renderer-text.md), [spec/renderer-names.md](spec/renderer-names.md), [spec/renderer-tools.md](spec/renderer-tools.md) | views-gpui, views-playground |
 | Create and update operations | [artifact-contract.md](artifact-contract.md) | (contract for the chat runtime) |
 
 What an HTML block can do that a view cannot yet, and the order of that work:
@@ -47,7 +48,13 @@ xtask             screenshots, report, guide generation, dependency allow-list.
 
 The first six crates do not depend on the UI framework and build and test anywhere. They
 contain no network, file or process access; CI checks their dependency closure against an
-allow-list (`cargo xtask deps`).
+allow-list (`cargo xtask deps`). They stand in layers, `views-expr` < `views-markup` <
+`views-ir` < `views-runtime` < `views-catalog`: each depends (normal, build or dev) only on the
+workspace crates before it, so `views-expr` depends on none, and the same task fails otherwise.
+`cargo xtask tidy` (also run by `deps`) reads every text file, the branch name and the pull
+request's title and text for a private key, an access key or token, a twelve-digit account
+number, a storage address or a path into a home folder; a finding names the place and the rule,
+never the matched text.
 
 Only `ui` names the component library. It re-exports Isonomic UI (`isonomic-ui`) from git at the
 commit in `UI_REF`; an app may patch that git source to its own checkout. Moving `UI_REF` is a

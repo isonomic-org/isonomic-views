@@ -1,10 +1,11 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! `cargo xtask guide`: the authoring guide, the JSON Schema and the icon list, generated
-//! from the catalog into `target/generated`. Each is over the 20 KB file limit, so they are
-//! not committed; `docs/generated.sha256` is, with the SHA-256 of each, and `--check` (and a
-//! test) fails when a change to the catalog or the corpus leaves it stale.
+//! `cargo xtask guide`: the authoring guide in its long and short forms, the JSON Schema and
+//! the icon list, generated from the catalog into `target/generated`. Each is over the 20 KB
+//! file limit, so they are not committed; `docs/generated.sha256` is, with the SHA-256 of
+//! each, and `--check`, the task under CI (one of the required checks) and a test fail when a
+//! change to the catalog or the corpus leaves it stale.
 
 use std::{fs, path::Path};
 
@@ -32,6 +33,10 @@ pub fn outputs(root: &Path) -> Vec<(&'static str, String)> {
     let schema = sorted(views_catalog::json_schema());
     vec![
         ("authoring-guide.txt", views_catalog::authoring_guide(&refs)),
+        (
+            "authoring-guide-short.txt",
+            views_catalog::authoring_guide_short(),
+        ),
         (
             "catalog.schema.json",
             serde_json::to_string_pretty(&schema).unwrap_or_default() + "\n",
@@ -73,16 +78,21 @@ pub fn manifest(outputs: &[(&str, String)]) -> String {
         .collect()
 }
 
-/// Write every file and the committed digests.
-pub fn write(root: &Path) -> bool {
-    let out = outputs(root);
+/// Write every file under `target/generated`, not the digests.
+pub fn write_files(root: &Path) -> bool {
     let dir = root.join(DIR);
     let mut ok = fs::create_dir_all(&dir).is_ok();
-    for (name, text) in &out {
+    for (name, text) in &outputs(root) {
         ok &= fs::write(dir.join(name), text).is_ok();
         println!("wrote {DIR}/{name} ({} bytes)", text.len());
     }
-    ok &= fs::write(root.join(MANIFEST), manifest(&out)).is_ok();
+    ok
+}
+
+/// Write every file and the committed digests.
+pub fn write(root: &Path) -> bool {
+    let mut ok = write_files(root);
+    ok &= fs::write(root.join(MANIFEST), manifest(&outputs(root))).is_ok();
     println!("wrote {MANIFEST}");
     ok
 }
@@ -110,6 +120,22 @@ mod tests {
     #[test]
     fn the_committed_digests_are_not_stale() {
         assert!(check(&crate::root()));
+    }
+
+    #[test]
+    fn the_guide_fits_its_two_budgets() {
+        let out = outputs(&crate::root());
+        let size = |n: &str| out.iter().find(|o| o.0 == n).map_or(0, |o| o.1.len());
+        let long = size("authoring-guide.txt");
+        let short = size("authoring-guide-short.txt");
+        assert!(
+            long > 0 && long < views_catalog::GUIDE_BUDGET,
+            "long form: {long} bytes"
+        );
+        assert!(
+            short > 0 && short < views_catalog::SHORT_GUIDE_BUDGET,
+            "short form: {short} bytes"
+        );
     }
 
     #[test]

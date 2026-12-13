@@ -28,6 +28,7 @@ impl Scope for Env<'_> {
             "data" => Some(Value::map(self.rt.data.borrow().clone())),
             "request" => Some(self.rt.requests.borrow().value()),
             "event" => self.event.cloned(),
+            crate::form_scope::FORM => self.rt.form_scope(self.frame),
             _ => None,
         }
     }

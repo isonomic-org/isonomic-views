@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! `TagInput`: a list of short texts the reader types. Enter, a comma or leaving the field
-//! adds what is typed as a tag; each tag has a button that removes it. The bound value is
-//! the list of tags.
+//! adds what is typed as a tag (a pasted "a, b, c" adds three); each tag has a button that
+//! removes it, and Backspace in the empty field removes the last. The bound value is the list
+//! of tags.
 
 use ui::{
-    AnyElement, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
-    Styled, TestSupportExt, Window,
+    AnyElement, AppContext, Context, Entity, InteractiveElement, IntoElement, KeyDownEvent,
+    ParentElement, Styled, TestSupportExt, Window,
     component::{
         Sizable,
         button::{Button, ButtonVariants},
@@ -88,6 +89,8 @@ impl ViewPane {
                             let rest = rest.trim_start().to_string();
                             st.update(cx, |s, cx| s.set_value(rest, window, cx));
                         }
+                        InputEvent::PressEnter { .. } if super::text::composing(st, window, cx) => {
+                        }
                         InputEvent::PressEnter { .. } if text.trim().is_empty() => {
                             // Nothing typed: Enter is for the form around the field.
                             if !this.flag(id, "disabled", &f) {
@@ -165,6 +168,23 @@ impl ViewPane {
                     .children(chips.collect::<Vec<_>>()),
             )
             .child(field)
+            // Backspace in the empty field takes the last tag out, before the field sees it.
+            .capture_key_down(cx.listener({
+                let f = frame.clone();
+                move |this, ev: &KeyDownEvent, _, cx| {
+                    let k = &ev.keystroke;
+                    if k.key != "backspace"
+                        || k.modifiers.modified()
+                        || !state.read(cx).value().is_empty()
+                    {
+                        return;
+                    }
+                    let tags = held(&this.rt.eval(id, "bind", &f));
+                    if let Some(last) = tags.last() {
+                        this.remove_tag(id, &f, tags.len() - 1, last, cx);
+                    }
+                }
+            }))
             .into_any_element()
     }
 
