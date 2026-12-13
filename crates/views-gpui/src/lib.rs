@@ -58,6 +58,7 @@ mod overlay;
 mod pane;
 mod plot;
 mod render;
+mod scroll_keys;
 mod select;
 mod shared_watch;
 mod sight;

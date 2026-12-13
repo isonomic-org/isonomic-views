@@ -252,7 +252,7 @@ pub const TAB: Component = Component {
         p(
             "value",
             Text,
-            "Value stored in the Tabs bind (default: the label).",
+            "Value stored in the Tabs bind (default: the label); give each tab its own.",
         ),
     ],
     example: "<Tab label=\"Summary\">...</Tab>",

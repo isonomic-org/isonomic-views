@@ -60,9 +60,11 @@ pub struct ViewPane {
     pub(crate) rt: Runtime,
     pub(crate) held: HashMap<StateKey, Held>,
     pub(crate) seen: HashSet<StateKey>,
-    /// UI-only state: selected tab index and, once the reader has pressed one, the open
-    /// accordion sections (by node), per instance.
-    pub(crate) tabs: HashMap<StateKey, usize>,
+    /// UI-only state: the tab the reader pressed and the tab bar's scroll, and, once the
+    /// reader has pressed one, the open accordion sections (by node), per instance.
+    pub(crate) tabs: HashMap<StateKey, crate::containers::TabsState>,
+    /// The tabs not shown in this frame: what is inside them lets go of its state.
+    pub(crate) hidden_tabs: Vec<StateKey>,
     pub(crate) open: HashMap<StateKey, Vec<NodeId>>,
     /// The focus of each accordion section's header.
     pub(crate) heads: HashMap<StateKey, FocusHandle>,
@@ -188,6 +190,7 @@ impl ViewPane {
             held: HashMap::new(),
             seen: HashSet::new(),
             tabs: HashMap::new(),
+            hidden_tabs: vec![],
             open: HashMap::new(),
             heads: HashMap::new(),
             link_hover: None,
@@ -381,6 +384,7 @@ impl Render for ViewPane {
         self.watch_shared(cx);
         self.rt.sync();
         self.seen.clear();
+        self.hidden_tabs.clear();
         self.rows = Rows::default();
         self.shown.clear();
         self.field_notes.clear();

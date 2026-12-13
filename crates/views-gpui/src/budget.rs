@@ -117,8 +117,10 @@ impl ViewPane {
         let cut = self.truncated;
         let (seen, dialogs, popovers, rows) =
             (&self.seen, &self.dialogs, &self.popovers, &self.rows);
+        let hidden = &self.hidden_tabs;
         let live = |k: &StateKey| {
             doc.nodes.contains_key(&k.0)
+                && !in_hidden_tab(doc, hidden, k)
                 && (k.1.0.is_empty()
                     || seen.contains(k)
                     || dialogs.iter().any(|d| d.seen.contains(k))
@@ -172,4 +174,23 @@ impl ViewPane {
         }
         Some(d)
     }
+}
+
+/// Whether `k` is inside a tab not shown in this frame (of the same loop instance, or an
+/// outer one): its panel is not built, so it keeps no state.
+fn in_hidden_tab(doc: &Doc, hidden: &[StateKey], k: &StateKey) -> bool {
+    if hidden.is_empty() {
+        return false;
+    }
+    let mut at = Some(k.0);
+    while let Some(id) = at {
+        if hidden
+            .iter()
+            .any(|(t, inst)| *t == id && k.1.0.starts_with(&inst.0))
+        {
+            return true;
+        }
+        at = doc.nodes.get(&id).and_then(|n| n.parent);
+    }
+    false
 }

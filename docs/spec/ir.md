@@ -129,7 +129,7 @@ guide list all of them.
 | `bad-value` | a literal outside its prop's type, range or options, or an icon name from an expression outside the icon set |
 | `bare-text` | text directly inside a container; wrap it in <Text> |
 | `duplicate-attribute` | an attribute set twice on one tag; the last one wins |
-| `duplicate-key` | rows of a For repeat a key |
+| `duplicate-key` | rows of a For repeat a key, or two tabs of one Tabs share a value |
 | `else-without-if` | an <Else> that does not follow an <If> or an <Else when=...> |
 | `empty` | the view has no root element |
 | `empty-expression` | an empty { } in text |

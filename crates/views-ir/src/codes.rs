@@ -37,7 +37,10 @@ pub const CODES: &[(&str, &str)] = &[
         "duplicate-attribute",
         "an attribute set twice on one tag; the last one wins",
     ),
-    ("duplicate-key", "rows of a For repeat a key"),
+    (
+        "duplicate-key",
+        "rows of a For repeat a key, or two tabs of one Tabs share a value",
+    ),
     (
         "else-without-if",
         "an <Else> that does not follow an <If> or an <Else when=...>",
