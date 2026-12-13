@@ -25,6 +25,9 @@ use crate::{
     store::add_missing,
 };
 
+/// The greatest clock a write may carry; a write from elsewhere past it is ignored.
+pub const MAX_CLOCK: u64 = u64::MAX / 2;
+
 /// Orders writes: by `clock`, then by `replica`.
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -103,7 +106,8 @@ pub struct SyncedStore {
 
 impl SyncedStore {
     /// An empty store for the copy numbered `replica`. Give every copy of a view's shared
-    /// state its own number.
+    /// state its own number, never one an earlier copy used, unless this copy first takes in
+    /// that copy's writes: two writes with the same stamp are taken as one.
     pub fn new(replica: u64) -> SyncedStore {
         SyncedStore {
             replica,
@@ -138,6 +142,11 @@ impl SyncedStore {
         let before = self.value.clone();
         let mut heard = Vec::new();
         for w in writes {
+            // A clock this far on can only be a broken copy; taking it would stop this copy's
+            // own clock.
+            if w.stamp.clock > MAX_CLOCK {
+                continue;
+            }
             self.clock = self.clock.max(w.stamp.clock);
             let path = w.path.clone();
             if self.take(w) {
@@ -187,7 +196,7 @@ impl SyncedStore {
 
     /// Make a write here: stamp it, keep it, queue it for the others and tell the listeners.
     fn local(&mut self, w: impl FnOnce(Stamp) -> Write) {
-        self.clock += 1;
+        self.clock = (self.clock + 1).min(MAX_CLOCK);
         let w = w(Stamp::new(self.clock, self.replica));
         let path = w.path.clone();
         self.take(w.clone());

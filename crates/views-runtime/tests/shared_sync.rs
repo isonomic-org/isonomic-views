@@ -312,3 +312,32 @@ fn two_runtimes_on_linked_copies_converge_after_concurrent_edits() {
     assert_eq!(ra.get(&path("shared.seats")), rb.get(&path("shared.seats")));
     assert_eq!(ra.shared(), rb.shared());
 }
+
+/// Given a write from elsewhere whose clock is past `MAX_CLOCK`, then it is ignored, and the
+/// copy's own next write still wins over what it heard before.
+#[test]
+fn a_write_with_a_runaway_clock_is_ignored() {
+    let mut s = SyncedStore::new(1);
+    let wild = Write::set(
+        path("n"),
+        num(9.0),
+        Stamp::new(views_runtime::MAX_CLOCK + 1, 2),
+    );
+    assert!(!s.receive([wild]));
+    s.receive([Write::set(path("n"), num(1.0), Stamp::new(5, 2))]);
+    s.set(&path("n"), num(2.0));
+    assert_eq!(s.get().at_path(&path("n")), num(2.0));
+    assert_eq!(s.writes()[0].stamp, Stamp::new(6, 1));
+}
+
+/// Given a runtime on a store that tells, when it starts and fills the store with its
+/// starting record, then it has seen that change itself: `sync` finds nothing new.
+#[test]
+fn a_runtime_has_seen_its_own_starting_record() {
+    let rt = runtime(
+        "<View version=\"0.1\" shared={{ n: 1 }}><Text>{shared.n}</Text></View>",
+        SyncedStore::handle(1),
+    );
+    let _ = rt.get(&path("shared.n"));
+    assert!(!rt.sync());
+}
