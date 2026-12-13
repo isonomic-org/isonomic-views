@@ -119,7 +119,9 @@ Inline tags: `Strong`, `Em`, `Underline`, `Strike`, `Mono` and `Link` style part
 The children policy `Inline` (Text, Heading and the inline tags themselves) takes text,
 `{expressions}` and inline tags; any other element inside is `invalid-child`. A style tag
 directly inside a container is `misplaced` with a hint to wrap it in `<Text>`; `Link` also
-stands alone. A `Link` inside another `Link`, at any depth, is `invalid-child`. The list of
+stands alone. A `Link` inside another `Link`, at any depth, is `invalid-child`. A `Link` whose
+words read as a web address naming another site than its literal `to` opens is a `bad-value`
+warning (`docs.example.test` opening `https://elsewhere.test`). The list of
 inline tags is the runtime's (`INLINE_TAGS`), so the two cannot drift; the schema has it as
 `$defs/inline`.
 

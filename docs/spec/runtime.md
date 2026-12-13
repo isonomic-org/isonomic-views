@@ -134,7 +134,10 @@ or state the host put there. `Runtime::fit_text` and `cut_text` give the same cu
 
 `notify` gives `Effect::Notify { text, tone }` for the renderer to show. The tone is `info`,
 `success`, `warning` or `danger`; anything else is `info`. One action list shows at most
-`MAX_NOTICES` (3), and a text is cut to `MAX_NOTICE_CHARS` (240).
+`MAX_NOTICES` (3), and a text is cut to `MAX_NOTICE_CHARS` (240). Lists nobody pressed (`onLoad`,
+`onTick`) show at most `MAX_UNASKED_NOTICES_PER_MINUTE` (12) notices and start at most
+`MAX_UNASKED_QUERIES_PER_MINUTE` (60) queries in a minute of host time; past that the action
+is a refused host request (an `action` warning; a refused query drops the rest of its list).
 
 `confirm` gives `Effect::Confirm(Ask)` and holds the rest of the list, with its loop variables
 and its `event`, until `Runtime::answer(agree)`. Agreeing runs the rest (which may ask again);

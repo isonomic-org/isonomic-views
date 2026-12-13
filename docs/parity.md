@@ -124,7 +124,7 @@ actions and the host. It does not mean running arbitrary code.
 | Right to left, zoom, reduced motion | | no | follow the host's settings |
 | Streaming, state kept across edits, limits, sandbox | Yes | yes | (ahead of HTML blocks) |
 | Export as image or PDF | Offscreen PNG in tools only | part | `ViewPane` export for the host |
-| 2,000-node view at 60 frames a second | 24.2 ms on the software renderer | part | measure on a real GPU, then virtualize long lists |
+| 2,000-node view at 60 frames a second | 24.2 ms on the software renderer; `views-report` prints the frame rate while state changes | part | measure on a real GPU, then virtualize long lists |
 
 ## Order of work
 

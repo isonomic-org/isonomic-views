@@ -142,6 +142,8 @@ pub struct Runtime {
     pub(crate) unasked: Cell<bool>,
     /// The time of this frame and the timers that are shown.
     pub(crate) clock: RefCell<crate::clock::Clock>,
+    /// What lists nobody pressed did lately, for their limits.
+    pub(crate) flood: RefCell<crate::flood::Flood>,
     /// The forms whose last submit was stopped, by a field or by having too many fields.
     pub(crate) stopped: RefCell<crate::form::Stopped>,
     /// What the host answered for each image name.
@@ -181,6 +183,7 @@ impl Runtime {
             loaded: Cell::new(false),
             unasked: Cell::new(false),
             clock: RefCell::default(),
+            flood: RefCell::default(),
             stopped: RefCell::default(),
             images: RefCell::new(BTreeMap::new()),
             over_cap: Cell::new(false),

@@ -42,6 +42,10 @@ name = "live"
 harness = false
 
 [[test]]
+name = "baseline"
+harness = false
+
+[[test]]
 name = "select"
 harness = false
 

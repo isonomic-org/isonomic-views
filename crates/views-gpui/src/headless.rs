@@ -36,6 +36,20 @@ pub fn context() -> HeadlessAppContext {
     cx
 }
 
+/// The font families the theme draws with that the text system does not have. A shot made
+/// without one falls back on another font and moves every glyph, so a run stops instead.
+pub fn missing_fonts(cx: &mut HeadlessAppContext) -> Vec<String> {
+    cx.update(|cx| {
+        let t = crate::style::tokens(cx);
+        let have = cx.text_system().all_font_names();
+        [t.font_family, t.mono_font_family]
+            .into_iter()
+            .map(|f| f.to_string())
+            .filter(|f| !have.iter().any(|h| h == f))
+            .collect()
+    })
+}
+
 /// Render `source` at `width` logical pixels wide in light or dark, then crop to content.
 pub fn render(
     cx: &mut HeadlessAppContext,
@@ -145,6 +159,58 @@ pub fn render_after(
         truncated,
         build_us: (first_build, second_build),
     })
+}
+
+/// Draw `source` once, then `frames` more frames, calling `change` with the runtime and the
+/// frame's number before each: how a view keeps up while its state changes. The time of
+/// each of those frames, in microseconds, in order. Light theme, a window `width` wide.
+pub fn changing_frames(
+    cx: &mut HeadlessAppContext,
+    source: &str,
+    width: f32,
+    host: Rc<dyn Host>,
+    frames: usize,
+    change: &dyn Fn(&views_runtime::Runtime, usize),
+) -> Result<Vec<u128>, String> {
+    cx.update(|cx| crate::style::set_appearance(crate::style::Appearance::Light, cx));
+    let src = source.to_string();
+    let (handle, pane) = cx
+        .update(|cx| {
+            ui::open_window(
+                WindowOptions {
+                    window_bounds: Some(WindowBounds::Windowed(Bounds {
+                        origin: Default::default(),
+                        size: size(px(width), px(1600.0)),
+                    })),
+                    focus: false,
+                    show: false,
+                    ..Default::default()
+                },
+                cx,
+                |_, cx| {
+                    cx.new(|_| {
+                        ViewPane::with_host(&src, host, MemoryStore::handle(), Limits::default())
+                    })
+                },
+            )
+        })
+        .map_err(|e| e.to_string())?;
+    cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+        .map_err(|e| e.to_string())?;
+    cx.run_until_parked();
+    let mut out = Vec::with_capacity(frames);
+    for i in 0..frames {
+        let t = Instant::now();
+        cx.update(|cx| change(pane.read(cx).runtime(), i));
+        cx.update_window(handle, |_, window, cx| {
+            window.refresh();
+            window.render_frame(cx)
+        })
+        .map_err(|e| e.to_string())?;
+        out.push(t.elapsed().as_micros());
+    }
+    let _ = cx.update_window(handle, |_, window, _| window.remove_window());
+    Ok(out)
 }
 
 /// Trim trailing rows that are plain background, keeping a margin.

@@ -72,6 +72,8 @@ mod tooltip;
 mod widgets;
 
 #[cfg(feature = "headless")]
+pub mod baseline;
+#[cfg(feature = "headless")]
 pub mod headless;
 
 pub use budget::FrameClock;

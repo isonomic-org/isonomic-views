@@ -315,6 +315,13 @@ impl Runtime {
                 message: Some(crate::load::UNASKED.into()),
             });
         }
+        if let Some(message) = self.flooded(name) {
+            return Ok(Effect::Host {
+                request: name.to_string(),
+                ok: false,
+                message: Some(message),
+            });
+        }
         if let Some(msg) = crate::action_args::too_many(name, args.len()) {
             return Err(msg);
         }

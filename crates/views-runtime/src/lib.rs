@@ -19,6 +19,7 @@ mod checked;
 mod clock;
 mod colors;
 mod figures;
+mod flood;
 mod form;
 mod host;
 mod image;
@@ -49,6 +50,7 @@ pub use figures::{
     Delta, FORMATS, Trend, format_or_text, format_value, progress_text, progress_value, ring_value,
     series_color, stat_delta, stat_text,
 };
+pub use flood::{MAX_UNASKED_NOTICES_PER_MINUTE, MAX_UNASKED_QUERIES_PER_MINUTE};
 pub use form::{FORM_FIELDS, MAX_FORM_FIELDS, TOO_MANY_FIELDS_TEXT};
 pub use host::{DenyAll, FixtureHost, Host, HostError};
 pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};
