@@ -21,7 +21,7 @@ Area specs:
 | Pointer and keyboard events | [spec/runtime-events.md](spec/runtime-events.md) | views-runtime |
 | Forms | [spec/runtime-forms.md](spec/runtime-forms.md) | views-runtime |
 | Catalog, schema, guide, validator | [spec/catalog.md](spec/catalog.md) | views-catalog |
-| Renderer and playground | [spec/renderer.md](spec/renderer.md), [spec/renderer-limits.md](spec/renderer-limits.md), [spec/renderer-fields.md](spec/renderer-fields.md), [spec/renderer-layout.md](spec/renderer-layout.md), [spec/renderer-feedback.md](spec/renderer-feedback.md), [spec/renderer-overlays.md](spec/renderer-overlays.md), [spec/renderer-host.md](spec/renderer-host.md), [spec/renderer-tables.md](spec/renderer-tables.md), [spec/renderer-selection.md](spec/renderer-selection.md), [spec/renderer-names.md](spec/renderer-names.md), [spec/renderer-tools.md](spec/renderer-tools.md) | views-gpui, views-playground |
+| Renderer and playground | [spec/renderer.md](spec/renderer.md), [spec/renderer-limits.md](spec/renderer-limits.md), [spec/renderer-fields.md](spec/renderer-fields.md), [spec/renderer-layout.md](spec/renderer-layout.md), [spec/renderer-feedback.md](spec/renderer-feedback.md), [spec/renderer-overlays.md](spec/renderer-overlays.md), [spec/renderer-host.md](spec/renderer-host.md), [spec/renderer-tables.md](spec/renderer-tables.md), [spec/renderer-selection.md](spec/renderer-selection.md), [spec/renderer-text.md](spec/renderer-text.md), [spec/renderer-names.md](spec/renderer-names.md), [spec/renderer-tools.md](spec/renderer-tools.md) | views-gpui, views-playground |
 | Create and update operations | [artifact-contract.md](artifact-contract.md) | (contract for the chat runtime) |
 
 What an HTML block can do that a view cannot yet, and the order of that work:

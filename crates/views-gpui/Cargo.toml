@@ -313,6 +313,22 @@ name = "overlay_edges"
 harness = false
 
 [[test]]
+name = "odd_text"
+harness = false
+
+[[test]]
+name = "odd_links"
+harness = false
+
+[[test]]
+name = "markdown_stream"
+harness = false
+
+[[test]]
+name = "kbd"
+harness = false
+
+[[test]]
 name = "field_wrapper"
 harness = false
 

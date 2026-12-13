@@ -50,6 +50,7 @@ mod form;
 mod icon;
 mod image;
 mod inline;
+mod kbd;
 mod keep_focus;
 mod keys;
 mod layout;
