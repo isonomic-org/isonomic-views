@@ -15,6 +15,7 @@ mod actions;
 mod ask;
 mod branch;
 mod chart;
+mod chart_tidy;
 mod checked;
 mod clock;
 mod colors;
@@ -47,6 +48,7 @@ pub use branch::Chain;
 pub use chart::{
     ChartData, Series, chart_data, extent, series_of, span_extent, spans, tick_text, ticks,
 };
+pub use chart_tidy::{MAX_SLICES, OTHER, Tidied, chart_is_empty, nearest, sizes_of, tidy};
 pub use clock::{MAX_TIMERS, MIN_TIMER_SECONDS, Time};
 pub use colors::{PALETTE, PICKER_COLORS, offered_colors, picked_color};
 pub use figures::{

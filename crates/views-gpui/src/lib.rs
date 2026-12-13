@@ -29,6 +29,7 @@
 mod budget;
 mod callout;
 mod chart;
+mod chart_hover;
 mod clamp;
 mod contain;
 mod contain_input;
@@ -75,6 +76,7 @@ mod table_keys;
 mod timers;
 mod tooltip;
 mod widgets;
+mod words;
 
 #[cfg(feature = "headless")]
 pub mod headless;

@@ -301,6 +301,11 @@ pub fn slider_value_width() -> Pixels {
     px(UNIT * 10.)
 }
 
+/// Digits of one width, so a number that ticks does not jitter sideways.
+pub fn tabular() -> ui::FontFeatures {
+    ui::FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]))
+}
+
 /// The radius that makes any box fully round.
 pub fn round() -> Pixels {
     px(9999.)

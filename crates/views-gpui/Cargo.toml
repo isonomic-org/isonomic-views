@@ -313,6 +313,14 @@ name = "overlay_edges"
 harness = false
 
 [[test]]
+name = "chart_edges"
+harness = false
+
+[[test]]
+name = "theme_switch"
+harness = false
+
+[[test]]
 name = "odd_text"
 harness = false
 

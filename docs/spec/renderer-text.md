@@ -1,4 +1,7 @@
-# Renderer: odd text, streamed Markdown, `Kbd` and `Badge`
+# Renderer: text
+
+Part of the renderer spec ([renderer.md](renderer.md)): odd text, streamed Markdown, `Kbd`,
+`Badge`, selecting text, clamped text and text with inline tags.
 
 ## Empty text
 
@@ -35,3 +38,67 @@ with a capital first letter. The shortcut is one element with the label role, na
 
 In a row narrower than its text a `Badge` shrinks, keeps to
 one line and ends in an ellipsis; it never draws past the row.
+
+## Selecting text
+
+Text drawn from `Text`, `Heading`, inline paragraphs, `Code`, `Stat`, `List`, `Card` titles,
+`Callout` titles and text, and `Table` cells is a `Selectable` (`select.rs`): styled text that registers with the window's text
+selection, which the library's window root draws and copies from. Each one registers from paint
+and is numbered by where it paints, as the library's own text is, so one drag runs across blocks
+and copy gives the text top to bottom with a line break between blocks. The selection colour is
+the `selection` token. A drag over text gives the view the focus, so the copy shortcut reaches
+the window. The pointer is a text cursor over selectable text and a hand over a link; a press
+and release on a link follows it only when no text was selected on the way. `select-none` on any
+element turns selection off for its subtree and `select-text` turns it back on. A double
+click selects a word, a triple click the block, and a shift-click extends the selection (by
+words after a double click), as the window's selection does for all text. Labels of
+controls are not selectable. `Markdown` is the library's text view, selectable by default, and
+takes its place in the same order; `select-none` leaves it out as it does other text; its links
+and pictures go through the host ([renderer-host.md](renderer-host.md)). Links by keyboard,
+copying table rows, select all and presses that keep the selection are in
+[renderer-selection.md](renderer-selection.md).
+
+## Clamped text
+
+`lines={N}` on `Text` and `Heading`, and the `line-clamp-N` class on any element, cut the text
+inside after N lines with an ellipsis (`clamp.rs`). The framework cuts by wrapped lines, so the
+last line kept is as full as it is in the whole text and reaches the edge. A `lines` value that is not a whole
+number from 1 to 10 is no clamp. With `expandable`, the text element reports after each paint
+whether it was cut; when it was, a link under the text ("Show more", or `more`) shows all of
+it, and then reads "Show less" (or `less`). Text that fits gets no link; the link comes and
+goes as the pane is resized across the cut and as words stream in; a link inside the text past
+the cut cannot be reached; each row of a `For` opens on its own. The open state is renderer state per instance,
+like an open accordion section. Selecting and copying give the text as it is drawn.
+The `truncate` class keeps the text of its subtree to one line, cut with an ellipsis; with
+`lines` as well the text is cut after that one line, and opened with `expandable` it is still
+one line.
+
+## Text with inline tags
+
+`Text`, `Heading` and a `Link` with inline tags inside draw `Runtime::runs` as one styled text
+element, so the sentence wraps as a whole: bold, italic, underline, strike-through and the
+monospaced family are styles on ranges of it. Text without inline tags is a plain string. Link
+ranges take clicks (`onClick`, else `Host::open(to)`), show the pointer cursor, and have a hover and
+a pressed look from the link tokens in `style.rs`. Which link the pointer is over or pressing is
+pane state keyed by `(node ID, loop instance)` and the `Link` node; `ViewPane::link_look(link)`
+reads it as `LinkLook::Rest`, `Hover` or `Pressed` (both test hooks, `#[doc(hidden)]` and outside
+the stable API). The text asks for the hand as it paints, and the paragraph's own element asks for
+it too while one of its links is under the pointer, so the hand holds over the gaps inside a link
+and a test can read it from the element's snapshot. A release outside a paragraph lets go only of a
+link pressed in that paragraph, so a link stays pressed while other linked paragraphs see the
+release. A table row takes no click from the release that followed a link in one of its cells.
+
+The same runs draw a `Callout`'s text, each item of a `List` with children (on the item's
+frame, so a link's actions see `item`), each cell of a table `Column` of text and inline tags
+(on the row's frame), a `Card`'s `Title` and a `Stat`'s `Label` (links drawn as text). The
+callout is drawn by the engine in the library's alert layout and tone colours
+(`style::callout_colors`), with the role `note`: its title is selectable on its own line before
+the text. `Badge` and `Button` labels take the style runs as styled text that is not
+selectable and never a link; a button with styled text is named by its plain text.
+
+Cursors: every control a reader presses is the library's and shows the pointing hand, and the
+arrow when disabled; text fields show the text cursor (a `CodeInput` on its boxes' row).
+`tests/cursors.rs` checks each one by its element ID (button, link, checkbox, switch, segmented
+control, radio, tab, accordion header, menu and popover buttons, the link that opens clamped
+text). The library does not register a rating's stars or a date picker's field for lookup, so
+those two are not checked there; both are `pressable` in the library's source.
