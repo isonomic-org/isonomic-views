@@ -65,7 +65,9 @@ corpus view and across mixed random changes under tight limits. The work is that
 patches, plus copying the child lists of the parents they touch and the map's list of
 diagnostics. Patches that do not lead to `next` are caught when the maps then differ in size,
 and the whole map is taken instead (`fallbacks`, hidden, counts it); builds with debug
-assertions also check that the maps are equal. A cached value whose formula changed is still recomputed
+assertions also check that the maps are equal. A value cached in a row of a loop also
+keeps the source of the loops around it (`each`, `rows`, `items`, `as`, `index`, `key`): once
+that changes the value is not used, so every row reads the item it has now. A cached value whose formula changed is still recomputed
 on next use, as before. `doc_work` (hidden; for tests) counts the nodes and table entries
 updates looked at: one row streamed into a view of over 2,000 nodes costs `apply` 10, against
 3,500 for `set_doc`.

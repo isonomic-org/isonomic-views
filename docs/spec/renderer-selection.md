@@ -42,3 +42,13 @@ A press on a `Button` neither clears the text selection nor starts a new one, so
 that works on the selected text still finds it; the button acts as usual. A press on text or
 on the view's background still clears or replaces the selection. Other controls (checkboxes,
 switches, tabs) still clear it.
+
+## A selection while the view changes
+
+Text that streams in below a selection is not selected, and the selection is kept; rows added
+to a `For` before the selected text keep the selection on the same text. Selected text that
+held an end of the selection and is no longer drawn in its place (a row removed from a list, an
+item replaced by another) clears the selection, so it never lands on other text. Selected text
+between the ends that leaves (a hidden `If`) drops out: the ends stay and copy no longer gives
+it. A drag that starts on a button selects nothing and does not press it; a drag that leaves
+the window keeps extending to the nearest text.

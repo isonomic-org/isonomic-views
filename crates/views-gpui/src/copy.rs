@@ -8,7 +8,7 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use ui::{
-    ClipboardItem, Context, FocusHandle, KeyDownEvent, Window,
+    App, ClipboardItem, Context, EntityId, FocusHandle, KeyDownEvent, SharedString, Window,
     base::{TextSelection, TextSelectionHandle, input::Copy},
 };
 
@@ -36,6 +36,8 @@ impl CellAt {
 /// One selectable text as the last paint drew it.
 pub(crate) struct Painted {
     pub handle: TextSelectionHandle,
+    /// The text it drew.
+    pub text: SharedString,
     pub cell: Option<CellAt>,
     /// The part of its text that is selected, empty when none is.
     pub selected: String,
@@ -59,9 +61,32 @@ pub(crate) struct SelState {
 }
 
 impl SelState {
-    /// A new frame paints its texts again.
-    pub fn begin_frame(&mut self) {
-        self.painted.borrow_mut().clear();
+    /// A new frame paints its texts again. When selected text that held an end of the
+    /// selection is not drawn again (a row removed from a list, an item replaced), the
+    /// selection clears, so it never lands on other text in its place. Selected text between
+    /// the ends that leaves (a hidden `If`) drops out of the selection on its own.
+    pub fn begin_frame(&mut self, window: &mut Window, cx: &mut App) {
+        let before: Vec<(EntityId, SharedString)> = (self.painted.borrow_mut().drain(..))
+            .filter(|p| !p.selected.is_empty())
+            .map(|p| (p.handle.entity_id(), p.text))
+            .collect();
+        let ends: Vec<(EntityId, SharedString)> =
+            (before.first().into_iter().chain(before.last()).cloned()).collect();
+        if ends.is_empty() {
+            return;
+        }
+        // Once this frame has painted, what it drew is known. A text still drawn in its
+        // place may have grown at its end.
+        let painted = self.painted.clone();
+        window.defer(cx, move |window, cx| {
+            let gone = ends.iter().any(|(id, text)| {
+                !(painted.borrow().iter())
+                    .any(|p| p.handle.entity_id() == *id && p.text.starts_with(text.as_ref()))
+            });
+            if gone {
+                TextSelection::clear(window, cx);
+            }
+        });
     }
 }
 
