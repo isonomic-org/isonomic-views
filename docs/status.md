@@ -2,6 +2,26 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-13 · Shared state pushed to viewers, and copies kept in step (#9)
+
+- `SharedStore` has `subscribe` and `unsubscribe`, with defaults that do nothing, so an
+  existing store still compiles and is still read at the start of each frame. A listener hears
+  a `Change` (path and version) on every change. `MemoryStore` tells its listeners.
+- `ViewPane` subscribes on its first frame and unsubscribes when dropped. On a change it runs
+  `Runtime::sync` in a task on the UI thread and asks for a frame only if the version moved,
+  so another viewer's write redraws the pane with no polling and its own costs no extra frame.
+  `Runtime::watch_shared` and `unwatch_shared` give the same to a host that drives a runtime
+  itself.
+- `SyncedStore`: a copy of `shared` kept in step with copies elsewhere, through the host only
+  (`take_outgoing`, `receive`, `writes`); the headless crates still make no connection. The
+  conflict rules are in `docs/spec/runtime-shared.md`: the greater stamp wins per path, a
+  write to a path hides older writes under it, the starting record only fills, and a write
+  heard twice changes nothing. Tests cover crossing writes, shuffled orders, a late copy, two
+  runtimes, and two panes in windows that converge after crossing edits.
+- Deviation: the issue's "store over the engine's document sync" is the host's side. The
+  engine here gives the store and its rules, and the host carries the writes over its own
+  channel. Saving shared state, and who may write it, stay with the host.
+
 ## 2026-12-13 · Web address and phone fields (#57)
 
 - `TextField` takes `type="url"` and `type="tel"` besides `text`, `password`, `email` and

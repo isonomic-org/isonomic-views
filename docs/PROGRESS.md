@@ -108,7 +108,7 @@ pointer, as those files do.
 | A request refused as one too many is cancelled with the host | #168 | merged (#191) |
 | The demo's end-to-end run on every push to main (pushes replace only earlier pushes) | | merged (#189) |
 | `TextField type="url"` and `type="tel"`, closing parity 4c | #57 | this branch |
-| Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
+| Shared state pushed to viewers: change notices, `SyncedStore` with conflict rules | #9 | this branch |
 
 ## Open tasks, in order
 
@@ -128,7 +128,7 @@ pointer, as those files do.
 3. CI cleanup, optional: both repositories are public, so the sibling checkout no longer needs
    the `UI_DEPLOY_KEY` secret. The workflow copy stays identical to the SDK's, so change it
    there first. Deleting the secret or the deploy key is Omar's call.
-4. #9 when the engine has a shared-state store.
+4. #9 is done on the engine side here (`docs/spec/runtime-shared.md`); the app carries writes.
 5. The 2,000-node view draws in 24.2 ms on the software renderer. Measure on a real Mac (the
    test machine is a 2020 Intel MacBook Pro) before optimizing.
 6. Parity with HTML blocks: work down "Order of work" in docs/parity.md, one issue per step

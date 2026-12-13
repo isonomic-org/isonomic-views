@@ -7,6 +7,13 @@ workspace shares one version.
 
 ### Added
 
+- `SharedStore::subscribe` and `unsubscribe` (defaults that do nothing, so existing stores
+  compile unchanged), `Change`, `Listener` and `ListenerId`: a store tells its viewers of each
+  change, and `ViewPane` redraws on it without polling. `MemoryStore` tells its listeners.
+  `Runtime::watch_shared` and `unwatch_shared`.
+- `SyncedStore`, `Write`, `WriteKind` and `Stamp`: a copy of `shared` kept in step with
+  copies in other processes through the host, with conflict rules for writes that cross
+  (`docs/spec/runtime-shared.md`).
 - `TextField type="url"` and `type="tel"`: a web address and a phone number field, which tell
   the platform's autofill and assistive technology what they hold.
 
