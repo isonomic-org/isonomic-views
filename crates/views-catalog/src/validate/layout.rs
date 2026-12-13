@@ -56,3 +56,19 @@ pub(super) fn check_grid(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
         }
     }
 }
+
+/// An `Image` or a `Slot` with both `ratio` and `height`: the ratio sets the box, so the
+/// height is `ignored-prop`.
+pub(super) fn check_ratio(n: &Node, out: &mut Vec<Diagnostic>) {
+    if (n.is("Image") || n.is("Slot")) && n.has("ratio") && n.has("height") {
+        out.push(
+            Diagnostic::new(
+                "ignored-prop",
+                Severity::Warning,
+                format!("<{}> ratio sets the box, so height is ignored", n.tag),
+            )
+            .on(n)
+            .hint("remove height, or ratio"),
+        );
+    }
+}

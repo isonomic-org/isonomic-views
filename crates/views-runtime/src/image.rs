@@ -182,28 +182,39 @@ impl Runtime {
     }
 
     /// The host's bytes for one image name, asked once per name. A URL or a path is refused
-    /// without asking.
+    /// without asking, and so are bytes over [`MAX_IMAGE_BYTES`]. A picture whose header
+    /// declares more than [`crate::MAX_IMAGE_PIXELS`], or a GIF or WebP cut short, is refused
+    /// before any decoder sees it (`limit-image`). An SVG keeps only what its own bytes hold.
     fn ask_image(&self, name: &str) -> Result<Arc<[u8]>, HostError> {
         if is_location(name) {
             return Err(HostError::Denied("a URL or path as an image".into()));
         }
+        if let Some(known) = self.images.borrow().get(name) {
+            return known.clone();
+        }
+        let answer = match self.host.image(name) {
+            Ok(b) if b.len() > MAX_IMAGE_BYTES => Err(HostError::Failed(format!(
+                "image '{name}' is larger than {} MB",
+                MAX_IMAGE_BYTES / (1024 * 1024)
+            ))),
+            Ok(b) => crate::picture::vet(b).map_err(|r| {
+                self.limited.borrow_mut().insert(name.to_string());
+                HostError::Failed(r.message(name))
+            }),
+            Err(e) => Err(e),
+        };
         self.images
             .borrow_mut()
-            .entry(name.to_string())
-            .or_insert_with(|| match self.host.image(name) {
-                Ok(b) if b.len() > MAX_IMAGE_BYTES => Err(HostError::Failed(format!(
-                    "image '{name}' is larger than {} MB",
-                    MAX_IMAGE_BYTES / (1024 * 1024)
-                ))),
-                other => other,
-            })
-            .clone()
+            .insert(name.to_string(), answer.clone());
+        answer
     }
 
     /// The warning for a refused image on node `id`.
     fn image_refused(&self, id: NodeId, name: &str, e: &HostError) -> Diagnostic {
         let code = if is_location(name) {
             "url-not-allowed"
+        } else if self.limited.borrow().contains(name) {
+            "limit-image"
         } else {
             "host-denied"
         };
@@ -220,5 +231,16 @@ impl Runtime {
     /// Forget the host's answers, so the next frame asks again (after a grant changed).
     pub fn forget_images(&self) {
         self.images.borrow_mut().clear();
+        self.limited.borrow_mut().clear();
+    }
+
+    /// Forget only the images the host denied or failed to give, so the next frame asks
+    /// for those again; granted images are kept. True when there was any to forget.
+    pub fn forget_refused_images(&self) -> bool {
+        let mut images = self.images.borrow_mut();
+        let before = images.len();
+        let limited = self.limited.borrow();
+        images.retain(|name, a| a.is_ok() || limited.contains(name));
+        before != images.len()
     }
 }

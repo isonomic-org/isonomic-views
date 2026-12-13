@@ -146,6 +146,8 @@ pub struct Runtime {
     pub(crate) stopped: RefCell<crate::form::Stopped>,
     /// What the host answered for each image name.
     pub(crate) images: RefCell<BTreeMap<String, Result<ImageBytes, crate::HostError>>>,
+    /// The image names refused by a size or shape limit rather than by the host.
+    pub(crate) limited: RefCell<std::collections::BTreeSet<String>>,
     /// The last write was refused by a limit on the size of state (see `size.rs`).
     pub(crate) over_cap: Cell<bool>,
     /// The last action stored a text cut to the text limit (see `fit.rs`).
@@ -183,6 +185,7 @@ impl Runtime {
             clock: RefCell::default(),
             stopped: RefCell::default(),
             images: RefCell::new(BTreeMap::new()),
+            limited: RefCell::default(),
             over_cap: Cell::new(false),
             text_cut: Cell::new(false),
         };

@@ -68,6 +68,10 @@ pub const CODES: &[(&str, &str)] = &[
         "nesting deeper than the depth limit is dropped",
     ),
     (
+        "limit-image",
+        "an image too large or cut short to draw safely; a placeholder takes its place",
+    ),
+    (
         "limit-list",
         "a list longer than the list limit; only the first items are shown",
     ),

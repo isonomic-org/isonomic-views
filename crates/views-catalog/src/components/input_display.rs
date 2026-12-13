@@ -438,9 +438,10 @@ pub const SLOT: Component = Component {
     role: "group",
     children: Children::None,
     parent: None,
-    doc: "Content the host draws and edits itself, such as rich text. A map, a media player \
-          or an embedded page is a Slot too: there is no tag for them. Shown only when the \
-          host grants it; otherwise a notice takes its place.",
+    doc: "Content the host draws and edits itself, such as rich text. A map, a video or \
+          audio player, or an embedded document or page is a Slot too: there is no tag for \
+          them. Name it, label it, and give it a height or a ratio. Shown only when the host \
+          grants it; otherwise a notice that names its label takes its place.",
     props: &[
         p(
             "name",
@@ -455,13 +456,19 @@ pub const SLOT: Component = Component {
             "Space to keep while the host has nothing to show (default sm).",
         ),
         p(
+            "ratio",
+            Enum(RATIOS),
+            "Width to height of the box, kept before and after the content comes. Instead \
+             of height.",
+        ),
+        p(
             "label",
             Text,
             "Accessible name of the content, not drawn. When the host does not show it, the \
              notice names it.",
         ),
     ],
-    example: "<Slot name=\"notes\" label=\"Meeting notes\" />",
+    example: "<Slot name=\"intro-video\" label=\"Introduction\" ratio=\"16/9\" />",
 };
 
 pub const TOOLTIP: Component = Component {

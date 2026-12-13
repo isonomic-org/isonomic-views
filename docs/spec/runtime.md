@@ -269,8 +269,11 @@ screenshots and the playground.
 bytes, once per name; the answer is kept until `forget_images`. A denial or failure is a
 `host-denied` diagnostic on the node. A name that is a location (`is_location`: a URL, an
 address, a path; see [renderer-host.md](renderer-host.md)) is `url-not-allowed` and never
-reaches the host. Bytes over `MAX_IMAGE_BYTES` (8 MB) are refused. `FixtureHost::with_image`
-grants an image in tests.
+reaches the host. Bytes over `MAX_IMAGE_BYTES` (8 MB) are refused. Before any decoder sees
+them, a picture whose header declares more than `MAX_IMAGE_PIXELS` (16 million) and a GIF or
+WebP that ends before its last block are refused with `limit-image`; an SVG keeps only what its
+own bytes hold (outside `href`s and `@import`s are taken out). `forget_refused_images` forgets
+only the names the host refused. `FixtureHost::with_image` grants an image in tests.
 Pictures in `Markdown` and followed links: [renderer-host.md](renderer-host.md).
 
 ## Slots

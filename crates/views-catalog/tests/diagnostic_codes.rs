@@ -158,7 +158,7 @@ const THROUGH_VARIABLES: &[(&str, &str, &[&str])] = &[
     (
         "views-runtime/src/image.rs",
         "code",
-        &["url-not-allowed", "host-denied"],
+        &["url-not-allowed", "limit-image", "host-denied"],
     ),
     ("views-ir/src/build.rs", "d.code", &[]),
     (

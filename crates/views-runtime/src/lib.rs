@@ -26,6 +26,7 @@ mod keys;
 mod listen;
 mod load;
 mod pattern;
+mod picture;
 mod request;
 mod request_end;
 mod rules;
@@ -59,6 +60,7 @@ pub use keys::{
 pub use listen::{Change, Listener, ListenerId, Listeners};
 pub use load::ON_LOAD;
 pub use pattern::{PATTERNS, pattern_holds, pattern_text};
+pub use picture::MAX_IMAGE_PIXELS;
 pub use request::{MAX_WAITING, Reply, Request};
 pub use rules::{
     CODE_LENGTH, MAX_CODE_LENGTH, Problem, REQUIRED_TEXT, code_digits, code_length, day_of,
