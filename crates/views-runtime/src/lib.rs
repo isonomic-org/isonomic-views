@@ -20,6 +20,7 @@ mod clock;
 mod colors;
 mod figures;
 mod form;
+mod form_scope;
 mod host;
 mod image;
 mod keys;

@@ -149,11 +149,25 @@ pub struct Runtime {
     pub(crate) over_cap: Cell<bool>,
     /// The last action stored a text cut to the text limit (see `fit.rs`).
     pub(crate) text_cut: Cell<bool>,
+    /// The node whose formula or action list is being worked out: `form` is read from the
+    /// form around it (see `form_scope.rs`).
+    pub(crate) at: Cell<Option<NodeId>>,
+    /// A form's `form` record is being worked out: a formula it reads gets null for `form`.
+    pub(crate) in_form_scope: Cell<bool>,
 }
 
 type ImageBytes = std::sync::Arc<[u8]>;
 
 pub(crate) const STATE_ROOTS: [&str; 4] = ["local", "shared", "data", "request"];
+
+/// Whether a formula with these names reads the `form` of the form around it, not a loop
+/// variable of that name.
+fn reads_form(deps: &BTreeSet<String>, frame: &Frame) -> bool {
+    frame.var(crate::form_scope::FORM).is_none()
+        && deps
+            .iter()
+            .any(|d| d.split('.').next() == Some(crate::form_scope::FORM))
+}
 
 impl Runtime {
     pub fn new(doc: Doc, host: Rc<dyn Host>, store: SharedHandle, limits: Limits) -> Runtime {
@@ -184,6 +198,8 @@ impl Runtime {
             images: RefCell::new(BTreeMap::new()),
             over_cap: Cell::new(false),
             text_cut: Cell::new(false),
+            at: Cell::new(None),
+            in_form_scope: Cell::new(false),
         };
         let mut rt = rt;
         rt.set_doc(doc);
@@ -334,7 +350,10 @@ impl Runtime {
             }
             Ok(e) => {
                 self.evals.set(self.evals.get() + 1);
-                match self.run(e, frame, None) {
+                let outer = self.at.replace(Some(id));
+                let got = self.run(e, frame, None);
+                self.at.set(outer);
+                match got {
                     Ok(v) => {
                         self.errors.borrow_mut().remove(&err_key);
                         v
@@ -349,6 +368,10 @@ impl Runtime {
                 }
             }
         };
+        // What `form` holds follows every field of the form: worked out again each time.
+        if reads_form(&p.deps, frame) {
+            return value;
+        }
         let mut deps = self.state_deps(&p.deps, frame);
         deps.extend(frame.deps.iter().cloned());
         let shallow = frame.shallow.clone();
@@ -424,7 +447,12 @@ impl Runtime {
     /// Evaluate a prop in a frame without caching (used for per-item keys).
     fn eval_in(&self, id: NodeId, prop: &str, frame: &Frame) -> Value {
         match self.parsed(id, prop).as_deref().map(|p| &p.expr) {
-            Some(Ok(e)) => self.run(e, frame, None).unwrap_or_default(),
+            Some(Ok(e)) => {
+                let outer = self.at.replace(Some(id));
+                let v = self.run(e, frame, None).unwrap_or_default();
+                self.at.set(outer);
+                v
+            }
             _ => self
                 .doc
                 .nodes

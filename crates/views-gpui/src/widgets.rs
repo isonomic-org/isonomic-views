@@ -156,6 +156,7 @@ impl ViewPane {
                 if n.tag == "Checkbox" {
                     let mut e = Checkbox::new(self.eid(id, frame))
                         .checked(checked)
+                        .indeterminate(self.flag(id, "indeterminate", frame))
                         .label(label)
                         .disabled(disabled)
                         .on_click(on);
