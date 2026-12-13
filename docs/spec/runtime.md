@@ -51,7 +51,9 @@ told apart by their count, so each keeps its own values and component state, and
 carries one `duplicate-key` warning. Inside another loop the warning stays while any row of the
 outer loop repeats a key, and clears once none does or those rows leave. `Runtime::evals` counts
 cache misses; a test asserts that moving a slider re-evaluates exactly the one binding that
-reads it.
+reads it. `each` that is null repeats nothing, without a word (data still loading); a record,
+a number or a text repeats nothing and is a `bad-value` warning on the loop, with a hint to use
+`range(n)`, `keys(r)` or `values(r)`. A table's `rows` is read the same way.
 
 A new document reaches the runtime two ways. `set_doc(doc)` takes a whole map and looks at all
 of it. `apply(next, patches)` takes the patches an `Artifact` change returned together with

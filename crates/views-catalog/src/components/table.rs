@@ -16,7 +16,7 @@ pub const TABLE: Component = Component {
     role: "table",
     children: Children::Only(&["Column"]),
     parent: None,
-    doc: "Rows of records in columns. Column children set the columns and may draw components in their cells; without them, `columns` does. A reader sorts by clicking a sortable header (up, down, then back to the order of `rows`) and steps through pages when `pageSize` is set. With onRowClick, the rows take the keyboard focus: Up, Down, Home and End move, Enter runs it. Cells cut long text to one line.",
+    doc: "Rows of records in columns. Column children set the columns and may draw components in their cells; without them, `columns` does. A reader sorts by clicking a sortable header (up, down, then back to the order of `rows`) and steps through pages when `pageSize` is set. With onRowClick, the rows take the keyboard focus: Up, Down, Home and End move, Enter runs it. Cells cut long text to one line; columns keep a least width, and a table wider than its box scrolls sideways.",
     props: &[
         p("rows", List, "List of records.").required(),
         p(

@@ -63,8 +63,11 @@ fn a_number_format_writes_numbers_and_leaves_the_rest() {
     .iter()
     .map(|v| cell_text(v, "number"))
     .collect();
-    assert_eq!(shown[..4], ["1,234", "12", "true", ""]);
-    assert!(!shown[4].is_empty(), "NaN is written, not dropped");
+    assert_eq!(
+        shown,
+        ["1,234", "12", "true", "", ""],
+        "NaN is a blank cell"
+    );
 }
 
 #[test]
