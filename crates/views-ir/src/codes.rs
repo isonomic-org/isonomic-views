@@ -27,7 +27,7 @@ pub const CODES: &[(&str, &str)] = &[
     ("bad-class", "a class word that is not an allowed utility"),
     (
         "bad-value",
-        "a literal outside its prop's type, range or options, or an icon name from an expression outside the icon set",
+        "a literal outside its prop's type, range or options; an icon, tone or palette word from an expression outside its set; or chart records that cannot be drawn",
     ),
     (
         "bare-text",
@@ -37,7 +37,10 @@ pub const CODES: &[(&str, &str)] = &[
         "duplicate-attribute",
         "an attribute set twice on one tag; the last one wins",
     ),
-    ("duplicate-key", "rows of a For repeat a key"),
+    (
+        "duplicate-key",
+        "rows of a For repeat a key, or two tabs of one Tabs share a value",
+    ),
     (
         "else-without-if",
         "an <Else> that does not follow an <If> or an <Else when=...>",
@@ -51,8 +54,20 @@ pub const CODES: &[(&str, &str)] = &[
         "an element after the root element; it is ignored",
     ),
     (
+        "field-without-label",
+        "a form field with no label; a screen reader names it only by its kind",
+    ),
+    (
+        "heading-skip",
+        "a heading more than one level below the heading before it",
+    ),
+    (
         "host-denied",
         "the host refused or failed a request for data, an image, a slot or a call",
+    ),
+    (
+        "icon-button-without-label",
+        "a button that shows only an icon and has no name; add a word or a Tooltip",
     ),
     (
         "ignored-prop",
@@ -66,6 +81,10 @@ pub const CODES: &[(&str, &str)] = &[
     (
         "limit-depth",
         "nesting deeper than the depth limit is dropped",
+    ),
+    (
+        "limit-image",
+        "an image too large or cut short to draw safely; a placeholder takes its place",
     ),
     (
         "limit-list",
@@ -107,6 +126,10 @@ pub const CODES: &[(&str, &str)] = &[
         "text or an expression outside the root element; it is ignored",
     ),
     ("root-not-view", "the root element is not <View>"),
+    (
+        "secret-in-shared",
+        "a password field bound to shared state, which everyone sharing the view sees",
+    ),
     (
         "shadowed-name",
         "a loop item, loop index or lambda parameter named like a scope or event; it hides that name there",

@@ -26,6 +26,7 @@ pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
     }
     let parent = n.parent.and_then(|p| doc.nodes.get(&p));
     if n.is("Link") {
+        super::link_text::check(doc, n, out);
         let mut up = parent;
         while let Some(a) = up.filter(|a| is_inline(&a.tag)) {
             if a.is("Link") {

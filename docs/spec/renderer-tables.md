@@ -6,7 +6,8 @@ Part of the [renderer](renderer.md) spec. The props are in the catalog (`Table`,
 ## Table columns
 
 Without `Column` children, `columns` sets the columns: a field name, or a record `{key, label,
-format, align, sortable}`. A column without a `label` is headed by its key. Without `columns`, the
+format, align, sortable}`. A column without a `label` is headed by its key. Without `columns`, or
+with an empty `columns` (as while it streams in), the
 columns are the fields of the first row when it is a record, headed by the field names, with no
 format and left-aligned. A record keeps its fields by name, so they come in name order by bytes
 (`Zone` before `age`, `b10` before `b2`), not in the order written: `{name: "Ada", age: 36}` gives
@@ -24,21 +25,26 @@ cell. Sorting and the filter read cells the same way.
 ## Table data at its edges
 
 - `rows` that is not a list (a number, a text, null, a record) is no rows: the table shows its
-  empty text. A literal that is not a list, `rows="x"`, is also a `bad-value` from the
-  validator.
+  empty text. Null says nothing (data still loading); a number, a text or a record is a
+  `bad-value` warning on the table, "rows: a record is not a list; nothing is repeated", with a
+  hint to use `range(n)`, `keys(r)` or `values(r)`. A literal that is not a list, `rows="x"`, is
+  also a `bad-value` from the validator.
 - A row that is not a record (a number, a text, null, a list) is drawn as a row of blank
   cells, so the row count stays true; it sorts last in every column and the filter never
   keeps it.
 - A row that lacks a column's field, or a path through it, is a blank cell.
+- A cell that holds a record shows its fields as `name: value`, joined by ", "; a list shows
+  its items joined by ", "; a number that is none (NaN) is a blank cell, never "NaN".
 - Mixed types under a format: the values the format takes are formatted, the rest shown as
   written (see below). A sort puts values of one kind together, numbers before text. A total
   takes only the numbers.
-- A table wider than the pane and very long cell text are **cut**: the table is as wide as its
-  container, every column takes an equal share of it, and a cell's text (and a header's) that
-  does not fit is cut to one line with an ellipsis. Rows keep one line height. Selecting a cut
-  cell copies the text as drawn. There is no wrapping and no sideways scroll inside a table; a
-  view that needs to show every column puts the table in a `ScrollArea direction="horizontal"`
-  in a `Row` with a fixed width class.
+- A table wider than the pane **scrolls sideways**: every column takes an equal share of the
+  table's width but never less than 80 pixels (size step 20); when the columns need more than
+  the container gives, the header, the rows and the totals scroll sideways together inside the
+  table's box (a trackpad swipe, or Shift with the wheel), and the page buttons stay put.
+- Very long cell text is **cut**: a cell's text (and a header's) that does not fit its column is
+  cut to one line with an ellipsis. Rows keep one line height. Selecting a cut cell copies the
+  text as drawn.
 
 ## Filter
 
@@ -87,8 +93,11 @@ A total is worked out from the raw numbers and then formatted once, so it can di
 sum of the rounded cells: `0.333`, `0.333` and `0.333` under `number` show `0.33` each and a
 `sum` of `1.00`, not `0.99`. A total covers only the rows the table holds: at most the list limit
 (`max_list`, 500 by default) of `rows`, the same first rows that are drawn. The cut is told
-once per table by the `limit-list` warning on the table, "only the first 500 items are
-shown"; the rows past the cut are in neither the rows nor the totals.
+once per table by the `limit-list` warning on the table, "only the first 500 rows are
+shown", with a hint to page the rows with `pageSize` or show them in a grid the host draws,
+through a `Slot`; the reader sees a muted line under the table, "Showing the first 500 of
+1,204." The rows past the cut are in neither the rows nor the totals. A list built past the
+limit by an expression fails to evaluate; on a table's `rows` that error carries the same hint.
 
 ## A header that stays
 
@@ -131,11 +140,13 @@ text; the marker, the icon and the badge are not. A record with a description an
 shows the description alone. A badge is drawn when its text is not empty, so null hides it
 and `0` shows "0".
 
-The marker is a bullet, or the item's number with `ordered`. A record's `icon`, when it is a
+The marker is a bullet, or the item's number with `ordered`. Numbers sit right-aligned in a
+gutter as wide as the widest number of the list, in digits of one width, so the titles of items
+9, 10 and 100 start at one place. A long title wraps under itself, never under the marker. A record's `icon`, when it is a
 name from the icon list, takes the bullet's place; in an ordered list the number stays and the
 icon follows it. Any other `icon` (a name outside the list, a number, null) leaves the marker
 as it is. When `items` is written as a constant, the validator reports each text `icon` of an
 item record that is not in the icon list as a `bad-value` warning, "items: 'nope' is not a known
 icon", with the hint an `Icon name` gets; an empty or computed name is not checked. `items`
 that is not a list draws as an empty list: the `empty` text, by default "Nothing here yet." At
-most the list limit of items is drawn.
+most the list limit of items is drawn, with the same muted line under them as a cut table.

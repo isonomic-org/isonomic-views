@@ -80,7 +80,7 @@ pub const ACTIONS: &[(&str, &str, &str)] = &[
     (
         "open",
         "open(target)",
-        "Ask the host to open something (a document, a record, a link).",
+        "Ask the host to open a document (doc:<id>), a record (<source>:<id>, as orders:42) or an http, https or mailto address.",
     ),
     (
         "notify",
@@ -172,6 +172,20 @@ impl Runtime {
 
     /// Run `calls` in order. A `confirm` holds what comes after it; a refused one drops it.
     pub(crate) fn run_list(
+        &self,
+        id: NodeId,
+        prop: &str,
+        frame: &Frame,
+        event: &Value,
+        calls: &[Expr],
+    ) -> Vec<Effect> {
+        let outer = self.at.replace(Some(id));
+        let out = self.run_calls(id, prop, frame, event, calls);
+        self.at.set(outer);
+        out
+    }
+
+    fn run_calls(
         &self,
         id: NodeId,
         prop: &str,
@@ -318,11 +332,19 @@ impl Runtime {
                 message: Some(crate::load::UNASKED.into()),
             });
         }
+        if let Some(message) = self.flooded(name) {
+            return Ok(Effect::Host {
+                request: name.to_string(),
+                ok: false,
+                message: Some(message),
+            });
+        }
         if let Some(kind) = crate::rate::Rated::of(name)
             && !(kind == crate::rate::Rated::Question && self.paused.borrow().is_some())
         {
             self.rate_take(kind)?;
         }
+        self.flood_count(name);
         if let Some(msg) = crate::action_args::too_many(name, args.len()) {
             return Err(msg);
         }
@@ -386,7 +408,7 @@ impl Runtime {
                 if target.trim().is_empty() {
                     return Err("there is nothing to open".into());
                 }
-                match self.host.open(&target) {
+                match self.host.open_target(&crate::OpenTarget::new(&target)) {
                     Ok(()) => Ok(Effect::Host {
                         request: format!("open {target}"),
                         ok: true,

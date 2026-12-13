@@ -146,14 +146,23 @@ pub struct Runtime {
     pub(crate) unasked: Cell<bool>,
     /// The time of this frame and the timers that are shown.
     pub(crate) clock: RefCell<crate::clock::Clock>,
+    /// What lists nobody pressed did lately, for their limits.
+    pub(crate) flood: RefCell<crate::flood::Flood>,
     /// The forms whose last submit was stopped, by a field or by having too many fields.
     pub(crate) stopped: RefCell<crate::form::Stopped>,
     /// What the host answered for each image name.
     pub(crate) images: RefCell<BTreeMap<String, Result<ImageBytes, crate::HostError>>>,
+    /// The image names refused by a size or shape limit rather than by the host.
+    pub(crate) limited: RefCell<std::collections::BTreeSet<String>>,
     /// The last write was refused by a limit on the size of state (see `size.rs`).
     pub(crate) over_cap: Cell<bool>,
     /// The last action stored a text cut to the text limit (see `fit.rs`).
     pub(crate) text_cut: Cell<bool>,
+    /// The node whose formula or action list is being worked out: `form` is read from the
+    /// form around it (see `form_scope.rs`).
+    pub(crate) at: Cell<Option<NodeId>>,
+    /// A form's `form` record is being worked out: a formula it reads gets null for `form`.
+    pub(crate) in_form_scope: Cell<bool>,
     /// The last action was skipped by a rate cap.
     pub(crate) rate_hit: Cell<bool>,
     pub(crate) rate: RefCell<crate::rate::Rate>,
@@ -190,10 +199,14 @@ impl Runtime {
             loaded: Cell::new(false),
             unasked: Cell::new(false),
             clock: RefCell::default(),
+            flood: RefCell::default(),
             stopped: RefCell::default(),
             images: RefCell::new(BTreeMap::new()),
+            limited: RefCell::default(),
             over_cap: Cell::new(false),
             text_cut: Cell::new(false),
+            at: Cell::new(None),
+            in_form_scope: Cell::new(false),
             rate_hit: Cell::new(false),
             rate: RefCell::default(),
             last_limit: Cell::new(None),
@@ -348,7 +361,10 @@ impl Runtime {
             }
             Ok(e) => {
                 self.evals.set(self.evals.get() + 1);
-                match self.run(e, frame, None) {
+                let outer = self.at.replace(Some(id));
+                let got = self.run(e, frame, None);
+                self.at.set(outer);
+                match got {
                     Ok(v) => {
                         self.errors.borrow_mut().remove(&err_key);
                         v
@@ -364,6 +380,10 @@ impl Runtime {
                 }
             }
         };
+        // What `form` holds follows every field of the form: worked out again each time.
+        if crate::form_scope::reads_form(&p.deps, frame) {
+            return value;
+        }
         let mut deps = self.state_deps(&p.deps, frame);
         deps.extend(frame.deps.iter().cloned());
         let shallow = frame.shallow.clone();
@@ -449,7 +469,12 @@ impl Runtime {
     /// Evaluate a prop in a frame without caching (used for per-item keys).
     fn eval_in(&self, id: NodeId, prop: &str, frame: &Frame) -> Value {
         match self.parsed(id, prop).as_deref().map(|p| &p.expr) {
-            Some(Ok(e)) => self.run(e, frame, None).unwrap_or_default(),
+            Some(Ok(e)) => {
+                let outer = self.at.replace(Some(id));
+                let v = self.run(e, frame, None).unwrap_or_default();
+                self.at.set(outer);
+                v
+            }
             _ => self
                 .doc
                 .nodes
@@ -510,23 +535,6 @@ impl Runtime {
         }
         self.invalidate(&path.join("."));
         Ok(())
-    }
-
-    /// Two-way binding: write a new value through a node's `bind` prop. A text in it longer
-    /// than the text limit is cut to the limit first, and a `limit-text` warning on the node
-    /// says so until its next write that needs no cut.
-    pub fn write_bind(&self, id: NodeId, frame: &Frame, value: Value) -> Result<(), String> {
-        let p = self.parsed(id, "bind").ok_or("this node has no bind")?;
-        let e = p.expr.as_ref().map_err(|e| e.message.clone())?;
-        let path = e
-            .as_path()
-            .ok_or("bind must name state, like shared.count")?;
-        let path = self
-            .resolve(&path, frame)
-            .map_err(|e| e.unwrap_or_else(|| "bind must name local.* or shared.* state".into()))?;
-        let (value, cut) = self.fit_text(value);
-        self.text_was_cut(id, cut);
-        self.set(&path, value)
     }
 }
 

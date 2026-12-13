@@ -12,7 +12,11 @@ tone. OK or Enter agrees; Cancel, Escape or the dialog closing in any other way 
 each dialog answers once. A question whose dialog the host closed is declined on the next
 frame, so a view is never left waiting. The dialog and the notification are the library's, so
 their buttons keep its cursors, hover and pressed states. A notification fits a narrow window
-([renderer-limits.md](renderer-limits.md)).
+([renderer-limits.md](renderer-limits.md)). The same text and tone again while the last one is
+still shown does not stack a copy: it replaces that notification, with the count after the
+text (`Saved (3)`), and its time starts again (`notes.rs`). In a contained pane a `danger`
+question opens with the focus on Cancel, so Enter declines; over the window the library's
+alert dialog chooses where its focus starts.
 
 `ViewPane::settle(ticket, answer, cx)` is how a host gives the answer to a request it took
 for later: the actions that waited run, their notifications and questions are shown, and the
@@ -30,7 +34,9 @@ the window draws the dialog, with the loop variables the node had, so bindings, 
 component state inside work as in the view; the state its content uses is kept while it is
 open, also inside a `For`. When the reader closes it (close button, Escape, a press outside),
 the pane writes `false` to the bound path and runs `onClose`. `dismissible={false}` removes
-those three ways.
+those three ways. The children of its `DialogFooter`s are drawn in one row at the end,
+below the content, which scrolls when the dialog is taller than the room it has, so the
+footer's buttons stay in sight; the title stays at the top.
 
 When a dialog opens, the focus moves into it once its content has been drawn: to the first
 control of its content, else to the dialog itself; Tab and Shift+Tab go round inside it. When it
@@ -54,9 +60,17 @@ to false. While a `confirm` question is open above, closing waits for the answer
 disabled one, and a menu with no items, draw the button disabled and open nothing. Neither
 asks the host.
 
-A `Menu` reads its items when the button is drawn, expanding `If` and `For`, and hands them
-to the library's dropdown menu: icon, check mark, disabled and the destructive look for
-`tone="danger"`. Choosing an item runs its `onClick` with the loop variables it was read
+A `Menu` reads its items when the button is drawn, expanding `If` and `For` (`menu_lines.rs`),
+and hands them to the library's dropdown menu: icon, check mark, disabled, the key hint of
+`shortcut` in the platform's symbols at the row's end, and the destructive look for
+`tone="danger"`. A `MenuRadio` gives one item per option, the bound one checked. A submenu is
+a row that opens its items beside it on a press or Right; over the window Left gives the keys
+back to the outer menu. A contained menu opens a submenu in place, under its row and
+indented, since the pane may have no room beside it (`contain_menu.rs`): Right, Enter or a
+press on its row opens it (the row reads as expanded) and moves to its first item; Left on
+one of its items, or on its open row, folds it. Choosing an item in a submenu closes every
+level. A `ContextMenu` draws its content, and a right press on it opens the same menu with a
+corner at the pointer (a second right press moves it); a left press opens nothing. Choosing an item runs its `onClick` with the loop variables it was read
 with, and the menu closes. `align="end"` lines the menu up with the button's far edge. Over the window the
 library's menu takes Up, Down, a typed letter, Enter and Escape (which gives the focus back to
 the button); it binds no Home, End or Space. A contained menu takes them all (see

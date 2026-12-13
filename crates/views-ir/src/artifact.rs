@@ -159,10 +159,17 @@ impl Artifact {
     }
 
     /// Whether the last change was [`Artifact::append`]: the source may still be arriving.
-    /// False after [`Artifact::create`], [`Artifact::replace_source`] and a successful
-    /// [`Artifact::apply_edits`].
+    /// False after [`Artifact::create`], [`Artifact::replace_source`], a successful
+    /// [`Artifact::apply_edits`] and [`Artifact::finish`].
     pub fn is_streaming(&self) -> bool {
         self.streaming
+    }
+
+    /// The stream has ended: the source is whole as it stands. Changes neither the source,
+    /// the map nor the version; diagnostics stop waiting for nodes still arriving. A later
+    /// [`Artifact::append`] streams again.
+    pub fn finish(&mut self) {
+        self.streaming = false;
     }
 
     /// Bytes streamed in past the source limit and dropped. Zero until the limit is reached.
@@ -268,6 +275,8 @@ impl Artifact {
 
     /// Update: apply edits in order, each matching exactly once in the text as it stands
     /// after the previous edits. All or nothing: on error the artifact is unchanged.
+    /// While a stream runs the edits apply to the text received so far (a `find` in text
+    /// still to come is [`EditError::NotFound`]), and later chunks append to the edited text.
     /// After a stream was cut at the source limit, the edits apply to the text that was kept
     /// and the cut stays: `dropped` and `limit-source` remain and later chunks are still
     /// dropped. Only [`Artifact::replace_source`] ends a cut.

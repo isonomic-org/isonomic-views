@@ -4,6 +4,8 @@
     <Slot name="notes" label="Meeting notes" height="md" />
     <Text weight="medium">Private draft</Text>
     <Slot name="private-draft" label="Private draft" />
+    <Text weight="medium">Recording</Text>
+    <Slot name="recording" label="Recording" ratio="16/9" />
     <Row>
       <Checkbox bind={local.reviewed} label="Notes reviewed" />
       <Spacer />

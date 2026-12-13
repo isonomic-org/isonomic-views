@@ -107,7 +107,7 @@ fn views_runtime_actions() -> &'static [(&'static str, &'static str, &'static st
     views_runtime::ACTIONS
 }
 
-const RULES: &str = r#"WRITING A VIEW
+pub(crate) const RULES: &str = r#"WRITING A VIEW
 A view is markup. Tags are components, attributes are props.
 - The root is <View version="0.1">. Everything else goes inside it.
 - name="text" is a literal. name={expression} is computed. A bare name means true.
@@ -168,6 +168,10 @@ A view is markup. Tags are components, attributes are props.
   it after the first try, so no flag in state is needed. Write any other rule as a formula:
   error={local.end < local.start ? "Ends before it starts." : null} also stops the submit.
   <Button type="reset"> puts fields bound to local state back to their declared values.
+  <Field label="Size" error={...}> puts a label, help and error around a group of
+  controls that make one value; its error stops a Form's submit too.
+  Inside a Form, formulas read form.valid, form.dirty and form.errors (the lines of the
+  fields that would stop a submit): <Button type="submit" disabled={!form.dirty}>.
   Outside a Form nothing is checked; use isEmail(text) in an error formula there. A Dialog
   or Popover inside a Form is not part of it: give a dialog its own Form.
 - Event props (onClick, onChange, onSubmit) take actions: onClick={set(local.n, local.n + 1); toggle(local.open)}.
@@ -193,10 +197,18 @@ A view is markup. Tags are components, attributes are props.
   Colors, sizes, radii and durations come from tokens; raw values like #ff0000 or p-[13px] are rejected.
 - There is no network, no file access and no script. Images and data come only from the host;
   a view cannot name a URL.
+- <For each={...}> repeats over a list. range(n) repeats a count; keys(r) and values(r) walk a
+  record's fields. A record, a number or a text in each repeats nothing and is reported.
+- Several screens: let the reader pick with <Tabs>, or keep the screen in state and show it
+  with a chain: <If when={local.page == "list"}>...</If><Else when={local.page == "edit"}>
+  ...</Else><Else>...</Else>, with buttons such as onClick={set(local.page, "edit")}. Keep
+  what a screen's fields hold in bound state, so it is still there when the reader comes back.
+- A Table draws at most the list limit of rows and says so under it; page longer data with
+  pageSize, or show it in a grid the host draws, through a <Slot>.
 - Keep views small and readable. Prefer Card, Stat, Table and Chart over hand-built layouts.
 "#;
 
-const LIMITS: &str = r#"
+pub(crate) const LIMITS: &str = r#"
 LIMITS (a view that exceeds them is cut, not rejected)
   2000 nodes, 32 levels of nesting, 256 KB of source, 16 KB per text, 500 list items,
   100000 steps per expression, 10000 elements and 50 ms of rendering per frame.

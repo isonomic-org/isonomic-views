@@ -7,7 +7,14 @@ Part of the [renderer](renderer.md) spec.
 A `Row` lays its children out left to right with a gap of 8 px. With `wrap`, children that do
 not fit move to a new line; lines stack downward with the same gap between them as between
 children, each starts at the row's left edge, and the reading order stays the document order.
-Without `wrap` the children stay on one line.
+Without `wrap` the children stay on one line and share the row: each may shrink below its
+content width (a `w-N` box too), so a row never draws past its pane. A child with `shrink-0`
+keeps its width. `flex-1` also lets its box shrink below its content (`min-w-0`), so a long
+unbroken word inside it leaves its neighbours their natural size.
+
+`h-full` takes the height of a parent of fixed height; with none (a parent as tall as its
+content) it is as tall as its own content, and nothing is reported. A class given twice with
+different values takes the last (`gap-2 gap-4` is a 16 px gap).
 
 A `Col` stacks its children with the same gap. `justify` (`start`, `center`, `end`,
 `between`) distributes them down the column; it shows only when the column is taller than its
@@ -64,6 +71,14 @@ box, so capped boxes side by side share the row. On other elements `max-h-N` cut
 passes the cap. `aspect-W/H` takes one of the ratios `Image ratio` takes and sets the height
 from the width.
 
+## Scrolling
+
+A `ScrollArea` that scrolls down (not `direction="horizontal"` or `"both"`) answers the keys
+while the focus is inside it and no field that takes typing has it: Page Down and Page Up move
+it by 90% of its height, Home and End to its top and bottom. The wheel over it moves only it
+while it can still move that way; at its end the wheel, and those keys, go on to the area or
+the pane around it. Its position is kept across frames, streaming and edits.
+
 ## Stack
 
 A `Stack` draws its children over each other. The first child sets the height, and the
@@ -81,6 +96,24 @@ A press on a tab shows its panel. When the selection changes, the bound value is
 first, then `onChange` runs with the new tab's value as `event`. A press on the tab already
 selected (the one whose value is bound, or the one shown when the value is not bound) changes
 nothing and runs nothing; a write to the bound path by an action runs nothing either.
+
+The bar is one stop in the focus order: Tab reaches the selected tab. Left and Right move the
+focus between tabs (wrapping), Home and End to the first and last, and Enter or Space shows
+the focused tab, as a press does. The next Tab goes on into the panel. (A press with the
+pointer does not move the keyboard focus to the tab: the component library's tab does not
+take it.)
+
+A bound value that matches no tab shows the first tab, or the one the reader last pressed,
+and writes nothing. Not bound, the reader's tab is kept by its node: a tab added or removed
+before it leaves the same tab shown, and when that tab is removed the one now in its place
+shows. Two tabs with the same written value (`value`, else `label`) are a `duplicate-key`
+warning on the later one; a bound value shows the first of them.
+
+A bar wider than its box scrolls sideways inside the box. When the selection changes (and on
+the first frame) the selected tab is scrolled into sight; after that the reader may scroll
+the bar away from it. Only the selected tab's panel is built: what is inside a hidden tab
+keeps no state, so an unbound field there is empty again when its tab shows. Bind it to keep
+what was typed.
 
 ## Accordion
 

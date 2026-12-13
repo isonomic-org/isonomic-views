@@ -7,20 +7,48 @@
 //! names the view for the host and for assistive technology.
 
 use ui::{
-    AnyElement, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement,
+    AnyElement, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement, ScrollHandle,
     StatefulInteractiveElement, Styled, TestSupportExt, Window,
     component::{
         accordion::Accordion,
         tab::{Tab, TabBar},
         v_flex,
     },
-    div,
+    div, px,
 };
 use views_expr::Value;
 use views_ir::NodeId;
 use views_runtime::Frame;
 
 use crate::{ViewPane, style};
+
+/// What the renderer keeps for one `Tabs` instance.
+#[derive(Default)]
+pub(crate) struct TabsState {
+    /// The tab the reader last pressed, by node, and where it stood then.
+    picked: Option<(NodeId, usize)>,
+    /// The scroll of the tab bar, and the tab last brought into sight.
+    scroll: ScrollHandle,
+    revealed: Option<usize>,
+    tries: u8,
+}
+
+/// Scroll the bar the least that shows tab `ix` whole, once its bounds are known. Child
+/// bounds are laid out unscrolled: content at x is on screen at x plus the offset.
+fn reveal(scroll: &ScrollHandle, ix: usize) -> Option<()> {
+    let tab = scroll.bounds_for_item(ix)?;
+    let view = scroll.bounds();
+    let mut off = scroll.offset();
+    if tab.right() + off.x > view.right() {
+        off.x = view.right() - tab.right();
+    }
+    if tab.left() + off.x < view.left() {
+        off.x = view.left() - tab.left();
+    }
+    off.x = off.x.min(px(0.)).max(-scroll.max_offset().x);
+    scroll.set_offset(off);
+    Some(())
+}
 
 impl ViewPane {
     /// The view's title: the root `View`'s `title` as text, trimmed; `None` when there is
@@ -63,18 +91,50 @@ impl ViewPane {
             .rt
             .has(id, "bind")
             .then(|| self.rt.eval(id, "bind", frame).to_text());
+        // A bound value that matches no tab leaves the selection to the reader's last press,
+        // kept by the tab's node so a tab added or removed before it moves nothing; if that
+        // tab is gone, its place, so a neighbour shows.
+        let state = self.tabs.entry(key.clone()).or_default();
         let selected = bound
             .and_then(|b| tabs.iter().position(|t| t.2 == b))
-            .or_else(|| self.tabs.get(&key).copied())
+            .or_else(|| {
+                let (node, ix) = state.picked?;
+                let at = tabs.iter().position(|t| t.0 == node);
+                if let Some(at) = at {
+                    state.picked = Some((node, at));
+                }
+                at.or(Some(ix))
+            })
             .unwrap_or(0)
             .min(tabs.len().saturating_sub(1));
+        // A selected tab out of sight in an overflowing bar scrolls into it, once per change
+        // of selection, so the reader can scroll the bar away from it afterwards.
+        if state.revealed != Some(selected) {
+            match reveal(&state.scroll, selected) {
+                Some(()) => state.revealed = Some(selected),
+                // Not laid out yet: the next frame has its bounds.
+                None if state.tries < 3 && !tabs.is_empty() => {
+                    state.tries += 1;
+                    cx.notify();
+                }
+                None => {}
+            }
+        }
+        let scroll = state.scroll.clone();
+        for (i, t) in tabs.iter().enumerate() {
+            if i != selected {
+                self.hidden_tabs.push((t.0, frame.inst.clone()));
+            }
+        }
         let values: Vec<String> = tabs.iter().map(|t| t.2.clone()).collect();
+        let nodes: Vec<NodeId> = tabs.iter().map(|t| t.0).collect();
         let f = frame.clone();
         let bar = TabBar::new(self.eid(id, frame))
+            .track_scroll(&scroll)
             .selected_index(selected)
             .children(tabs.iter().map(|t| Tab::new().label(t.1.clone())))
             .on_click(cx.listener(move |this, ix: &usize, _, cx| {
-                let Some(v) = values.get(*ix) else {
+                let (Some(v), Some(node)) = (values.get(*ix), nodes.get(*ix)) else {
                     return;
                 };
                 // A press on the tab already selected changes nothing: the bound value, or
@@ -85,7 +145,8 @@ impl ViewPane {
                 } else {
                     *ix == selected
                 };
-                this.tabs.insert((id, f.inst.clone()), *ix);
+                let state = this.tabs.entry((id, f.inst.clone())).or_default();
+                state.picked = Some((*node, *ix));
                 if !same {
                     let v = Value::str(v);
                     if bound {
@@ -100,8 +161,10 @@ impl ViewPane {
             None => div().into_any_element(),
         };
         let class = self.class(id);
-        self.classed(v_flex().w_full().gap_3(), class.as_deref(), cx)
-            .child(bar)
+        // The bar is held to the width of the box, so tabs past it scroll inside the bar
+        // instead of widening the view.
+        self.classed(v_flex().w_full().min_w_0().gap_3(), class.as_deref(), cx)
+            .child(div().w_full().min_w_0().overflow_hidden().child(bar))
             .child(body)
             .into_any_element()
     }

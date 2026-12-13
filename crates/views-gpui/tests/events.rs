@@ -10,8 +10,9 @@
 use std::{rc::Rc, sync::Arc};
 
 use ui::{
-    AnyWindowHandle, AppContext, Bounds, Entity, HeadlessAppContext, WindowBounds, WindowOptions,
-    assets::AllAssets, component::input::InputEvent, px, size, test::TestWindowExt,
+    AnyWindowHandle, AppContext, Bounds, Entity, EntityInputHandler, HeadlessAppContext,
+    WindowBounds, WindowOptions, assets::AllAssets, component::input::InputEvent, px, size,
+    test::TestWindowExt,
 };
 use views_expr::Value;
 use views_gpui::ViewPane;
@@ -179,6 +180,30 @@ fn enter_in_a_field_submits_what_it_holds() {
     s.write("TextField", 0, "second");
     s.key("enter");
     assert_eq!(nums(&s.local("sent")), ["first", "second"]);
+}
+
+/// Enter while an input method composes only commits the composition; the next Enter submits.
+fn enter_while_composing_commits_and_submits_nothing() {
+    let mut s = Shown::new();
+    s.write("TextField", 0, "ka");
+    let pane = s.pane.clone();
+    s.window(move |window, cx| {
+        let p = pane.read(cx);
+        let doc = p.runtime().doc();
+        let id = doc
+            .preorder()
+            .into_iter()
+            .find(|id| doc.nodes[id].tag == "TextField")
+            .expect("field");
+        let input = p.input(id).expect("input");
+        input.update(cx, |i, cx| {
+            i.replace_and_mark_text_in_range(None, "\u{304b}", None, window, cx);
+        });
+    });
+    s.key("enter");
+    assert!(nums(&s.local("sent")).is_empty(), "composing");
+    s.key("enter");
+    assert_eq!(nums(&s.local("sent")).len(), 1, "after the composition");
 }
 
 fn a_text_area_submits_on_the_secondary_enter_only() {
@@ -366,6 +391,10 @@ const TESTS: &[Test] = &[
     (
         "a_disabled_field_submits_nothing",
         a_disabled_field_submits_nothing,
+    ),
+    (
+        "enter_while_composing_commits_and_submits_nothing",
+        enter_while_composing_commits_and_submits_nothing,
     ),
 ];
 
