@@ -14,6 +14,16 @@ pane state keyed by the paragraph's `(node ID, loop instance)` and the `Link` no
 on its link as text streams in. `ViewPane::focused_link(window)` and
 `ViewPane::link_ring_shown()` are test hooks (`#[doc(hidden)]`).
 
+## The focus when its button goes
+
+Each `Button`'s focus is pane state keyed by its `(node ID, loop instance)`, the same handle
+every frame it is drawn. When the button that has the focus is not drawn in a frame (an edit,
+a stream, an `if` or a loop took it out), the focus moves to the next button the last frame
+drew that this frame draws too, in document order, or else to the one before it, so the
+keyboard does not fall back to the start of the window. A frame cut short by the render budget
+moves nothing. Buttons inside a dialog or menu keep the focus by that surface's own rules
+([renderer-overlays.md](renderer-overlays.md)) and are not moved from.
+
 ## Copying table rows
 
 Each text the renderer draws records, as it paints, the part of it that is selected and, in a
