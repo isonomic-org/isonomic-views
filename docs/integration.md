@@ -20,10 +20,21 @@ views-gpui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1
 ui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.0.0" }
 ```
 
-`ui` takes the component library from git at the commit in `UI_REF`. An app that builds the
-library from its own checkout points that git source at it once, in its workspace manifest,
-so one copy is linked (two copies do not resolve); the same stanza serves every crate that
-takes the library from that source:
+`ui` takes the component library from git at the commit in `UI_REF`, at the library's address
+`https://github.com/isonomic-org/isonomic-ui-kit` (the crate is still named `isonomic-ui`). An
+app that builds the library from its own checkout points that git source at it once, in its
+workspace manifest, so one copy is linked (two copies do not resolve); the same stanza serves
+every crate that takes the library from that source:
+
+```toml
+[patch."https://github.com/isonomic-org/isonomic-ui-kit"]
+isonomic-ui = { path = "../isonomic-ui/crates/ui" }
+```
+
+The library's former address, `https://github.com/isonomic-org/isonomic-ui`, redirects to the
+new one, but to cargo each address is a source of its own. An app in which any crate still
+names the former address patches that source too, with the same path, so both resolve to the
+one checkout:
 
 ```toml
 [patch."https://github.com/isonomic-org/isonomic-ui"]
@@ -31,9 +42,9 @@ isonomic-ui = { path = "../isonomic-ui/crates/ui" }
 ```
 
 The checkout must be at the commit in `UI_REF` or a later one that keeps what Views uses.
-`cargo xtask scratch-host` builds such an app next to this repository and checks that it
-resolves to one patched copy (`--build` also compiles it). `CHANGELOG.md` lists what each
-release changes.
+`cargo xtask scratch-host` builds such an app next to this repository, with both stanzas, and
+checks that it resolves to one patched copy (`--build` also compiles it). `CHANGELOG.md` lists
+what each release changes.
 
 ## 1. Set up
 
