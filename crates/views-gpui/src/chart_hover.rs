@@ -29,8 +29,11 @@ pub(crate) struct ChartState {
     pub(crate) hidden: BTreeSet<usize>,
     pub(crate) pointer: Option<Point<Pixels>>,
     /// The canvas's top-left corner and the plot area, as the last paint drew them.
-    pub(crate) area: Rc<Cell<Option<(Point<Pixels>, Bounds<Pixels>)>>>,
+    pub(crate) area: Painted,
 }
+
+/// Where the last paint put a canvas chart: its top-left corner and its plot area.
+pub(crate) type Painted = Rc<Cell<Option<(Point<Pixels>, Bounds<Pixels>)>>>;
 
 /// How much a hidden legend entry keeps of its look.
 const HIDDEN_ENTRY: f32 = 0.6;
