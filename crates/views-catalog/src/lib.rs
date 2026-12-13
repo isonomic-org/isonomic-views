@@ -10,7 +10,9 @@
 
 mod classes;
 mod components;
+mod fixes;
 mod guide;
+mod guide_short;
 mod icons;
 mod report;
 mod schema;
@@ -22,11 +24,14 @@ use serde::Serialize;
 pub use classes::{PATTERNS, PLACES, Utility, at_width, parse_class, resolve_class};
 pub use components::{COMPONENTS, TRACKS};
 pub use guide::authoring_guide;
+pub use guide_short::{GUIDE_BUDGET, SHORT_GUIDE_BUDGET, authoring_guide_short};
 pub use icons::{COMMON_ICONS, icon_hint, icons, is_icon, suggest_icons};
-pub use report::{Report, check, validate, validate_artifact, validate_complete};
+pub use report::{
+    Report, check, content_rules, validate, validate_artifact, validate_complete, with_fixes,
+};
 pub use schema::json_schema;
 pub use tokens::{BREAKPOINTS, PALETTE, SIZES, SPACING, TONES, size_px};
-pub use validate::{HEADING_LEVELS, MAX_LINES, clamp_lines, heading_level};
+pub use validate::{HEADING_LEVELS, MAX_LINES, MAX_MENU_DEPTH, clamp_lines, heading_level};
 pub use views_runtime::PICKER_COLORS;
 
 /// Corpus views (file stems) quoted as examples at the end of the authoring guide.

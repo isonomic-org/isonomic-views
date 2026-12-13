@@ -36,6 +36,25 @@ answered. When a request starts or ends, only the bindings that read that name
 (`request.orders...`, `request["orders"]`) or the whole scope (`keys(request)`) are computed
 again, and only when its `pending` or `error` changed.
 
+## Open targets
+
+`open(target)` hands the host the target's text exactly as evaluated: no trimming, no filtering
+(a number `3` arrives as `3`). The runtime never opens anything itself; the host is the judge.
+With the text it reads the target's kind, `target_kind` (`OpenTarget { kind, text }`), so a
+host can grant records and refuse addresses without a parser of its own:
+
+| Kind | Written form | Example |
+|---|---|---|
+| `Document` | `doc:<id>` | `doc:plan` |
+| `Record` | `<source>:<id>`: a source name (a letter, then letters, digits, `_`, `-`) and an id (letters, digits, `_`, `-`, `.`) | `orders:42` |
+| `Address` | an `http` or `https` URL with a host, or `mailto:` with an `@` | `https://example.test/a?b=1` |
+| `Other` | anything else, also a target with spaces or control characters, or a source that is a URL scheme (`javascript:x`, `file:///x`, `data:...`) | `javascript:x` |
+
+The runtime calls `Host::open_target(&OpenTarget)`, which by default hands the text to
+`Host::open`; a host should refuse `Other`. A refusal is an `action` warning and the list goes
+on; a followed `Link` goes the same way. The validator warns (`bad-value`) on a literal target
+of kind `Other`.
+
 ## Rate caps
 
 Rate caps hold per view over host time, whether a press or a timer started the action: in any

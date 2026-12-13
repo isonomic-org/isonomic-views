@@ -102,3 +102,42 @@ disabled rating takes no press and no key.
 by pointer and by Shift with the arrows, cut, copy, paste, undo and redo, the word and line
 keys and composition by an input method are the library's; the pane keeps the input, its
 focus and its text between frames and writes the state on each change.
+These are tested through the pane: Shift with the arrows selects, cut puts the selection on
+the clipboard, undo and redo (Cmd+Z and Cmd+Shift+Z on macOS, Ctrl+Z and Ctrl+Y elsewhere)
+step through the edits, the word keys (Option or Ctrl with the arrows) and the line keys move
+the caret, and typing replaces a selection. A `TextField` or `TextArea` with no `bind` keeps
+what is typed in it, cut to the text limit, stores nothing and still runs `onChange`.
+
+## Number entry
+
+A `NumberInput` takes, while it is typed, an optional sign first, ASCII digits, commas among
+the digits before the point and at most one point; commas are dropped when the text is read
+(`1,000` is 1000, `-12,345.5` is -12345.5). Anything else (`1e3`, spaces, a second point,
+other digit scripts) is not taken, and the field keeps what it held.
+
+## Select
+
+A `Select` follows its state: a value that is none of its options, null too, shows nothing
+chosen, and a later value that is an option shows it. While its list is open the arrow keys
+move from the chosen option; the state is put back only when it changes.
+
+## Checkbox
+
+`Checkbox indeterminate` draws a dash, partly checked, whatever `bind` holds, and assistive
+technology is told the box is mixed. A press on it stores true. Inside a `Form`, a required
+box that is indeterminate counts as off.
+
+## Field
+
+`Field` draws its `label` (with the mark when `required`), its children top to bottom, and
+under them its help or, while it is not blank, its `error`, as a control's are drawn. The
+children fill its width. The label is the accessible name of a group around the children;
+each control inside keeps its own name.
+
+## Slider
+
+`Slider range` draws two thumbs and stores `{start, end}`, each on the grid of `step`; a
+missing end is the slider's own `min` or `max`, and ends that cross are shown in order. The
+value beside the track reads "20 – 60". `marks` draws points on the track, numbers or records
+`{value, label}`, at most 40, leaving out those outside `min` to `max`. `showValue={false}`
+leaves the value out beside the track, so the track takes the room.

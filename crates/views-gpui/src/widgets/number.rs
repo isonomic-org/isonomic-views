@@ -7,7 +7,7 @@ use ui::{
     AnyElement, AppContext, Context, IntoElement, ParentElement, Styled, Window,
     component::{
         Disableable,
-        input::{InputEvent, InputState, NumberInput, NumberInputEvent, StepAction},
+        input::{InputEvent, InputState, MaskPattern, NumberInput, NumberInputEvent, StepAction},
     },
     div,
 };
@@ -36,19 +36,29 @@ impl ViewPane {
         if !self.held.contains_key(&key) {
             let w = want.clone();
             let state = cx.new(|cx| {
-                let mut s = InputState::new(window, cx).default_value(w);
+                // The field takes what can be a number while it is typed: ASCII digits, a
+                // sign first, one point, and commas between the digits before it, which
+                // are dropped when the text is read ("1,000" is 1000).
+                let mut s = InputState::new(window, cx)
+                    .default_value(w)
+                    .mask_pattern(MaskPattern::None)
+                    .validate(|t, _| number_text(t));
                 // The library steps the text by 1 itself unless it is told not to; leave the
                 // step to the pane, which reads `step`, `min` and `max`.
                 s.set_step(None, window, cx);
                 s
             });
             let f = frame.clone();
-            let change =
-                cx.subscribe_in(&state, window, move |this, st, ev: &InputEvent, _, cx| {
+            let change = cx.subscribe_in(
+                &state,
+                window,
+                move |this, st, ev: &InputEvent, window, cx| {
                     let text = st.read(cx).value().replace(',', "");
                     let n = text.trim().parse::<f64>().ok();
                     match (ev, n) {
                         (InputEvent::Change, Some(n)) => this.set_number(id, &f, n, cx),
+                        (InputEvent::PressEnter { .. }, _)
+                            if super::text::composing(st, window, cx) => {}
                         (InputEvent::PressEnter { .. }, n) => this.number_entered(id, &f, n, cx),
                         (InputEvent::Focus | InputEvent::Blur, _) => {
                             let v = this.rt.eval(id, "bind", &f);
@@ -56,7 +66,8 @@ impl ViewPane {
                         }
                         _ => {}
                     }
-                });
+                },
+            );
             let f = frame.clone();
             let step = cx.subscribe_in(
                 &state,
@@ -111,7 +122,12 @@ impl ViewPane {
             typed.is_none() && ui::Focusable::focus_handle(state.read(cx), cx).is_focused(window);
         // The text is replaced only when it differs from the value's text too: a value finer
         // than the ten decimals shown reads back as another number but is shown as it stands.
-        if typed != cur && shown != want && !(cur.is_none() && shown.is_empty()) && !typing {
+        if typed != cur
+            && shown != want
+            && !(cur.is_none() && shown.is_empty())
+            && !typing
+            && !super::text::marked(&state, window, cx)
+        {
             state.update(cx, |s, cx| s.set_value(want.clone(), window, cx));
         }
         self.note(id, frame, &want);
@@ -174,6 +190,15 @@ impl ViewPane {
             self.fire(id, "onChange", f, v, cx);
         }
     }
+}
+
+/// Whether `t` can be a number while it is typed: an optional sign first, then ASCII digits
+/// with commas between them and at most one point, after which come digits only.
+pub(crate) fn number_text(t: &str) -> bool {
+    let body = t.strip_prefix(['-', '+']).unwrap_or(t);
+    let (whole, frac) = body.split_once('.').unwrap_or((body, ""));
+    whole.chars().all(|c| c.is_ascii_digit() || c == ',')
+        && frac.chars().all(|c| c.is_ascii_digit())
 }
 
 /// How many decimals `n` is written with, if it is written exactly in ten or fewer: 0.1 has

@@ -4,12 +4,11 @@
 //! Choice inputs: sliders, selects and option lists.
 
 use ui::{
-    AnyElement, AppContext, Context, IntoElement, ParentElement, SharedString, Styled, Window,
+    AnyElement, AppContext, Context, IntoElement, SharedString, Window,
     component::{
         IndexPath,
         searchable_list::SearchableVec,
         select::{Select, SelectEvent, SelectState},
-        slider::{Slider, SliderEvent, SliderState},
     },
     div,
 };
@@ -24,90 +23,6 @@ use crate::{
 };
 
 impl ViewPane {
-    pub(super) fn slider_el(
-        &mut self,
-        id: NodeId,
-        frame: &Frame,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let key = self.key(id, frame);
-        let (lo, hi) = self.drawn_range(id, frame, 0.0, 100.0);
-        let step = (self.num(id, "step", frame))
-            .filter(|s| s.is_finite() && *s > 0.0)
-            .unwrap_or(1.0);
-        let cur = self
-            .rt
-            .eval(id, "bind", frame)
-            .as_num()
-            .filter(|n| !n.is_nan())
-            .unwrap_or(lo)
-            .clamp(lo, hi);
-        if !self.held.contains_key(&key) {
-            let state = cx.new(|_| {
-                SliderState::new()
-                    .min(lo as f32)
-                    .max(hi as f32)
-                    .step(step as f32)
-                    .default_value(cur as f32)
-            });
-            let f = frame.clone();
-            let sub = cx.subscribe_in(&state, window, move |this, _, ev: &SliderEvent, _, cx| {
-                let (SliderEvent::Change(v) | SliderEvent::Release(v)) = ev;
-                let (lo, hi) = this.range(id, &f, 0.0, 100.0);
-                let step = (this.num(id, "step", &f))
-                    .filter(|s| s.is_finite() && *s > 0.0)
-                    .unwrap_or(1.0);
-                let v = Value::Num(on_grid(v.start() as f64, lo, hi, step));
-                if this.rt.eval(id, "bind", &f) != v {
-                    let _ = this.rt.write_bind(id, &f, v.clone());
-                    this.fire(id, "onChange", &f, v, cx);
-                }
-            });
-            self.held.insert(
-                key.clone(),
-                Held {
-                    slot: Slot::Slider(state),
-                    _subs: vec![sub],
-                },
-            );
-        }
-        let Some(Held {
-            slot: Slot::Slider(state),
-            ..
-        }) = self.held.get(&key)
-        else {
-            return div().into_any_element();
-        };
-        let state = state.clone();
-        if state.read(cx).value().start() != cur as f32 {
-            state.update(cx, |s, cx| s.set_value(cur as f32, window, cx));
-        }
-        let text = views_expr::fmt_num(cur);
-        self.note(id, frame, &text);
-        let mut slider = Slider::new(&state);
-        if let Some(name) = self.name(id, frame) {
-            slider = slider.accessibility_label(name);
-        }
-        ui::component::h_flex()
-            .w_full()
-            .gap_3()
-            .child(
-                div()
-                    .flex_1()
-                    .child(slider.disabled(self.flag(id, "disabled", frame))),
-            )
-            .child(
-                div()
-                    .min_w(crate::style::slider_value_width())
-                    .text_sm()
-                    .text_right()
-                    .text_color(crate::style::tokens(cx).muted_foreground)
-                    .child(text),
-            )
-            .into_any_element()
-    }
-
     pub(super) fn select_el(
         &mut self,
         id: NodeId,
@@ -172,11 +87,15 @@ impl ViewPane {
             return div().into_any_element();
         };
         let state = state.clone();
-        if state.read(cx).selected_index(cx).map(|i| i.row) != sel
-            && let Some(i) = sel
-        {
+        // Follow the state when it no longer matches the choice the select holds (its
+        // confirmed choice, not the row the keys highlight in the open list): a value that is
+        // none of the options, null too, leaves nothing chosen.
+        let want = sel
+            .and_then(|i| labels.get(i))
+            .map(|l| SharedString::from(l.clone()));
+        if state.read(cx).selected_value() != want.as_ref() {
             state.update(cx, |s, cx| {
-                s.set_selected_index(Some(IndexPath::new(i)), window, cx)
+                s.set_selected_index(sel.map(IndexPath::new), window, cx)
             });
         }
         self.note(

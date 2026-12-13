@@ -417,6 +417,50 @@ pub fn remove_icon() -> IconName {
     IconName::Close
 }
 
+/// The mark at the end of a menu row that opens a submenu: an arrow pointing right, or down
+/// when the submenu is shown open below it.
+pub fn submenu_icon(open: bool) -> IconName {
+    icon(if open {
+        "chevron-down"
+    } else {
+        "chevron-right"
+    })
+    .unwrap_or_else(fallback_icon)
+}
+
+/// A key name as a view writes it (`"ctrl+shift+s"`, `"meta+enter"`, `"ctrl++"`) in the
+/// component library's keystroke text (`"ctrl-shift-s"`, `"cmd-enter"`, `"ctrl-+"`).
+pub fn keystroke(key: &str) -> String {
+    let (mods, last) = match key.strip_suffix("++") {
+        Some(m) => (m, "+"),
+        None => match key.rsplit_once('+') {
+            Some((m, k)) if !k.is_empty() => (m, k),
+            _ => ("", key),
+        },
+    };
+    let mut out: Vec<&str> = mods
+        .split('+')
+        .filter(|m| !m.is_empty())
+        .map(|m| if m == "meta" { "cmd" } else { m })
+        .collect();
+    out.push(last);
+    out.join("-")
+}
+
+/// The key hint at the end of a menu row, drawn as the library's menus draw theirs: the keys
+/// in the platform's own symbols, with no box around them. None for a key it cannot read.
+pub fn key_hint(key: &str) -> Option<ui::AnyElement> {
+    use ui::{IntoElement, Styled as _};
+    let stroke = ui::Keystroke::parse(crate::menu_lines::hint(key)?).ok()?;
+    Some(
+        ui::component::key_hint::KeyHint::new(stroke)
+            .p_0()
+            .flex_nowrap()
+            .border_0()
+            .into_any_element(),
+    )
+}
+
 /// The arrow beside the header of the column a table is sorted by: up, or down for
 /// largest first.
 pub fn sort_icon(desc: bool) -> IconName {

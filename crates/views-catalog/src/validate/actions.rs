@@ -5,7 +5,7 @@
 
 use views_expr::{Expr, Value};
 use views_ir::{Diagnostic, Node, Severity};
-use views_runtime::{ACTIONS, Tone, action_arity};
+use views_runtime::{ACTIONS, TargetKind, Tone, action_arity, target_kind};
 
 use super::{closest, names_in};
 
@@ -62,7 +62,9 @@ pub(super) fn check(n: &Node, prop: &str, src: &str, vars: &[String], out: &mut 
         };
         if let Some(a) = path_arg {
             let root = a.as_path().and_then(|p| p.first().cloned());
-            if !root.is_some_and(|r| r == "local" || r == "shared" || vars.contains(&r)) {
+            if !root.is_some_and(|r| {
+                r == "local" || r == "shared" || (r != super::scope::FORM && vars.contains(&r))
+            }) {
                 out.push(bad(
                     n,
                     format!("{prop}: {name}() needs a local.* or shared.* path"),
@@ -104,6 +106,23 @@ pub(super) fn check(n: &Node, prop: &str, src: &str, vars: &[String], out: &mut 
                 None => format!("use one of {}", Tone::NAMES.join(", ")),
             });
             out.push(d);
+        }
+        if let ("open", [Expr::Lit(Value::Str(t))]) = (name.as_str(), args.as_slice())
+            && !t.trim().is_empty()
+            && target_kind(t) == TargetKind::Other
+        {
+            out.push(
+                Diagnostic::new(
+                    "bad-value",
+                    Severity::Warning,
+                    format!(
+                        "{prop}: open(\"{t}\") is not a document, a record or an address; \
+                         the host refuses it"
+                    ),
+                )
+                .on(n)
+                .hint("write doc:<id>, <source>:<id> or an http, https or mailto address"),
+            );
         }
         // Nobody pressed anything when a view loads, so the runtime refuses these there.
         let asked = seq[..i]

@@ -32,7 +32,7 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let theme = style::tokens(cx);
-        let tone = self.s(id, "tone", frame);
+        let tone = self.tone_word(id, "tone", frame);
         // A `Label` takes the place of `label`, with its style tags.
         let label = match self.part(id, "Label") {
             Some(l) => {
@@ -62,6 +62,7 @@ impl ViewPane {
                 // A number is never broken over two lines: too narrow, it ends in an ellipsis.
                 div()
                     .truncate()
+                    .font_features(style::tabular())
                     .text_2xl()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(
@@ -151,18 +152,19 @@ impl ViewPane {
         if let Some(l) = &label {
             p = p.accessibility_label(l.clone());
         }
-        if let Some(t) = self.s(id, "tone", frame) {
+        if let Some(t) = self.tone_word(id, "tone", frame) {
             p = p.color(style::tone(&theme, &t));
         }
         let mut e = v_flex().w_full().gap_1p5();
         if let Some(l) = label {
             let shown = views_runtime::progress_text(v);
             e = e.child(
-                h_flex()
-                    .justify_between()
-                    .text_sm()
-                    .child(l)
-                    .child(div().text_color(theme.muted_foreground).child(shown)),
+                h_flex().justify_between().text_sm().child(l).child(
+                    div()
+                        .font_features(style::tabular())
+                        .text_color(theme.muted_foreground)
+                        .child(shown),
+                ),
             );
         }
         e.child(p).into_any_element()
@@ -189,7 +191,7 @@ impl ViewPane {
         if let Some(l) = self.s(id, "label", frame) {
             c = c.accessibility_label(l);
         }
-        if let Some(t) = self.s(id, "tone", frame) {
+        if let Some(t) = self.tone_word(id, "tone", frame) {
             c = c.color(style::tone(&theme, &t));
         }
         c.into_any_element()

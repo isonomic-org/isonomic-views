@@ -15,16 +15,20 @@ mod actions;
 mod ask;
 mod branch;
 mod chart;
+mod chart_tidy;
 mod checked;
 mod clock;
 mod colors;
 mod figures;
 mod form;
+mod form_scope;
 mod host;
 mod image;
 mod keys;
 mod listen;
 mod load;
+pub mod markdown;
+mod open_target;
 mod pattern;
 mod rate;
 mod request;
@@ -44,6 +48,7 @@ pub use branch::Chain;
 pub use chart::{
     ChartData, Series, chart_data, extent, series_of, span_extent, spans, tick_text, ticks,
 };
+pub use chart_tidy::{MAX_SLICES, OTHER, Tidied, chart_is_empty, nearest, sizes_of, tidy};
 pub use clock::{MAX_TIMERS, MIN_TIMER_SECONDS, Time};
 pub use colors::{PALETTE, PICKER_COLORS, offered_colors, picked_color};
 pub use figures::{
@@ -59,6 +64,7 @@ pub use keys::{
 };
 pub use listen::{Change, Listener, ListenerId, Listeners};
 pub use load::ON_LOAD;
+pub use open_target::{OpenTarget, TargetKind, target_kind};
 pub use pattern::{PATTERNS, pattern_holds, pattern_text};
 pub use request::{MAX_WAITING, Reply, Request};
 pub use rules::{
