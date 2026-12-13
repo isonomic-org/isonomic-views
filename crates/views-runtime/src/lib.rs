@@ -67,7 +67,7 @@ pub use rules::{
 pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime, cut_text};
 pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};
-pub use sync::{Stamp, SyncedStore, Write, WriteKind};
+pub use sync::{MAX_CLOCK, Stamp, SyncedStore, Write, WriteKind};
 pub use table::{Page, Sort, order, page, page_text};
 pub use table_cells::{Total, cell, cell_text, filter_text, keeps};
 pub use views_expr::Value;

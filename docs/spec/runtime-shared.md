@@ -28,7 +28,10 @@ and nothing polls.
 ## Copies kept in step: `SyncedStore`
 
 `SyncedStore::new(replica)` is one copy of a view's `shared` state. Every copy of the same
-state gets a different replica number from the host. The store makes no connection itself:
+state gets a different replica number from the host, and a number is never used again by a
+new copy unless that copy first takes in the writes of the old one (`writes()`): two writes
+with the same stamp are taken as one, so a reused number with a clock back at zero would
+lose writes. The store makes no connection itself:
 
 - `take_outgoing()` gives the writes made here since the last call, oldest first. The host
   sends them to every other copy over whatever channel it owns.
@@ -40,7 +43,8 @@ state gets a different replica number from the host. The store makes no connecti
 A `Write` is a path, a value, a kind (`Set` replaces the value at the path; `Fill` adds the
 missing fields of a starting record) and a `Stamp` (`clock`, `replica`). The clock of a copy
 moves past every stamp it has seen, so a write made after hearing another has a greater stamp.
-Stamps are ordered by clock, then by replica.
+Stamps are ordered by clock, then by replica. A write from elsewhere whose clock is past
+`MAX_CLOCK` (half of `u64::MAX`) is ignored, so a broken copy cannot stop the others' clocks.
 
 ### Conflict rules
 
@@ -49,7 +53,8 @@ Stamps are ordered by clock, then by replica.
    ordered too: the greater clock wins, and on equal clocks the greater replica number.
 2. A `Set` to a path hides every write under that path with a smaller stamp. A write under a
    path with a greater stamp than the `Set` above it is applied on top of it. Hidden writes
-   are dropped, so a store holds at most one write per path written.
+   are dropped, so a store holds at most one `Set` per path written, besides the starting
+   records (one `Fill` for each runtime start that added a field).
 3. A `Fill` (the starting record of a viewer's runtime) only adds fields that are missing, at
    any depth, so it never undoes a write, whenever it arrives. A `Set` to the whole record
    with a greater stamp hides it.
