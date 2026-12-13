@@ -57,7 +57,20 @@ patches (property tests over the corpus, random chunk sizes and tight limits). I
 state is not what the step expects, it falls back to that full re-parse; the one known case is
 a duplicate `key` attribute that rewrites a node's key while its tag is still being written.
 Edits and any change that is not text added at the end re-parse in full, then rebuild the
-streaming state, so streaming can continue after them.
+streaming state, so streaming can continue after them. `Artifact::full_reparses` counts every
+full re-parse; `Artifact::reparse_counts` splits them by cause (`fallbacks`: a step that only
+added text but fell back; `edits`: a successful `apply_edits`; `resends`: a `replace_source`
+that does not only grow), and `Artifact::fallbacks` reads the first alone. `cargo xtask report`
+prints the fallbacks of its stream.
+
+A host may apply an update while a create still streams. The edits apply to the text received
+so far: a `find` in text still to come is `not_found` and changes nothing, the stream going on.
+Later chunks append to the edited text and continue incrementally; the map is the one a fresh
+parse of the final source aligned against the previous map gives. `is_streaming()` is true
+after an append and false after `create`, `replace_source`, a successful update and
+`finish()`; a host whose updates should wait holds them while it is true. `finish()` says the
+stream has ended: it changes neither source, map nor version, and the diagnostics stop waiting
+for nodes still arriving.
 
 A host may apply an update while a create still streams. The edits apply to the text received
 so far: a `find` in text still to come is `not_found` and changes nothing, the stream going on.
@@ -194,6 +207,7 @@ guide list all of them.
 | `stray-lt` | a '<' in text that starts no tag |
 | `too-deep` | nesting deeper than the parser reads; the rest is ignored |
 | `unclosed-tag` | an element the source never closes |
+| `unkeyed-list` | a loop over a worked-out list whose rows keep state has no key; a row's state stays at its place |
 | `unknown-component` | a tag that is not in the catalog |
 | `unknown-function` | a call to a function that does not exist |
 | `unknown-markup` | markup the parser reads but this engine does not; it is ignored |

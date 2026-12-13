@@ -49,7 +49,8 @@ struct Stream {
     patches: usize,
     total_us: f64,
     worst_us: f64,
-    full_reparses: u64,
+    /// Appends that fell back to a full re-parse.
+    fallbacks: u64,
     /// The streamed view once the whole source is in.
     doc: Doc,
 }
@@ -70,7 +71,7 @@ fn stream(src: &str, lim: Limits) -> Stream {
         patches,
         total_us: us(t),
         worst_us: worst,
-        full_reparses: art.full_reparses(),
+        fallbacks: art.fallbacks(),
         doc: art.doc().clone(),
     }
 }
@@ -181,8 +182,8 @@ fn section(cx: &mut ui::HeadlessAppContext, cards: usize, lim: Limits) -> Result
         first.first_frame_us
     );
     println!(
-        "  streamed            {} chunks of {CHUNK} bytes, {} patches, {:.0} us total, {} full re-parses",
-        s.chunks, s.patches, s.total_us, s.full_reparses
+        "  streamed            {} chunks of {CHUNK} bytes, {} patches, {:.0} us total, {} fallbacks to a full re-parse",
+        s.chunks, s.patches, s.total_us, s.fallbacks
     );
     println!(
         "  per streamed node   {per_node:>9.1} us  target {PER_NODE_TARGET:.0} us: {}",

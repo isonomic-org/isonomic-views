@@ -134,6 +134,9 @@ A view is markup. Tags are components, attributes are props.
   <If when={request.orders.error}><Callout tone="danger">{request.orders.error}</Callout></If>.
 - bind={local.x} or bind={shared.x} connects an input to state both ways. Inside <For>,
   bind={item.done} edits that item in its stored list.
+- <For each={sortBy(local.rows, r => r.rank)} as="r" key={r.id}>: key keeps a row's state
+  (typed text, a choice, an open section) with its item when a sorted or filtered list
+  changes order. Without it a row's state stays at its place.
 - Fields (TextField, TextArea, NumberInput, Select, DatePicker, TimePicker, MonthPicker,
   TagInput, ColorPicker, CodeInput) take description="help text",
   required (a mark after the label) and error={formula that gives the text}; null or ""

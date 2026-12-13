@@ -59,6 +59,27 @@ impl std::fmt::Display for EditError {
 
 impl std::error::Error for EditError {}
 
+/// Full re-parses since an [`Artifact`] was created, by cause. The three add up to
+/// [`Artifact::full_reparses`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ReparseCounts {
+    /// A step that only added text met a parser state the streaming path does not expect.
+    pub fallbacks: u64,
+    /// [`Artifact::apply_edits`] succeeded.
+    pub edits: u64,
+    /// [`Artifact::replace_source`] with a text that does not only grow.
+    pub resends: u64,
+}
+
+/// Why the map is brought up to date.
+#[derive(Clone, Copy)]
+enum Cause {
+    Grown,
+    Edit,
+    Resend,
+}
+
 /// A view's source and node map, kept in step.
 ///
 /// While the source only grows, each change re-parses only from the construct the previous
@@ -72,7 +93,7 @@ pub struct Artifact {
     limits: Limits,
     /// Streaming state for `source`, when one could be built.
     grow: Option<Grow>,
-    full_reparses: u64,
+    reparses: ReparseCounts,
     /// Bytes streamed in past the source limit and not kept.
     dropped: usize,
     /// The last change was an append.
@@ -100,7 +121,7 @@ impl Artifact {
             version: 1,
             limits,
             grow,
-            full_reparses: 0,
+            reparses: ReparseCounts::default(),
             dropped: 0,
             streaming: false,
         }
@@ -122,7 +143,19 @@ impl Artifact {
     /// Changes that re-parsed the whole source: anything but text added at the end, or, while
     /// streaming, a parser state the incremental path does not expect.
     pub fn full_reparses(&self) -> u64 {
-        self.full_reparses
+        let r = self.reparses;
+        r.fallbacks + r.edits + r.resends
+    }
+
+    /// The full re-parses by cause. Reading them costs nothing.
+    pub fn reparse_counts(&self) -> ReparseCounts {
+        self.reparses
+    }
+
+    /// Steps that only added text but fell back to a full re-parse, because the parser state
+    /// was not what the streaming path expected. Edits and re-sends are not counted here.
+    pub fn fallbacks(&self) -> u64 {
+        self.reparses.fallbacks
     }
 
     /// Whether the last change was [`Artifact::append`]: the source may still be arriving.
@@ -162,14 +195,14 @@ impl Artifact {
         let room = self.limits.max_source.saturating_sub(self.source.len());
         if chunk.len() <= room {
             self.source.push_str(chunk);
-            return self.refresh(true);
+            return self.refresh(Cause::Grown);
         }
         let mut keep = room;
         while !chunk.is_char_boundary(keep) {
             keep -= 1;
         }
         self.source.push_str(&chunk[..keep]);
-        let patches = self.refresh(true);
+        let patches = self.refresh(Cause::Grown);
         self.dropped = chunk.len() - keep;
         if self
             .doc
@@ -202,6 +235,11 @@ impl Artifact {
 
     /// Replace the whole source (the host re-sent it) and return the patches.
     pub fn replace_source(&mut self, source: String) -> Vec<Patch> {
+        self.replace(source, Cause::Resend)
+    }
+
+    /// Replace the whole source; `cause` is what a change that does not only grow counts as.
+    fn replace(&mut self, source: String, cause: Cause) -> Vec<Patch> {
         self.streaming = false;
         let mut grown = source.starts_with(self.source.as_str());
         if self.dropped > 0 {
@@ -210,20 +248,25 @@ impl Artifact {
             grown = false;
         }
         self.source = source;
-        self.refresh(grown)
+        self.refresh(if grown { Cause::Grown } else { cause })
     }
 
-    /// Bring the map up to date with the source. `grown`: the source only gained text at the
-    /// end since the last refresh.
-    fn refresh(&mut self, grown: bool) -> Vec<Patch> {
+    /// Bring the map up to date with the source. [`Cause::Grown`]: the source only gained
+    /// text at the end since the last refresh, so the streaming path is tried first.
+    fn refresh(&mut self, cause: Cause) -> Vec<Patch> {
         self.version += 1;
-        if grown
+        if let Cause::Grown = cause
             && let Some(g) = &mut self.grow
             && let Some(patches) = g.advance(&self.source, &mut self.doc, &self.limits)
         {
             return patches;
         }
-        self.full_reparses += 1;
+        let count = match cause {
+            Cause::Grown => &mut self.reparses.fallbacks,
+            Cause::Edit => &mut self.reparses.edits,
+            Cause::Resend => &mut self.reparses.resends,
+        };
+        *count += 1;
         let (doc, patches) = self.doc.reparse(&self.source, &self.limits);
         self.doc = doc;
         self.grow = Grow::resync(&self.source, &self.doc, &self.limits);
@@ -254,7 +297,7 @@ impl Artifact {
         }
         self.streaming = false;
         if self.dropped == 0 {
-            return Ok(self.replace_source(text));
+            return Ok(self.replace(text, Cause::Edit));
         }
         // Edits change the text that was kept; the end that was cut off is still missing, so
         // the cut stays, now after the edited text.
@@ -265,7 +308,7 @@ impl Artifact {
             .find(|d| d.code == "limit-source")
             .cloned();
         self.source = text;
-        let patches = self.refresh(false);
+        let patches = self.refresh(Cause::Edit);
         if let Some(mut d) = cut {
             d.span = Some(crate::Span {
                 start: self.source.len(),

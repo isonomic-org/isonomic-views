@@ -556,7 +556,7 @@ pub const FOR: Component = Component {
     role: "none",
     children: Children::Any,
     parent: None,
-    doc: "Repeats its children for each item of a list. Inside, the item is `item` (or the `as` name) and its position is `index`.",
+    doc: "Repeats its children for each item of a list. Inside, the item is `item` (or the `as` name) and its position is `index`. Give key={item.id} so a row keeps its state when a sorted or filtered list changes order.",
     props: &[
         p("each", List, "The list.").required(),
         p("as", Text, "Name for the item (default item).").literal(),
