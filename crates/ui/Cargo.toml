@@ -14,10 +14,11 @@ test-support = ["isonomic-ui/test-support"]
 [dependencies]
 # Isonomic UI from git at the commit in UI_REF (`cargo xtask deps` checks the two agree). An
 # app that builds the library from its own checkout patches this source in its workspace
-# manifest, `[patch."https://github.com/isonomic-org/isonomic-ui"]`, so one copy is linked.
+# manifest, `[patch."https://github.com/isonomic-org/isonomic-ui-kit"]`, so one copy is
+# linked. The crate keeps its name, `isonomic-ui`; only the repository moved.
 # This is the only place the component library is named. Move UI_REF and this rev forward
 # deliberately, together with Cargo.lock.
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui", rev = "8d32204eeddc8f8acb5283f7d27575b4368fbe6e" }
+isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit", rev = "ef4cf325862c22bded4d4383eb85e8f59514e955" }
 
 [lints]
 workspace = true
