@@ -278,6 +278,30 @@ impl Shown {
         self.read(|p, _| p.form_note(id))
     }
 
+    /// The text the library's text elements painted in the last frame, in paint order; with
+    /// `alternative`, the text a reader hears for a picture or an icon instead.
+    pub fn painted(&mut self, alternative: bool) -> Vec<String> {
+        self.cx
+            .update_window(self.h, |_, window, _| {
+                ui::base::test_support::texts(window)
+                    .into_iter()
+                    .filter(|t| t.is_alternative() == alternative)
+                    .map(|t| t.text().to_string())
+                    .collect()
+            })
+            .expect("window")
+    }
+
+    /// A hash of the window's pixels: two windows that draw alike give the same number. For
+    /// what draws no text a test can read (initials, key caps, bullets, shimmer).
+    pub fn picture(&mut self) -> u64 {
+        let img = self.cx.capture_screenshot(self.h).expect("capture");
+        img.pixels().fold(17u64, |h, p| {
+            h.wrapping_mul(1_000_003)
+                .wrapping_add(u64::from(u32::from_le_bytes(p.0)))
+        })
+    }
+
     /// Every diagnostic of the view (parse, catalog, runtime).
     pub fn diagnostics(&mut self) -> Vec<Diagnostic> {
         self.read(|p, _| p.diagnostics())
