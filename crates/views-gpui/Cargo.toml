@@ -311,3 +311,11 @@ harness = false
 [[test]]
 name = "tabs_edges"
 harness = false
+
+[[test]]
+name = "selection_change"
+harness = false
+
+[[test]]
+name = "clamp_change"
+harness = false

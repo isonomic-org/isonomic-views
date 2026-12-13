@@ -79,6 +79,10 @@ pub const CODES: &[(&str, &str)] = &[
         "more nodes than the node limit; the rest is dropped",
     ),
     (
+        "limit-rate",
+        "more notifications, questions or host requests in the rate window than a view may make; this one is skipped",
+    ),
+    (
         "limit-source",
         "a source longer than the source limit; the rest is ignored",
     ),
