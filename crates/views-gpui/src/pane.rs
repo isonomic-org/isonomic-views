@@ -121,6 +121,7 @@ pub struct ViewPane {
     /// Whether a question's dialog is open, and how many of each were shown.
     pub(crate) asked: bool,
     pub(crate) overlays: (u64, u64),
+    pub(crate) newest: crate::notes::Newest,
     /// The dialogs the pane has open, oldest first; the `Dialog` nodes this frame found with
     /// a true value; and whether the content of a dialog is being built.
     pub(crate) dialogs: Vec<crate::dialog::OpenDialog>,
@@ -227,6 +228,7 @@ impl ViewPane {
             pressed: HashSet::new(),
             asked: false,
             overlays: (0, 0),
+            newest: Default::default(),
             dialogs: Vec::new(),
             dialogs_wanted: Vec::new(),
             in_dialog: false,

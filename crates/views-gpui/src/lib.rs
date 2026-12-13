@@ -57,6 +57,7 @@ mod markdown;
 mod menu;
 mod menu_lines;
 mod named;
+mod notes;
 mod overlay;
 mod pane;
 mod plot;

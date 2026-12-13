@@ -12,7 +12,11 @@ tone. OK or Enter agrees; Cancel, Escape or the dialog closing in any other way 
 each dialog answers once. A question whose dialog the host closed is declined on the next
 frame, so a view is never left waiting. The dialog and the notification are the library's, so
 their buttons keep its cursors, hover and pressed states. A notification fits a narrow window
-([renderer-limits.md](renderer-limits.md)).
+([renderer-limits.md](renderer-limits.md)). The same text and tone again while the last one is
+still shown does not stack a copy: it replaces that notification, with the count after the
+text (`Saved (3)`), and its time starts again (`notes.rs`). In a contained pane a `danger`
+question opens with the focus on Cancel, so Enter declines; over the window the library's
+alert dialog chooses where its focus starts.
 
 `ViewPane::settle(ticket, answer, cx)` is how a host gives the answer to a request it took
 for later: the actions that waited run, their notifications and questions are shown, and the
@@ -30,7 +34,9 @@ the window draws the dialog, with the loop variables the node had, so bindings, 
 component state inside work as in the view; the state its content uses is kept while it is
 open, also inside a `For`. When the reader closes it (close button, Escape, a press outside),
 the pane writes `false` to the bound path and runs `onClose`. `dismissible={false}` removes
-those three ways.
+those three ways. The children of its `DialogFooter`s are drawn in one row at the end,
+below the content, which scrolls when the dialog is taller than the room it has, so the
+footer's buttons stay in sight; the title stays at the top.
 
 When a dialog opens, the focus moves into it once its content has been drawn: to the first
 control of its content, else to the dialog itself; Tab and Shift+Tab go round inside it. When it

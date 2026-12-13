@@ -75,8 +75,10 @@ pub(crate) struct Contain {
     /// The question of a `confirm` action waiting for its answer, and its focus.
     pub ask: Option<Ask>,
     ask_focus: Option<FocusHandle>,
+    /// The Cancel button of the question, where a `danger` one starts.
+    pub ask_cancel: Option<FocusHandle>,
     /// Notifications shown, oldest first.
-    pub notes: Vec<(u64, String, Tone)>,
+    pub notes: Vec<(u64, String, Tone, u64)>,
     pub note_seq: u64,
     /// The typed time field of each `TimePicker` in a contained pane.
     pub times: HashMap<StateKey, TimeHeld>,
@@ -486,10 +488,18 @@ impl ViewPane {
 
     /// A notification the host allowed, shown in the pane's corner.
     /// It goes by itself after the time the window's own notifications stay up.
-    pub(crate) fn contained_note(&mut self, text: String, tone: Tone, cx: &mut Context<Self>) {
+    /// Show a notification; one of the same `run` (the same text again) replaces it.
+    pub(crate) fn contained_note(
+        &mut self,
+        text: String,
+        tone: Tone,
+        run: u64,
+        cx: &mut Context<Self>,
+    ) {
         self.contain.note_seq += 1;
         let n = self.contain.note_seq;
-        self.contain.notes.push((n, text, tone));
+        self.contain.notes.retain(|(_, _, _, r)| *r != run);
+        self.contain.notes.push((n, text, tone, run));
         let over = self.contain.notes.len().saturating_sub(MAX_NOTES);
         self.contain.notes.drain(..over);
         cx.spawn(async move |this, cx| {

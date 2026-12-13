@@ -51,6 +51,18 @@ pub const DIALOG: Component = Component {
     example: "<Dialog bind={local.adding} title=\"Add a row\"><TextField bind={local.name} label=\"Name\" /><Button onClick={set(local.adding, false)}>Done</Button></Dialog>",
 };
 
+pub const DIALOG_FOOTER: Component = Component {
+    tag: "DialogFooter",
+    category: C::Layout,
+    role: "group",
+    children: Children::Any,
+    parent: Some("Dialog"),
+    doc: "The foot of a Dialog: its children (most often its buttons) stay at the bottom, \
+          lined up at the end, while the content above them scrolls.",
+    props: &[],
+    example: "<DialogFooter><Button variant=\"ghost\" onClick={set(local.adding, false)}>Cancel</Button><Button variant=\"primary\" onClick={set(local.adding, false)}>Add</Button></DialogFooter>",
+};
+
 pub const POPOVER: Component = Component {
     tag: "Popover",
     category: C::Layout,

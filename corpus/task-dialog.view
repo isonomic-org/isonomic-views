@@ -17,9 +17,9 @@
     <TextField bind={local.title} label="Title" placeholder="What needs doing?" />
     <Select bind={local.owner} label="Owner" options={["Amina", "Jonas", "Mei"]} />
     <Checkbox bind={local.urgent} label="Urgent" />
-    <Row justify="end">
+    <DialogFooter>
       <Button variant="ghost" onClick={set(local.adding, false); set(local.title, "")}>Cancel</Button>
       <Button variant="primary" disabled={local.title == ""} onClick={append(local.tasks, {title: local.title, owner: local.owner}); set(local.title, ""); set(local.adding, false); notify("Task added", "success")}>Add task</Button>
-    </Row>
+    </DialogFooter>
   </Dialog>
 </View>

@@ -21,8 +21,10 @@ software driver is enough.
 
 A corpus view may have a `<name>.drag` file: `x0 y0 x1 y1`, a pointer drag made before the
 shot (a press when both points are the same), and optionally a fifth number, the height of the
-window, for a shot that is not cropped (a dialog dims the whole window). Such a shot is taken
-with reduced motion, so what the press opened is fully there.
+window, for a shot that is not cropped (a dialog dims the whole window). Every shot is taken
+with reduced motion, so it shows end states only: what a press opened is fully there, and a
+value that changed after the first frame, an opening section or a spinner is never caught half
+way.
 
 ## Playground
 
