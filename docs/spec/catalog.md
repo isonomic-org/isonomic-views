@@ -8,7 +8,7 @@ Every element also accepts `class` and `key`. A view declares `<View version="0.
 
 Components: layout (View, Row, Col, Grid, Card, Tabs + Tab, Accordion + Section, Divider,
 Spacer, ScrollArea + Sticky, Stack, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
-Strike, Mono, Link); input (Form, Button,
+Strike, Mono, Link); input (Form, Field, Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
 RadioGroup, Rating, Combobox, DatePicker, TimePicker, MonthPicker, TagInput); display (Stat (a dash for null, a number delta with an arrow, a sparkline inside), Table, Column, List, Progress (moves while null), ProgressRing, Chart (bar, line, area, pie, donut, scatter, sparkline; one series or several, stacked, legend; value and x formats; series colors), Icon, Avatar,
 Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, Else, For, Timer). `Tab` and `Section` are child tags of
@@ -40,7 +40,9 @@ beside the box, and the mark after it). `TextField` and `TextArea` take `minLeng
 `maxLength`, in characters, and `pattern`, a name from a fixed list (`digits`, `letters`,
 `alphanumeric`, `slug`, `phone`; anything else is a `bad-value`). Every field that takes
 `error` takes `messages`, a record of its own words for a rule by the prop that sets it. A
-`Form` checks these rules; outside one they check nothing.
+`Form` checks these rules; outside one they check nothing. `Field` puts a `label`, a
+`description`, a `required` mark and an `error` around any children (a row of controls that
+make one value); its label names the group, and inside a `Form` its error stops a submit.
 
 `RadioGroup` stores one value from `options` (texts, or records `{label, value,
 description}`; the description is a line of help under that radio) and lays them out by
@@ -109,8 +111,17 @@ no `confirm` before it is a `bad-action`.
 
 `Menu` is a button (`label`, `icon`, `variant`, `size`, `disabled`, `align`) that opens a
 menu. Its children are `MenuItem` (`label`, `icon`, `tone` default or danger, `checked`,
-`disabled`, `onClick`) and `Divider`, directly or inside `If`, `Else` and `For`; anything else is an
-`invalid-child`, and a `MenuItem` anywhere else is `misplaced`. `Popover` is the same button
+`disabled`, `shortcut`, `onClick`), `MenuRadio`, `Divider` and `Menu`, directly or inside `If`,
+`Else` and `For`; anything else is an `invalid-child`, and a `MenuItem` or `MenuRadio` anywhere
+else is `misplaced`. A `Menu` inside a menu is a submenu: a row with its `label` (and `icon`)
+that opens its own items. A submenu stands at most three menus deep (`MAX_MENU_DEPTH`); a fourth
+level is an `invalid-child`. `shortcut` is a key hint written as `onKey` keys are (`ctrl+s`,
+`meta+shift+z`); one that names no key is a `bad-value`. It is a hint only: the key is bound
+with `onKey`. `MenuRadio` (`bind`, `options`, `disabled`, `onChange`) is one item per option,
+the bound one checked; choosing one writes its value and runs `onChange` when the value
+changed. `ContextMenu` holds content and a menu: its `MenuItem`, `MenuRadio`, `Menu` and
+`Divider` children (directly, or inside `If`, `Else` and `For`) are the menu, every other child is
+the content, and the menu opens on a right press on the content. It counts as one menu level. `Popover` is the same button
 opening a panel of any content, with a `width` (sm, md, lg) and an optional `bind` (a
 true/false state path) to open and close it from actions. A `Popover` or a `Dialog` inside
 a `Popover` is `misplaced`.

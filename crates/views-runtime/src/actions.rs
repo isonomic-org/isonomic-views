@@ -179,6 +179,20 @@ impl Runtime {
         event: &Value,
         calls: &[Expr],
     ) -> Vec<Effect> {
+        let outer = self.at.replace(Some(id));
+        let out = self.run_calls(id, prop, frame, event, calls);
+        self.at.set(outer);
+        out
+    }
+
+    fn run_calls(
+        &self,
+        id: NodeId,
+        prop: &str,
+        frame: &Frame,
+        event: &Value,
+        calls: &[Expr],
+    ) -> Vec<Effect> {
         // A new run, or the rest after an answer, replaces what the last run said went wrong
         // (including a syntax error since fixed); a failure in this run puts its warning back.
         let key = (id, prop.to_string());

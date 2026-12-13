@@ -11,6 +11,7 @@ use std::{collections::BTreeMap, sync::Arc};
 use views_expr::Value;
 use views_ir::{Diagnostic, NodeId, Severity};
 
+use super::Frame;
 use crate::Runtime;
 
 /// The key of the warning a cut write through `bind` leaves on its node.
@@ -58,6 +59,23 @@ fn too_long(v: &Value, max: usize) -> bool {
 }
 
 impl Runtime {
+    /// Two-way binding: write a new value through a node's `bind` prop. A text in it longer
+    /// than the text limit is cut to the limit first, and a `limit-text` warning on the node
+    /// says so until its next write that needs no cut.
+    pub fn write_bind(&self, id: NodeId, frame: &Frame, value: Value) -> Result<(), String> {
+        let p = self.parsed(id, "bind").ok_or("this node has no bind")?;
+        let e = p.expr.as_ref().map_err(|e| e.message.clone())?;
+        let path = e
+            .as_path()
+            .ok_or("bind must name state, like shared.count")?;
+        let path = self
+            .resolve(&path, frame)
+            .map_err(|e| e.unwrap_or_else(|| "bind must name local.* or shared.* state".into()))?;
+        let (value, cut) = self.fit_text(value);
+        self.text_was_cut(id, cut);
+        self.set(&path, value)
+    }
+
     /// `value` with every text in it held to the text limit, and whether something was cut.
     pub fn fit_text(&self, value: Value) -> (Value, bool) {
         fit(value, self.limits.max_text)

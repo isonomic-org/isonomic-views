@@ -169,7 +169,7 @@ See [runtime-events.md](runtime-events.md).
 `form.rs` and `rules.rs`. The fields of a `Form` are the `TextField`, `TextArea`,
 `NumberInput`, `Select`, `Combobox`, `DatePicker`, `TimePicker`, `MonthPicker`, `TagInput`,
 `RadioGroup`, `SegmentedControl`, `Rating`, `Slider`,
-`Checkbox` and `Switch` nodes it shows now: `If`, `Else` and `For` are followed, and a
+`Checkbox` and `Switch` nodes, and each `Field` (only its `error` counts), it shows now: `If`, `Else` and `For` are followed, and a
 `Form`, `Dialog`, `Popover` or `Menu` inside it is not entered: each of those is a surface
 or a group of its own, and the renderer and the validator draw the same line.
 A field in a `Tab` that is not selected or in a closed `Section` still belongs to its form: which
@@ -246,6 +246,11 @@ the view did not declare (one added later) is left as it is. A form of more than
 (`Limits::max_form_fields`) is never submitted: the try stops it like a field would, and
 `Runtime::form_note` then gives the line that says why ("This form has too many fields, so
 it cannot be submitted.") until a reset.
+
+Inside a `Form` a formula reads `form` (see `form_scope.rs`): `valid` (no field would stop
+a submit now), `dirty` (a bound field differs from what the view declared) and `errors` (the
+line of each field that would stop a submit). It is never cached; a field's `error` that
+reads it gets null. Outside a form `form` is an unknown name.
 
 ## Time
 

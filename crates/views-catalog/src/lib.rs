@@ -31,7 +31,7 @@ pub use report::{
 };
 pub use schema::json_schema;
 pub use tokens::{BREAKPOINTS, PALETTE, SIZES, SPACING, TONES, size_px};
-pub use validate::{HEADING_LEVELS, MAX_LINES, clamp_lines, heading_level};
+pub use validate::{HEADING_LEVELS, MAX_LINES, MAX_MENU_DEPTH, clamp_lines, heading_level};
 pub use views_runtime::PICKER_COLORS;
 
 /// Corpus views (file stems) quoted as examples at the end of the authoring guide.

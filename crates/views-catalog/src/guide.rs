@@ -165,6 +165,10 @@ A view is markup. Tags are components, attributes are props.
   it after the first try, so no flag in state is needed. Write any other rule as a formula:
   error={local.end < local.start ? "Ends before it starts." : null} also stops the submit.
   <Button type="reset"> puts fields bound to local state back to their declared values.
+  <Field label="Size" error={...}> puts a label, help and error around a group of
+  controls that make one value; its error stops a Form's submit too.
+  Inside a Form, formulas read form.valid, form.dirty and form.errors (the lines of the
+  fields that would stop a submit): <Button type="submit" disabled={!form.dirty}>.
   Outside a Form nothing is checked; use isEmail(text) in an error formula there. A Dialog
   or Popover inside a Form is not part of it: give a dialog its own Form.
 - Event props (onClick, onChange, onSubmit) take actions: onClick={set(local.n, local.n + 1); toggle(local.open)}.
