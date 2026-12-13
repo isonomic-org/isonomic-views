@@ -4,17 +4,11 @@ A successor session can resume from this file alone.
 
 ## Where things stand (8 December 2026)
 
-Milestones 0 and 1 are merged. The build log, with every deviation, is docs/status.md
-(Milestone 0 in docs/status-milestone-0.md, Milestone 1 in docs/status-milestone-1.md, parity
-steps 1 and 2 in docs/status-parity-1.md and docs/status-parity-2.md, the entries of
-29 November for steps 2 to 4 in docs/status-parity-3.md, those of 4 December in
-docs/status-forms-1.md, those of 6 and 7 December in docs/status-forms-2.md and the
-remaining ones of 7 December in docs/status-forms-3.md, the first ones of 8 December in
-docs/status-v1-1.md, the next ones in docs/status-v1-2.md and the last ones in
-docs/status-v1-3.md, the first ones of 9 December in docs/status-v1-4.md, the next ones
-in docs/status-v1-5.md, the middle ones in docs/status-v1-6.md, the next ones in
-docs/status-v1-7.md, docs/status-v1-8.md, docs/status-v1-9.md, docs/status-v1-10.md, docs/status-v1-11.md and docs/status-v1-12.md). When docs/status.md nears 20 KB, move its oldest entries into a file of their own and leave a pointer, as those
-files do.
+Milestones 0 and 1 are merged. The build log, with every deviation, is docs/status.md;
+its older entries are in the `docs/status-*.md` files (milestones, parity steps, forms and the
+1.0 run), each named for its stretch and listed at the end of docs/status.md. When
+docs/status.md nears 20 KB, move its oldest entries into a file of their own and leave a
+pointer, as those files do.
 
 | Step | Issue | State |
 | --- | --- | --- |
@@ -39,7 +33,7 @@ files do.
 | Parity 3a: actions when a view is first shown, Enter to submit | #49 | merged (#50) |
 | Parity 3b: today(), now() and timers | #51 | merged (#52) |
 | Parity 4a: help text, required mark and error text on fields | #53 | merged (#54) |
-| Parity 4c: `RadioGroup`, `Rating`, `TextField type`, help on every control | | branch feat/feature-complete-push-1, not pushed |
+| Parity 4c: `RadioGroup`, `Rating`, `TextField type`, help on every control | | merged |
 | Cursor audit, `Else`, `indexOf`/`padStart`/`padEnd`/`repeat` (FEATURES.md 93, 81, 88) | | same branch, not pushed |
 | Review fixes: password mask after a row returns, `Rating max="NaN"`, pad sizes, radio IDs | | same branch, not pushed |
 | Parity 4b: `Form` with one submit, a reset and rules | #55 | merged (#100) |
@@ -113,6 +107,7 @@ files do.
 | Files under 20 KB (text fields, scanner checks); the default frame budget, 50 ms, in the spec; README "Stability": accepted children, props and values only widen | | merged (#190) |
 | A request refused as one too many is cancelled with the host | #168 | merged (#191) |
 | The demo's end-to-end run on every push to main (pushes replace only earlier pushes) | | merged (#189) |
+| `TextField type="url"` and `type="tel"`, closing parity 4c | #57 | this branch |
 | Shared state pushed to viewers | #9 | on hold until the engine has a shared-state store |
 
 ## Open tasks, in order

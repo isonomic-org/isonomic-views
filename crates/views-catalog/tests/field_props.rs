@@ -278,12 +278,12 @@ fn a_bind_must_be_a_path_and_may_be_absent_or_undeclared() {
     assert!(!codes(&view("<Checkbox bind=\"local.b\" />")).is_empty());
 }
 
-/// Given a text field with each of the four kinds of text, with no kind, and
-/// with `type="number"`, when the view is checked, then the first five are accepted and the
-/// last is reported as a bad value.
+/// Given a text field with each of its six kinds of text, with no kind, and
+/// with `type="number"`, when the view is checked, then the six kinds and no kind are
+/// accepted and `number` is reported as a bad value.
 #[test]
-fn a_text_field_takes_its_four_kinds_and_no_other() {
-    for kind in ["text", "password", "email", "search"] {
+fn a_text_field_takes_its_six_kinds_and_no_other() {
+    for kind in ["text", "password", "email", "url", "tel", "search"] {
         let src = view(&format!("<TextField bind={{local.s}} type=\"{kind}\" />"));
         assert!(codes(&src).is_empty(), "{kind}: {:?}", codes(&src));
     }

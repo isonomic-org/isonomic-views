@@ -5,6 +5,11 @@ workspace shares one version.
 
 ## Unreleased
 
+### Added
+
+- `TextField type="url"` and `type="tel"`: a web address and a phone number field, which tell
+  the platform's autofill and assistive technology what they hold.
+
 ### Changed
 
 - README, "Stability": a component's accepted children, props and prop values may widen in a

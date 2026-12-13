@@ -197,6 +197,8 @@ fn every_kind_of_text_field_is_named() {
     for (kind, role) in [
         ("password", Role::PasswordInput),
         ("email", Role::EmailInput),
+        ("url", Role::UrlInput),
+        ("tel", Role::PhoneNumberInput),
         ("search", Role::SearchInput),
     ] {
         named(

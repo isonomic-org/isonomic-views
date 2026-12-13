@@ -2,6 +2,20 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-13 · Web address and phone fields (#57)
+
+- `TextField` takes `type="url"` and `type="tel"` besides `text`, `password`, `email` and
+  `search`. Both tell the platform's autofill and assistive technology what the field holds
+  (a URL field and a phone number field); the text is shown and stored as typed. As for
+  `email`, a view that needs the shape checked writes the rule in `error`: a `Form` checks no
+  shape for them.
+- This closes parity step 4c: `RadioGroup` (options with descriptions, either direction, a
+  field of a `Form`), the masked password with its show button, and the search field's icon
+  and clear button were already built.
+- New corpus view `contact-details` (search, url and tel fields and a horizontal
+  `RadioGroup`), in both themes. The catalog digest (`docs/generated.sha256`) moved with the
+  wider `type` list.
+
 ## 2026-12-10 · The demo's end-to-end run on every push to main
 
 - Changed: the end-to-end run of the demo app (`ci-ui-qa`) runs on every push to main as well

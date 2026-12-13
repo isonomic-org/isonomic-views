@@ -156,6 +156,8 @@ impl ViewPane {
         match kind.as_deref() {
             Some("password") => e.mask_toggle().content_type(InputContentType::Password),
             Some("email") => e.content_type(InputContentType::EmailAddress),
+            Some("url") => e.content_type(InputContentType::Url),
+            Some("tel") => e.content_type(InputContentType::TelephoneNumber),
             Some("search") => e.search(true),
             _ => e,
         }
