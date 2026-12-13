@@ -176,6 +176,11 @@ See [runtime-events.md](runtime-events.md).
 
 See [runtime-forms.md](runtime-forms.md).
 
+Inside a `Form` a formula reads `form` (see `form_scope.rs`): `valid` (no field would stop
+a submit now), `dirty` (a bound field differs from what the view declared) and `errors` (the
+line of each field that would stop a submit). It is never cached; a field's `error` that
+reads it gets null. Outside a form `form` is an unknown name.
+
 ## Time
 
 The clock, `today()`, `now()` and the `Timer` component are in [runtime-time.md](runtime-time.md).
