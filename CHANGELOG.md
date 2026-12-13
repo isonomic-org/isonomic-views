@@ -3,6 +3,14 @@
 All notable changes to Isonomic Views. Versions follow semantic versioning; every crate in the
 workspace shares one version.
 
+## Unreleased
+
+- `ui` names the component library by its new address,
+  `https://github.com/isonomic-org/isonomic-ui-kit` (the crate is still `isonomic-ui`), at
+  `ef4cf32`. An app that patches the library to its own checkout patches the new address; if
+  any of its crates still names the former address, it patches that one too, with the same
+  path (`docs/integration.md`).
+
 ## 1.0.0 (2026-12-13)
 
 The first stable release. From here the crates follow semantic versioning (README,

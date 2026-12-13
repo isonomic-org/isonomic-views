@@ -12,14 +12,19 @@ use std::{
 
 /// The git source of the component library, as `crates/ui/Cargo.toml` names it. An app
 /// patches exactly this source.
-pub const UI_GIT: &str = "https://github.com/isonomic-org/isonomic-ui";
+pub const UI_GIT: &str = "https://github.com/isonomic-org/isonomic-ui-kit";
+
+/// The library's former address, which redirects to `UI_GIT`. To cargo it is a source of its
+/// own, so an app whose other crates still name it patches it too, to the same checkout.
+pub const UI_GIT_FORMER: &str = "https://github.com/isonomic-org/isonomic-ui";
 
 /// The commit `crates/ui/Cargo.toml` pins the component library to.
 fn pinned_rev(root: &Path) -> Option<String> {
     let manifest = fs::read_to_string(root.join("crates/ui/Cargo.toml")).ok()?;
+    let git = format!("git = \"{UI_GIT}\"");
     let line = manifest
         .lines()
-        .find(|l| l.trim_start().starts_with("isonomic-ui") && l.contains(UI_GIT))?;
+        .find(|l| l.trim_start().starts_with("isonomic-ui") && l.contains(&git))?;
     let rest = line.split("rev = \"").nth(1)?;
     Some(rest.split('"').next()?.to_string())
 }
@@ -55,8 +60,9 @@ fn run(cmd: &mut Command) -> Option<String> {
 
 /// Make a scratch app next to the repository that depends on `views-gpui` and `ui` from git
 /// (this repository at its current commit) and patches the component library to the checkout
-/// at `../isonomic-ui`, as an app does; resolve it, and check that exactly one copy of the
-/// library is linked and that it is the patched one. With `--build`, also build it.
+/// at `../isonomic-ui`, as an app does (under both the library's address and its former one,
+/// as `docs/integration.md` shows); resolve it, and check that exactly one copy of the library
+/// is linked and that it is the patched one. With `--build`, also build it.
 pub fn scratch_host(root: &Path, build: bool) -> bool {
     let ui = std::env::var_os("UI_CHECKOUT")
         .map(PathBuf::from)
@@ -102,6 +108,9 @@ views-gpui = {{ git = "{views}", rev = "{head}" }}
 ui = {{ git = "{views}", rev = "{head}" }}
 
 [patch."{UI_GIT}"]
+isonomic-ui = {{ path = "{lib}" }}
+
+[patch."{UI_GIT_FORMER}"]
 isonomic-ui = {{ path = "{lib}" }}
 
 [workspace]
