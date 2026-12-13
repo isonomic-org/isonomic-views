@@ -2,6 +2,24 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## Tables, shared rows, hostile views, pictures and re-parses (13 December 2026)
+
+Tables and lists at their edges, rows that share the pane and tabs kept in sight, hostile view
+limits and corpus coverage, host pictures vetted and slots with a ratio, and full re-parses
+counted by cause are in [status-v1-16.md](status-v1-16.md).
+
+## Seeded rules, fields, dialogs, text, timers and charts (13 December 2026)
+
+Seeded random-sequence rules, `Field` and the two-thumb slider, diagnostics and content rules,
+dialog footers and collapsed notifications, empty text, streamed Markdown and `Kbd`, timer phase
+and open targets, and charts at their edges are in [status-v1-15.md](status-v1-15.md).
+
+## Limits, the playground, focus, selection, menus, form state and GUI tests (13 December 2026)
+
+Every limit in `Limits`, playground arguments and replays, the focus when its button goes, a
+selection through change, menus, form state in formulas and GUI tests for every component are in
+[status-v1-14.md](status-v1-14.md).
+
 ## 2026-12-13 · The component library by its new address
 
 - `crates/ui/Cargo.toml` takes `isonomic-ui` from `https://github.com/isonomic-org/isonomic-ui-kit`
