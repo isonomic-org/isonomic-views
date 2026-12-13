@@ -148,12 +148,12 @@ pub struct Runtime {
     pub(crate) clock: RefCell<crate::clock::Clock>,
     /// What lists nobody pressed did lately, for their limits.
     pub(crate) flood: RefCell<crate::flood::Flood>,
-    /// The forms whose last submit was stopped, by a field or by having too many fields.
+    /// Forms whose last submit was stopped by a field or by too many fields.
     pub(crate) stopped: RefCell<crate::form::Stopped>,
     /// What the host answered for each image name.
     pub(crate) images: RefCell<BTreeMap<String, Result<ImageBytes, crate::HostError>>>,
-    /// The image names refused by a size or shape limit rather than by the host.
-    pub(crate) limited: RefCell<std::collections::BTreeSet<String>>,
+    /// Image names refused by a limit, not by the host.
+    pub(crate) limited: RefCell<BTreeSet<String>>,
     /// The last write was refused by a limit on the size of state (see `size.rs`).
     pub(crate) over_cap: Cell<bool>,
     /// The last action stored a text cut to the text limit (see `fit.rs`).
