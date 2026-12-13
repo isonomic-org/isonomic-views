@@ -57,6 +57,9 @@ pub struct Frame {
     /// (a new order, an item added or removed) reaches what is cached in this frame, not a
     /// write inside one item.
     shallow: BTreeSet<String>,
+    /// The source of the loops the frame is inside (their list, names and key): a value
+    /// cached in one loop's row is not used once the loop's source has changed.
+    ctx: u64,
 }
 
 impl Frame {
@@ -96,6 +99,7 @@ pub(crate) struct Parsed {
 
 struct Cached {
     src: String,
+    ctx: u64,
     value: Value,
     deps: BTreeSet<String>,
     shallow: BTreeSet<String>,
@@ -322,6 +326,7 @@ impl Runtime {
         // position: an entry made at another position is not used.
         if let Some(c) = self.cache.borrow().get(id, &key)
             && c.src == p.src
+            && c.ctx == frame.ctx
             && c.rows == rows
         {
             return c.value.clone();
@@ -371,6 +376,7 @@ impl Runtime {
             key,
             Cached {
                 src: p.src.clone(),
+                ctx: frame.ctx,
                 value: value.clone(),
                 deps,
                 shallow,

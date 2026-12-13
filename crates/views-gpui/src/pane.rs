@@ -397,7 +397,7 @@ impl Render for ViewPane {
         self.pressed.clear();
         self.no_select = false;
         self.one_line = false;
-        self.sel.begin_frame();
+        self.sel.begin_frame(window, cx);
         self.dialogs_wanted.clear();
         self.sweep_popovers();
         self.contain_begin();
