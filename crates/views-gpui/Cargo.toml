@@ -396,3 +396,7 @@ harness = false
 [[test]]
 name = "actions_driven"
 harness = false
+
+[[test]]
+name = "shown_fields"
+harness = false

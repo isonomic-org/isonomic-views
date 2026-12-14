@@ -2,6 +2,13 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## GUI tests for the web address and phone fields (14 December 2026)
+
+`tests/shown_fields.rs` drives `TextField type="url"` and `type="tel"` in a hidden window:
+typing fills each field and state, neither field hides its text, the line below follows both,
+`onChange` runs once per typed run, and `reset()` puts back the declared text in state and in
+the fields. Tests only; no library change.
+
 ## Tables, shared rows, hostile views, pictures and re-parses (13 December 2026)
 
 Tables and lists at their edges, rows that share the pane and tabs kept in sight, hostile view
