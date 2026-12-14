@@ -6,7 +6,7 @@ What is built, newest first. Every deviation from the issues is stated here.
 
 `tests/shown_fields.rs` drives `TextField type="url"` and `type="tel"` in a hidden window:
 typing fills each field and state, neither field hides its text, the line below follows both,
-`onChange` runs once per typed run, and `reset()` puts back the declared text in state and in
+`onChange` runs once per typed character, and `reset()` puts back the declared text in state and in
 the fields. Tests only; no library change.
 
 ## Tables, shared rows, hostile views, pictures and re-parses (13 December 2026)

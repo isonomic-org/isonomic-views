@@ -32,6 +32,11 @@ fn typing_fills_both_fields() {
     assert_eq!(s.text("TextField", 0), "example.org/a");
     assert!(!s.masked("TextField", 0), "a web address is shown");
     assert_eq!(
+        s.local("edits"),
+        Value::Num(13.0),
+        "one change per typed character"
+    );
+    assert_eq!(
         s.local("phone"),
         Value::Str("".into()),
         "the other is not touched"
@@ -41,12 +46,17 @@ fn typing_fills_both_fields() {
     assert_eq!(s.local("phone"), Value::Str("+1 555 0100".into()));
     assert_eq!(s.text("TextField", 1), "+1 555 0100");
     assert!(!s.masked("TextField", 1), "a phone number is shown");
+    assert_eq!(
+        s.local("edits"),
+        Value::Num(13.0),
+        "the phone has no action"
+    );
     assert_eq!(s.shown("Text", 0), "example.org/a / +1 555 0100");
     assert!(s.codes().is_empty(), "{:?}", s.codes());
 }
 
 /// Given typed text in both fields, when the reader presses Reset, then both go back to
-/// what the view declared, in state and in the field, and the change action ran for typing.
+/// what the view declared, in state and in the field, and the change action ran for each typed character.
 fn reset_puts_back_the_declared_text() {
     let mut s = Shown::of(view(
         "site: \"a.example\", phone: \"123\", edits: 0",
@@ -63,7 +73,7 @@ fn reset_puts_back_the_declared_text() {
     assert_eq!(
         s.local("edits"),
         Value::Num(2.0),
-        "one change per typed run"
+        "one change per typed character"
     );
     s.press("Button", 0);
     assert_eq!(s.local("site"), Value::Str("a.example".into()));
