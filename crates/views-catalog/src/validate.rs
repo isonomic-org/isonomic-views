@@ -76,6 +76,10 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
             _ => {}
         }
     }
+    if root.is("View") && crate::view_actions::declares(root) {
+        out.extend(crate::view_actions::check(root));
+        out.push(crate::tier::outside_actions(root));
+    }
     for id in doc.preorder() {
         let n = &doc.nodes[&id];
         if n.kind != Kind::Element {

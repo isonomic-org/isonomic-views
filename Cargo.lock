@@ -7640,7 +7640,9 @@ dependencies = [
  "serde",
  "serde_json",
  "views-catalog",
+ "views-expr",
  "views-ir",
+ "views-runtime",
 ]
 
 [[package]]

@@ -218,4 +218,5 @@ guide list all of them.
 | `unquoted-value` | an attribute value without quotes or braces |
 | `unsupported-version` | the view declares a catalog version this host does not support |
 | `url-not-allowed` | a URL or path where only a name the host resolves is allowed |
+| `view-action` | a fault in the actions a view declares; it declares none until it is fixed |
 | `wrong-bracket` | an expression closed by the wrong bracket; it is ignored |

@@ -19,6 +19,7 @@ mod schema;
 mod tier;
 mod tokens;
 mod validate;
+mod view_actions;
 
 use serde::Serialize;
 
@@ -37,6 +38,10 @@ pub use tier::{
 };
 pub use tokens::{BREAKPOINTS, PALETTE, SIZES, SPACING, TONES, size_px};
 pub use validate::{HEADING_LEVELS, MAX_LINES, MAX_MENU_DEPTH, clamp_lines, heading_level};
+pub use view_actions::{
+    ACTION_KINDS, MAX_ACTION_LABEL, MAX_ACTION_NAME, MAX_ACTION_VALUES, MAX_ACTIONS, ViewAction,
+    view_actions,
+};
 pub use views_runtime::PICKER_COLORS;
 
 /// Corpus views (file stems) quoted as examples at the end of the authoring guide.

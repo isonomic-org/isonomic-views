@@ -10,6 +10,7 @@
 //! on it. Actions are declarative, and anything that reaches outside goes through the host,
 //! which denies by default.
 
+mod act;
 mod action_args;
 mod actions;
 mod ask;
@@ -43,6 +44,7 @@ mod sync;
 mod table;
 mod table_cells;
 
+pub use act::Act;
 pub use action_args::action_arity;
 pub use actions::{ACTIONS, Effect};
 pub use ask::{Ask, MAX_LABEL_CHARS, MAX_NOTICE_CHARS, MAX_NOTICES, Tone};

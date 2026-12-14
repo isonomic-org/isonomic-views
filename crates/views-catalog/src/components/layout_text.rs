@@ -104,6 +104,11 @@ pub const VIEW: Component = Component {
             List,
             "The keys onKey listens to, like [\"ctrl+k\", \"escape\", \"?\"]: modifiers ctrl, alt, shift and meta, then a key. A key that may type a character, also with alt or ctrl and alt, does not run onKey while a field that takes typed text has the focus; a focused button does not stop it.",
         ),
+        p(
+            "actions",
+            List,
+            "Only in a view written in a conversation: what the view may send back, written out in full, as records {name, label, values: {field: text|number|boolean}}. A press that runs call(name, values) sends one; it becomes the reader's next message, which reads `label`.",
+        ),
     ],
     example: "<View version=\"0.1\" local={{ rows: null }} onLoad={query(\"orders\", local.rows)}>...</View>",
 };

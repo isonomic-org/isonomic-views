@@ -24,11 +24,25 @@ pub struct Request<'a> {
     pub ticket: u64,
     pub name: &'a str,
     pub args: &'a Value,
+    /// The reader's act that made the request. `None` when the view made it by itself (on
+    /// load, from a timer) or after waiting for a host's late answer: the act is over.
+    pub act: Option<crate::Act<'a>>,
 }
 
 impl<'a> Request<'a> {
     pub fn new(ticket: u64, name: &'a str, args: &'a Value) -> Self {
-        Request { ticket, name, args }
+        Request {
+            ticket,
+            name,
+            args,
+            act: None,
+        }
+    }
+
+    /// The same request, made by this act of the reader.
+    pub fn by(mut self, act: crate::Act<'a>) -> Self {
+        self.act = Some(act);
+        self
     }
 }
 
@@ -83,6 +97,9 @@ pub(crate) struct Requests {
     pub seen: BTreeMap<String, Seen>,
     /// Seconds of host time after which a waiting request fails; none by default.
     pub timeout: Option<f64>,
+    /// The reader's act now running, and how many acts there were (see `act.rs`).
+    pub act: Option<(u64, String)>,
+    pub acts: u64,
 }
 
 impl Requests {
@@ -153,7 +170,15 @@ impl Runtime {
             r.next += 1;
             r.next
         };
-        let req = Request { ticket, name, args };
+        let act = self.act();
+        let req = Request {
+            ticket,
+            name,
+            args,
+            act: act
+                .as_ref()
+                .map(|(serial, prop)| crate::Act::new(*serial, prop)),
+        };
         let reply = if kind == "query" {
             self.host.query_begin(&req)
         } else {
@@ -282,6 +307,8 @@ impl Runtime {
                 }];
                 if let Some(id) = w.id {
                     let _by = self.started(w.unasked);
+                    // The answer came later: the act that asked is over.
+                    let _act = self.acting(None);
                     out.extend(self.run_list(id, &w.prop, &w.frame, &w.event, &w.rest));
                 }
                 out

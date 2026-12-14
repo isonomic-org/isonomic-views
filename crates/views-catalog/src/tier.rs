@@ -78,6 +78,17 @@ pub(crate) fn outside_diagnostic(n: &views_ir::Node) -> Diagnostic {
     .hint("use List, Card or Table instead")
 }
 
+/// The diagnostic for actions declared by a view checked against the base tier.
+pub(crate) fn outside_actions(root: &views_ir::Node) -> Diagnostic {
+    Diagnostic::new(
+        "outside-tier",
+        Severity::Error,
+        "only a view written in a conversation sends actions",
+    )
+    .on(root)
+    .hint("leave actions out, and use call for the host's functions")
+}
+
 /// Drop what `tier` admits from diagnostics given against the base tier.
 fn admitted(tier: Tier, diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
     match tier {

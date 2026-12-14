@@ -8,7 +8,9 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+views-expr.workspace = true
 views-ir.workspace = true
+views-runtime.workspace = true
 views-catalog.workspace = true
 serde.workspace = true
 serde_json.workspace = true
