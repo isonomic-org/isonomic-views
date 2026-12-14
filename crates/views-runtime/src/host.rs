@@ -31,6 +31,27 @@ impl fmt::Display for HostError {
 
 impl std::error::Error for HostError {}
 
+/// Which components a view may use, as the host says (see [`Host::tier`]). The catalog lists
+/// what each tier admits. More tiers may be added, so a `match` needs a `_` arm.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Tier {
+    /// The base catalog, for a view any host draws.
+    #[default]
+    Base,
+    /// The base catalog and the agent components, for a view written in a conversation.
+    Conversation,
+}
+
+impl Tier {
+    pub fn name(self) -> &'static str {
+        match self {
+            Tier::Base => "base",
+            Tier::Conversation => "conversation",
+        }
+    }
+}
+
 /// Everything a view may ask of the world. A view has no network, files or data of its
 /// own; the host decides what to grant. Every method denies unless the host overrides it.
 pub trait Host {
@@ -111,6 +132,13 @@ pub trait Host {
         true
     }
 
+    /// The tier the view is drawn in. The base tier (the default) draws no agent component; a
+    /// host that shows views a model wrote in a conversation says [`Tier::Conversation`]. No
+    /// tier draws a gate.
+    fn tier(&self) -> Tier {
+        Tier::Base
+    }
+
     /// The time, for `today()`, `now()` and `Timer`. The runtime asks once per frame. A host
     /// that gives none (the default) leaves those formulas null and timers still.
     fn time(&self) -> Option<crate::Time> {
@@ -155,6 +183,8 @@ pub struct FixtureHost {
     pub time: std::cell::Cell<Option<crate::Time>>,
     /// Popups stay inside the pane (`contain_overlays`); off, they reach over the window.
     pub contained: bool,
+    /// The tier it says ([`Host::tier`]); base unless made [`FixtureHost::in_tier`].
+    pub tier: Tier,
 }
 
 impl FixtureHost {
@@ -170,6 +200,12 @@ impl FixtureHost {
 
     pub fn with_image(mut self, name: &str, bytes: impl Into<Arc<[u8]>>) -> Self {
         self.images.insert(name.into(), bytes.into());
+        self
+    }
+
+    /// Say this tier.
+    pub fn in_tier(mut self, tier: Tier) -> Self {
+        self.tier = tier;
         self
     }
 
@@ -289,6 +325,10 @@ impl Host for FixtureHost {
 
     fn time(&self) -> Option<crate::Time> {
         self.time.get()
+    }
+
+    fn tier(&self) -> Tier {
+        self.tier
     }
 
     fn cancel(&self, ticket: u64) {

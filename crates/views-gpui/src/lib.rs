@@ -26,6 +26,7 @@
 //!
 //! `docs/integration.md` walks through it, and `examples/host-demo` is an app that does it.
 
+mod agent;
 mod budget;
 mod callout;
 mod chart;

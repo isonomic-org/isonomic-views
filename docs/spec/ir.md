@@ -180,6 +180,7 @@ guide list all of them.
 | `expr-syntax` | an expression that does not parse |
 | `extra-root` | an element after the root element; it is ignored |
 | `field-without-label` | a form field with no label; a screen reader names it only by its kind |
+| `gate-component` | a component that approves, permits or confirms for a person; no view may draw a gate |
 | `heading-skip` | a heading more than one level below the heading before it |
 | `host-denied` | the host refused or failed a request for data, an image, a slot or a call |
 | `icon-button-without-label` | a button that shows only an icon and has no name; add a word or a Tooltip |
@@ -200,6 +201,7 @@ guide list all of them.
 | `missing-version` | the root does not declare a catalog version |
 | `nested-view` | a <View> that is not the root |
 | `outside-root` | text or an expression outside the root element; it is ignored |
+| `outside-tier` | a component the host's tier does not admit, such as an agent component outside a conversation |
 | `root-not-view` | the root element is not <View> |
 | `secret-in-shared` | a password field bound to shared state, which everyone sharing the view sees |
 | `shadowed-name` | a loop item, loop index or lambda parameter named like a scope or event; it hides that name there |

@@ -59,7 +59,7 @@ pub use figures::{
 };
 pub use flood::{MAX_UNASKED_NOTICES_PER_MINUTE, MAX_UNASKED_QUERIES_PER_MINUTE};
 pub use form::{FORM_FIELDS, MAX_FORM_FIELDS, TOO_MANY_FIELDS_TEXT};
-pub use host::{DenyAll, FixtureHost, Host, HostError};
+pub use host::{DenyAll, FixtureHost, Host, HostError, Tier};
 pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};
 pub use keys::{
     MAX_KEYS, MODIFIERS, NAMED_KEYS, ON_BLUR, ON_FOCUS, ON_HOVER, ON_KEY, is_typing, key_name,

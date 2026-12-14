@@ -82,6 +82,10 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
             check_inline(doc, n, &mut out);
             continue;
         }
+        if crate::is_gate(&n.tag) {
+            out.push(crate::tier::gate_diagnostic(n));
+            continue;
+        }
         let Some(c) = component(&n.tag) else {
             let mut d = Diagnostic::new(
                 "unknown-component",
@@ -95,6 +99,9 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
             out.push(d);
             continue;
         };
+        if crate::CONVERSATION.iter().any(|a| a.tag == c.tag) {
+            out.push(crate::tier::outside_diagnostic(n));
+        }
         if n.id != root.id && c.tag == "View" {
             out.push(
                 Diagnostic::new(

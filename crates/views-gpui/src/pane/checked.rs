@@ -21,7 +21,7 @@ pub(crate) struct Cache {
 }
 
 impl ViewPane {
-    /// The validator's report on the artifact, run once per version of it.
+    /// The validator's report on the artifact against the host's tier, run once per version.
     pub(crate) fn checked_artifact(&self) -> Vec<Diagnostic> {
         let a = &self.artifact;
         let key = (a.version(), a.dropped(), a.is_streaming());
@@ -32,7 +32,7 @@ impl ViewPane {
             return d.clone();
         }
         self.checked.runs.set(self.checked.runs.get() + 1);
-        let d = views_catalog::validate_artifact(a);
+        let d = views_catalog::validate_artifact_in(a, self.rt.host().tier());
         *report = Some((key, d.clone()));
         d
     }

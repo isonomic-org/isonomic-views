@@ -24,11 +24,13 @@ ui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.0.0" }
 `https://github.com/isonomic-org/isonomic-ui-kit` (the crate is still named `isonomic-ui`). An
 app that builds the library from its own checkout points that git source at it once, in its
 workspace manifest, so one copy is linked (two copies do not resolve); the same stanza serves
-every crate that takes the library from that source:
+every crate that takes the library from that source. `ui` also takes the library's extra
+components (`isonomic-ui-extra`, re-exported as `ui::extra`), so the stanza names both:
 
 ```toml
 [patch."https://github.com/isonomic-org/isonomic-ui-kit"]
 isonomic-ui = { path = "../isonomic-ui/crates/ui" }
+isonomic-ui-extra = { path = "../isonomic-ui/crates/extra" }
 ```
 
 The library's former address, `https://github.com/isonomic-org/isonomic-ui`, redirects to the
@@ -39,6 +41,7 @@ one checkout:
 ```toml
 [patch."https://github.com/isonomic-org/isonomic-ui"]
 isonomic-ui = { path = "../isonomic-ui/crates/ui" }
+isonomic-ui-extra = { path = "../isonomic-ui/crates/extra" }
 ```
 
 The checkout must be at the commit in `UI_REF` or a later one that keeps what Views uses.

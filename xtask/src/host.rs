@@ -109,13 +109,16 @@ ui = {{ git = "{views}", rev = "{head}" }}
 
 [patch."{UI_GIT}"]
 isonomic-ui = {{ path = "{lib}" }}
+isonomic-ui-extra = {{ path = "{extra}" }}
 
 [patch."{UI_GIT_FORMER}"]
 isonomic-ui = {{ path = "{lib}" }}
+isonomic-ui-extra = {{ path = "{extra}" }}
 
 [workspace]
 "#,
         lib = ui.join("crates/ui").display(),
+        extra = ui.join("crates/extra").display(),
     );
     let main = "fn main() {\n    let _ = views_gpui::ViewPane::new;\n    let _ = ui::init;\n}\n";
     if fs::write(dir.join("Cargo.toml"), manifest).is_err()

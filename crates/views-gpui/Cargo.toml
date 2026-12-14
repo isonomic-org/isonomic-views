@@ -400,3 +400,7 @@ harness = false
 [[test]]
 name = "shown_fields"
 harness = false
+
+[[test]]
+name = "agent"
+harness = false
