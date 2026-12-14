@@ -28,6 +28,7 @@ pointer, as those files do.
 | Menus: submenus, key hints, radio items, a context menu, disabled items | | merged (#196) |
 | Form state in formulas, a partly checked checkbox, form controls at their edges | | merged (#197) |
 | GUI tests drive every catalog component and action (QA step 1) | | merged (#216) |
+| GUI tests for the web address and phone fields (QA step 1, rest) | | in review |
 | Seeded random-sequence rules, run nightly (QA step 2) | | merged (#217) |
 | `Field`, and a slider with two thumbs, marks and a hidden value | | merged (#202) |
 | Diagnostics, content rules, a short guide, the guide as a required check | | merged (#198) |
