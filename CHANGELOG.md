@@ -5,6 +5,19 @@ workspace shares one version.
 
 ## Unreleased
 
+- The catalog's conversation tier (`docs/spec/catalog-tiers.md`): `StepTrail`,
+  `RecommendationCard` and `ResultCarousel` for views written in a conversation, drawn with the
+  library's extra components (`ui::extra`). No tier admits a gate. New: `Tier`, `Host::tier`,
+  `FixtureHost::in_tier`, `admits`, `added`, `GATES`, `is_gate`, `check_in`, `validate_in`,
+  `validate_complete_in`, `validate_artifact_in`, `authoring_guide_in`, `tier_guide`, and the
+  codes `gate-component`, `outside-tier` and `view-action`.
+- View actions: `actions` on `<View>`, `view_actions` and `ViewAction`; `ConversationHost`,
+  `Conversation` and `SentAction` in `views-artifacts` forward a declared action from a press of
+  the reader. `Request::act` and `Act` carry the reader's act. `ViewTools` checks views in the
+  conversation tier (`with_tier` for another).
+- `ui` takes the library at `831eac8` and `isonomic-ui-extra` from the same commit; an app that
+  patches the library to its own checkout patches `isonomic-ui-extra` too.
+
 - `ui` names the component library by its new address,
   `https://github.com/isonomic-org/isonomic-ui-kit` (the crate is still `isonomic-ui`), at
   `ef4cf32`. An app that patches the library to its own checkout patches the new address; if

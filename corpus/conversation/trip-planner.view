@@ -1,0 +1,23 @@
+<View version="0.1" title="Trip to Lisbon" local={{ plan: null, picked: null }} actions={[
+  {name: "book", label: "Book this flight", values: {flight: "text"}},
+  {name: "plan", label: "Use this plan", values: {plan: "text"}}
+]}>
+  <Col class="gap-4">
+    <Heading level="2">Trip to Lisbon</Heading>
+    <StepTrail title="Getting ready" steps={[
+      {title: "Pick the dates", state: "done"},
+      {title: "Choose a flight", state: "running", status: "Three fit your dates"},
+      {title: "Book a room"},
+      {title: "Share the plan"}
+    ]} />
+    <ResultCarousel title="Flights" subtitle="Friday 12 June, one adult" items={[
+      {title: "Morning direct", meta: "07:10 to 09:05", price: "$184", rating: 4.5, badge: "Fastest", action: "Book"},
+      {title: "Midday", meta: "12:40 to 16:55, one stop", price: "$129", rating: 4, action: "Book"},
+      {title: "Evening direct", meta: "19:20 to 21:15", price: "$162", rating: 4.2, action: "Book"}
+    ]} onAction={set(local.picked, event.title); call("book", {flight: event.title})} />
+    <RecommendationCard title="Where to stay" options={[
+      {label: "Alfama", reason: "Walkable to the sights, and quiet at night", confidence: "high"},
+      {label: "Baixa", reason: "Central, with more rooms to choose from", confidence: "medium"}
+    ]} onAccept={set(local.plan, event.label); call("plan", {plan: event.label})} />
+  </Col>
+</View>

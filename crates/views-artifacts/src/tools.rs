@@ -5,6 +5,7 @@
 
 use serde::Serialize;
 use serde_json::Value;
+use views_catalog::Tier;
 use views_ir::{Artifact, Diagnostic, EditError, Limits, Severity};
 
 use crate::input::{CreateInput, InputError, UpdateInput};
@@ -169,16 +170,38 @@ fn has_error(diagnostics: &[Diagnostic]) -> bool {
     diagnostics.iter().any(|d| d.severity == Severity::Error)
 }
 
-/// The two view tools, with the limits a document must keep and the caps on the store.
-#[derive(Clone, Debug, Default)]
+/// The two view tools, with the limits a document must keep, the caps on the store and the
+/// catalog tier a view is checked against: the conversation tier unless made otherwise.
+#[derive(Clone, Debug)]
 pub struct ViewTools {
     limits: Limits,
     caps: Caps,
+    tier: Tier,
+}
+
+impl Default for ViewTools {
+    fn default() -> ViewTools {
+        ViewTools::new(Limits::default(), Caps::default())
+    }
 }
 
 impl ViewTools {
     pub fn new(limits: Limits, caps: Caps) -> ViewTools {
-        ViewTools { limits, caps }
+        ViewTools {
+            limits,
+            caps,
+            tier: Tier::Conversation,
+        }
+    }
+
+    /// Check views against `tier` instead.
+    pub fn with_tier(mut self, tier: Tier) -> ViewTools {
+        self.tier = tier;
+        self
+    }
+
+    pub fn tier(&self) -> Tier {
+        self.tier
     }
 
     pub fn limits(&self) -> &Limits {
@@ -224,7 +247,7 @@ impl ViewTools {
             );
         }
         let artifact = Artifact::create(&input.source, self.limits);
-        let diagnostics = views_catalog::validate_artifact(&artifact);
+        let diagnostics = views_catalog::validate_artifact_in(&artifact, self.tier);
         match store.create(&input.title, &input.source, !has_error(&diagnostics)) {
             Ok(id) => ToolResult::stored(id, 1, diagnostics),
             Err(e) => ToolResult::store(e),
@@ -255,7 +278,7 @@ impl ViewTools {
         if let Err(e) = artifact.apply_edits(&input.edits) {
             return ToolResult::edit(e, latest.id, latest.version);
         }
-        let diagnostics = views_catalog::validate_artifact(&artifact);
+        let diagnostics = views_catalog::validate_artifact_in(&artifact, self.tier);
         let next = latest.version + 1;
         match store.push(
             &latest.id,

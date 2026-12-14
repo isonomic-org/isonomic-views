@@ -36,6 +36,16 @@ answered. When a request starts or ends, only the bindings that read that name
 (`request.orders...`, `request["orders"]`) or the whole scope (`keys(request)`) are computed
 again, and only when its `pending` or `error` changed.
 
+## The reader's act
+
+`Request::act` is the reader's act that made the request (`Act { serial, prop }`), or `None`.
+Every `Runtime::dispatch` and every `Runtime::answer` is a new act with a new serial; all the
+requests one act makes share it, and `prop` is the event prop of the list. A hover, the view's
+own lists (on load, from a timer) and what runs after a late answer (`Runtime::settle`) carry
+none. A host uses it to forward only what the reader did, once per act (see
+[catalog-tiers.md](catalog-tiers.md)). `Request::new(..).by(Act::new(serial, prop))` makes one
+for a host's own tests.
+
 ## Open targets
 
 `open(target)` hands the host the target's text exactly as evaluated: no trimming, no filtering

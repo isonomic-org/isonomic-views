@@ -127,6 +127,20 @@ fn corpus() -> Vec<PathBuf> {
     v
 }
 
+/// The views drawn in the conversation tier, in `corpus/conversation`.
+fn conversation_corpus() -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = fs::read_dir(root().join("corpus/conversation"))
+        .map(|d| {
+            d.filter_map(|e| e.ok())
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|x| x == "view"))
+                .collect()
+        })
+        .unwrap_or_default();
+    v.sort();
+    v
+}
+
 /// Render every corpus view offscreen in light and dark into target/screenshots.
 fn screenshots() -> bool {
     let out = root().join("target/screenshots");
@@ -144,7 +158,8 @@ fn screenshots() -> bool {
         "--",
     ])
     .arg(&out)
-    .args(corpus());
+    .args(corpus())
+    .args(conversation_corpus());
     c.status().is_ok_and(|s| s.success())
 }
 

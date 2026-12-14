@@ -5,10 +5,19 @@
 
 use std::fmt::Write as _;
 
-use crate::{COMPONENTS, Category, Children, UNIVERSAL, VERSION, classes::PATTERNS, icons, tokens};
+use crate::{
+    COMPONENTS, Category, Children, Component, GATES, Tier, UNIVERSAL, VERSION, classes::PATTERNS,
+    icons, tokens,
+};
 
 /// Build the guide. `examples` are complete views (name, source) appended at the end.
 pub fn authoring_guide(examples: &[(&str, &str)]) -> String {
+    authoring_guide_in(examples, Tier::Base)
+}
+
+/// The guide for a view checked against `tier`: the base guide with the components the tier
+/// adds after the others (see [`tier_guide`]).
+pub fn authoring_guide_in(examples: &[(&str, &str)], tier: Tier) -> String {
     let mut g = String::new();
     let _ = writeln!(g, "ISONOMIC VIEWS: AUTHORING GUIDE (catalog {VERSION})");
     let _ = writeln!(g, "Generated from the catalog. Do not edit by hand.\n");
@@ -23,37 +32,10 @@ pub fn authoring_guide(examples: &[(&str, &str)]) -> String {
     ] {
         let _ = writeln!(g, "\n## {}", cat.name());
         for c in COMPONENTS.iter().filter(|c| c.category == cat) {
-            let kids = match c.children {
-                Children::None => "no children".to_string(),
-                Children::Text => "text children".to_string(),
-                Children::Inline => "text and inline tags".to_string(),
-                Children::Styled => "text and inline tags except Link".to_string(),
-                Children::Any => "any children".to_string(),
-                Children::Only(t) => format!("children: {}", t.join(", ")),
-            };
-            let inside = c
-                .parent
-                .map(|p| format!(", only inside <{p}>"))
-                .unwrap_or_default();
-            let _ = writeln!(
-                g,
-                "\n<{}>  {}  [role {}; {kids}{inside}]",
-                c.tag, c.doc, c.role
-            );
-            for p in c.props {
-                let req = if p.required { " (required)" } else { "" };
-                let lit = if p.literal_only { " literal only." } else { "" };
-                let _ = writeln!(
-                    g,
-                    "  {:<12} {}{req}. {}{lit}",
-                    p.name,
-                    p.ty.describe(),
-                    p.doc
-                );
-            }
-            let _ = writeln!(g, "  e.g. {}", c.example);
+            entry(&mut g, c);
         }
     }
+    g.push_str(&tier_guide(tier));
     let _ = writeln!(g, "\nEvery element also accepts:");
     for p in UNIVERSAL {
         let _ = writeln!(g, "  {:<12} {}", p.name, p.doc);
@@ -213,3 +195,64 @@ LIMITS (a view that exceeds them is cut, not rejected)
   2000 nodes, 32 levels of nesting, 256 KB of source, 16 KB per text, 500 list items,
   100000 steps per expression, 10000 elements and 50 ms of rendering per frame.
 "#;
+
+/// What a tier adds to the guide: nothing for the base tier; for the conversation tier, its
+/// agent components and the rule that no view draws a gate. A host that gives the short guide
+/// appends this to it.
+pub fn tier_guide(tier: Tier) -> String {
+    let added = crate::added(tier);
+    if added.is_empty() {
+        return String::new();
+    }
+    let mut g = String::new();
+    let _ = writeln!(
+        g,
+        "\n## {} tier: agent components (only in a view written here)",
+        tier.name()
+    );
+    for c in added {
+        entry(&mut g, c);
+    }
+    let _ = writeln!(
+        g,
+        "\nNo view draws a gate: nothing that approves, permits or confirms for the reader \
+         ({}, or any tag about approval, permission or consent). If an action needs consent, \
+         the app asks. Something to keep or work on over several turns is a view; a one-off \
+         answer is words.",
+        GATES.join(", ")
+    );
+    g
+}
+
+/// One component's entry: its line, its props and its example.
+fn entry(g: &mut String, c: &Component) {
+    let kids = match c.children {
+        Children::None => "no children".to_string(),
+        Children::Text => "text children".to_string(),
+        Children::Inline => "text and inline tags".to_string(),
+        Children::Styled => "text and inline tags except Link".to_string(),
+        Children::Any => "any children".to_string(),
+        Children::Only(t) => format!("children: {}", t.join(", ")),
+    };
+    let inside = c
+        .parent
+        .map(|p| format!(", only inside <{p}>"))
+        .unwrap_or_default();
+    let _ = writeln!(
+        g,
+        "\n<{}>  {}  [role {}; {kids}{inside}]",
+        c.tag, c.doc, c.role
+    );
+    for p in c.props {
+        let req = if p.required { " (required)" } else { "" };
+        let lit = if p.literal_only { " literal only." } else { "" };
+        let _ = writeln!(
+            g,
+            "  {:<12} {}{req}. {}{lit}",
+            p.name,
+            p.ty.describe(),
+            p.doc
+        );
+    }
+    let _ = writeln!(g, "  e.g. {}", c.example);
+}

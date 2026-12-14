@@ -3,6 +3,7 @@
 
 //! The catalog table. Version 0.1.
 
+mod agent;
 mod choice;
 mod control;
 mod figures;
@@ -15,6 +16,8 @@ mod picker;
 mod table;
 
 use crate::Component;
+use agent::*;
+pub use agent::{CONFIDENCE, STEP_STATES};
 use choice::*;
 use control::*;
 use figures::*;
@@ -28,7 +31,10 @@ use overlay::*;
 use picker::*;
 use table::*;
 
-/// Every component, in guide order.
+/// The agent components only the conversation tier admits, in guide order.
+pub static CONVERSATION: &[Component] = &[STEP_TRAIL, RECOMMENDATION_CARD, RESULT_CAROUSEL];
+
+/// Every component of the base tier, in guide order.
 pub static COMPONENTS: &[Component] = &[
     VIEW,
     ROW,

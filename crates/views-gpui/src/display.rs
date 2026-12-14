@@ -263,6 +263,11 @@ impl ViewPane {
                 }
                 e.into_any_element()
             }
+            tag if crate::agent::AGENT_TAGS.contains(&tag)
+                && self.rt.host().tier() == views_runtime::Tier::Conversation =>
+            {
+                self.agent(n, frame, cx)
+            }
             other => {
                 // Unknown tag: a visible placeholder, never a blank view.
                 let kids = self.kids(id, frame, window, cx);

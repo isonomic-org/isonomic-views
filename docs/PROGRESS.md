@@ -2,7 +2,7 @@
 
 A successor session can resume from this file alone.
 
-## Where things stand (13 December 2026)
+## Where things stand (14 December 2026)
 
 Version 1.0.0 is released (tag `v1.0.0`), and the work after it is merged. Milestones 0 and 1 are merged. The build log, with every deviation, is docs/status.md;
 its older entries are in the `docs/status-*.md` files (milestones, parity steps, forms and the
@@ -28,6 +28,7 @@ pointer, as those files do.
 | Menus: submenus, key hints, radio items, a context menu, disabled items | | merged (#196) |
 | Form state in formulas, a partly checked checkbox, form controls at their edges | | merged (#197) |
 | GUI tests drive every catalog component and action (QA step 1) | | merged (#216) |
+| The conversation tier: agent components, no gates, view actions forwarded from a press; the library at `831eac8` with `ui::extra` | | in review |
 | GUI tests for the web address and phone fields (QA step 1, rest) | | in review |
 | Seeded random-sequence rules, run nightly (QA step 2) | | merged (#217) |
 | `Field`, and a slider with two thumbs, marks and a hidden value | | merged (#202) |

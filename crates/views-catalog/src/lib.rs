@@ -16,22 +16,32 @@ mod guide_short;
 mod icons;
 mod report;
 mod schema;
+mod tier;
 mod tokens;
 mod validate;
+mod view_actions;
 
 use serde::Serialize;
 
 pub use classes::{PATTERNS, PLACES, Utility, at_width, parse_class, resolve_class};
-pub use components::{COMPONENTS, TRACKS};
-pub use guide::authoring_guide;
+pub use components::{COMPONENTS, CONFIDENCE, CONVERSATION, STEP_STATES, TRACKS};
+pub use guide::{authoring_guide, authoring_guide_in, tier_guide};
 pub use guide_short::{GUIDE_BUDGET, SHORT_GUIDE_BUDGET, authoring_guide_short};
 pub use icons::{COMMON_ICONS, icon_hint, icons, is_icon, suggest_icons};
 pub use report::{
     Report, check, content_rules, validate, validate_artifact, validate_complete, with_fixes,
 };
 pub use schema::json_schema;
+pub use tier::{
+    GATES, Tier, added, admits, check_in, is_gate, validate_artifact_in, validate_complete_in,
+    validate_in,
+};
 pub use tokens::{BREAKPOINTS, PALETTE, SIZES, SPACING, TONES, size_px};
 pub use validate::{HEADING_LEVELS, MAX_LINES, MAX_MENU_DEPTH, clamp_lines, heading_level};
+pub use view_actions::{
+    ACTION_KINDS, MAX_ACTION_LABEL, MAX_ACTION_NAME, MAX_ACTION_VALUES, MAX_ACTIONS, ViewAction,
+    view_actions,
+};
 pub use views_runtime::PICKER_COLORS;
 
 /// Corpus views (file stems) quoted as examples at the end of the authoring guide.
@@ -232,9 +242,13 @@ pub const INLINE_TAGS: &[&str] = views_runtime::INLINE_TAGS;
 /// The inline tags that only style text: allowed inside `Children::Styled` components.
 pub const STYLE_TAGS: &[&str] = &["Strong", "Em", "Underline", "Strike", "Mono"];
 
-/// Look up a component by tag.
+/// Look up a component by tag, in any tier: whether a tier admits it is
+/// [`admits`].
 pub fn component(tag: &str) -> Option<&'static Component> {
-    COMPONENTS.iter().find(|c| c.tag == tag)
+    COMPONENTS
+        .iter()
+        .chain(CONVERSATION.iter())
+        .find(|c| c.tag == tag)
 }
 
 /// The closest known tag, for "did you mean" hints.

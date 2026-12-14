@@ -99,6 +99,7 @@ impl Runtime {
     /// `event` is available to the actions as `event`.
     pub fn dispatch(&self, id: NodeId, prop: &str, frame: &Frame, event: Value) -> Vec<Effect> {
         let _by = self.started(false);
+        let _act = self.acting(Some(prop));
         self.dispatch_list(id, prop, frame, event)
     }
 

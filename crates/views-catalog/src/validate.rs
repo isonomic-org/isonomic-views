@@ -76,10 +76,18 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
             _ => {}
         }
     }
+    if root.is("View") && crate::view_actions::declares(root) {
+        out.extend(crate::view_actions::check(root));
+        out.push(crate::tier::outside_actions(root));
+    }
     for id in doc.preorder() {
         let n = &doc.nodes[&id];
         if n.kind != Kind::Element {
             check_inline(doc, n, &mut out);
+            continue;
+        }
+        if crate::is_gate(&n.tag) {
+            out.push(crate::tier::gate_diagnostic(n));
             continue;
         }
         let Some(c) = component(&n.tag) else {
@@ -95,6 +103,9 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
             out.push(d);
             continue;
         };
+        if crate::CONVERSATION.iter().any(|a| a.tag == c.tag) {
+            out.push(crate::tier::outside_diagnostic(n));
+        }
         if n.id != root.id && c.tag == "View" {
             out.push(
                 Diagnostic::new(

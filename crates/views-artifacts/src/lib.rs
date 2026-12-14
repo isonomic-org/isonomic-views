@@ -31,11 +31,13 @@
 //! assert_eq!(changed.version, Some(2));
 //! ```
 
+mod forward;
 mod input;
 mod spec;
 mod store;
 mod tools;
 
+pub use forward::{Conversation, ConversationHost, MAX_ACTION_TEXT, PRESSES, SentAction};
 pub use input::{CreateInput, InputError, MAX_EDITS, MAX_ID, MAX_TITLE, UpdateInput};
 pub use spec::{CREATE, ToolSpec, UPDATE, tool_specs};
 pub use store::{ArtifactStore, MemoryStore, StoreError, Stored, Summary};

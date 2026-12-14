@@ -90,6 +90,15 @@ includes corpus examples. The JSON Schema (`views_catalog::json_schema`, or
 `target/generated/catalog.schema.json`) describes the same catalog for tools that want
 structure. `docs/generated.sha256` has the digest of each file the catalog generates now.
 
+## The conversation tier and view actions
+
+The tools check a view against the catalog's conversation tier: the base catalog, the agent
+components `StepTrail`, `RecommendationCard` and `ResultCarousel`, and `actions` on `<View>`.
+No tier admits a gate (`gate-component`). A view declares on its root what it may send back;
+a press that runs `call(name, values)` for a declared action sends it to the conversation, where
+it becomes the reader's next message. The rules are in
+[spec/catalog-tiers.md](spec/catalog-tiers.md).
+
 ## Host obligations
 
 - Implement `views_artifacts::ArtifactStore` over the conversation's own storage, or use
@@ -98,6 +107,10 @@ structure. `docs/generated.sha256` has the digest of each file the catalog gener
 
 - Provide a `Host`. The default denies everything; grant `data`, `query`, `call`, `open` and
   `image` per view according to the user's settings, and log every grant.
+- Draw a view of the conversation with `views_artifacts::ConversationHost` over that host, and
+  implement `Conversation`: attach the reader's action token to each `SentAction` while the
+  press is handled, and send it as a message whose data block is `SentAction::to_json` and whose
+  visible text is its `text`. Call `show` with each new version.
 - Provide one `SharedStore` per artifact, shared by all its viewers.
 - Keep `local` state per viewer and discard it when the viewer closes the view.
 - Never fetch a URL on a view's behalf. Views cannot name URLs; images come only from assets
