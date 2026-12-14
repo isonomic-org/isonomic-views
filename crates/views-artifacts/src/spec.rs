@@ -24,10 +24,9 @@ pub struct ToolSpec {
 }
 
 const CREATE_DOC: &str = "Write a view: something the person will keep, use or work on over \
-several turns, drawn with the app's own components. `source` is one <View version=\"0.1\"> \
-document. The result gives the view's id, its version and diagnostics; fix each error with \
-view_update rather than writing the view again. To hear the reader's choice, declare actions \
-on <View> and run call(name, values) from a press; each arrives as the reader's next message.";
+several turns. `source` is one <View version=\"0.1\"> document. The result gives its id, \
+version and diagnostics; fix errors with view_update. To hear the reader's choice, declare \
+actions on <View> and run call(name, values) from a press.";
 
 const UPDATE_DOC: &str = "Change a view you wrote, with find-and-replace edits applied in \
 order. Each `find` must occur exactly once in the source as it stands after the earlier \

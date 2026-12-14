@@ -5,6 +5,7 @@
 //! Writes `<name>-light.png` and `<name>-dark.png` and prints one line per file. A file
 //! `<name>.drag` beside a view holds four numbers, `x0 y0 x1 y1`: the shot is taken after
 //! the pointer drags from the first point to the second, which is how it shows a selection.
+//! A view in a folder named `conversation` is drawn in the conversation tier.
 
 use std::rc::Rc;
 
@@ -36,6 +37,13 @@ fn main() {
                         .collect()
                 })
                 .unwrap_or_default();
+        let in_talk = std::path::Path::new(&path)
+            .parent()
+            .is_some_and(|d| d.ends_with("conversation"));
+        let tier = match in_talk {
+            true => views_runtime::Tier::Conversation,
+            false => views_runtime::Tier::Base,
+        };
         let drag = nums.get(..4).and_then(|n| <[f32; 4]>::try_from(n).ok());
         let height = nums.get(4).copied();
         for dark in [false, true] {
@@ -45,8 +53,13 @@ fn main() {
                 &src,
                 dark,
                 720.0,
-                // One request is never answered, so a view can be shot while it waits.
-                Rc::new(views_gpui::fixtures::host().with_later("build_report")),
+                // One request is never answered, so a view can be shot while it waits. A view
+                // in a `conversation` folder is drawn in the conversation tier.
+                Rc::new(
+                    views_gpui::fixtures::host()
+                        .with_later("build_report")
+                        .in_tier(tier),
+                ),
                 drag,
                 height,
             ) {

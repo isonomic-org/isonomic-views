@@ -2,6 +2,28 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-14 · The conversation tier, agent components and view actions
+
+- `ui` takes the component library at `831eac8`, which aliases the framework in its extra
+  components, and re-exports those components as `ui::extra` (`isonomic-ui-extra`, from the same
+  commit). `docs/integration.md` and `cargo xtask scratch-host` patch both crates.
+- The catalog has tiers (`docs/spec/catalog-tiers.md`). The conversation tier adds three agent
+  components, `StepTrail`, `RecommendationCard` and `ResultCarousel`, drawn with the library's
+  extra components in their writing state while their source arrives. No tier admits a gate:
+  `gate-component` for the library's five gate tags and any tag about approval, permission or
+  consent. New codes: `gate-component`, `outside-tier`, `view-action`.
+- `Host::tier` says the tier; `ViewPane` validates and draws in it. The base guide is unchanged;
+  `authoring_guide_in` and `tier_guide` add the conversation tier's section.
+- A view of a conversation declares `actions` on `<View>`. `ConversationHost` forwards a
+  declared `call` to the app's `Conversation` from a press of the reader only, once per press,
+  with the declared values; everything else goes to the host it wraps. Requests carry the
+  reader's act (`Request::act`). `ViewTools` checks views in the conversation tier.
+- Deviations: the step trail's waiting and declined states, and its approve and decline
+  handlers, are left out on purpose (a view never draws a gate); its live timer is not used.
+  The carousel's tint and the card's icon are not offered (tokens only). Actions are declared in
+  the view rather than in the tool input, so each stored version carries its own and no store
+  changes.
+
 ## GUI tests for the web address and phone fields (14 December 2026)
 
 `tests/shown_fields.rs` drives `TextField type="url"` and `type="tel"` in a hidden window:

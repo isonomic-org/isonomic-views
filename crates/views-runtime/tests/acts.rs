@@ -9,11 +9,14 @@ use std::{cell::RefCell, rc::Rc};
 use views_ir::{Doc, Limits, NodeId};
 use views_runtime::{Act, Frame, Host, HostError, MemoryStore, Reply, Request, Runtime, Value};
 
+/// A request's name and the act that made it.
+type Seen = (String, Option<(u64, String)>);
+
 /// Answers every call and query at once, or later when its name starts with `late`, and
 /// records the act of each.
 #[derive(Default)]
 struct Recorder {
-    seen: RefCell<Vec<(String, Option<(u64, String)>)>>,
+    seen: RefCell<Vec<Seen>>,
 }
 
 impl Recorder {
@@ -77,7 +80,7 @@ fn press(rt: &Runtime, nth: usize) {
     );
 }
 
-fn seen(host: &Recorder) -> Vec<(String, Option<(u64, String)>)> {
+fn seen(host: &Recorder) -> Vec<Seen> {
     std::mem::take(&mut *host.seen.borrow_mut())
 }
 
