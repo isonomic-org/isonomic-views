@@ -45,7 +45,8 @@ opt-level = 1
 
 # The component library's copy of the UI framework, at the same commit as `crates/ui` pins:
 # its macros find the umbrella crate by this name, and it wraps right-to-left paragraphs in
-# reading order. Move these two lines together with the pin and UI_REF.
+# reading order. Move these two lines together with the pin and UI_REF, and keep their form:
+# the name check (`cargo xtask deps`) lets this table through only as written.
 [patch.crates-io]
 gpui-pre-macros = { git = "https://github.com/isonomic-org/isonomic-ui-kit", rev = "f086d9a4e549935f85af8c29bd0048d379f34638" }
 gpui-pre = { git = "https://github.com/isonomic-org/isonomic-ui-kit", rev = "f086d9a4e549935f85af8c29bd0048d379f34638" }

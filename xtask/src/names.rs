@@ -232,11 +232,13 @@ pub fn check(root: &Path) -> Vec<String> {
         return vec!["crates/ui/Cargo.toml: no dependency found to check against".into()];
     }
     let ui_ref = fs::read_to_string(root.join("UI_REF")).unwrap_or_default();
+    let ui = fs::read_to_string(root.join("crates/ui/Cargo.toml")).unwrap_or_default();
+    let library = dependency_keys(&ui);
     let mut out = Vec::new();
     for file in files(root) {
         let mut text = fs::read_to_string(&file).unwrap_or_default();
         if file == root.join("Cargo.toml") {
-            text = framework_patch_removed(&text, ui_ref.trim());
+            text = framework_patch_removed(&text, ui_ref.trim(), &library);
         }
         let found = match file.extension().is_some_and(|x| x == "rs") {
             true => scan_source(&text, &names),
@@ -249,14 +251,12 @@ pub fn check(root: &Path) -> Vec<String> {
     out
 }
 
-#[cfg(test)]
-#[path = "names_tests.rs"]
-mod tests;
-
 /// The workspace manifest with its `[patch.crates-io]` table blanked, line for line, when
 /// every entry in it is `name = { git = "<the library's source>", rev = "<rev>" }`;
 /// otherwise the text as it is, so that any other patch is still reported.
-pub fn framework_patch_removed(text: &str, rev: &str) -> String {
+/// An entry that names a package the `ui` manifest depends on (the library itself) is never
+/// let through: the library is patched only under its git source.
+pub fn framework_patch_removed(text: &str, rev: &str, library: &[String]) -> String {
     let lines: Vec<&str> = text.lines().collect();
     let Some(start) = lines.iter().position(|l| l.trim() == "[patch.crates-io]") else {
         return text.to_string();
@@ -272,9 +272,11 @@ pub fn framework_patch_removed(text: &str, rev: &str) -> String {
         .collect();
     let allowed = !rev.is_empty()
         && !entries.is_empty()
-        && entries
-            .iter()
-            .all(|l| l.split_once('=').is_some_and(|(_, v)| v.trim() == want));
+        && entries.iter().all(|l| {
+            l.split_once('=').is_some_and(|(k, v)| {
+                v.trim() == want && !library.iter().any(|lib| lib == k.trim().trim_matches('"'))
+            })
+        });
     if !allowed {
         return text.to_string();
     }
@@ -284,3 +286,7 @@ pub fn framework_patch_removed(text: &str, rev: &str) -> String {
     }
     out.join("\n")
 }
+
+#[cfg(test)]
+#[path = "names_tests.rs"]
+mod tests;

@@ -126,19 +126,22 @@ fn only_the_pinned_framework_patch_is_let_through() {
     let ok = format!(
         "[workspace]\n\n[patch.crates-io]\npaint-core = {{ git = \"{git}\", rev = \"abc\" }}\n"
     );
-    assert!(scan_manifest(&framework_patch_removed(&ok, "abc"), &n).is_empty());
+    assert!(scan_manifest(&framework_patch_removed(&ok, "abc", &[]), &n).is_empty());
     assert_eq!(
-        scan_manifest(&framework_patch_removed(&ok, "def"), &n),
+        scan_manifest(&framework_patch_removed(&ok, "def", &[]), &n),
         ["4: paint-core"]
     );
     let elsewhere = "[patch.crates-io]\npaint-core = { path = \"../paint\" }\n";
     assert_eq!(
-        scan_manifest(&framework_patch_removed(elsewhere, "abc"), &n),
+        scan_manifest(&framework_patch_removed(elsewhere, "abc", &[]), &n),
         ["2: paint-core"]
     );
     let mixed = format!("{ok}widget-kit = \"1\"\n");
     assert_eq!(
-        scan_manifest(&framework_patch_removed(&mixed, "abc"), &n).len(),
+        scan_manifest(&framework_patch_removed(&mixed, "abc", &[]), &n).len(),
         2
     );
+    let library = ["paint-core".to_string()];
+    let lib_patched = framework_patch_removed(&ok, "abc", &library);
+    assert_eq!(scan_manifest(&lib_patched, &n), ["4: paint-core"]);
 }

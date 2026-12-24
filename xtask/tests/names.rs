@@ -45,7 +45,7 @@ fn library() -> String {
 /// entry there takes a package from the library's git source at the commit in `UI_REF`, as
 /// `crates/ui` does: the one place outside `ui` that cargo lets patch the framework copy.
 fn without_framework_patch(text: &str) -> String {
-    let Some((head, rest)) = text.split_once("[patch.crates-io]") else {
+    let Some((head, rest)) = text.split_once("\n[patch.crates-io]\n") else {
         return text.to_string();
     };
     let ui = read(&root().join("crates/ui/Cargo.toml"));
@@ -62,8 +62,9 @@ fn without_framework_patch(text: &str) -> String {
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        let value = line.split_once('=').map(|(_, v)| v.trim());
-        assert_eq!(value, Some(want.as_str()), "a patch from elsewhere: {line}");
+        let (key, value) = line.split_once('=').expect("an entry");
+        assert_ne!(key.trim(), library(), "the library patched from crates.io");
+        assert_eq!(value.trim(), want, "a patch from elsewhere: {line}");
     }
     format!("{head}[{tail}")
 }
