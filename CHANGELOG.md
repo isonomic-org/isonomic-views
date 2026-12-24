@@ -5,6 +5,10 @@ workspace shares one version.
 
 ## Unreleased
 
+- `ui` takes the library at `f086d9a`, with its copy of the framework (`gpui-pre`,
+  `gpui-pre-macros`) patched in from the same commit, so right-to-left paragraphs wrap in
+  reading order. An app that patches the library to its own checkout patches both from there
+  too (`docs/integration.md`).
 - The catalog's conversation tier (`docs/spec/catalog-tiers.md`): `StepTrail`,
   `RecommendationCard` and `ResultCarousel` for views written in a conversation, drawn with the
   library's extra components (`ui::extra`). No tier admits a gate. New: `Tier`, `Host::tier`,

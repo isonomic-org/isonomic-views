@@ -18,10 +18,10 @@ test-support = ["isonomic-ui/test-support"]
 # linked. The crate keeps its name, `isonomic-ui`; only the repository moved.
 # This is the only place the component library is named. Move UI_REF and this rev forward
 # deliberately, together with Cargo.lock.
-isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit", rev = "831eac8512be3debf5da5bc5410f69216f9c6606" }
+isonomic-ui = { git = "https://github.com/isonomic-org/isonomic-ui-kit", rev = "f086d9a4e549935f85af8c29bd0048d379f34638" }
 # The library's extra components, from the same commit: the agent components of the
 # conversation tier are drawn with them.
-isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit", rev = "831eac8512be3debf5da5bc5410f69216f9c6606" }
+isonomic-ui-extra = { git = "https://github.com/isonomic-org/isonomic-ui-kit", rev = "f086d9a4e549935f85af8c29bd0048d379f34638" }
 
 [lints]
 workspace = true

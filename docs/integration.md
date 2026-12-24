@@ -44,6 +44,17 @@ isonomic-ui = { path = "../isonomic-ui/crates/ui" }
 isonomic-ui-extra = { path = "../isonomic-ui/crates/extra" }
 ```
 
+The library also carries its own copy of the framework: its macros find the library's crate
+by name, and it wraps right-to-left paragraphs (Hebrew, Arabic) in reading order. Views patches
+it in from git at the commit in `UI_REF`; an app that builds the library from its own checkout
+patches it from there instead, once, and never names the copy outside `[patch]`:
+
+```toml
+[patch.crates-io]
+gpui-pre-macros = { path = "../isonomic-ui/vendor/gpui-pre-macros" }
+gpui-pre = { path = "../isonomic-ui/vendor/gpui-pre" }
+```
+
 The checkout must be at the commit in `UI_REF` or a later one that keeps what Views uses.
 `cargo xtask scratch-host` builds such an app next to this repository, with both stanzas, and
 checks that it resolves to one patched copy (`--build` also compiles it). `CHANGELOG.md` lists

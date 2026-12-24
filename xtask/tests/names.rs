@@ -41,6 +41,33 @@ fn library() -> String {
         .to_string()
 }
 
+/// The workspace manifest without its `[patch.crates-io]` table, after checking that each
+/// entry there takes a package from the library's git source at the commit in `UI_REF`, as
+/// `crates/ui` does: the one place outside `ui` that cargo lets patch the framework copy.
+fn without_framework_patch(text: &str) -> String {
+    let Some((head, rest)) = text.split_once("[patch.crates-io]") else {
+        return text.to_string();
+    };
+    let ui = read(&root().join("crates/ui/Cargo.toml"));
+    let source = ui
+        .lines()
+        .find(|l| l.trim_start().starts_with(&library()) && l.contains("git = "))
+        .and_then(|l| l.split("git = \"").nth(1))
+        .and_then(|r| r.split('"').next())
+        .expect("ui takes the library from git");
+    let rev = read(&root().join("UI_REF"));
+    let want = format!("{{ git = \"{source}\", rev = \"{}\" }}", rev.trim());
+    let (table, tail) = rest.split_once("\n[").unwrap_or((rest, ""));
+    for line in table.lines().map(str::trim) {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let value = line.split_once('=').map(|(_, v)| v.trim());
+        assert_eq!(value, Some(want.as_str()), "a patch from elsewhere: {line}");
+    }
+    format!("{head}[{tail}")
+}
+
 /// The library and every package it depends on directly, from `Cargo.lock`, except its own
 /// parts; as crate paths (`-` becomes `_`).
 fn forbidden() -> BTreeSet<String> {
@@ -114,7 +141,11 @@ fn only_the_ui_crate_depends_on_the_library() {
         }
     }
     for m in manifests {
-        assert!(!read(&m).contains(&lib), "{m:?} names the library");
+        let mut text = read(&m);
+        if m == root().join("Cargo.toml") {
+            text = without_framework_patch(&text);
+        }
+        assert!(!text.contains(&lib), "{m:?} names the library");
     }
 }
 

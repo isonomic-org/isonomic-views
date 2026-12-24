@@ -115,3 +115,30 @@ fn the_repository_passes() {
     assert!(files(root).len() > 100, "{} files", files(root).len());
     assert_eq!(check(root), Vec::<String>::new());
 }
+
+/// Given a workspace manifest whose `[patch.crates-io]` takes the framework copy from the
+/// library's source at the pinned commit, when it is read, then that table is let through,
+/// and a patch from anywhere else, or at another commit, is still reported.
+#[test]
+fn only_the_pinned_framework_patch_is_let_through() {
+    let n = names();
+    let git = crate::host::UI_GIT;
+    let ok = format!(
+        "[workspace]\n\n[patch.crates-io]\npaint-core = {{ git = \"{git}\", rev = \"abc\" }}\n"
+    );
+    assert!(scan_manifest(&framework_patch_removed(&ok, "abc"), &n).is_empty());
+    assert_eq!(
+        scan_manifest(&framework_patch_removed(&ok, "def"), &n),
+        ["4: paint-core"]
+    );
+    let elsewhere = "[patch.crates-io]\npaint-core = { path = \"../paint\" }\n";
+    assert_eq!(
+        scan_manifest(&framework_patch_removed(elsewhere, "abc"), &n),
+        ["2: paint-core"]
+    );
+    let mixed = format!("{ok}widget-kit = \"1\"\n");
+    assert_eq!(
+        scan_manifest(&framework_patch_removed(&mixed, "abc"), &n).len(),
+        2
+    );
+}
