@@ -5,7 +5,7 @@
 //!
 //! The tree form is the node map written as nested JSON: `{"type": "Slider", "props": {...},
 //! "children": [...]}`. A literal prop is a JSON string; an expression is `{"$expr": "..."}`;
-//! text children are strings. This is the shape an A2UI adapter maps to and from.
+//! text children are strings. Adapters for other view formats map to and from this shape.
 
 use serde_json::{Map, Value, json};
 
