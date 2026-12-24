@@ -10,7 +10,7 @@ use ui::{
     component::{
         Disableable,
         time_field::{HourCycle, TimeField, TimeFieldEvent, TimeFieldState, TimePrecision},
-        time_picker::{TimePicker, TimePickerEvent, TimePickerState},
+        time_picker::{TimePicker, TimePickerEvent, TimePickerPopup, TimePickerState},
     },
     div,
 };
@@ -70,7 +70,9 @@ impl ViewPane {
         };
         if stale {
             let state = cx.new(|cx| {
+                // Columns of hours and minutes, as before the library's list of times.
                 TimePickerState::new(window, cx)
+                    .popup(TimePickerPopup::Columns)
                     .minute_step(clock.step)
                     .hour_cycle(if clock.twelve {
                         HourCycle::H12

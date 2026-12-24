@@ -16,6 +16,11 @@
 //!   in any table (`[dependencies]`, `[dev-dependencies]`, `[workspace.dependencies]`, a
 //!   target's dependencies, `[patch]`).
 //!
+//! One table is let through: the workspace's `[patch.crates-io]`, when each of its entries
+//! takes the library's copy of the framework from the library's own git source at the commit
+//! in `UI_REF`. Cargo reads a patch only in the workspace manifest, and the library asks the
+//! app to patch its copy in there ([`framework_patch_removed`]).
+//!
 //! General-purpose crates the library happens to depend on directly (serialization, logging,
 //! small collections and the like) are never forbidden: the workspace may use them in its own
 //! right. They are listed in [`GENERAL`].
@@ -226,9 +231,15 @@ pub fn check(root: &Path) -> Vec<String> {
     if names.is_empty() {
         return vec!["crates/ui/Cargo.toml: no dependency found to check against".into()];
     }
+    let ui_ref = fs::read_to_string(root.join("UI_REF")).unwrap_or_default();
+    let ui = fs::read_to_string(root.join("crates/ui/Cargo.toml")).unwrap_or_default();
+    let library = dependency_keys(&ui);
     let mut out = Vec::new();
     for file in files(root) {
-        let text = fs::read_to_string(&file).unwrap_or_default();
+        let mut text = fs::read_to_string(&file).unwrap_or_default();
+        if file == root.join("Cargo.toml") {
+            text = framework_patch_removed(&text, ui_ref.trim(), &library);
+        }
         let found = match file.extension().is_some_and(|x| x == "rs") {
             true => scan_source(&text, &names),
             false => scan_manifest(&text, &names),
@@ -238,6 +249,42 @@ pub fn check(root: &Path) -> Vec<String> {
         }
     }
     out
+}
+
+/// The workspace manifest with its `[patch.crates-io]` table blanked, line for line, when
+/// every entry in it is `name = { git = "<the library's source>", rev = "<rev>" }`;
+/// otherwise the text as it is, so that any other patch is still reported.
+/// An entry that names a package the `ui` manifest depends on (the library itself) is never
+/// let through: the library is patched only under its git source.
+pub fn framework_patch_removed(text: &str, rev: &str, library: &[String]) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let Some(start) = lines.iter().position(|l| l.trim() == "[patch.crates-io]") else {
+        return text.to_string();
+    };
+    let end = (start + 1..lines.len())
+        .find(|&i| lines[i].trim_start().starts_with('['))
+        .unwrap_or(lines.len());
+    let want = format!("{{ git = \"{}\", rev = \"{rev}\" }}", crate::host::UI_GIT);
+    let entries: Vec<&str> = lines[start + 1..end]
+        .iter()
+        .map(|l| l.split('#').next().unwrap_or_default().trim())
+        .filter(|l| !l.is_empty())
+        .collect();
+    let allowed = !rev.is_empty()
+        && !entries.is_empty()
+        && entries.iter().all(|l| {
+            l.split_once('=').is_some_and(|(k, v)| {
+                v.trim() == want && !library.iter().any(|lib| lib == k.trim().trim_matches('"'))
+            })
+        });
+    if !allowed {
+        return text.to_string();
+    }
+    let mut out: Vec<&str> = lines.clone();
+    for line in &mut out[start..end] {
+        *line = "";
+    }
+    out.join("\n")
 }
 
 #[cfg(test)]

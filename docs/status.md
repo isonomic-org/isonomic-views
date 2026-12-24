@@ -2,6 +2,22 @@
 
 What is built, newest first. Every deviation from the issues is stated here.
 
+## 2026-12-24 · The shared component library version
+
+- `ui` takes the component library at `f086d9a`, the version the other apps use, which measures
+  and wraps right-to-left text in reading order. The workspace patches the library's copy of the
+  framework and its macros from the same commit, and `cargo xtask scratch-host` patches both
+  from the checkout. A patch does not carry over to an app, so `docs/integration.md` now asks
+  every app to add the stanza itself.
+- The library's time picker now opens a single list of times by default; Views asks for the
+  columns of hours and minutes it had, so `TimePicker` behaves as before. The field itself is
+  restyled by the library (a clock glyph, a chevron to open it); screenshots checked.
+- The name check (rule 5) lets through the workspace's `[patch.crates-io]` only when each entry
+  takes the framework copy from the library's git source at the commit in `UI_REF`, written
+  exactly as `{ git = "…", rev = "…" }`, and is not the library itself: cargo
+  reads patches only in the workspace manifest. Any other patch is still reported.
+- No other behaviour of Views changes; no new features.
+
 ## 2026-12-14 · The conversation tier, agent components and view actions
 
 - `ui` takes the component library at `831eac8`, which aliases the framework in its extra

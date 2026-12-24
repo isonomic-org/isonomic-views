@@ -61,7 +61,8 @@ fn run(cmd: &mut Command) -> Option<String> {
 /// Make a scratch app next to the repository that depends on `views-gpui` and `ui` from git
 /// (this repository at its current commit) and patches the component library to the checkout
 /// at `../isonomic-ui`, as an app does (under both the library's address and its former one,
-/// as `docs/integration.md` shows); resolve it, and check that exactly one copy of the library
+/// with the library's copy of the framework patched in from the same checkout, as
+/// `docs/integration.md` shows); resolve it, and check that exactly one copy of the library
 /// is linked and that it is the patched one. With `--build`, also build it.
 pub fn scratch_host(root: &Path, build: bool) -> bool {
     let ui = std::env::var_os("UI_CHECKOUT")
@@ -115,10 +116,16 @@ isonomic-ui-extra = {{ path = "{extra}" }}
 isonomic-ui = {{ path = "{lib}" }}
 isonomic-ui-extra = {{ path = "{extra}" }}
 
+[patch.crates-io]
+gpui-pre-macros = {{ path = "{macros}" }}
+gpui-pre = {{ path = "{framework}" }}
+
 [workspace]
 "#,
         lib = ui.join("crates/ui").display(),
         extra = ui.join("crates/extra").display(),
+        macros = ui.join("vendor/gpui-pre-macros").display(),
+        framework = ui.join("vendor/gpui-pre").display(),
     );
     let main = "fn main() {\n    let _ = views_gpui::ViewPane::new;\n    let _ = ui::init;\n}\n";
     if fs::write(dir.join("Cargo.toml"), manifest).is_err()

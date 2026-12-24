@@ -5,6 +5,11 @@ workspace shares one version.
 
 ## Unreleased
 
+- `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
+  from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
+  carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path
+  form when it builds the library from its own checkout (`docs/integration.md`). Without it the
+  app still builds, with right-to-left paragraphs wrapped in drawn order.
 - The catalog's conversation tier (`docs/spec/catalog-tiers.md`): `StepTrail`,
   `RecommendationCard` and `ResultCarousel` for views written in a conversation, drawn with the
   library's extra components (`ui::extra`). No tier admits a gate. New: `Tier`, `Host::tier`,

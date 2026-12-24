@@ -28,8 +28,9 @@ pointer, as those files do.
 | Menus: submenus, key hints, radio items, a context menu, disabled items | | merged (#196) |
 | Form state in formulas, a partly checked checkbox, form controls at their edges | | merged (#197) |
 | GUI tests drive every catalog component and action (QA step 1) | | merged (#216) |
-| The conversation tier: agent components, no gates, view actions forwarded from a press; the library at `831eac8` with `ui::extra` | | in review |
-| GUI tests for the web address and phone fields (QA step 1, rest) | | in review |
+| The conversation tier: agent components, no gates, view actions forwarded from a press; the library at `831eac8` with `ui::extra` | | merged (#220) |
+| GUI tests for the web address and phone fields (QA step 1, rest) | | merged (#219) |
+| The library at `f086d9a`, the shared version, with its framework copy patched in | | in review |
 | Seeded random-sequence rules, run nightly (QA step 2) | | merged (#217) |
 | `Field`, and a slider with two thumbs, marks and a hidden value | | merged (#202) |
 | Diagnostics, content rules, a short guide, the guide as a required check | | merged (#198) |

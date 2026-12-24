@@ -44,9 +44,30 @@ isonomic-ui = { path = "../isonomic-ui/crates/ui" }
 isonomic-ui-extra = { path = "../isonomic-ui/crates/extra" }
 ```
 
+The library also carries its own copy of the framework: its macros find the library's crate
+by name, and it wraps right-to-left paragraphs (Hebrew, Arabic) in reading order. Cargo reads a
+patch only in the app's own workspace manifest, so Views' patch does not reach the app: every
+app patches the copy in itself, once, at the commit in `UI_REF`, and never names it outside
+`[patch]`. Without it the app still builds, but right-to-left paragraphs longer than one row
+wrap in drawn order.
+
+```toml
+[patch.crates-io]
+gpui-pre-macros = { git = "https://github.com/isonomic-org/isonomic-ui-kit", rev = "f086d9a4e549935f85af8c29bd0048d379f34638" }
+gpui-pre = { git = "https://github.com/isonomic-org/isonomic-ui-kit", rev = "f086d9a4e549935f85af8c29bd0048d379f34638" }
+```
+
+An app that builds the library from its own checkout takes the copy from there instead:
+
+```toml
+[patch.crates-io]
+gpui-pre-macros = { path = "../isonomic-ui/vendor/gpui-pre-macros" }
+gpui-pre = { path = "../isonomic-ui/vendor/gpui-pre" }
+```
+
 The checkout must be at the commit in `UI_REF` or a later one that keeps what Views uses.
-`cargo xtask scratch-host` builds such an app next to this repository, with both stanzas, and
-checks that it resolves to one patched copy (`--build` also compiles it). `CHANGELOG.md` lists
+`cargo xtask scratch-host` builds such an app next to this repository, with these stanzas, and
+checks that it resolves to one patched copy of the library (`--build` also compiles it). `CHANGELOG.md` lists
 what each release changes.
 
 ## 1. Set up
