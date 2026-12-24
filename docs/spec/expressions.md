@@ -65,7 +65,7 @@ span moves and grows with the node (`crates/views-runtime/tests/formula_gone.rs`
   equals nothing. Comparing lists or records costs a step for every item compared. `<`, `<=`,
   `>` and `>=` order two numbers, texts (by code point), dates or
   booleans; any other pair, null or NaN on either side, is a type error.
-- Formatting is fixed to English conventions in this milestone (`1,234.50`, `$`, `Nov 14, 2026`).
+- Formatting is fixed to English conventions (`1,234.50`, `$`, `Nov 14, 2026`).
 
 ## Standard functions
 

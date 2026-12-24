@@ -77,7 +77,7 @@ fn col_span_widens_a_cell() {
 }
 
 /// Given a three-column grid of nine cells, when drawn, then cell
-/// k is in row k / 3 and column k % 3, the reading order the reference products all use.
+/// k is in row k / 3 and column k % 3, left to right, then down.
 fn cells_are_placed_in_reading_order() {
     let mut s = Shown::new(&grid(" cols={3}", 9, ""), W, 400.);
     let b = cells(&mut s, 9);

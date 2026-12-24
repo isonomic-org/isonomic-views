@@ -1,7 +1,7 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the rule 5 check: what it finds, what it leaves alone, and the real renderer.
+//! Tests of the theme check: what it finds, what it leaves alone, and the real renderer.
 
 use super::*;
 

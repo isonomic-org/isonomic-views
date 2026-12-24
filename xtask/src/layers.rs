@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The headless crates stand in layers: each may depend only on the workspace crates before it
-//! in [`crate::HEADLESS`], so `views-expr` depends on no other crate here (rule 4) and no
+//! in [`crate::HEADLESS`], so `views-expr` depends on no other crate here and no
 //! crate reaches back up. Every kind of dependency counts: normal, build and dev.
 
 use std::collections::BTreeMap;

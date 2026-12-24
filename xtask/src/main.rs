@@ -185,9 +185,9 @@ fn report() -> bool {
 }
 
 /// The headless crates' dependency closure must stay inside the allow-list, and their source
-/// must not touch the network, files or processes. No test reads the real clock (rule 8).
+/// must not touch the network, files or processes. No test reads the real clock.
 /// Inside the renderer only `style.rs` reads the theme or names icons, and only `ui` names
-/// the library or the framework (rule 5).
+/// the library or the framework.
 fn deps() -> bool {
     let mut ok = host::pin_agrees(&root());
     ok &= hermetic_tests();
@@ -199,7 +199,7 @@ fn deps() -> bool {
 }
 
 /// No account number, storage address, key or home folder in the repository's text, the
-/// branch name or the pull request (rule 10). Part of `deps`, so CI runs it.
+/// branch name or the pull request. Part of `deps`, so CI runs it.
 fn tidy() -> bool {
     let (read, mut found) = tidy::scan_tree(&root());
     found.extend(tidy::scan_change(
@@ -209,7 +209,7 @@ fn tidy() -> bool {
             .and_then(|p| fs::read_to_string(p).ok()),
     ));
     for f in &found {
-        eprintln!("{f} (rule 10)");
+        eprintln!("{f}");
     }
     if found.is_empty() {
         println!(
@@ -220,11 +220,11 @@ fn tidy() -> bool {
     found.is_empty()
 }
 
-/// No package but `ui` names the component library or the framework (rule 5).
+/// No package but `ui` names the component library or the framework.
 fn library_names() -> bool {
     let bad = names::check(&root());
     for found in &bad {
-        eprintln!("{found} (rule 5: reach the library through the ui crate)");
+        eprintln!("{found} (reach the library through the ui crate)");
     }
     if !bad.is_empty() {
         let names: Vec<String> = names::forbidden(&root()).into_iter().collect();
@@ -244,7 +244,7 @@ fn library_names() -> bool {
 fn theme_reads() -> bool {
     let bad = theme::check(&root());
     for found in &bad {
-        eprintln!("{found} (rule 5: draw with style::Tokens, ask style for icons)");
+        eprintln!("{found} (draw with style::Tokens, ask style for icons)");
     }
     if bad.is_empty() {
         println!(
@@ -263,7 +263,7 @@ fn hermetic_tests() -> bool {
         let text = fs::read_to_string(file).unwrap_or_default();
         for found in hermetic::scan_file(file, &text) {
             eprintln!(
-                "{}:{found} (rule 8: move time with the fixture clock)",
+                "{}:{found} (move time with the fixture clock)",
                 file.display()
             );
             ok = false;
@@ -332,7 +332,7 @@ fn headless_deps() -> bool {
         .collect();
     let broken = layers::breaks(HEADLESS, &direct, |n| members.contains(n));
     for (krate, dep) in &broken {
-        eprintln!("{krate}: depends on {dep}, which is not below it (rules 3 and 4)");
+        eprintln!("{krate}: depends on {dep}, which is not below it");
     }
     if broken.is_empty() {
         println!(
