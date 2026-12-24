@@ -1,10 +1,11 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Rule 10, the part a pattern can check: no account number, storage address, key, token or
-//! home folder in any text of the repository, nor in the branch name or the pull request's
-//! title and text. Each rule is a line of data with a reason. A finding names the place and
-//! the rule, never the text it matched, so the log stays clean.
+//! What must not be in the repository, as far as a pattern can tell: no account number,
+//! storage address, key, token or home folder in any text of the repository, nor in the
+//! branch name or the pull request's title and text. Each rule is a line of data with a
+//! reason. A finding names the place and the rule, never the text it matched, so the log
+//! stays clean.
 
 use std::{fs, path::Path};
 

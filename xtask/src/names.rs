@@ -1,7 +1,7 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Rule 5: only the `ui` crate names the component library; nothing else names the library
+//! Only the `ui` crate names the component library; nothing else names the library
 //! or the UI framework it is built on. The names are not written here. They are read from the
 //! repository: the packages `crates/ui/Cargo.toml` depends on are the library, and the
 //! packages those depend on directly, from `Cargo.lock`, are its parts and the framework.

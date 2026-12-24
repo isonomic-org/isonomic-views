@@ -124,5 +124,5 @@ is described in [docs/integration.md](docs/integration.md) and shown working in
 
 ### Before 1.0.0-rc.1
 
-Milestones 0 and 1 and the parity steps since: see [docs/status.md](docs/status.md) and the
-files it points to.
+The first versions of the parser, the formula language, the runtime, the catalog and the
+renderer, before releases were numbered.

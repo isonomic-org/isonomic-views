@@ -183,7 +183,7 @@ hides its series, and what a chart does with records it cannot draw, are in
 canvas line per series with no axes. `format` and `xFormat` go through the runtime's
 `format_value`. `ProgressRing` is the library's progress circle with the node's children in
 its middle. Charts have their appear
-animation off (animation is out of scope for this milestone). `Kbd` key caps are drawn from
+animation off. `Kbd` key caps are drawn from
 theme tokens because the library's `Kbd` only accepts keys known at compile time.
 
 ## Tokens and icons

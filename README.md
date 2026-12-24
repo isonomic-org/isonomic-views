@@ -15,8 +15,8 @@ Isonomic Chat.
 </View>
 ```
 
-- Spec: [docs/spec.md](docs/spec.md). Status: [docs/status.md](docs/status.md).
-  Resume point: [docs/PROGRESS.md](docs/PROGRESS.md).
+- Features: [FEATURES.md](FEATURES.md). Spec: [docs/spec.md](docs/spec.md).
+- Building, testing and sending a change: [CONTRIBUTING.md](CONTRIBUTING.md).
 - Chat runtime contract: [docs/artifact-contract.md](docs/artifact-contract.md).
 - Embedding a view in an app: [docs/integration.md](docs/integration.md); a working app is
   [examples/host-demo](examples/host-demo). Changes: [CHANGELOG.md](CHANGELOG.md).

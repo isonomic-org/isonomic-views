@@ -1,7 +1,7 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Rules 5 and 6 as checks. Only `style.rs` reads the theme or names the
+//! The styling rules as checks. Only `style.rs` reads the theme or names the
 //! icon set, and no renderer file other than `style.rs` holds a raw colour, size or duration.
 //! Reads the repository's own source and corpus; runs nothing.
 

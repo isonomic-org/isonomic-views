@@ -1,9 +1,9 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests for rule 5: only the `ui` crate names the component library, and nothing else
+//! Only the `ui` crate names the component library, and nothing else
 //! names the framework or the library. The names are not written here: they are read from
-//! `crates/ui/Cargo.toml` and `Cargo.lock`, so the file names no other product. Reads only
+//! `crates/ui/Cargo.toml` and `Cargo.lock`. Reads only
 //! files inside the repository; starts no process and opens no connection.
 
 use std::{

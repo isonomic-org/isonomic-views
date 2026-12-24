@@ -12,7 +12,7 @@ Strike, Mono, Link); input (Form, Field, Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
 RadioGroup, Rating, Combobox, DatePicker, TimePicker, MonthPicker, TagInput); display (Stat (a dash for null, a number delta with an arrow, a sparkline inside), Table, Column, List, Progress (moves while null), ProgressRing, Chart (bar, line, area, pie, donut, scatter, sparkline; one series or several, stacked, legend; value and x formats; series colors), Icon, Avatar,
 Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, Else, For, Timer). `Tab` and `Section` are child tags of
-Tabs and Accordion (a deviation recorded in status.md). `Slot` marks a place whose content the
+Tabs and Accordion. `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal
 and never a URL. A video, audio, a map or an embedded page is a `Slot` too. `Image` and `Slot`
 take `ratio` or `height`; with both, `height` is `ignored-prop`.

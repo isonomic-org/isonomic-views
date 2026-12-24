@@ -1,7 +1,7 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Rule 5, tokens only: inside the renderer only `style.rs` reads the component library's
+//! Tokens only: inside the renderer only `style.rs` reads the component library's
 //! theme or names its icon set. Every other file draws with `style::Tokens` and asks `style`
 //! for an icon, so a theme or icon rename in the library changes one file. The allow-list is
 //! one file, `crates/views-gpui/src/style.rs`; the check reads every other source file under

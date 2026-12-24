@@ -1,7 +1,7 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Rule 8, hermetic tests: no test reaches the network, reads the real clock or waits for
+//! Hermetic tests: no test reaches the network, reads the real clock or waits for
 //! real time. Tests move time with the fixture host's clock (`with_time`, `advance`). Files
 //! under `tests/` are scanned whole; other files only inside their `#[cfg(test)]` items.
 
@@ -30,7 +30,7 @@ fn imported() -> Vec<String> {
         .collect()
 }
 
-/// The lines of one test file that break rule 8, as `line: pattern`. Comments are skipped.
+/// The lines of one test file that are not hermetic, as `line: pattern`. Comments are skipped.
 pub fn scan_tests(text: &str) -> Vec<String> {
     let forbidden = forbidden();
     let imported = imported();
@@ -99,7 +99,7 @@ pub fn test_items(text: &str) -> String {
     out.join("\n")
 }
 
-/// The lines of one file that break rule 8: the whole of a file under `tests/`, the
+/// The lines of one file that are not hermetic: the whole of a file under `tests/`, the
 /// `#[cfg(test)]` items of any other.
 pub fn scan_file(path: &Path, text: &str) -> Vec<String> {
     if in_tests(path) {
