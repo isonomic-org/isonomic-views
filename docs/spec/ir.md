@@ -41,6 +41,36 @@ chunks fall. (Only complete nodes count as identical because a node still being 
 equal a later sibling: `Val` streaming into `Value {x}Val` must not hand its ID to the second
 text.)
 
+## Templates
+
+`<Define name="Metric" params="label value">…</Define>`, directly inside the root, declares a
+template; an element named like it after its `Define` uses it. The builder puts the
+template's content in place of each use, so validation, the runtime and the renderer see
+ordinary nodes:
+
+- Each free name in a formula of the content that is a parameter becomes what the use gives
+  for it, in brackets: a quoted value is text (`label="Users"` gives `"Users"`), `{...}` is the
+  formula (evaluated where the use stands), a flag is `true`, and a parameter not given is
+  `null`. A name after `.`, a function name, a record key and a lambda's own parameter are left
+  alone. Literal props and text are never changed.
+- `<Children />` in the content stands for the children of the use, which keep the use's
+  scope.
+- When the content is one element (blank text aside), the use's `key` and `class` go to it,
+  so a use inside `For` keeps its state per item.
+- The `Define` stays in the map without its content, and draws nothing.
+- A template may use templates the root defines; one that reaches itself is never expanded
+  (`define-recursive`), and its uses stand for nothing. A use before its `Define` is an ordinary
+  element (the catalog reports it as unknown, with a hint to move the `Define` up). A `Define`
+  without a usable name, a second one of a name, or one not directly inside the root defines
+  nothing (`define-name`); an attribute of a use that is not a parameter is ignored
+  (`define-param`); a parameter named like a scope (`local`, `shared`, `data`, `request`,
+  `event`, `form`) is `shadowed-name`. The catalog adds `define-name` for a template named
+  like a component.
+
+Expanded nodes keep the spans of the template's source, so a diagnostic points where the
+template wrote the problem. IDs follow the usual alignment, so a use keeps its nodes' IDs
+across unrelated edits.
+
 ## Streaming
 
 `Artifact::append` does not re-parse the whole source. `markup::Stream` keeps the scanner's
@@ -56,6 +86,8 @@ The result is exactly what a full re-parse aligned against the previous map give
 patches (property tests over the corpus, random chunk sizes and tight limits). If the parser
 state is not what the step expects, it falls back to that full re-parse; the one known case is
 a duplicate `key` attribute that rewrites a node's key while its tag is still being written.
+A source with a `<Define` is always re-parsed in full: a template changes nodes far from
+where the source grows.
 Edits and any change that is not text added at the end re-parse in full, then rebuild the
 streaming state, so streaming can continue after them. `Artifact::full_reparses` counts every
 full re-parse; `Artifact::reparse_counts` splits them by cause (`fallbacks`: a step that only
@@ -171,6 +203,9 @@ guide list all of them.
 | `bad-class` | a class word that is not an allowed utility |
 | `bad-value` | a literal outside its prop's type, range or options; an icon, tone or palette word from an expression outside its set; or chart records that cannot be drawn |
 | `bare-text` | text directly inside a container; wrap it in <Text> |
+| `define-name` | a <Define> without a usable name, defined twice, or not directly inside <View> |
+| `define-param` | a template is used with an attribute that is not one of its parameters |
+| `define-recursive` | a template uses itself, directly or through another, so it is never expanded |
 | `duplicate-attribute` | an attribute set twice on one tag; the last one wins |
 | `duplicate-key` | rows of a For repeat a key, or two tabs of one Tabs share a value |
 | `else-without-if` | an <Else> that does not follow an <If> or an <Else when=...> |
@@ -202,6 +237,7 @@ guide list all of them.
 | `nested-view` | a <View> that is not the root |
 | `outside-root` | text or an expression outside the root element; it is ignored |
 | `outside-tier` | a component the host's tier does not admit, such as an agent component outside a conversation |
+| `repaired` | a safe repair was made to the source before it was read; the message says which |
 | `root-not-view` | the root element is not <View> |
 | `secret-in-shared` | a password field bound to shared state, which everyone sharing the view sees |
 | `shadowed-name` | a loop item, loop index or lambda parameter named like a scope or event; it hides that name there |

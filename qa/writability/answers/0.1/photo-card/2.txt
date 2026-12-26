@@ -1,0 +1,8 @@
+```view
+<View version="0.1" title="Photo">
+  <Card title="Mountain lake">
+    <Image asset="mountain-lake" alt="A blue lake surrounded by pine-covered mountains" ratio="4/3" />
+    <Text tone="muted">Taken on the morning hike.</Text>
+  </Card>
+</View>
+```

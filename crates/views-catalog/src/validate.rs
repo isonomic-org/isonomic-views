@@ -97,12 +97,33 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
                 format!("<{}> is not in the catalog", n.tag),
             )
             .on(n);
-            if let Some(s) = closest(&n.tag, crate::COMPONENTS.iter().map(|c| c.tag)) {
+            let defined_later = (doc.nodes.values())
+                .any(|o| o.is("Define") && o.prop("name") == Some(n.tag.as_str()));
+            if defined_later {
+                d = d.hint(format!(
+                    "move <Define name=\"{}\"> above its first use",
+                    n.tag
+                ));
+            } else if let Some(s) = closest(&n.tag, crate::COMPONENTS.iter().map(|c| c.tag)) {
                 d = d.hint(format!("did you mean <{s}>?"));
             }
             out.push(d);
             continue;
         };
+        if let Some(name) = n
+            .prop("name")
+            .filter(|t| c.tag == "Define" && component(t).is_some())
+        {
+            out.push(
+                Diagnostic::new(
+                    "define-name",
+                    Severity::Error,
+                    format!("a template may not be named like the component <{name}>"),
+                )
+                .on(n)
+                .hint("give it a name of its own, such as Metric"),
+            );
+        }
         if crate::CONVERSATION.iter().any(|a| a.tag == c.tag) {
             out.push(crate::tier::outside_diagnostic(n));
         }

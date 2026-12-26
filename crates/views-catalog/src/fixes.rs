@@ -191,7 +191,7 @@ fn call(src: &str, region: Span, name: &str) -> Option<Span> {
 
 /// The two fixes that rename the element `n` to `to`: its opening tag's name and, when it has
 /// one, its closing tag's.
-fn rename_tag(src: &str, n: &Node, to: &str) -> Vec<Fix> {
+pub(crate) fn rename_tag(src: &str, n: &Node, to: &str) -> Vec<Fix> {
     let tag = n.tag.as_str();
     let open = n.span.start + 1;
     if src.get(open..open + tag.len()) != Some(tag) || !src[..open].ends_with('<') {

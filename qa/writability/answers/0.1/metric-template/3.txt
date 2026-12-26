@@ -1,0 +1,13 @@
+Here is a template used four times:
+
+<View version="0.1" title="Usage">
+  <Define name="Figure" params="caption value unit">
+    <Card><Stat label={caption} value={value + " " + unit} /></Card>
+  </Define>
+  <Row class="gap-3">
+    <Figure caption="Seats" value={12} unit="seats" />
+    <Figure caption="Storage" value={41} unit="GB" />
+    <Figure caption="Projects" value={7} unit="projects" />
+    <Figure caption="Members" value={18} unit="people" />
+  </Row>
+</View>

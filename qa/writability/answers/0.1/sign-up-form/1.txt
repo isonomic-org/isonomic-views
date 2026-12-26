@@ -1,0 +1,9 @@
+```view
+<View version="0.1" title="Sign up" local={{ name: "", email: "" }}>
+  <Form onSubmit={notify("Thanks, " + local.name, "success")}>
+    <TextField bind={local.name} label="Name" required />
+    <TextField bind={local.email} label="Email" type="email" required />
+    <Button variant="primary" type="submit">Sign up</Button>
+  </Form>
+</View>
+```

@@ -11,7 +11,9 @@ use std::{
 use crate::{Diagnostic, Doc, Kind, Limits, Node, NodeId, Severity, Span, markup};
 
 mod align;
+mod define;
 use align::align;
+use define::{CHILDREN, DEFINE, Defs};
 
 /// A lowered node before IDs are assigned.
 pub(crate) struct Tmp {
@@ -90,7 +92,14 @@ pub fn build(src: &str, prev: Option<&Doc>, limits: &Limits) -> Doc {
             other => diagnostics.push(outside_root(other)),
         }
     }
-    let root_tmp = root_el.map(|e| lower_el(e, 0, limits, &mut budget, &mut diagnostics));
+    let root_tmp = root_el.map(|e| {
+        let defs = Defs::of(e, &mut diagnostics);
+        let cx = Cx {
+            defs: &defs,
+            at: None,
+        };
+        lower_el_in(e, 0, limits, &mut budget, &mut diagnostics, &cx)
+    });
     node_limit_once(&mut diagnostics);
 
     let mut doc = Doc {
@@ -194,12 +203,35 @@ pub(crate) fn head(e: &markup::Element, limits: &Limits, diags: &mut Vec<Diagnos
     (props, bindings)
 }
 
+/// The templates in reach while lowering, and the position of the use being expanded, if
+/// any: inside a template, every template the root defines before that use is in reach.
+pub(crate) struct Cx<'d, 'a> {
+    defs: &'d Defs<'a>,
+    at: Option<usize>,
+}
+
+const NO_TEMPLATES: Cx<'static, 'static> = Cx {
+    defs: &Defs::EMPTY,
+    at: None,
+};
+
 pub(crate) fn lower_el(
     e: &markup::Element,
     depth: usize,
     limits: &Limits,
     budget: &mut usize,
     diags: &mut Vec<Diagnostic>,
+) -> Option<Tmp> {
+    lower_el_in(e, depth, limits, budget, diags, &NO_TEMPLATES)
+}
+
+fn lower_el_in(
+    e: &markup::Element,
+    depth: usize,
+    limits: &Limits,
+    budget: &mut usize,
+    diags: &mut Vec<Diagnostic>,
+    cx: &Cx,
 ) -> Option<Tmp> {
     if *budget == 0 {
         diags.push(over_budget(limits, e.span));
@@ -213,9 +245,7 @@ pub(crate) fn lower_el(
         diags.push(too_deep(limits, e));
     } else {
         for c in &e.children {
-            if let Some(ct) = lower(c, depth + 1, limits, budget, diags) {
-                children.push(ct);
-            }
+            lower_child(c, depth + 1, limits, budget, diags, cx, &mut children);
         }
     }
     Some(finish(Tmp {
@@ -232,12 +262,61 @@ pub(crate) fn lower_el(
     }))
 }
 
+/// Lower the child `c` into `out`: a `Define` without its content, a use of a template as the
+/// template's content, anything else as itself.
+fn lower_child(
+    c: &markup::Node,
+    depth: usize,
+    limits: &Limits,
+    budget: &mut usize,
+    diags: &mut Vec<Diagnostic>,
+    cx: &Cx,
+    out: &mut Vec<Tmp>,
+) {
+    let markup::Node::Element(e) = c else {
+        out.extend(lower_in(c, depth, limits, budget, diags, cx));
+        return;
+    };
+    if e.tag == DEFINE {
+        if depth != 1 {
+            diags.push(define::misplaced(e));
+        }
+        let mut head = e.clone();
+        head.children.clear();
+        out.extend(lower_el_in(&head, depth, limits, budget, diags, cx));
+        return;
+    }
+    let at = cx.at.unwrap_or(e.span.start);
+    let Some(def) = cx.defs.find(e, at).filter(|_| e.tag != CHILDREN) else {
+        out.extend(lower_el_in(e, depth, limits, budget, diags, cx));
+        return;
+    };
+    let inner = Cx {
+        defs: cx.defs,
+        at: Some(at),
+    };
+    for n in def.expand(e, diags) {
+        lower_child(&n, depth, limits, budget, diags, &inner, out);
+    }
+}
+
 pub(crate) fn lower(
     n: &markup::Node,
     depth: usize,
     limits: &Limits,
     budget: &mut usize,
     diags: &mut Vec<Diagnostic>,
+) -> Option<Tmp> {
+    lower_in(n, depth, limits, budget, diags, &NO_TEMPLATES)
+}
+
+fn lower_in(
+    n: &markup::Node,
+    depth: usize,
+    limits: &Limits,
+    budget: &mut usize,
+    diags: &mut Vec<Diagnostic>,
+    cx: &Cx,
 ) -> Option<Tmp> {
     let leaf = |budget: &mut usize, diags: &mut Vec<Diagnostic>, kind, tag: &str| {
         if *budget == 0 {
@@ -259,7 +338,7 @@ pub(crate) fn lower(
         })
     };
     let t = match n {
-        markup::Node::Element(e) => return lower_el(e, depth, limits, budget, diags),
+        markup::Node::Element(e) => return lower_el_in(e, depth, limits, budget, diags, cx),
         markup::Node::Text(x) => {
             let mut t = leaf(budget, diags, Kind::Text, "#text")?;
             t.text = clip(&x.text, limits, diags, x.span);

@@ -1,0 +1,11 @@
+Here is a sign-up form:
+
+<View version="0.1" title="Sign up" local={{ name: "", email: "" }}>
+  <Form onSubmit={notify("Welcome aboard", "success")}>
+    <TextField bind={local.name} label="Full name" required />
+    <TextField bind={local.email} label="Email address" type="email" required />
+    <Button variant="primary" type="submit">Create account</Button>
+  </Form>
+</View>
+
+It checks that both fields are filled in before it sends.

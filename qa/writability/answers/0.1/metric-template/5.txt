@@ -1,0 +1,11 @@
+<View version="0.1">
+  <Define name="Tile" params="caption value">
+    <Card><Stat label={caption} value={value} /></Card>
+  </Define>
+  <Grid cols={4} class="gap-2">
+    <Tile caption="Seats" value="12" />
+    <Tile caption="Storage" value="41 GB" />
+    <Tile caption="Projects" value="7" />
+    <Tile caption="Members" value="18" />
+  </Grid>
+</View>

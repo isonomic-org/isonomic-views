@@ -1,0 +1,7 @@
+<View version="0.1" title="Notifications" local={{ email: true, push: false, digest: "Weekly" }}>
+  <Card title="Notifications">
+    <Switch bind={local.email} label="Email" />
+    <Switch bind={local.push} label="Push" />
+    <Select bind={local.digest} label="Digest" options={["Daily", "Weekly", "Never"]} />
+  </Card>
+</View>

@@ -1,0 +1,13 @@
+```view
+<View version="0.1">
+  <Define name="Usage" params="name amount">
+    <Stat label={name} value={amount} />
+  </Define>
+  <Grid cols={2} class="gap-3">
+    <Usage name="Seats" amount="12" />
+    <Usage name="Storage" amount="41 GB" />
+    <Usage name="Projects" amount="7" />
+    <Usage name="Members" amount="18" />
+  </Grid>
+</View>
+```

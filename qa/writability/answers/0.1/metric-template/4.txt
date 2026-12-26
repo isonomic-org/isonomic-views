@@ -1,0 +1,11 @@
+<View version="0.1">
+  <Define name="Metric" params="caption value">
+    <Card><Stat label={caption} value={value} /></Card>
+  </Define>
+  <HStack class="gap-3">
+    <Metric caption="Seats" value="12" />
+    <Metric caption="Storage" value="41 GB" />
+    <Metric caption="Projects" value="7" />
+    <Metric caption="Members" value="18" />
+  </HStack>
+</View>

@@ -16,6 +16,11 @@ component.
   pending and error state for requests.
 - A validator with machine-readable diagnostics, and an authoring guide and JSON Schema
   generated from the catalog.
+- Templates with parameters (`Define`), filled in where they are used.
+- Safe repairs of the mistakes models make most, each reported.
+- Finding views in a streaming reply that mixes prose and views.
+- A writability check: briefs and collected answers scored for validity, runtime errors,
+  accessibility and length, per catalog version.
 
 ## Text and content
 
