@@ -34,6 +34,18 @@ pub const CODES: &[(&str, &str)] = &[
         "text directly inside a container; wrap it in <Text>",
     ),
     (
+        "define-name",
+        "a <Define> without a usable name, defined twice, or not directly inside <View>",
+    ),
+    (
+        "define-param",
+        "a template is used with an attribute that is not one of its parameters",
+    ),
+    (
+        "define-recursive",
+        "a template uses itself, directly or through another, so it is never expanded",
+    ),
+    (
         "duplicate-attribute",
         "an attribute set twice on one tag; the last one wins",
     ),
@@ -132,6 +144,10 @@ pub const CODES: &[(&str, &str)] = &[
     (
         "outside-tier",
         "a component the host's tier does not admit, such as an agent component outside a conversation",
+    ),
+    (
+        "repaired",
+        "a safe repair was made to the source before it was read; the message says which",
     ),
     ("root-not-view", "the root element is not <View>"),
     (

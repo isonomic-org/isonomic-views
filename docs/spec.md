@@ -15,7 +15,7 @@ Area specs:
 | Area | File | Crate |
 | --- | --- | --- |
 | Formula language | [spec/expressions.md](spec/expressions.md) | views-expr |
-| Markup and the streaming parser | [spec/markup.md](spec/markup.md) | views-markup |
+| Markup and the streaming parser | [spec/markup.md](spec/markup.md), [spec/mixed-output.md](spec/mixed-output.md) | views-markup |
 | Node map, IDs, patches, limits | [spec/ir.md](spec/ir.md) | views-ir |
 | State, bindings, actions, host | [spec/runtime.md](spec/runtime.md), [spec/runtime-time.md](spec/runtime-time.md), [spec/runtime-requests.md](spec/runtime-requests.md), [spec/runtime-shared.md](spec/runtime-shared.md) | views-runtime |
 | Pointer and keyboard events | [spec/runtime-events.md](spec/runtime-events.md) | views-runtime |

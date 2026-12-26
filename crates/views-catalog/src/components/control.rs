@@ -53,3 +53,30 @@ pub const ELSE: Component = Component {
               <Else when={local.n == 1}><Text>One item.</Text></Else>\
               <Else><Text>{local.n} items.</Text></Else>",
 };
+
+pub const DEFINE: Component = Component {
+    tag: "Define",
+    category: C::Control,
+    role: "none",
+    children: Children::Any,
+    parent: Some("View"),
+    doc: "Declares a template, directly inside <View> and before its first use. `params` names \
+          its parameters; inside, each is read like a variable. Using it, as <Metric \
+          label=... value=... />, puts its content there with the parameters set to what the \
+          use gives (a quoted value is text, `{...}` a formula of the use's scope, a missing \
+          one is null). <Children /> in it stands for the children of the use. It draws \
+          nothing itself; a template may use another template, never itself, and may not be \
+          named like a component.",
+    props: &[
+        p(
+            "name",
+            Text,
+            "The template's tag: a capital letter, then letters and digits.",
+        )
+        .required()
+        .literal(),
+        p("params", Text, "Its parameter names, separated by spaces.").literal(),
+    ],
+    example: "<Define name=\"Metric\" params=\"label value\"><Stat label={label} \
+              value={value} /></Define><Metric label=\"Users\" value={shared.users} />",
+};

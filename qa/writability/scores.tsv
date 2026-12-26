@@ -1,0 +1,9 @@
+catalog	brief	answers	passed	valid	repaired	runs	mean_tokens
+0.1	delete-confirm	3	3	3	3	3	108
+0.1	metric-template	5	4	4	5	5	93
+0.1	notification-settings	3	3	3	3	3	81
+0.1	orders-table	3	3	3	3	3	85
+0.1	photo-card	3	3	3	3	3	47
+0.1	sales-figures	3	3	3	3	3	66
+0.1	shopping-list	3	3	3	3	3	128
+0.1	sign-up-form	3	3	3	3	3	86

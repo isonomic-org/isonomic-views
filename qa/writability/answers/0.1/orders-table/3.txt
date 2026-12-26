@@ -1,0 +1,5 @@
+The five latest orders:
+
+<View version="0.1" title="Recent orders">
+  <Table rows={[{customer: "Ana", amount: 12, status: "Paid"}, {customer: "Sam", amount: 7, status: "Paid"}, {customer: "Li", amount: 31, status: "Open"}, {customer: "Noor", amount: 4, status: "Open"}, {customer: "Jon", amount: 9, status: "Paid"}]} />
+</View>

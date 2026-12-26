@@ -18,6 +18,7 @@ mod functions;
 mod lexer;
 mod numbers;
 mod parser;
+mod rename;
 mod stdlib;
 mod text;
 mod time;
@@ -36,6 +37,7 @@ pub use eval::{
 pub use format::{compact, currency, grouped, percent};
 pub use functions::FUNCTIONS;
 pub use parser::{BinOp, Expr, MAX_DEPTH, MAX_HEIGHT, UnOp, parse, parse_seq};
+pub use rename::rename_free;
 pub use stdlib::is_email;
 pub use time::{CLOCK, clock_value, parse_clock, parse_stamp, stamp};
 pub use value::{Value, fmt_num};

@@ -110,4 +110,5 @@ pub static COMPONENTS: &[Component] = &[
     IF,
     ELSE,
     FOR,
+    DEFINE,
 ];

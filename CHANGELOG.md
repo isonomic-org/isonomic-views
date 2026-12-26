@@ -5,6 +5,22 @@ workspace shares one version.
 
 ## Unreleased
 
+- Templates: `<Define name="…" params="…">` directly inside `<View>` declares one, and an
+  element named like it uses it; the builder puts the template's content there with the
+  parameters filled in, and `<Children />` stands for the use's children
+  (`docs/spec/ir.md#templates`). New codes `define-name`, `define-param` and
+  `define-recursive`. A source with a template is re-parsed in full while it streams.
+  `views_expr::rename_free` replaces the free names of a formula.
+- Mixed output: `views_markup::Envelope` finds views in a streaming reply of prose and views,
+  with `Piece`, `split_message` and `views_in` (`docs/spec/mixed-output.md`).
+- Repairs: `views_catalog::repair` makes the safe repairs to a finished source (the fence or
+  prose around the view, aliases in `ALIASES`, certain fixes, unknown props, open tags) and
+  reports each as a `repaired` diagnostic (`docs/spec/catalog-fixes.md#repairs`).
+- Writability: briefs and collected answers in `qa/writability`, scored by
+  `views_catalog::score` (`Brief`, `Score`, `Summary`, `PASS_RATE`) and tabled per catalog
+  version by `cargo xtask writability`. A component without a brief fails the tests unless it
+  is listed in `qa/writability/uncovered.txt`; a new component ships with a brief that passes.
+
 - `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
   from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
   carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path

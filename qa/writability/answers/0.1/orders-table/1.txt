@@ -1,0 +1,9 @@
+<View version="0.1" title="Orders">
+  <Table rows={[
+    {customer: "Ana Ruiz", amount: 120, status: "Paid"},
+    {customer: "Sam Okafor", amount: 75.5, status: "Pending"},
+    {customer: "Li Wei", amount: 310, status: "Paid"},
+    {customer: "Noor Haddad", amount: 42, status: "Refunded"},
+    {customer: "Jon Berg", amount: 89.9, status: "Paid"}
+  ]} />
+</View>

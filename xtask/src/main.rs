@@ -10,6 +10,7 @@ mod layers;
 mod names;
 mod theme;
 mod tidy;
+mod writability;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -94,9 +95,10 @@ fn main() -> ExitCode {
         "deps" => deps(),
         "tidy" => tidy(),
         "scratch-host" => host::scratch_host(&root(), std::env::args().any(|a| a == "--build")),
+        "writability" => writability::run(&root()),
         _ => {
             eprintln!(
-                "usage: cargo xtask <screenshots|report|guide [--check]|deps|tidy|scratch-host [--build]>"
+                "usage: cargo xtask <screenshots|report|guide [--check]|deps|tidy|scratch-host [--build]|writability>"
             );
             false
         }

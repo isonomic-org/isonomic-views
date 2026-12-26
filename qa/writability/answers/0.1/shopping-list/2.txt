@@ -1,0 +1,9 @@
+```view
+<View version="0.1" local={{ items: [{id: 1, name: "Eggs", done: false}], text: "", next: 2 }}>
+  <For each={local.items} as="item" key={item.id}>
+    <Checkbox bind={item.done} label={item.name} />
+  </For>
+  <TextField bind={local.text} label="Item" placeholder="Add an item" />
+  <Button variant="primary" disabled={trim(local.text) == ""} onClick={append(local.items, {id: local.next, name: trim(local.text), done: false}); set(local.next, local.next + 1); reset(local.text)}>Add item</Button>
+</View>
+```

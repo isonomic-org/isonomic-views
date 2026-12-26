@@ -14,12 +14,14 @@ mod fixes;
 mod guide;
 mod guide_short;
 mod icons;
+mod repair;
 mod report;
 mod schema;
 mod tier;
 mod tokens;
 mod validate;
 mod view_actions;
+mod writability;
 
 use serde::Serialize;
 
@@ -28,6 +30,7 @@ pub use components::{COMPONENTS, CONFIDENCE, CONVERSATION, STEP_STATES, TRACKS};
 pub use guide::{authoring_guide, authoring_guide_in, tier_guide};
 pub use guide_short::{GUIDE_BUDGET, SHORT_GUIDE_BUDGET, authoring_guide_short};
 pub use icons::{COMMON_ICONS, icon_hint, icons, is_icon, suggest_icons};
+pub use repair::{ALIASES, Repaired, repair};
 pub use report::{
     Report, check, content_rules, validate, validate_artifact, validate_complete, with_fixes,
 };
@@ -43,6 +46,7 @@ pub use view_actions::{
     view_actions,
 };
 pub use views_runtime::PICKER_COLORS;
+pub use writability::{Brief, PASS_RATE, Score, Summary, TABLE_HEADER, score, table_row};
 
 /// Corpus views (file stems) quoted as examples at the end of the authoring guide.
 pub const GUIDE_EXAMPLES: &[&str] = &[

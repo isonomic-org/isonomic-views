@@ -1,0 +1,23 @@
+<View version="0.1" title="Team" shared={{ people: [{id: 1, name: "Ana Ruiz", role: "Design", away: false}, {id: 2, name: "Sam Okafor", role: "Engineering", away: true}, {id: 3, name: "Li Wei", role: "Support", away: false}] }}>
+  <Define name="Person" params="who">
+    <Card>
+      <Row class="gap-3 items-center">
+        <Avatar name={who.name} />
+        <Col class="gap-1">
+          <Text weight="semibold">{who.name}</Text>
+          <Text tone="muted">{who.role}</Text>
+        </Col>
+        <Spacer />
+        <Children />
+      </Row>
+    </Card>
+  </Define>
+  <Col class="gap-3 p-4">
+    <Heading>Team</Heading>
+    <For each={shared.people} as="p" key={p.id}>
+      <Person who={p}>
+        <If when={p.away}><Badge tone="warning">Away</Badge></If>
+      </Person>
+    </For>
+  </Col>
+</View>

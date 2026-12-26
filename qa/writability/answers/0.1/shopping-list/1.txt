@@ -1,0 +1,11 @@
+<View version="0.1" title="Shopping" local={{ items: [{id: 1, name: "Milk", done: false}, {id: 2, name: "Bread", done: true}], text: "", next: 3 }}>
+  <Col class="gap-3">
+    <For each={local.items} as="i" key={i.id}>
+      <Checkbox bind={i.done} label={i.name} />
+    </For>
+    <Row class="gap-2">
+      <TextField bind={local.text} label="New item" class="flex-1" />
+      <Button onClick={append(local.items, {id: local.next, name: local.text, done: false}); set(local.next, local.next + 1); reset(local.text)}>Add</Button>
+    </Row>
+  </Col>
+</View>
