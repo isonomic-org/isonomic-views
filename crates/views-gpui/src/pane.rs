@@ -47,6 +47,7 @@ pub(crate) enum Slot {
     Combo(Entity<crate::widgets::ComboEntity>, crate::widgets::Made),
     /// A one-time code, the number of its digits, and the digits last bound to it.
     Code(Entity<ui::component::input::OtpState>, usize, String),
+    Part(crate::parts::Part),
 }
 
 pub(crate) struct Held {

@@ -117,7 +117,7 @@ impl Runtime {
                     }
                 }
                 // A form inside a form is its own group; a closed dialog shows nothing.
-                "Form" | "Dialog" | "Popover" | "Menu" => {}
+                "Form" | "Dialog" | "Sheet" | "Popover" | "Menu" => {}
                 t if FORM_FIELDS.contains(&t) => out.push((id, frame.clone())),
                 // A `Field` stops a submit by its own `error`; what is inside is checked too.
                 "Field" => {

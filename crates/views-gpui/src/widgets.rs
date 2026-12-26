@@ -225,6 +225,11 @@ impl ViewPane {
             "ColorPicker" => self.color_el(id, frame, cx),
             "CodeInput" => self.code_el(id, frame, window, cx),
             "RadioGroup" => self.radio_el(id, frame, cx),
+            "Toggle" => self.toggle_el(id, frame, cx),
+            "ToggleGroup" => {
+                let g = self.toggle_group_el(id, frame, cx);
+                self.framed(id, frame, g, cx)
+            }
             "Rating" => self.rating_el(id, frame, cx),
             "Field" => {
                 let kids = self.kids(id, frame, window, cx);

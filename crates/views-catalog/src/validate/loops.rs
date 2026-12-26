@@ -12,7 +12,7 @@ use views_ir::{Diagnostic, Doc, Node, Severity};
 use crate::{Category, component};
 
 /// Tags outside the input category whose component keeps state of its own.
-const STATEFUL: [&str; 3] = ["Tabs", "Accordion", "Dialog"];
+const STATEFUL: [&str; 6] = ["Tabs", "Accordion", "Dialog", "Sheet", "Carousel", "Gallery"];
 
 /// Tags in the input category that keep nothing a reader typed or chose: a press runs its
 /// actions and is gone.
