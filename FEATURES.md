@@ -57,6 +57,7 @@ component.
 ## Behaviour
 
 - Declarative actions for state, requests, notifications and opening links.
+- Lists the reader reorders by dragging or from the keyboard (`For reorder`).
 - Click, change, submit, load, key, hover, focus and blur events, and timers.
 - `If`, `Else` and `For`.
 - Functions for math, text, lists, dates, times and formatting.
@@ -64,4 +65,6 @@ component.
 ## Look and tools
 
 - Design tokens only, in light and dark.
+- Right-to-left layout for the app or a part of a view, a text scale from 50 to 300 percent,
+  and reduced motion; list items fade in with the theme's motion tokens.
 - A playground with live diagnostics and stream replay, and offscreen screenshots.

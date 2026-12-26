@@ -5,6 +5,18 @@ workspace shares one version.
 
 ## Unreleased
 
+- Right-to-left views: `dir` on `View`, `Row`, `Col` and `Card`, and `set_direction`,
+  `direction` and `Direction` for the app. Rows start at the right, start alignment is the
+  right, text is aligned to the right, and arrows that point along the line are mirrored.
+- Text scale: `set_text_scale` and `text_scale` multiply every size token and the base text
+  size, from 50 to 300 percent (`TEXT_SCALES`).
+- Reduced motion: `set_reduce_motion`, `follow_system_motion` and `reduce_motion`. The items
+  of a `For` fade in over the theme's motion token, at once while motion is reduced.
+- Reordering: `reorder` and `onReorder` on `For`. The reader drags an item to a new place or
+  moves the focused one with alt and an arrow key; the new order is written to the list's
+  state. `Runtime::reorder`, `Runtime::reorder_failed`, `moved` and `reorder_event`.
+  `Tokens` has `text`, the base text size.
+
 - `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
   from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
   carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path

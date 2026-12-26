@@ -19,18 +19,26 @@ use ui::{
     px,
 };
 mod classes;
+mod presentation;
 
 pub use classes::{apply, clamp, hold, scrolls, selectable, text_size, truncates, weight};
+pub use presentation::{
+    Direction, TEXT_SCALES, direction, enter_time, follow_system_motion, reduce_motion,
+    set_direction, set_reduce_motion, set_text_scale, text_scale,
+};
+pub(crate) use presentation::{aligned, begin_dir, enter_dir, restore_dir, rtl};
 
-/// One spacing step in pixels.
+/// One spacing step in pixels, at a text scale of 1.
 pub const UNIT: f32 = 4.0;
 
+/// `n` spacing steps, at the text scale (see [`set_text_scale`]).
 pub fn step(n: u8) -> Pixels {
-    px(n as f32 * UNIT)
+    px(n as f32 * UNIT * presentation::scale())
 }
 
+/// A size of `n` steps, at the text scale.
 pub fn size(n: u16) -> Pixels {
-    px(n as f32 * UNIT)
+    px(n as f32 * UNIT * presentation::scale())
 }
 
 /// The theme values the renderer draws with. Fields may be added.
@@ -84,6 +92,8 @@ pub struct Tokens {
     pub radius_lg: Pixels,
     pub font_family: SharedString,
     pub mono_font_family: SharedString,
+    /// The base text size, at the text scale.
+    pub text: Pixels,
 }
 
 /// Light or dark, for every view in the app: an app switches with this and every window is
@@ -181,6 +191,7 @@ pub fn tokens(cx: &App) -> Tokens {
         radius_lg: t.radius_lg,
         font_family: t.font_family.clone(),
         mono_font_family: t.mono_font_family.clone(),
+        text: t.font_size,
     }
 }
 
@@ -367,7 +378,35 @@ pub fn icon(name: &str) -> Option<IconName> {
     if !views_catalog::is_icon(name) {
         return None;
     }
-    BY_NAME
+    // Right to left, an arrow along the line points the other way.
+    if rtl()
+        && let Some(m) = mirrored(name)
+        && let Some(i) = icon_named(&m, &BY_NAME)
+    {
+        return Some(i);
+    }
+    icon_named(name, &BY_NAME)
+}
+
+/// The name of the icon that points the other way along the line, for an arrow, a chevron or
+/// a caret that points left or right.
+pub fn mirrored(name: &str) -> Option<String> {
+    let pointer = ["arrow", "chevron", "caret"]
+        .iter()
+        .any(|p| name.contains(p));
+    if !pointer {
+        return None;
+    }
+    let (l, r) = (name.contains("left"), name.contains("right"));
+    match (l, r) {
+        (true, false) => Some(name.replace("left", "right")),
+        (false, true) => Some(name.replace("right", "left")),
+        _ => None,
+    }
+}
+
+fn icon_named(name: &str, by_name: &OnceLock<HashMap<String, IconName>>) -> Option<IconName> {
+    by_name
         .get_or_init(|| {
             IconName::ALL
                 .iter()
@@ -498,7 +537,11 @@ pub fn sparkline_stroke() -> Pixels {
 
 /// The icons on the buttons that step back and forward.
 pub fn step_icons() -> (IconName, IconName) {
-    (IconName::ChevronLeft, IconName::ChevronRight)
+    if rtl() {
+        (IconName::ChevronRight, IconName::ChevronLeft)
+    } else {
+        (IconName::ChevronLeft, IconName::ChevronRight)
+    }
 }
 
 /// `search` from `icons/search.svg`.

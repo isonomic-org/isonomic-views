@@ -77,7 +77,9 @@ pub use rules::{
     CODE_LENGTH, MAX_CODE_LENGTH, Problem, REQUIRED_TEXT, code_digits, code_length, day_of,
     format_time, moment_of, month_name, month_of, parse_time, span_of, year_month,
 };
-pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime, cut_text};
+pub use runtime::{
+    Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime, cut_text, moved, reorder_event,
+};
 pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};
 pub use sync::{MAX_CLOCK, Stamp, SyncedStore, Write, WriteKind};

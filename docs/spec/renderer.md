@@ -191,7 +191,9 @@ theme tokens because the library's `Kbd` only accepts keys known at compile time
 `style.rs` is the only file that touches the library's theme or icon set. `style::tokens`
 copies the theme values the renderer uses into a `Tokens` struct, and every other file draws
 with `Tokens`; a theme rename in the library changes that one function. `set_appearance` and
-`appearance` switch every view between light and dark through the library's theme. `style::icon` is the
+`appearance` switch every view between light and dark through the library's theme; the
+reading direction, the text scale and reduced motion are in
+[renderer-presentation.md](renderer-presentation.md). `style::icon` is the
 one place catalog icon names meet the library's icon set: a catalog name is the library's file
 name for the icon. One test checks that every name in the catalog's icon list has a library
 icon, and another that the catalog covers the library's set apart from a counted number of

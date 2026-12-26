@@ -73,6 +73,7 @@ pub struct ViewPane {
     pub(crate) open: HashMap<StateKey, Vec<NodeId>>,
     /// The focus of each accordion section's header.
     pub(crate) heads: HashMap<StateKey, FocusHandle>,
+    pub(crate) items: crate::items::Items,
     /// The focus of each button, so it can move on when its button goes.
     pub(crate) stops: crate::keep_focus::Stops,
     /// The link inside a paragraph that the pointer is over, and the one it is pressing.
@@ -206,6 +207,7 @@ impl ViewPane {
             hidden_tabs: vec![],
             open: HashMap::new(),
             heads: HashMap::new(),
+            items: Default::default(),
             stops: Default::default(),
             link_hover: None,
             link_down: None,
