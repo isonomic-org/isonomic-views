@@ -8,6 +8,7 @@ mod choice;
 mod control;
 mod facts;
 mod figures;
+mod files;
 mod form;
 mod inline;
 mod input_display;
@@ -24,6 +25,7 @@ use choice::*;
 use control::*;
 use facts::*;
 use figures::*;
+use files::*;
 use form::*;
 use inline::*;
 pub(crate) use input_display::RATIOS;
@@ -96,6 +98,7 @@ pub static COMPONENTS: &[Component] = &[
     TAG_INPUT,
     COLOR_PICKER,
     CODE_INPUT,
+    FILE_INPUT,
     STAT,
     LABEL_PART,
     TABLE,

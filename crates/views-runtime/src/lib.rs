@@ -21,6 +21,7 @@ mod checked;
 mod clock;
 mod colors;
 mod figures;
+mod files;
 mod flood;
 mod form;
 mod form_scope;
@@ -31,6 +32,7 @@ mod listen;
 mod load;
 pub mod markdown;
 mod open_target;
+mod outbound;
 mod pattern;
 mod picture;
 mod rate;
@@ -59,6 +61,7 @@ pub use figures::{
     Delta, FORMATS, Trend, format_or_text, format_value, progress_text, progress_value, ring_value,
     series_color, stat_delta, stat_text,
 };
+pub use files::{FilePick, MAX_FILE_BYTES, MAX_FILES, size_text, takes};
 pub use flood::{MAX_UNASKED_NOTICES_PER_MINUTE, MAX_UNASKED_QUERIES_PER_MINUTE};
 pub use form::{FORM_FIELDS, MAX_FORM_FIELDS, TOO_MANY_FIELDS_TEXT};
 pub use host::{DenyAll, FixtureHost, Host, HostError, Tier};
@@ -70,6 +73,10 @@ pub use keys::{
 pub use listen::{Change, Listener, ListenerId, Listeners};
 pub use load::ON_LOAD;
 pub use open_target::{OpenTarget, TargetKind, target_kind};
+pub use outbound::{
+    Download, MAX_CONTEXT_CHARS, MAX_COPY_CHARS, MAX_DOWNLOAD_CHARS, MAX_FILE_NAME_CHARS,
+    MAX_MESSAGE_CHARS, Message, PRESSES, file_name,
+};
 pub use pattern::{PATTERNS, pattern_holds, pattern_text};
 pub use picture::MAX_IMAGE_PIXELS;
 pub use request::{MAX_WAITING, Reply, Request};

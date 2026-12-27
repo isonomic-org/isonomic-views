@@ -87,6 +87,10 @@ pub const CODES: &[(&str, &str)] = &[
         "nesting deeper than the depth limit is dropped",
     ),
     (
+        "limit-file",
+        "a file the host gave that a file input does not take: of another type, too large or one too many",
+    ),
+    (
         "limit-image",
         "an image too large or cut short to draw safely; a placeholder takes its place",
     ),

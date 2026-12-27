@@ -408,3 +408,7 @@ harness = false
 [[test]]
 name = "agent"
 harness = false
+
+[[test]]
+name = "handed_out"
+harness = false
