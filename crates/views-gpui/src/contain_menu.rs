@@ -59,6 +59,21 @@ impl ViewPane {
                     });
                     subs.push((None, parent.clone()));
                 }
+                Line::Group(label, lines) => {
+                    // The heading and the rows under it make one group, named by the heading.
+                    let (from, gid) = (rows.len(), rows.len());
+                    rows.push(Row {
+                        label,
+                        heading: true,
+                        level,
+                        ..Row::default()
+                    });
+                    subs.push((None, parent.clone()));
+                    self.menu_rows(lines, (level, parent.clone()), rows, subs);
+                    for r in &mut rows[from..] {
+                        r.group.get_or_insert(gid);
+                    }
+                }
                 Line::Item(it) => {
                     let radio = it.pick.is_some();
                     rows.push(Row {

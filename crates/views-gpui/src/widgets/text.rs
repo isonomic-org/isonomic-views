@@ -104,6 +104,9 @@ impl ViewPane {
             if let Some(name) = self.name(id, frame) {
                 e = e.accessibility_label(name);
             }
+            if let Some(d) = self.described(id, frame) {
+                e = e.description(d);
+            }
             return e.into_any_element();
         }
         if !self.held.contains_key(&key) {
@@ -172,6 +175,9 @@ impl ViewPane {
             .invalid(invalid);
         if let Some(name) = self.name(id, frame) {
             e = e.accessibility_label(name);
+        }
+        if let Some(d) = self.described(id, frame) {
+            e = e.description(d);
         }
         match kind.as_deref() {
             Some("password") => e.mask_toggle().content_type(InputContentType::Password),

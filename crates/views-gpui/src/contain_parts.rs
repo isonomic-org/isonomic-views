@@ -48,6 +48,10 @@ pub(crate) struct Row {
     pub sub: Option<bool>,
     /// How many submenus deep the row stands.
     pub level: u8,
+    /// The heading of a group of menu rows, not a row that can be chosen.
+    pub heading: bool,
+    /// The group the row stands in: the index of the group's heading row.
+    pub group: Option<usize>,
 }
 
 /// The row the keys start on: unset until the list is drawn.
@@ -291,10 +295,23 @@ impl ViewPane {
         } else {
             Role::ListBoxOption
         };
+        let groups: Vec<(Option<usize>, String)> =
+            rows.iter().map(|r| (r.group, r.label.clone())).collect();
         let els: Vec<AnyElement> = rows
             .into_iter()
             .enumerate()
             .map(|(n, r)| {
+                if r.heading {
+                    return div()
+                        .pl(style::step(2) + style::step(4) * f32::from(r.level))
+                        .pr_2()
+                        .pt_1()
+                        .text_xs()
+                        .font_weight(ui::FontWeight::MEDIUM)
+                        .text_color(t.muted_foreground)
+                        .child(r.label)
+                        .into_any_element();
+                }
                 if r.rule {
                     return div()
                         .my_1()
@@ -351,7 +368,7 @@ impl ViewPane {
             .surface(cx)
             .p_1()
             .children(head)
-            .child(v_flex().children(els))
+            .child(v_flex().children(grouped(key, groups, els)))
             .into_any_element();
         self.popup_at(
             slot,
@@ -421,4 +438,47 @@ impl ViewPane {
         self.list_popup(&key, (Role::ListBox, None), rows, false, cx);
         el
     }
+}
+
+/// `els`, the rows of a list, with the rows of each menu group inside one element that is a
+/// group named by its heading. `groups` gives, for each row, its group (the index of its
+/// heading row) and its label.
+fn grouped(
+    key: &StateKey,
+    groups: Vec<(Option<usize>, String)>,
+    els: Vec<AnyElement>,
+) -> Vec<AnyElement> {
+    let mut out = Vec::new();
+    let mut open: Option<(usize, Vec<AnyElement>)> = None;
+    let close = |open: Option<(usize, Vec<AnyElement>)>, out: &mut Vec<AnyElement>| {
+        if let Some((g, kids)) = open {
+            let name = groups.get(g).map(|(_, l)| l.clone()).unwrap_or_default();
+            out.push(
+                v_flex()
+                    .id(ui::ElementId::Name(
+                        format!("contained-group-{key:?}-{g}").into(),
+                    ))
+                    .test_support()
+                    .role(Role::Group)
+                    .aria_label(name)
+                    .children(kids)
+                    .into_any_element(),
+            );
+        }
+    };
+    for ((g, _), el) in groups.iter().zip(els) {
+        match (g, open.as_mut()) {
+            (Some(g), Some((at, kids))) if at == g => kids.push(el),
+            (Some(g), _) => {
+                close(open.take(), &mut out);
+                open = Some((*g, vec![el]));
+            }
+            (None, _) => {
+                close(open.take(), &mut out);
+                out.push(el);
+            }
+        }
+    }
+    close(open, &mut out);
+    out
 }

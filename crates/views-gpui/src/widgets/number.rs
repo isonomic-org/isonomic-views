@@ -150,6 +150,9 @@ impl ViewPane {
             if let Some(name) = name {
                 e = e.accessibility_label(name);
             }
+            if let Some(d) = self.described(id, frame) {
+                e = e.description(d);
+            }
             if let Some(p) = prefix {
                 e = e.prefix(p);
             }

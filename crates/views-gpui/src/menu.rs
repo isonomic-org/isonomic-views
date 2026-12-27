@@ -13,8 +13,8 @@ use ui::{
     Anchor, AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled,
     TestSupportExt,
     component::{
-        Disableable, Sizable,
-        button::{Button, ButtonVariants},
+        Disableable,
+        button::Button,
         menu::{ContextMenuExt, DropdownMenu},
         popover::Popover,
         v_flex,
@@ -32,19 +32,22 @@ impl ViewPane {
     pub(crate) fn opener(&mut self, id: NodeId, frame: &Frame) -> Button {
         let label = self.s(id, "label", frame).unwrap_or_default();
         self.note(id, frame, &label);
-        let mut b = Button::new(self.eid(id, frame)).label(label);
-        b = match self.s(id, "variant", frame).as_deref() {
-            Some("primary") => b.primary(),
-            Some("danger") => b.danger(),
-            Some("ghost") => b.ghost(),
-            Some("outline") => b.outline(),
-            _ => b,
+        // The menu of a split button opens from a caret named by its label, in the look
+        // and size of the split button's own button.
+        let (b, from) = match self.split_main(id) {
+            Some(main) => (
+                Button::new(self.eid(id, frame))
+                    .dropdown_caret(true)
+                    .accessibility_label(label),
+                main,
+            ),
+            None => (Button::new(self.eid(id, frame)).label(label), id),
         };
-        b = match self.s(id, "size", frame).as_deref() {
-            Some("sm") => b.small(),
-            Some("lg") => b.large(),
-            _ => b,
-        };
+        let mut b = crate::buttons::looks(
+            b,
+            self.s(from, "variant", frame).as_deref(),
+            self.s(from, "size", frame).as_deref(),
+        );
         if let Some(icon) = self.s(id, "icon", frame).and_then(|n| style::icon(&n)) {
             b = b.icon(icon);
         }
