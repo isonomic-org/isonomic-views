@@ -54,8 +54,10 @@ pub struct Ask {
 }
 
 impl Ask {
-    /// From the argument of `confirm`: a text, or `{title, text, ok, cancel, tone}`.
-    pub(crate) fn from_value(v: &Value, lim: &Limits) -> Ask {
+    /// From the argument of `confirm`: a text, or `{title, text, ok, cancel, tone}`. Buttons
+    /// it does not name take the engine's words, as the host translated them.
+    pub(crate) fn from_value(v: &Value, lim: &Limits, words: &crate::Words) -> Ask {
+        let (ok, cancel) = (words.get("ok"), words.get("cancel"));
         let (label, text) = (lim.max_label_chars, lim.max_notice_chars);
         let field = |k: &str, max: usize, or: &str| match v.field(k) {
             Value::Null => or.to_string(),
@@ -65,15 +67,15 @@ impl Ask {
             Value::Map(_) => Ask {
                 title: field("title", label, ""),
                 text: field("text", text, ""),
-                ok: field("ok", label, "OK"),
-                cancel: field("cancel", label, "Cancel"),
+                ok: field("ok", label, ok),
+                cancel: field("cancel", label, cancel),
                 tone: Tone::named(&v.field("tone").to_text()),
             },
             other => Ask {
                 title: String::new(),
                 text: cut(other.to_text().trim(), text),
-                ok: "OK".into(),
-                cancel: "Cancel".into(),
+                ok: ok.into(),
+                cancel: cancel.into(),
                 tone: Tone::Info,
             },
         }

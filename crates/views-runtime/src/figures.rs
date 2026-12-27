@@ -5,9 +5,7 @@
 //! value through a named format, a stat's value and its change, and a progress value at its
 //! edges. The renderer only draws what these give.
 
-use views_expr::{
-    Value, compact, currency, format_date, grouped, parse_date, parse_month, percent,
-};
+use views_expr::{Locale, Value, parse_date, parse_month};
 
 /// The formats a chart's values and a stat's change can take, named like the view's own
 /// formatting functions.
@@ -36,15 +34,21 @@ fn number(v: &Value) -> Option<f64> {
 /// day as "Mar 4", a month as "Mar 2026"). A value the format cannot read is shown as text;
 /// an unknown name is an error.
 pub fn format_value(v: &Value, format: &str) -> Result<String, String> {
+    format_value_in(v, format, &Locale::english())
+}
+
+/// [`format_value`] by the reader's locale: its marks, month names and day order.
+pub fn format_value_in(v: &Value, format: &str, loc: &Locale) -> Result<String, String> {
     if !FORMATS.contains(&format) {
         return Err(format!("unknown format '{format}'"));
     }
+    let day = |z: i64| loc.month_day(z);
     if format == "date" {
         return Ok(match v {
-            Value::Date(z) => format_date(*z, "MMM d"),
+            Value::Date(z) => day(*z),
             Value::Str(s) => match (parse_date(s.get(..10).unwrap_or(s)), parse_month(s)) {
-                (Some(z), _) => format_date(z, "MMM d"),
-                (None, Some((y, m))) => format_date(views_expr::from_civil(y, m, 1), "MMM yyyy"),
+                (Some(z), _) => day(z),
+                (None, Some((y, m))) => loc.date(views_expr::from_civil(y, m, 1), "MMM yyyy"),
                 _ => v.to_text(),
             },
             other => other.to_text(),
@@ -54,17 +58,22 @@ pub fn format_value(v: &Value, format: &str) -> Result<String, String> {
         return Ok(v.to_text());
     };
     Ok(match format {
-        "currency" => currency(n, "USD", None),
-        "percent" => percent(n, decimals(n * 100.0, 1)),
-        "compact" => compact(n),
-        _ => grouped(n, decimals(n, 2)),
+        "currency" => loc.currency(n, "USD", None),
+        "percent" => loc.percent(n, decimals(n * 100.0, 1)),
+        "compact" => loc.compact(n),
+        _ => loc.number(n, decimals(n, 2)),
     })
 }
 
 /// `v` through `format` when one is given and known, else as plain text.
 pub fn format_or_text(v: &Value, format: Option<&str>) -> String {
+    format_or_text_in(v, format, &Locale::english())
+}
+
+/// [`format_or_text`] by the reader's locale.
+pub fn format_or_text_in(v: &Value, format: Option<&str>, loc: &Locale) -> String {
     format
-        .and_then(|f| format_value(v, f).ok())
+        .and_then(|f| format_value_in(v, f, loc).ok())
         .unwrap_or_else(|| v.to_text())
 }
 

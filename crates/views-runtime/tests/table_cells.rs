@@ -38,7 +38,7 @@ fn a_dotted_key_follows_the_path_and_an_exact_field_wins() {
 }
 
 #[test]
-fn rows_that_are_not_records_and_missing_keys_are_blank() {
+fn rows_that_are_not_records_and_missing_keys_are_missing() {
     for row in [
         Value::Num(5.0),
         Value::str("x"),
@@ -46,7 +46,8 @@ fn rows_that_are_not_records_and_missing_keys_are_blank() {
         Value::list(vec![]),
     ] {
         assert_eq!(cell(&row, "a"), Value::Null, "{row:?}");
-        assert_eq!(cell_text(&cell(&row, "a"), "number"), "");
+        assert_eq!(cell_text(&cell(&row, "a"), "number"), "\u{2014}");
+        assert_eq!(cell_text(&cell(&row, "a"), ""), "");
     }
     assert_eq!(cell(&rec(&[("b", Value::Num(1.0))]), "a"), Value::Null);
 }
@@ -65,8 +66,8 @@ fn a_number_format_writes_numbers_and_leaves_the_rest() {
     .collect();
     assert_eq!(
         shown,
-        ["1,234", "12", "true", "", ""],
-        "NaN is a blank cell"
+        ["1,234", "12", "true", "\u{2014}", "\u{2014}"],
+        "a missing number is a dash"
     );
 }
 

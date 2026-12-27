@@ -63,6 +63,8 @@ pub(crate) struct Data {
     pub pm: &'static str,
     /// Date patterns: short, medium, long, full.
     pub dates: [&'static str; 4],
+    /// A day of a month without the year: `Mar 14`.
+    pub month_day: &'static str,
     /// Time patterns: without and with seconds.
     pub times: [&'static str; 2],
     /// Between the date and the time of a date-time.
@@ -189,6 +191,11 @@ impl Locale {
     pub fn date(&self, day: i64, pattern: &str) -> String {
         let pattern = self.date_style(pattern).unwrap_or(pattern);
         pattern::render(self, pattern, Tokens::Date, &Fields::day(day))
+    }
+
+    /// A day of the month without its year, as a chart's axis writes it: `Mar 14`.
+    pub fn month_day(&self, day: i64) -> String {
+        self.date(day, self.d.month_day)
     }
 
     /// The pattern of a date style, if `name` is one.

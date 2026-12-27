@@ -42,6 +42,7 @@ pub(crate) const PL: Data = Data {
         "d MMMM yyyy",
         "EEEE, d MMMM yyyy",
     ],
+    month_day: "d MMM",
     times: ["HH:mm", "HH:mm:ss"],
     relative: Words {
         past: "{} temu",
@@ -95,6 +96,7 @@ pub(crate) const RU: Data = Data {
         "d MMMM yyyy 'г'.",
         "EEEE, d MMMM yyyy 'г'.",
     ],
+    month_day: "d MMM",
     times: ["HH:mm", "HH:mm:ss"],
     relative: Words {
         past: "{} назад",
@@ -142,6 +144,7 @@ pub(crate) const TR: Data = Data {
     am: "ÖÖ",
     pm: "ÖS",
     dates: ["d.MM.yyyy", "d MMM yyyy", "d MMMM yyyy", "d MMMM yyyy EEEE"],
+    month_day: "d MMM",
     times: ["HH:mm", "HH:mm:ss"],
     at: " ",
     relative: Words {
@@ -172,6 +175,7 @@ pub(crate) const JA: Data = Data {
         "yyyy年M月d日",
         "yyyy年M月d日EEEE",
     ],
+    month_day: "M月d日",
     times: ["H:mm", "H:mm:ss"],
     at: " ",
     relative: Words {
@@ -202,6 +206,7 @@ pub(crate) const ZH: Data = Data {
         "yyyy年M月d日",
         "yyyy年M月d日EEEE",
     ],
+    month_day: "M月d日",
     times: ["HH:mm", "HH:mm:ss"],
     at: " ",
     relative: Words {
@@ -231,6 +236,7 @@ pub(crate) const KO: Data = Data {
         "yyyy년 M월 d일",
         "yyyy년 M월 d일 EEEE",
     ],
+    month_day: "MMM d일",
     times: ["a h:mm", "a h:mm:ss"],
     at: " ",
     relative: Words {
@@ -256,6 +262,7 @@ pub(crate) const HI: Data = Data {
     am: "am",
     pm: "pm",
     dates: ["d/M/yy", "d MMM yyyy", "d MMMM yyyy", "EEEE, d MMMM yyyy"],
+    month_day: "d MMM",
     relative: Words {
         past: "{} पहले",
         future: "{} में",

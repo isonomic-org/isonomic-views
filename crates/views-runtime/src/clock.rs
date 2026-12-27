@@ -62,10 +62,10 @@ pub(crate) struct Clock {
 }
 
 impl Clock {
-    /// What `today()` and `now()` read.
-    pub fn value(&self) -> Option<Value> {
+    /// What `today()` and `now()` read, with the name of the reader's zone if known.
+    pub fn value(&self, zone: Option<&str>) -> Option<Value> {
         self.time
-            .map(|t| views_expr::clock_value(t.seconds, t.offset_minutes))
+            .map(|t| views_expr::clock_value_in(t.seconds, t.offset_minutes, zone))
     }
 
     /// The seconds of the current frame, if it has a time.
@@ -90,6 +90,7 @@ impl Runtime {
     /// pressed anything, so these lists stand as `onLoad` does: no `call` and no `open`
     /// without a `confirm` first.
     pub fn tick(&self) -> Vec<Effect> {
+        self.refresh_context();
         let time = self.host.time().filter(|t| t.seconds.is_finite());
         // No formula runs while the clock is borrowed: one may read the clock itself.
         let (moved, late, back) = {

@@ -400,7 +400,7 @@ impl Runtime {
         let mut out = BTreeSet::new();
         for d in deps {
             let segs: Vec<&str> = d.split('.').collect();
-            if segs[0] == expr::CLOCK {
+            if [expr::CLOCK, expr::LOCALE, crate::HOST].contains(&segs[0]) {
                 out.insert(d.clone());
             } else if let Some(var) = frame.vars.iter().rev().find(|v| v.name == segs[0]) {
                 if let Some(src) = &var.source {
