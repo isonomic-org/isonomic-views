@@ -19,8 +19,10 @@ use ui::{
     px,
 };
 mod classes;
+mod navs;
 
 pub use classes::{apply, clamp, hold, scrolls, selectable, text_size, truncates, weight};
+pub use navs::*;
 
 /// One spacing step in pixels.
 pub const UNIT: f32 = 4.0;
