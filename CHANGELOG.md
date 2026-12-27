@@ -13,6 +13,24 @@ workspace shares one version.
   `WEEK_STARTS`. The corpus gains views for each, and `stock-editor`, a table edited in place.
   The schema defines the tones and the palette once (`$defs/tone`, `$defs/color`); its size
   budget is 320 KB.
+- New components: `Sheet`, a panel from an edge of the pane; `Split` and `SplitPane`, two or
+  three panes with handles to drag or move with the keys; `Carousel`; `Gallery`, a grid of
+  pictures with a viewer; `Toggle` and `ToggleGroup` (`docs/spec/catalog-panes.md`). A `Sheet`
+  ends the form around it, as a `Dialog` does.
+- The schema's size budget counts it as compact JSON, as a host ships it.
+- New actions, each only from a press of the reader and through the host, which denies by
+  default: `copy(text)` (`Host::copy`, `Effect::Copy`; the renderer writes the clipboard and
+  says "Copied to the clipboard"), `download(name, text)` (`Host::download`, `Download`,
+  `file_name`), `print()` (`Host::print`) and `ask(text, context?)` (`Host::message`,
+  `Message`). `ConversationHost` sends `ask` messages through the new `Conversation::ask` with a
+  `SentMessage`; the default refuses. New: `PRESSES` (now also what `views-artifacts` exports),
+  `MAX_COPY_CHARS`, `MAX_DOWNLOAD_CHARS`, `MAX_FILE_NAME_CHARS`, `MAX_MESSAGE_CHARS`,
+  `MAX_CONTEXT_CHARS`.
+- `FileInput`: a button that asks the host for files (`Host::pick_files`, `FilePick`), or takes
+  files dropped on it, and stores `{name, size, type, asset}` for each, never a path. `accept`,
+  `maxSize` and `multiple`; a later answer goes to `Runtime::files_chosen` or
+  `ViewPane::files_chosen`. New: `FixtureHost::with_files`, `FixtureHost::handed`,
+  `MAX_FILE_BYTES`, `MAX_FILES`, `takes`, `size_text`, and the code `limit-file`.
 - New components: `Pagination`, `Steps`, `Breadcrumb` and `Tree` for moving through content;
   `Facts` with `Fact` rows for labelled values; and `Cite` marks with a `Sources` list, numbered
   by first use (`docs/spec/renderer-navigation.md`). `Runtime::citation`, `Runtime::sources` and

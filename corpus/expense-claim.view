@@ -1,0 +1,18 @@
+<View version="0.1" title="Expense claim" local={{ amount: 0, note: "", receipt: null }}>
+  <Card title="Claim an expense">
+    <Form onSubmit={call("submit_claim", {amount: local.amount, note: local.note, receipt: local.receipt.asset})}>
+      <NumberInput bind={local.amount} label="Amount" min={0} required />
+      <TextArea bind={local.note} label="What was it for?" rows={2} />
+      <FileInput bind={local.receipt} label="Attach the receipt" description="A PDF or a photo, up to 5 MB." accept=".pdf, image/*" maxSize={5000000} required />
+      <If when={local.receipt}>
+        <Text tone="muted" size="sm">{local.receipt.name}</Text>
+      </If>
+      <Button type="submit" variant="primary">Send claim</Button>
+    </Form>
+  </Card>
+  <Row>
+    <Button variant="ghost" icon="copy" onClick={copy("Expense: " + local.amount + " " + local.note)}>Copy summary</Button>
+    <Button variant="ghost" icon="download" onClick={download("claim.csv", "amount,note\n" + local.amount + "," + local.note)}>Download</Button>
+    <Button variant="ghost" icon="printer" onClick={print()}>Print</Button>
+  </Row>
+</View>

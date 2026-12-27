@@ -17,6 +17,10 @@ pub fn action_arity(name: &str) -> Option<(usize, usize)> {
         "query" => (2, 3),
         "call" => (1, 3),
         "notify" => (1, 2),
+        "copy" => (1, 1),
+        "download" => (2, 2),
+        "print" => (0, 0),
+        "ask" => (1, 2),
         _ => return None,
     })
 }

@@ -19,7 +19,7 @@ use views_ir::{Kind, NodeId};
 use crate::{Chain, Effect, Frame, Inst, Runtime};
 
 /// The components a form checks and resets.
-pub const FORM_FIELDS: [&str; 17] = [
+pub const FORM_FIELDS: [&str; 18] = [
     "TextField",
     "TextArea",
     "NumberInput",
@@ -31,6 +31,7 @@ pub const FORM_FIELDS: [&str; 17] = [
     "TagInput",
     "ColorPicker",
     "CodeInput",
+    "FileInput",
     "RadioGroup",
     "SegmentedControl",
     "Rating",
@@ -117,7 +118,7 @@ impl Runtime {
                     }
                 }
                 // A form inside a form is its own group; a closed dialog shows nothing.
-                "Form" | "Dialog" | "Popover" | "Menu" => {}
+                "Form" | "Dialog" | "Sheet" | "Popover" | "Menu" => {}
                 t if FORM_FIELDS.contains(&t) => out.push((id, frame.clone())),
                 // A `Field` stops a submit by its own `error`; what is inside is checked too.
                 "Field" => {

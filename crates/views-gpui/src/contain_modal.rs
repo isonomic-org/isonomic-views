@@ -34,6 +34,20 @@ impl ViewPane {
             .collect();
         let mut out = Vec::new();
         for (ix, (id, frame)) in open.into_iter().enumerate() {
+            // Over the window, the window draws a Dialog; the pane draws the rest itself.
+            let tag = self
+                .rt
+                .doc()
+                .node(id)
+                .map(|n| n.tag.clone())
+                .unwrap_or_default();
+            if !self.contained() && tag == "Dialog" {
+                continue;
+            }
+            if tag == "Gallery" {
+                out.extend(self.gallery_viewer(id, &frame, cx));
+                continue;
+            }
             let outer_seen = std::mem::take(&mut self.seen);
             let outer = (self.truncated, self.no_select, self.one_line);
             self.one_line = false;
@@ -59,6 +73,7 @@ impl ViewPane {
                 Some("lg") => style::size(160),
                 _ => style::size(128),
             };
+            let side = crate::sheet::side_of(&tag, self.s(id, "side", &frame).as_deref());
             let inst = frame.inst.clone();
             let focus = self.popup_focus(&(id, inst.clone()), cx);
             // Closing gives the focus back to what had it when the dialog opened.
@@ -85,11 +100,9 @@ impl ViewPane {
                         .on_click(cx.listener(move |this, _, window, cx| close(this, window, cx))),
                 );
             }
-            let mut card = self
-                .surface(cx)
-                .rounded(t.radius_lg)
+            let card = crate::sheet::shaped(self.surface(cx), side, width, &t);
+            let mut card = card
                 .p_4()
-                .w(width)
                 .max_w_full()
                 .max_h_full()
                 .flex()
@@ -117,12 +130,10 @@ impl ViewPane {
                 .top_0()
                 .left_0()
                 .size_full()
-                .p_4()
                 .flex()
-                .items_center()
-                .justify_center()
                 .bg(t.overlay)
                 .occlude();
+            scrim = crate::sheet::placed(scrim, side);
             let escape = close.clone();
             if dismissible {
                 scrim = scrim.on_mouse_down(

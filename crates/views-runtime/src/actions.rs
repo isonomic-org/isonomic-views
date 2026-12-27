@@ -27,6 +27,9 @@ pub enum Effect {
         ok: bool,
         message: Option<String>,
     },
+    /// Put this text on the clipboard. The host allowed it; the renderer writes it and says
+    /// so briefly.
+    Copy { text: String },
     /// Show a short notification. The host allowed it.
     Notify { text: String, tone: Tone },
     /// The host took a request for later; the rest of the list waits for [`Runtime::settle`].
@@ -91,6 +94,26 @@ pub const ACTIONS: &[(&str, &str, &str)] = &[
         "confirm",
         "confirm(text | {title, text, ok, cancel, tone})",
         "Ask the reader first; the actions after it run only if they agree.",
+    ),
+    (
+        "copy",
+        "copy(text)",
+        "Put text on the clipboard, if the host allows it. Only from a press.",
+    ),
+    (
+        "download",
+        "download(name, text)",
+        "Hand a text file to the host to save; the reader chooses where. Only from a press.",
+    ),
+    (
+        "print",
+        "print()",
+        "Ask the host to print the view. Only from a press.",
+    ),
+    (
+        "ask",
+        "ask(text, context?)",
+        "Send a message to the conversation as the reader, with the state you attach for the model to see. The host may show it first. Only from a press.",
     ),
 ];
 
@@ -462,6 +485,9 @@ impl Runtime {
                         message: Some(e.to_string()),
                     },
                 })
+            }
+            other if crate::outbound::OUTBOUND.contains(&other) => {
+                self.outbound(other, args, frame, event)
             }
             other => Err(format!("unknown action '{other}'")),
         }
