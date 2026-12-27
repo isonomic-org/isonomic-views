@@ -133,6 +133,7 @@ impl ViewPane {
         }
         let at = self.bound_place(id, frame, steps.len()) - 1;
         let clickable = self.flag(id, "clickable", frame);
+        let vertical = self.flag(id, "vertical", frame);
         let theme = style::tokens(cx);
         let (done_mark, failed_mark) = style::step_marks();
         let mut words = vec![];
@@ -156,8 +157,13 @@ impl ViewPane {
                 .test_support()
                 .role(Role::Label)
                 .aria_label(said)
-                .min_w_0()
                 .child(title);
+            // Side by side, a title keeps its words whole and the lines between steps give way.
+            text = if vertical {
+                text.min_w_0()
+            } else {
+                text.flex_none().whitespace_nowrap()
+            };
             if let Some(d) = Some(field(s, "description")).filter(|d| !d.is_empty()) {
                 text = text.child(div().text_xs().text_color(theme.muted_foreground).child(d));
             }
@@ -183,11 +189,14 @@ impl ViewPane {
                     this.move_to(id, &f, ix + 1, cx);
                 }
             }));
-        if self.flag(id, "vertical", frame) {
+        if vertical {
             s = s.vertical();
+        } else {
+            // A step with a description is taller; every step keeps its mark on one line.
+            s = s.items_start();
         }
         let el = s.into_any_element();
-        let el = match self.name(id, frame) {
+        match self.name(id, frame) {
             Some(name) => div()
                 .id(self.eid_as("name", id, frame))
                 .test_support()
@@ -197,8 +206,7 @@ impl ViewPane {
                 .child(el)
                 .into_any_element(),
             None => el,
-        };
-        el
+        }
     }
 
     fn breadcrumb(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) -> AnyElement {

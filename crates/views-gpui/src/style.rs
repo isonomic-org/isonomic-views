@@ -498,6 +498,29 @@ pub fn sparkline_stroke() -> Pixels {
     px(UNIT / 2.)
 }
 
+/// The mark of a done step and of a step that failed.
+pub fn step_marks() -> (IconName, IconName) {
+    (
+        icon("check").unwrap_or_else(fallback_icon),
+        icon("close").unwrap_or_else(fallback_icon),
+    )
+}
+
+/// The arrow of a tree row that opens and of one that is open.
+pub fn tree_arrow(open: bool) -> IconName {
+    icon(if open {
+        "chevron-down"
+    } else {
+        "chevron-right"
+    })
+    .unwrap_or_else(fallback_icon)
+}
+
+/// The mark of a row chosen in a tree that takes several.
+pub fn tree_chosen() -> IconName {
+    icon("check").unwrap_or_else(fallback_icon)
+}
+
 /// The icons on the buttons that step back and forward.
 pub fn step_icons() -> (IconName, IconName) {
     (IconName::ChevronLeft, IconName::ChevronRight)
