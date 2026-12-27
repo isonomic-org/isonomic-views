@@ -1,0 +1,30 @@
+<View version="0.1" title="Inbox" local={{ sizes: [35, 65], picked: 0, view: "Unread", starred: false, compose: false, to: "", mails: [{ from: "Ada", subject: "Quarterly figures", body: "The numbers are in." }, { from: "Grace", subject: "Launch plan", body: "Draft attached." }, { from: "Alan", subject: "Lunch", body: "Friday?" }], pics: [{ asset: "harbour", alt: "Harbour" }, { asset: "dunes", alt: "Dunes" }] }}>
+  <Row justify="between">
+    <ToggleGroup bind={local.view} label="Show" required={true} options={["All", "Unread", "Flagged"]} variant="outline" size="sm" />
+    <Button variant="primary" icon="plus" onClick={set(local.compose, true)}>New mail</Button>
+  </Row>
+  <Split bind={local.sizes} height="lg">
+    <SplitPane label="Messages" min="sm">
+      <For each={local.mails} as="m" key={m.subject}>
+        <Button variant="ghost" onClick={set(local.picked, index)}>{m.from}: {m.subject}</Button>
+      </For>
+    </SplitPane>
+    <SplitPane label="Message" min="sm">
+      <Row justify="between">
+        <Heading level={3}>{local.mails[local.picked].subject}</Heading>
+        <Toggle bind={local.starred} icon="star" label="Flag" />
+      </Row>
+      <Text>{local.mails[local.picked].body}</Text>
+      <Gallery label="Attachments" items={local.pics} columns={2} />
+      <Carousel label="Earlier in the thread" per={2} dots={false}>
+        <Card title="Ada"><Text>Numbers by Friday.</Text></Card>
+        <Card title="Grace"><Text>Sounds good.</Text></Card>
+        <Card title="Alan"><Text>Count me in.</Text></Card>
+      </Carousel>
+    </SplitPane>
+  </Split>
+  <Sheet bind={local.compose} side="bottom" size="sm" title="New mail">
+    <TextField bind={local.to} label="To" />
+    <Button onClick={set(local.compose, false)}>Send</Button>
+  </Sheet>
+</View>

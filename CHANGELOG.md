@@ -5,6 +5,11 @@ workspace shares one version.
 
 ## Unreleased
 
+- New components: `Sheet`, a panel from an edge of the pane; `Split` and `SplitPane`, two or
+  three panes with handles to drag or move with the keys; `Carousel`; `Gallery`, a grid of
+  pictures with a viewer; `Toggle` and `ToggleGroup` (`docs/spec/catalog-panes.md`). A `Sheet`
+  ends the form around it, as a `Dialog` does.
+- The schema's size budget counts it as compact JSON, as a host ships it.
 - New actions, each only from a press of the reader and through the host, which denies by
   default: `copy(text)` (`Host::copy`, `Effect::Copy`; the renderer writes the clipboard and
   says "Copied to the clipboard"), `download(name, text)` (`Host::download`, `Download`,

@@ -15,6 +15,7 @@ mod input_display;
 mod layout_text;
 mod nav;
 mod overlay;
+mod panes;
 mod picker;
 mod table;
 
@@ -35,6 +36,7 @@ use layout_text::*;
 pub use nav::STEPS_STATES;
 use nav::*;
 use overlay::*;
+use panes::*;
 use picker::*;
 use table::*;
 
@@ -58,9 +60,12 @@ pub static COMPONENTS: &[Component] = &[
     SPACER,
     SCROLL_AREA,
     STICKY,
+    SPLIT,
+    SPLIT_PANE,
     DIALOG,
     DIALOG_FOOTER,
     POPOVER,
+    SHEET,
     HEADING,
     TEXT,
     MARKDOWN,
@@ -89,6 +94,8 @@ pub static COMPONENTS: &[Component] = &[
     SLIDER,
     SELECT,
     SEGMENTED_CONTROL,
+    TOGGLE,
+    TOGGLE_GROUP,
     RADIO_GROUP,
     RATING,
     COMBOBOX,
@@ -117,6 +124,8 @@ pub static COMPONENTS: &[Component] = &[
     ICON,
     AVATAR,
     IMAGE,
+    CAROUSEL,
+    GALLERY,
     CALLOUT,
     TOOLTIP,
     SLOT,
