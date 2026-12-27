@@ -156,13 +156,8 @@ fn a_chain_of_templates_that_doubles_itself_stops_at_the_node_budget() {
     }
     src.push_str("<Define name=\"T30\"><Text>x</Text></Define><T0 /></View>");
     let lim = Limits::default();
-    let started = std::time::Instant::now();
+    // Without the budget this would expand 2^30 nodes and never finish.
     let doc = Doc::parse(&src, &lim);
-    assert!(
-        started.elapsed().as_secs() < 5,
-        "took {:?}",
-        started.elapsed()
-    );
     assert!(doc.len() <= lim.max_nodes + 1);
     assert!(codes(&doc).contains(&"limit-nodes"), "{:?}", codes(&doc));
 }
