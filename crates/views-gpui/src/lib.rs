@@ -27,8 +27,12 @@
 //! `docs/integration.md` walks through it, and `examples/host-demo` is an app that does it.
 
 mod agent;
+mod board;
+mod board_moves;
 mod budget;
+mod calendar;
 mod callout;
+mod carousel;
 mod chart;
 mod chart_hover;
 mod clamp;
@@ -53,7 +57,9 @@ mod field;
 mod figures;
 #[doc(hidden)]
 pub mod fixtures;
+mod follow_ups;
 mod form;
+mod gallery;
 mod icon;
 mod image;
 mod inline;
@@ -70,19 +76,25 @@ mod navs;
 mod notes;
 mod overlay;
 mod pane;
+mod parts;
 mod plot;
 mod render;
+mod reveal;
 mod scroll_keys;
 mod select;
 mod shared_watch;
+mod sheet;
 mod sight;
 mod slot;
 mod spark;
+mod split;
 pub mod style;
 mod table;
 mod table_cols;
 mod table_keys;
+mod timeline;
 mod timers;
+mod toggle;
 mod tooltip;
 mod tree;
 mod widgets;

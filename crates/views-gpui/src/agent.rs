@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The agent components of the conversation tier, drawn with the library's extra components:
-//! `StepTrail`, `RecommendationCard` and `ResultCarousel`. They are drawn only when the host
-//! says the conversation tier; elsewhere they are unknown tags. None of them is given a way to
+//! `StepTrail`, `RecommendationCard`, `ResultCarousel` and `FollowUps` (in `follow_ups.rs`).
+//! They are drawn only when the host says the conversation tier; elsewhere they are unknown
+//! tags, except `FollowUps`, which is drawn as nothing. None of them is given a way to
 //! approve or decline: a step never waits for a person here.
 //!
 //! While a component's source is still arriving it is drawn in its writing state, at the size
@@ -24,10 +25,15 @@ use views_runtime::Frame;
 use crate::ViewPane;
 
 /// The tags drawn here.
-pub(crate) const AGENT_TAGS: &[&str] = &["StepTrail", "RecommendationCard", "ResultCarousel"];
+pub(crate) const AGENT_TAGS: &[&str] = &[
+    "StepTrail",
+    "RecommendationCard",
+    "ResultCarousel",
+    "FollowUps",
+];
 
 /// A record's field as text; a text item is its own `title` (or `label`).
-fn text(item: &Value, key: &str) -> String {
+pub(crate) fn text(item: &Value, key: &str) -> String {
     match item {
         Value::Map(_) => item.field(key).to_text(),
         Value::Str(s) if matches!(key, "title" | "label") => s.to_string(),
@@ -81,7 +87,7 @@ fn reporter(
 
 impl ViewPane {
     /// The items of a list prop, at most the list limit of them.
-    fn agent_items(&self, id: NodeId, prop: &str, frame: &Frame) -> Vec<Value> {
+    pub(crate) fn agent_items(&self, id: NodeId, prop: &str, frame: &Frame) -> Vec<Value> {
         let max = self.rt.limits().max_list;
         let items = self.rt.eval(id, prop, frame);
         items
@@ -146,6 +152,7 @@ impl ViewPane {
                 .on_undo(reporter(pane, id, "options", "onUndo", frame.clone()))
                 .into_any_element()
             }
+            "FollowUps" => self.follow_ups(id, frame, eid, writing, cx),
             _ => {
                 let items = self.agent_items(id, "items", frame);
                 let mut words = vec![];

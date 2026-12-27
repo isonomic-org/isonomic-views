@@ -42,6 +42,13 @@ pub enum Effect {
     /// [`Runtime::set_doc`], which returns nothing, and the host hears it through
     /// `Host::cancel` alone.
     Cancelled { requests: Vec<(u64, String)> },
+    /// Move the focus to the element `node` with this `key` (`focus(key)`).
+    Focus { key: String, node: NodeId },
+    /// Bring the element `node` with this `key` into sight (`scrollTo(key)`).
+    Scroll { key: String, node: NodeId },
+    /// `undo()` (`back`) or `redo()` ran; the scopes it changed, none when there was no
+    /// step to take.
+    Undone { back: bool, scopes: Vec<String> },
     /// An action could not run: a bad path, a bad value, an unknown name.
     Error(String),
 }
@@ -96,6 +103,22 @@ pub const ACTIONS: &[(&str, &str, &str)] = &[
         "Ask the reader first; the actions after it run only if they agree.",
     ),
     (
+        "focus",
+        "focus(key)",
+        "Move the focus to the element with this key. Only after the reader pressed something.",
+    ),
+    (
+        "scrollTo",
+        "scrollTo(key)",
+        "Bring the element with this key into sight.",
+    ),
+    (
+        "undo",
+        "undo()",
+        "Take back the reader's last change to local and saved state.",
+    ),
+    ("redo", "redo()", "Take again the change undo took back."),
+    (
         "copy",
         "copy(text)",
         "Put text on the clipboard, if the host allows it. Only from a press.",
@@ -123,7 +146,11 @@ impl Runtime {
     pub fn dispatch(&self, id: NodeId, prop: &str, frame: &Frame, event: Value) -> Vec<Effect> {
         let _by = self.started(false);
         let _act = self.acting(Some(prop));
-        self.dispatch_list(id, prop, frame, event)
+        self.step(|| {
+            let mut out = self.dispatch_list(id, prop, frame, event);
+            out.extend(self.run_watchers());
+            out
+        })
     }
 
     /// A link in node `id` was followed (a `Link` with `to`, a link in a `Markdown` body):
@@ -405,6 +432,8 @@ impl Runtime {
                 let p = path(0)?;
                 let init = if p[0] == "local" {
                     self.local_init.borrow().at_path(&p[1..])
+                } else if p[0] == "saved" {
+                    self.more.saved.borrow().init.at_path(&p[1..])
                 } else {
                     self.shared_init.borrow().at_path(&p[1..])
                 };
@@ -489,7 +518,7 @@ impl Runtime {
             other if crate::outbound::OUTBOUND.contains(&other) => {
                 self.outbound(other, args, frame, event)
             }
-            other => Err(format!("unknown action '{other}'")),
+            other => self.more_action(other, args, frame, event),
         }
     }
 }

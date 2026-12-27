@@ -497,6 +497,11 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
                 _ => Value::Null,
             }
         }
+        _ if crate::random::NAMES.contains(&n) => {
+            let (lo, hi) = crate::random::arity(n);
+            one(lo, hi)?;
+            crate::random::call(ev, n, v)?
+        }
         _ if crate::text::NAMES.contains(&n) => {
             let (lo, hi) = crate::text::arity(n);
             one(lo, hi)?;

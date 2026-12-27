@@ -1,0 +1,23 @@
+<View version="0.1" title="Stock" local={{ name: "" }} shared={{ items: [
+  {sku: "MUG-01", name: "Mug", qty: 24, kind: "kitchen", listed: true, restock: "2026-12-01"},
+  {sku: "TEE-02", name: "T-shirt", qty: 3, kind: "clothes", listed: true, restock: "2026-11-20"},
+  {sku: "CAP-03", name: "Cap", qty: 0, kind: "clothes", listed: false, restock: null}
+] }}>
+  <Col class="gap-3 p-4">
+    <Heading>Stock</Heading>
+    <Text tone="muted" size="sm">Edit a cell in place; the list is saved as you type.</Text>
+    <Table rows={shared.items} key={row.sku} empty="No items.">
+      <Column key="sku" label="Item" />
+      <Column label="Name"><TextField bind={row.name} label="Name" required /></Column>
+      <Column label="In stock"><NumberInput bind={row.qty} label="In stock" min="0" /></Column>
+      <Column label="Kind"><Select bind={row.kind} label="Kind" options={[{value: "kitchen", label: "Kitchen"}, {value: "clothes", label: "Clothes"}]} /></Column>
+      <Column label="Listed"><Checkbox bind={row.listed} label="Listed" /></Column>
+      <Column label="Restock"><DatePicker bind={row.restock} label="Restock" /></Column>
+      <Column label=""><Button variant="ghost" size="sm" onClick={remove(shared.items, x => x.sku == row.sku)}>Remove</Button></Column>
+    </Table>
+    <Row class="gap-2 items-end">
+      <TextField bind={local.name} label="New item" placeholder="Name" />
+      <Button onClick={append(shared.items, {sku: "NEW-" + (len(shared.items) + 1), name: local.name, qty: 0, kind: "kitchen", listed: false, restock: null}); set(local.name, "")}>Add</Button>
+    </Row>
+  </Col>
+</View>

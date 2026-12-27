@@ -15,7 +15,7 @@ use crate::{
 /// Most bytes of the short form.
 pub const SHORT_GUIDE_BUDGET: usize = 24 * 1024;
 /// Most bytes of the long form with the corpus examples it is generated with.
-pub const GUIDE_BUDGET: usize = 96 * 1024;
+pub const GUIDE_BUDGET: usize = 112 * 1024;
 
 /// The short form of [`crate::authoring_guide`]: names and rules, no prose or examples.
 pub fn authoring_guide_short() -> String {

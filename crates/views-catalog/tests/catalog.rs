@@ -189,9 +189,10 @@ fn schema_and_guide_come_from_the_catalog() {
         "#/$defs/expr"
     );
     assert_eq!(
-        s["$defs"]["Badge"]["properties"]["props"]["properties"]["tone"]["anyOf"][0]["enum"][0],
-        "neutral"
+        s["$defs"]["Badge"]["properties"]["props"]["properties"]["tone"]["anyOf"][0]["$ref"],
+        "#/$defs/tone"
     );
+    assert_eq!(s["$defs"]["tone"]["enum"][0], "neutral");
     let g = authoring_guide(&[("calc", "<View version=\"0.1\"></View>")]);
     for c in COMPONENTS {
         assert!(g.contains(&format!("<{}>", c.tag)), "{}", c.tag);

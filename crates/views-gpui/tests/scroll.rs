@@ -250,6 +250,42 @@ fn a_view_taller_than_its_pane_scrolls() {
     assert!(!s.visible("Button", 0), "the first button scrolled away");
 }
 
+/// Given a button that runs `scrollTo('last')` above a short `ScrollArea` of 30 rows whose
+/// last row has the key `last`, when the button is pressed, then the last row, out of sight
+/// before, shows, and the area moved.
+fn scroll_to_brings_an_element_in_an_area_into_sight() {
+    let src = format!(
+        r#"<View version="0.1"><Button onClick={{scrollTo('last')}}>go</Button><ScrollArea height="xs">{}<Button key="last">last</Button></ScrollArea></View>"#,
+        rows(30)
+    );
+    let mut s = Shown::open(&src, 600., 600.);
+    assert!(
+        !s.visible("Button", 31),
+        "the last row is out of sight at first"
+    );
+    let go = s.eid("Button", 0);
+    s.click(go);
+    s.frames();
+    assert!(s.visible("Button", 31), "the last row after the press");
+    let moved = s.cx.update(|cx| s.pane.read(cx).scroll_offsets());
+    assert!(moved.iter().any(|y| *y < 0.), "an area moved: {moved:?}");
+}
+
+/// Given a view taller than its pane whose first button runs `focus('end')`, when it is
+/// pressed, then the button with the key `end` at the bottom shows: the pane scrolled.
+fn focus_scrolls_the_pane_to_its_target() {
+    let src = format!(
+        r#"<View version="0.1"><Button onClick={{focus('end')}}>go</Button>{}<Button key="end">end</Button></View>"#,
+        rows(40)
+    );
+    let mut s = Shown::open(&src, 600., 400.);
+    assert!(!s.visible("Button", 41), "the target is below at first");
+    let go = s.eid("Button", 0);
+    s.click(go);
+    s.frames();
+    assert!(s.visible("Button", 41), "the target after the press");
+}
+
 fn main() {
     run(
         "lay-scroll-wanted",
@@ -292,6 +328,14 @@ fn main() {
             (
                 "a_view_taller_than_its_pane_scrolls",
                 a_view_taller_than_its_pane_scrolls,
+            ),
+            (
+                "scroll_to_brings_an_element_in_an_area_into_sight",
+                scroll_to_brings_an_element_in_an_area_into_sight,
+            ),
+            (
+                "focus_scrolls_the_pane_to_its_target",
+                focus_scrolls_the_pane_to_its_target,
             ),
         ],
     );

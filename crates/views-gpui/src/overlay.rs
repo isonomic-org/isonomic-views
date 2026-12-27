@@ -44,6 +44,20 @@ impl ViewPane {
         if !effects.is_empty() {
             cx.emit(crate::ViewEvent::Acted(effects.clone()));
         }
+        // The focus moves once the frame has drawn its target (see `keep_focus.rs`).
+        if let Some(node) = effects.iter().rev().find_map(|e| match e {
+            Effect::Focus { node, .. } => Some(*node),
+            _ => None,
+        }) {
+            self.stops.aim = Some(node);
+        }
+        // What either names is brought into sight once it is laid out (see `reveal.rs`).
+        if let Some(node) = effects.iter().rev().find_map(|e| match e {
+            Effect::Focus { node, .. } | Effect::Scroll { node, .. } => Some(*node),
+            _ => None,
+        }) {
+            self.stops.reveal = Some(node);
+        }
         for e in effects {
             match e {
                 // The host allowed the copy: the text goes on the clipboard, and a short

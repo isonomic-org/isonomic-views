@@ -183,6 +183,22 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
         "duration(seconds)",
         "A length of time as 4:05 or 1:02:05.",
     ),
+    // chance: only in an action, from a generator the host seeds
+    (
+        "random",
+        "random()",
+        "A number from 0 up to 1, drawn when an action runs.",
+    ),
+    (
+        "randomInt",
+        "randomInt(a, b)",
+        "A whole number from a to b, both included, drawn when an action runs.",
+    ),
+    (
+        "shuffle",
+        "shuffle(list)",
+        "The list in a random order, drawn when an action runs.",
+    ),
     // formatting and logic
     ("number", "number(x, decimals?)", "1,234.5 style number."),
     (

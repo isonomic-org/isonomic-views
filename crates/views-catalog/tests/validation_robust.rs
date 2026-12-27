@@ -196,9 +196,9 @@ fn the_schema_is_closed_and_follows_each_prop() {
     assert_eq!(s["$ref"], "#/$defs/View");
     assert_eq!(
         defs.len(),
-        COMPONENTS.len() + 7 + UNIVERSAL.len(),
-        "one per component, then expr, text, icon, child, branch, inline, styled, and one per \
-         prop every element accepts"
+        COMPONENTS.len() + 9 + UNIVERSAL.len(),
+        "one per component, then expr, text, icon, tone, color, child, branch, inline, styled, \
+         and one per prop every element accepts"
     );
     assert!(defs.contains_key("branch"), "children of If, Else and For");
 

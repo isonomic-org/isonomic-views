@@ -135,7 +135,11 @@ impl Runtime {
         // The reader agreed, so what follows is theirs.
         let _by = self.started(false);
         let _act = self.acting(Some(&p.prop));
-        self.run_list(p.id, &p.prop, &p.frame, &p.event, &p.rest)
+        self.step(|| {
+            let mut out = self.run_list(p.id, &p.prop, &p.frame, &p.event, &p.rest);
+            out.extend(self.run_watchers());
+            out
+        })
     }
 
     /// Ask the host whether the `Dialog` node `id` may open. A refusal sets its bound value

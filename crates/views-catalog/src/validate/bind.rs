@@ -31,7 +31,7 @@ pub(super) fn check(doc: &Doc, n: &Node, prop: &str, src: &str, out: &mut Vec<Di
             format!("{root} is a whole scope; name a field, like {root}.x")
         }
         Some(Name::Scope | Name::Row) => return,
-        Some(Name::Other) if root == "local" || root == "shared" => {
+        Some(Name::Other) if matches!(root.as_str(), "local" | "saved" | "shared") => {
             format!("'{root}' here is a loop variable; give the loop another name, such as row")
         }
         Some(Name::Other) => format!(
@@ -70,6 +70,7 @@ enum Name {
 fn stored_names(doc: &Doc, n: &Node) -> BTreeMap<String, Name> {
     let mut names: BTreeMap<String, Name> = [
         ("local".to_string(), Name::Scope),
+        ("saved".to_string(), Name::Scope),
         ("shared".to_string(), Name::Scope),
     ]
     .into();
