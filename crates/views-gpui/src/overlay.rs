@@ -18,6 +18,9 @@ use views_runtime::{Ask, Effect, Tone};
 
 use crate::ViewPane;
 
+/// What a view says after a copy.
+pub const COPIED: &str = "Copied to the clipboard";
+
 /// The longest notification, in characters, that is set as a title.
 const SHORT: usize = 48;
 
@@ -41,11 +44,21 @@ impl ViewPane {
         if !effects.is_empty() {
             cx.emit(crate::ViewEvent::Acted(effects.clone()));
         }
-        self.outbox.extend(
-            effects
-                .into_iter()
-                .filter(|e| matches!(e, Effect::Notify { .. } | Effect::Confirm(_))),
-        );
+        for e in effects {
+            match e {
+                // The host allowed the copy: the text goes on the clipboard, and a short
+                // notification, which a screen reader announces, says it did.
+                Effect::Copy { text } => {
+                    cx.write_to_clipboard(ui::ClipboardItem::new_string(text));
+                    self.outbox.push(Effect::Notify {
+                        text: COPIED.into(),
+                        tone: Tone::Success,
+                    });
+                }
+                Effect::Notify { .. } | Effect::Confirm(_) => self.outbox.push(e),
+                _ => {}
+            }
+        }
     }
 
     /// Notifications shown and questions asked so far. For tests and the report.

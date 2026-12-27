@@ -48,6 +48,7 @@ mod display;
 mod drawing;
 mod drawing_paint;
 mod embed;
+mod facts;
 mod field;
 mod figures;
 #[doc(hidden)]
@@ -65,6 +66,7 @@ mod math;
 mod menu;
 mod menu_lines;
 mod named;
+mod navs;
 mod notes;
 mod overlay;
 mod pane;
@@ -82,6 +84,7 @@ mod table_cols;
 mod table_keys;
 mod timers;
 mod tooltip;
+mod tree;
 mod widgets;
 mod words;
 

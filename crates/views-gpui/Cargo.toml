@@ -46,6 +46,10 @@ name = "drawn"
 harness = false
 
 [[test]]
+name = "navs"
+harness = false
+
+[[test]]
 name = "baseline"
 harness = false
 
@@ -407,4 +411,8 @@ harness = false
 
 [[test]]
 name = "agent"
+harness = false
+
+[[test]]
+name = "handed_out"
 harness = false

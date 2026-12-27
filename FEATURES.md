@@ -22,6 +22,7 @@ component.
 - Headings, paragraphs, inline styles and links, Markdown, lists, code, badges and key caps.
 - Selecting and copying text, cutting it after a number of lines, and expandable text.
 - Math from a subset of TeX notation, inline or on its own line, with a spoken form.
+- Labelled facts, and citations numbered by first use with a list of sources.
 
 ## Media
 
@@ -37,6 +38,8 @@ component.
 - Selects for one or several values, comboboxes with search, and tag inputs.
 - Date, date range, date with time, time and month pickers, color pickers and one-time codes.
 - Labels, help, required marks and error text; `Form` with rules, one submit and a reset.
+- File inputs that ask the host for files, by a press or a drop, and keep a name, size, type
+  and asset handle for each, never a path.
 
 ## Layout
 
@@ -56,10 +59,13 @@ component.
 - Bar, line, area, pie, donut and scatter charts and sparklines, with several series and a
   legend.
 - Stats, progress bars and progress rings.
+- Pagination, steps, breadcrumbs and trees that open, close and select.
 
 ## Behaviour
 
-- Declarative actions for state, requests, notifications and opening links.
+- Declarative actions for state, requests, notifications and opening links, and, from a press,
+  copying to the clipboard, downloading and printing through the host and sending a message to
+  the conversation.
 - Click, change, submit, load, key, hover, focus and blur events, and timers.
 - `If`, `Else` and `For`.
 - Functions for math, text, lists, dates, times and formatting.

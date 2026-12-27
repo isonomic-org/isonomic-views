@@ -20,6 +20,7 @@ mod link_text;
 mod loops;
 mod menu;
 mod names;
+mod nav;
 mod parts;
 mod scope;
 mod timer;
@@ -195,6 +196,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         form::check(doc, n, &mut out);
         content::check(doc, n, false, &mut out);
         limits::check(n, &mut out);
+        nav::check(doc, n, &mut out);
         scope::check_names(n, &mut out);
         if c.tag == "Timer" {
             timer::check(n, &mut out);
