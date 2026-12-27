@@ -1,7 +1,7 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Text functions that find, pad, repeat, replace, split and join. Positions and counts are
+//! Text functions that find, pad, repeat, replace, split, join, title-case and match. Positions and counts are
 //! in characters; text they build is held to the text limit (see [`crate::bounded::keep`]).
 
 use crate::{
@@ -12,7 +12,7 @@ use crate::{
 
 /// The functions this module answers.
 pub(crate) const NAMES: &[&str] = &[
-    "indexOf", "padStart", "padEnd", "repeat", "replace", "split", "join",
+    "indexOf", "padStart", "padEnd", "repeat", "replace", "split", "join", "title", "match",
 ];
 
 /// The fewest and most arguments of `name`.
@@ -21,6 +21,7 @@ pub(crate) fn arity(name: &str) -> (usize, usize) {
         "padStart" | "padEnd" => (2, 3),
         "replace" => (3, 3),
         "join" => (1, 2),
+        "title" => (1, 1),
         _ => (2, 2),
     }
 }
@@ -109,6 +110,14 @@ pub(crate) fn call(ev: &mut Evaluator<'_>, name: &str, v: &[Value]) -> EvalResul
                 s.push_str(&t);
             }
             Value::str(s)
+        }
+        "title" => Value::str(crate::pattern::title(&text(ev, &v[0])?)),
+        "match" => {
+            let (s, src) = (text(ev, &v[0])?, text(ev, &v[1])?);
+            let p = crate::pattern::Pattern::read(&src)
+                .map_err(|m| EvalError::new(crate::ErrorKind::Function, format!("match: {m}")))?;
+            ev.tick(p.cost(&s) / 64)?;
+            Value::Bool(p.found(&s))
         }
         _ => Value::Null,
     })

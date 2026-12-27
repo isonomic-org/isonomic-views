@@ -1,0 +1,22 @@
+<View version="0.1" title="Customer voices" local={{ quotes: [
+  {name: "Ada Novak", text: "Setup took an afternoon."},
+  {name: "Sam Osei", text: "Support answered within the hour."},
+  {name: "Iris Holm", text: "The reports save me a day a month."}
+] }}>
+  <Col class="gap-4 p-4">
+    <AvatarGroup items={map(local.quotes, q => q.name)} />
+    <If when={len(local.quotes) > 0}>
+      <For each={local.quotes} as="q" key="name">
+        <Quote cite={q.name}><Text>{q.text}</Text></Quote>
+      </For>
+    </If>
+    <Else>
+      <Empty icon="inbox" title="No quotes yet" description="Ask a customer how it went.">
+        <Button onClick={notify("Request sent")}>Ask for a quote</Button>
+      </Empty>
+    </Else>
+    <Figure caption="Would you recommend us?">
+      <Chart type="bar" data={[{answer: "Yes", count: 41}, {answer: "No", count: 6}]} x="answer" y="count" />
+    </Figure>
+  </Col>
+</View>

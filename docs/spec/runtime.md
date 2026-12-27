@@ -86,7 +86,8 @@ bounded by the text limit. `Runtime::text` is the runs joined.
 
 ## Actions
 
-`set(path, value)`, `toggle(path)`, `append(path, item)`, `remove(path, index | x => cond)`,
+`set(path, value)`, `toggle(path)`, `increment(path, by?)`, `append(path, item)`,
+`insertAt(path, index, item)`, `remove(path, index | x => cond)`, `if(cond, then, else?)`,
 `reset(path?)`, `query(name, args?, into)`, `call(name, args?, into?)`, `cancel(name)`,
 `open(target)`, `notify(text, tone?)`, `confirm(text | {title, text, ok, cancel, tone})`,
 `focus(key)`, `scrollTo(key)`, `undo()` and `redo()` (the last four in
@@ -106,11 +107,22 @@ field, the stored value is kept and written as it is, and `reset` takes the new 
 value (null for a dropped field).
 
 `toggle` stores the opposite of true or false, and true for null; on any other value it is
-refused. `append` and `remove` treat null as an empty list and refuse any other value that is
+refused. `increment` adds `by` (1 when left out; a negative number counts down) to a
+number, and treats null as 0; a value or a `by` that is not a number is refused. `append`,
+`insertAt` and `remove` treat null as an empty list and refuse any other value that is
 not a list. `remove` with a number takes it as a position, rounded down: past the end removes
 nothing, below 0 is refused; with a condition it removes every item it holds for; with any
-other value, every item equal to it. `open` with a blank target is refused (target kinds:
+other value, every item equal to it. `insertAt` puts the item before the position, rounded
+down: at or past the end it goes last, below 0 or not a number is refused. `open` with a blank target is refused (target kinds:
 [runtime-requests.md](runtime-requests.md)). An action given more arguments than it takes (`action_arity`) is refused.
+
+`if(cond, then, else?)` in an action list runs the actions of one branch in its place: `then`
+and `else` are each one action or a list of them (`[set(local.a, 1), notify("Done")]`), and a
+missing `else` runs nothing. The condition is read when the `if` is reached, so it sees what
+the actions before it stored; the actions after the `if` run after its branch, and a
+`confirm` or a request inside a branch holds them too. Branches nest. A condition that fails
+to evaluate runs neither branch, gives `Effect::Error` and records an `action` diagnostic.
+The validator checks the actions of both branches as if they stood in the list.
 
 A failed action leaves what the actions before it stored, and the list goes on: an error, a
 refused `open` or `notify`. A `query` or `call` that fails, at the host or before it reaches
@@ -133,7 +145,7 @@ the same name, so inside `<For as="local">` the path `local` is the item, for wr
 reads. A list that does not parse runs nothing and records an `expr-syntax` diagnostic.
 
 No write by a field or an action stores a text longer than the text limit, `max_text`
-(16 KB): `set`, `toggle`, `append` and `remove` from an action, and `Runtime::write_bind` from a field, cut every text
+(16 KB): `set`, `toggle`, `increment`, `append`, `insertAt` and `remove` from an action, and `Runtime::write_bind` from a field, cut every text
 in the value they store (a text, or one inside a list or a record) to its first `max_text`
 bytes, on a character boundary, and store the rest of the value as it is. A cut is a
 `limit-text` warning on the node: for an action list until its next run, for a write through

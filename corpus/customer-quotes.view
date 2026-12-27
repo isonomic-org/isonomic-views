@@ -1,0 +1,23 @@
+<View version="0.1" title="What customers say" local={{ shown: 0, quotes: [
+  {name: "Ada Novak", text: "Setup took an afternoon.", status: "online"},
+  {name: "Sam Osei", text: "Support answered within the hour.", status: "away"}
+] }}>
+  <Col class="gap-4 p-4">
+    <Row class="gap-3">
+      <Heading>What customers say</Heading>
+      <Spacer />
+      <AvatarGroup items={map(local.quotes, q => q.name)} max={3} size="sm" />
+    </Row>
+    <If when={len(local.quotes) == 0}><Empty title="No quotes yet" /></If>
+    <For each={local.quotes} as="q" key="name">
+      <Row class="gap-3">
+        <Avatar name={q.name} status={q.status} size="sm" />
+        <Quote cite={title(q.name)}><Text>{q.text}</Text></Quote>
+      </Row>
+    </For>
+    <Figure caption="Answers to the spring survey" label="Figure 1">
+      <Chart type="bar" data={[{answer: "Yes", count: 41}, {answer: "No", count: 6}]} x="answer" y="count" />
+    </Figure>
+    <Button onClick={increment(local.shown); if(local.shown > 2, notify("Thanks for reading"), [])}>Read more</Button>
+  </Col>
+</View>

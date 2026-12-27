@@ -287,6 +287,11 @@ pub fn key_cap_width() -> Pixels {
 }
 
 /// The height of one text line of a `Skeleton`: three and a half spacing steps.
+/// The width of an avatar's status dot.
+pub fn status_dot() -> Pixels {
+    px(UNIT * 2.5)
+}
+
 pub fn skeleton_line() -> Pixels {
     px(UNIT * 3.5)
 }

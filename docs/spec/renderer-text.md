@@ -102,3 +102,11 @@ arrow when disabled; text fields show the text cursor (a `CodeInput` on its boxe
 control, radio, tab, accordion header, menu and popover buttons, the link that opens clamped
 text). The library does not register a rating's stars or a date picker's field for lookup, so
 those two are not checked there; both are `pressable` in the library's source.
+
+`Quote` draws its children beside a bar on the leading edge (the right when the view reads
+right to left), in the border token, with `cite` under them after a dash in the muted color.
+It has the role `blockquote` and, with a `cite`, the name `Quote, <cite>`; quotes nest. An
+empty quote draws the bar only. `Figure` draws its one child with a caption line under it:
+`label` in bold, then `caption`, wrapping when wider than the figure. It has the role `figure`
+and is named `<label>: <caption>` (or whichever of the two it has); with neither it has no
+name. Nothing is numbered unless `label` says so.

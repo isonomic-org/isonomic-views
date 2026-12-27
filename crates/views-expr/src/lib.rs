@@ -18,6 +18,7 @@ mod functions;
 mod lexer;
 mod numbers;
 mod parser;
+mod pattern;
 mod random;
 mod rename;
 mod stdlib;

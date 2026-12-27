@@ -34,6 +34,7 @@ impl ViewPane {
         let loose = !self.rt.has(id, "bind");
         let placeholder = self.s(id, "placeholder", frame).unwrap_or_default();
         let disabled = self.flag(id, "disabled", frame);
+        let read_only = self.flag(id, "readOnly", frame);
         self.note(id, frame, &want);
         let rows = (self.num(id, "rows", frame))
             .filter(|n| !n.is_nan())
@@ -96,7 +97,10 @@ impl ViewPane {
             }
             let invalid = self.invalid(id, frame);
             self.menu_inside(&state, cx);
-            let mut e = Textarea::new(&state).disabled(disabled).invalid(invalid);
+            let mut e = Textarea::new(&state)
+                .disabled(disabled)
+                .readonly(read_only)
+                .invalid(invalid);
             if let Some(name) = self.name(id, frame) {
                 e = e.accessibility_label(name);
             }
@@ -162,7 +166,10 @@ impl ViewPane {
             cx,
         );
         self.menu_inside(&state, cx);
-        let mut e = Input::new(&state).disabled(disabled).invalid(invalid);
+        let mut e = Input::new(&state)
+            .disabled(disabled)
+            .readonly(read_only)
+            .invalid(invalid);
         if let Some(name) = self.name(id, frame) {
             e = e.accessibility_label(name);
         }

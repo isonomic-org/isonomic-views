@@ -5,6 +5,17 @@ workspace shares one version.
 
 ## Unreleased
 
+- Actions: `increment(path, by?)` counts a number up or down (null counts as 0),
+  `insertAt(path, index, item)` puts an item into a list before a position, and
+  `if(cond, then, else?)` runs one action or a list of them in its place, so the actions after
+  it see what its branch stored and a `confirm` or request inside a branch holds them too.
+  The validator checks the actions of both branches.
+- Text functions: `title(text)` and `match(text, pattern)`, a small pattern language read in one
+  pass with no backtracking (`MAX_PATTERN`, `docs/spec/expressions.md`).
+- `readOnly` on `TextField` and `TextArea`: focusable and selectable, not editable.
+- New components: `Quote` with a `cite` line, `Figure` with a caption and an optional label,
+  `Empty` with an icon, a title, a description and an action, and `AvatarGroup` with +N.
+  `Avatar` takes a `status` dot.
 - Drawings: `Drawing` with `Rect`, `Circle`, `Line`, `Path`, `Caption` and `Group`, every value
   bound to data, colors from the palette and tones only, and shapes that can be pressed
   (`docs/spec/renderer-drawing.md`). New: `MARKS`, `is_mark_color`, and `views_runtime::draw`

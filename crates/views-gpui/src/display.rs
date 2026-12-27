@@ -224,12 +224,13 @@ impl ViewPane {
                 if let Some(pic) = self.picture(id, "asset", frame) {
                     a = a.src(pic);
                 }
-                match self.s(id, "size", frame).as_deref() {
+                let a = match self.s(id, "size", frame).as_deref() {
                     Some("sm") => a.small(),
                     Some("lg") => a.large(),
                     _ => a,
                 }
-                .into_any_element()
+                .into_any_element();
+                self.with_status(id, frame, a, cx)
             }
             "Image" => self.image_el(id, frame, cx),
             "Carousel" => self.carousel_el(id, frame, window, cx),
@@ -278,6 +279,9 @@ impl ViewPane {
                 e.into_any_element()
             }
             tag if crate::navs::NAV_TAGS.contains(&tag) => self.nav(n, frame, window, cx),
+            tag if crate::content::CONTENT_TAGS.contains(&tag) => {
+                self.content_el(n, frame, window, cx)
+            }
             "Fact" => self.fact(id, frame, window, cx),
             tag if crate::agent::AGENT_TAGS.contains(&tag)
                 && self.rt.host().tier() == views_runtime::Tier::Conversation =>

@@ -428,3 +428,7 @@ harness = false
 [[test]]
 name = "handed_out"
 harness = false
+
+[[test]]
+name = "content_blocks"
+harness = false

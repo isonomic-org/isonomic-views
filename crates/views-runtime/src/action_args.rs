@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! What the state actions make of the values they find: how many arguments each takes, and
-//! what `toggle`, `append` and `remove` do with a value of the wrong kind.
+//! what `toggle`, `increment`, `append`, `insertAt` and `remove` do with a value of the wrong kind.
 
 use views_expr::{Expr, Value};
 
@@ -12,10 +12,13 @@ use crate::{Frame, Runtime};
 pub fn action_arity(name: &str) -> Option<(usize, usize)> {
     Some(match name {
         "set" | "append" | "remove" => (2, 2),
+        "increment" => (1, 2),
+        "query" => (2, 3),
+        "insertAt" => (3, 3),
+        "if" => (2, 3),
         "toggle" | "open" | "confirm" | "cancel" | "focus" | "scrollTo" => (1, 1),
         "undo" | "redo" => (0, 0),
         "reset" => (0, 1),
-        "query" => (2, 3),
         "call" => (1, 3),
         "notify" => (1, 2),
         "copy" => (1, 1),
@@ -48,6 +51,54 @@ impl Runtime {
                 other.type_name()
             )),
         }
+    }
+
+    /// The number at `p` moved on by `by`: null counts as 0; anything else that is not a
+    /// number, or a `by` that is not one, is refused.
+    pub(crate) fn incremented(&self, p: &[String], by: &Value) -> Result<Value, String> {
+        let Value::Num(by) = by else {
+            return Err(format!("by is a {}, not a number", by.type_name()));
+        };
+        match self.get(p) {
+            Value::Null => Ok(Value::Num(*by)),
+            Value::Num(n) => Ok(Value::Num(n + by)),
+            other => Err(format!(
+                "{} holds a {}, not a number",
+                p.join("."),
+                other.type_name()
+            )),
+        }
+    }
+
+    /// For an `if` in an action list: the actions of the branch its condition takes (none
+    /// for a missing `else`), or why it cannot run. None for any other action.
+    pub(crate) fn branch_of(
+        &self,
+        call: &Expr,
+        frame: &Frame,
+        event: &Value,
+    ) -> Option<Result<Vec<Expr>, String>> {
+        let Expr::Call(name, args) = call else {
+            return None;
+        };
+        if name != "if" {
+            return None;
+        }
+        if !(2..=3).contains(&args.len()) {
+            return Some(Err(format!(
+                "if takes a condition, then and an optional else; it was given {} arguments",
+                args.len()
+            )));
+        }
+        let held = match self.run(&args[0], frame, Some(event)) {
+            Ok(v) => v.truthy(),
+            Err(e) => return Some(Err(e)),
+        };
+        Some(Ok(match args.get(if held { 1 } else { 2 }) {
+            Some(Expr::List(items)) => items.clone(),
+            Some(one) => vec![one.clone()],
+            None => vec![],
+        }))
     }
 
     /// The list at `p` for `append` and `remove`: null counts as an empty list, anything
@@ -101,5 +152,22 @@ impl Runtime {
             }
             other => l.into_iter().filter(|v| *v != other).collect(),
         })
+    }
+}
+
+/// `l` with `item` put before position `at`, rounded down. One past the end, or further,
+/// adds it last; a negative position or one that is no number is refused.
+pub(crate) fn inserted(mut l: Vec<Value>, at: &Value, item: Value) -> Result<Vec<Value>, String> {
+    match at {
+        Value::Num(i) if *i < 0.0 => Err(format!("a position is 0 or more, not {i}")),
+        Value::Num(i) => {
+            let at = (i.floor() as usize).min(l.len());
+            l.insert(at, item);
+            Ok(l)
+        }
+        other => Err(format!(
+            "a position is a number, not a {}",
+            other.type_name()
+        )),
     }
 }

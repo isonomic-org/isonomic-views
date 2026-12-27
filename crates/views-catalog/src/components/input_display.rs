@@ -5,7 +5,7 @@
 
 use super::layout_text::{
     DESCRIPTION, DISABLED, ERROR, HEIGHT, LABEL, MESSAGES, ON_BLUR, ON_CHANGE, ON_FOCUS, ON_HOVER,
-    ON_SUBMIT, PLACEHOLDER, REQUIRED, SIZE3, TONE, p,
+    ON_SUBMIT, PLACEHOLDER, READ_ONLY, REQUIRED, SIZE3, TONE, p,
 };
 use crate::{Category as C, Children, Component, Prop, Type::*};
 
@@ -78,6 +78,7 @@ pub const TEXT_FIELD: Component = Component {
         MAX_LENGTH,
         PATTERN,
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
         ON_SUBMIT,
         ON_FOCUS,
@@ -106,6 +107,7 @@ pub const TEXT_AREA: Component = Component {
         MAX_LENGTH,
         PATTERN,
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
         p(
             "onSubmit",
@@ -392,8 +394,13 @@ pub const AVATAR: Component = Component {
             "Image the host knows by this name. Never a URL. Initials show without it.",
         ),
         p("size", SIZE3, "Size."),
+        p(
+            "status",
+            Enum(&["online", "away", "busy", "offline"]),
+            "A dot at the corner in the status's tone, named with the person.",
+        ),
     ],
-    example: "<Avatar name=\"Ada Lovelace\" />",
+    example: "<Avatar name=\"Ada Lovelace\" status=\"online\" />",
 };
 
 pub const IMAGE: Component = Component {

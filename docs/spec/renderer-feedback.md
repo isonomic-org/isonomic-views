@@ -51,3 +51,15 @@ An `icon` from the catalog takes the place of the tone's icon. `accent` draws in
 colour (the theme's primary) the way the other tones draw in theirs: the text and icon in it,
 over a faint wash of it, inside a light rule of it. `neutral` draws in the page's text colour
 on the page's background.
+
+`Empty` is the library's empty state: an icon in a muted frame (`icon`, default `inbox`), the
+title, the description and the children (the action, usually a `Button`) under them. It has
+the role `status` and is named by its title and description. It is not drawn for loading or
+for an error; a view shows it from an `Else` after an `If` that tests the data.
+
+`AvatarGroup` draws the library's overlapping avatars for the first `max` items (default 4,
+at most 50), each record's `name` and `asset` or a text as the name, then `+N` for the rest
+in the muted color. The group is named by the names shown and `and N more`; an item with no
+name draws a blank avatar and is left out of the name. An `Avatar` with a `status` (online,
+away, busy, offline) draws a dot at its bottom trailing corner in the success, warning,
+danger or muted tone, ringed in the background color, and is named `<name>, <status>`.
