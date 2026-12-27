@@ -32,6 +32,11 @@ pub(crate) const MESSAGES: Prop = p(
     "Own words for a Form rule, by its prop: {required: \"Tell us your name.\"}.",
 );
 pub(crate) const DISABLED: Prop = p("disabled", Bool, "Not interactive.");
+pub(crate) const READ_ONLY: Prop = p(
+    "readOnly",
+    Bool,
+    "Shown and reachable by Tab, its text selectable and copyable, but not editable.",
+);
 pub(crate) const ON_CHANGE: Prop = p(
     "onChange",
     Action,

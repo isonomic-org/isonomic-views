@@ -12,10 +12,12 @@ fn counts(name: &str) -> Option<&'static [usize]> {
         "today" | "now" | "random" => &[0],
         "abs" | "floor" | "ceil" | "sqrt" | "len" | "upper" | "lower" | "trim" | "text"
         | "isEmail" | "reverse" | "first" | "last" | "unique" | "keys" | "values" | "year"
-        | "month" | "day" | "weekday" | "compact" | "duration" | "num" | "shuffle" => &[1],
+        | "month" | "day" | "weekday" | "compact" | "duration" | "num" | "shuffle" | "title" => {
+            &[1]
+        }
         "round" | "join" | "range" | "number" | "percent" | "formatTime" | "formatDate" => &[1, 2],
         "pow" | "contains" | "startsWith" | "endsWith" | "split" | "merge" | "addDays"
-        | "addMonths" | "daysBetween" | "indexOf" | "repeat" | "randomInt" => &[2],
+        | "addMonths" | "daysBetween" | "indexOf" | "repeat" | "randomInt" | "match" => &[2],
         "slice" | "padStart" | "padEnd" => &[2, 3],
         "clamp" | "replace" | "plural" => &[3],
         "currency" => &[1, 2, 3],

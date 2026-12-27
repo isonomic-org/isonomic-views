@@ -40,7 +40,9 @@ value is set by a `NumberInput` instead.
 
 ## Disabled, help and error
 
-A disabled `NumberInput`, `Slider`, `Select`, `DatePicker` or `Rating` takes no press and no
+A `TextField` or `TextArea` with `readOnly` is drawn as the library's read-only input: it
+takes the focus and Tab stops on it, its text can be selected and copied, and typing changes
+nothing. `NumberInput` and the other inputs do not take `readOnly` yet. A disabled `NumberInput`, `Slider`, `Select`, `DatePicker` or `Rating` takes no press and no
 key: a step button, an arrow key or a typed digit changes nothing, a select or a calendar
 does not open, and `onChange` does not run. The value is still shown and follows the state.
 

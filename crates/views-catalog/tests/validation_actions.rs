@@ -208,3 +208,50 @@ fn a_literal_open_target_of_no_written_kind_is_a_warning() {
         );
     }
 }
+
+#[test]
+fn increment_and_insert_at_write_to_state_paths() {
+    for ok in [
+        "increment(local.n)",
+        "increment(local.n, -2)",
+        "insertAt(local.items, 0, \"a\")",
+    ] {
+        assert!(diags(ok).is_empty(), "{ok}: {:?}", diags(ok));
+    }
+    for bad in [
+        "increment()",
+        "increment(local.n, 1, 2)",
+        "insertAt(local.items, 0)",
+        "increment(data.n)",
+        "insertAt(1, 0, 2)",
+    ] {
+        assert!(
+            diags(bad).iter().any(|d| d.0 == "bad-action"),
+            "{bad}: {:?}",
+            diags(bad)
+        );
+    }
+}
+
+#[test]
+fn the_actions_in_both_branches_of_an_if_are_checked() {
+    for ok in [
+        "if(local.n > 1, set(local.n, 0))",
+        "if(local.n > 1, [set(local.n, 0), notify(\"Reset\")], increment(local.n))",
+        "if(local.a, if(local.b, toggle(local.c)), [])",
+    ] {
+        assert!(diags(ok).is_empty(), "{ok}: {:?}", diags(ok));
+    }
+    for bad in [
+        "if(local.n > 1)",
+        "if(true, nosuch(local.x))",
+        "if(true, set(local.x, 1), [toggle(1)])",
+        "if(true, set(local.x, 1), set(local.y, 2), set(local.z, 3))",
+    ] {
+        assert!(
+            diags(bad).iter().any(|d| d.0 == "bad-action"),
+            "{bad}: {:?}",
+            diags(bad)
+        );
+    }
+}

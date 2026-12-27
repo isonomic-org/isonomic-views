@@ -81,6 +81,22 @@ them (`slice(s, 0, i) + slice(s, i)` is always `s`). `upper` and `lower` use the
 case mapping, so `upper('ß')` is `SS` and the length can change. `max_text` counts bytes.
 `indexOf` gives -1 when nothing is found, as a position a view can compare.
 
+`title(t)` puts the first letter or digit of each word in upper case and the rest in lower
+case, with Unicode's own mappings and no locale rules. A word starts at the start of the text
+and after any character that is not a letter, a digit, an apostrophe or a combining mark, so
+`title("o'neil-smith")` is `O'neil-Smith` and an accent stays with its letter.
+
+`match(t, pattern)` is true when the pattern occurs in `t`. A pattern is a run of pieces, each
+one character class with an optional `?`, `*` or `+`: a character, `.` (any character), `\d`,
+`\w` (a letter, a digit or `_`), `\s` (white space), `\` before any other character for that
+character, or a set in brackets (`[a-z0-9_]`, `[^,]`). `^` first and `$` last tie it to the
+start and the end of the text; without them it matches anywhere, and an empty pattern matches
+every text. Groups, alternatives and counted repeats are refused, and so is a pattern of more
+than 200 characters (`MAX_PATTERN`): a function error naming what is wrong. The text is read
+once, keeping the set of pieces the pattern could be at, so no pattern takes longer than the
+text times the pattern; that work counts against the step budget. Inside a formula a
+backslash is written twice (`match(t, "^\\d+$")`).
+
 Edge inputs: `replace(t, '', x)` gives `t`; `split(t, '')` gives the characters of `t`,
 `split('', '')` an empty list and `split('', ',')` one empty item; `contains`, `startsWith`
 and `endsWith` of `''` are true and `indexOf(t, '')` is 0. A text function given null text

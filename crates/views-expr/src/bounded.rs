@@ -14,6 +14,7 @@ const BUILDS: &[&str] = &[
     "text",
     "upper",
     "lower",
+    "title",
     "trim",
     "formatDate",
     "formatTime",

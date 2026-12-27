@@ -1,0 +1,20 @@
+<View version="0.1" title="Tasks" local={{ q: "", tasks: [], code: "AB-12" }}>
+  <Col class="gap-4 p-4">
+    <Row class="gap-2">
+      <TextField bind={local.q} label="New task" placeholder="Write a task" />
+      <Button onClick={if(trim(local.q) != "", [insertAt(local.tasks, 0, title(local.q)), set(local.q, "")], notify("Write a task first", "warning"))}>Add</Button>
+    </Row>
+    <TextField bind={local.code} label="Project code" readOnly={true} description={match(local.code, "^[A-Z][A-Z]-\\d+$") ? "A valid code" : "Not a code"} />
+    <If when={len(local.tasks) > 0}>
+      <For each={local.tasks} as="t"><Text>{t}</Text></For>
+    </If>
+    <Else>
+      <Empty icon="inbox" title="No tasks yet" description="Tasks you add show here.">
+        <Button onClick={append(local.tasks, "Plan the week")}>Add an example</Button>
+      </Empty>
+    </Else>
+    <Quote cite="Team rule"><Quote><Text>Small tasks finish.</Text></Quote></Quote>
+    <Figure caption="Where the week went"><Chart type="pie" data={[{k: "Tasks", n: 3}, {k: "Meetings", n: 2}]} x="k" y="n" /></Figure>
+    <AvatarGroup items={[{name: "Ada Novak"}, {name: "Iris Holm"}]} />
+  </Col>
+</View>

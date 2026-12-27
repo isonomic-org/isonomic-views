@@ -33,6 +33,10 @@ pub(super) fn check(n: &Node, prop: &str, src: &str, vars: &[String], out: &mut 
             return;
         }
     };
+    // The actions in the branches of an `if` are checked as if they stood in its place.
+    let mut flat = Vec::new();
+    spread(n, prop, &seq, vars, out, &mut flat);
+    let seq = flat;
     let names = || ACTIONS.iter().map(|a| a.0);
     for (i, call) in seq.iter().enumerate() {
         let Expr::Call(name, args) = call else {
@@ -55,7 +59,11 @@ pub(super) fn check(n: &Node, prop: &str, src: &str, vars: &[String], out: &mut 
             out.push(bad(n, format!("{prop}: {name}() takes {}", count(least, most))).hint(sig));
         }
         let path_arg = match (name.as_str(), args.len()) {
-            ("set" | "toggle" | "append" | "remove" | "reset", n) if n > 0 => Some(&args[0]),
+            ("set" | "toggle" | "increment" | "append" | "insertAt" | "remove" | "reset", n)
+                if n > 0 =>
+            {
+                Some(&args[0])
+            }
             ("query", 2) => Some(&args[1]),
             ("query" | "call", 3) => Some(&args[2]),
             _ => None,
@@ -177,6 +185,45 @@ pub(super) fn check(n: &Node, prop: &str, src: &str, vars: &[String], out: &mut 
         }
         for a in args {
             names_in(n, prop, a, vars, true, out);
+        }
+    }
+}
+
+/// The calls of `seq`, with each `if` replaced by the actions of both its branches; its
+/// condition is checked as an expression.
+fn spread(
+    n: &Node,
+    prop: &str,
+    seq: &[Expr],
+    vars: &[String],
+    out: &mut Vec<Diagnostic>,
+    flat: &mut Vec<Expr>,
+) {
+    for call in seq {
+        let Expr::Call(name, args) = call else {
+            flat.push(call.clone());
+            continue;
+        };
+        if name != "if" {
+            flat.push(call.clone());
+            continue;
+        }
+        let (least, most) = arity(name);
+        if args.len() < least || args.len() > most {
+            out.push(
+                bad(n, format!("{prop}: if() takes {}", count(least, most)))
+                    .hint("if(cond, then, else?)"),
+            );
+        }
+        let Some((cond, branches)) = args.split_first() else {
+            continue;
+        };
+        names_in(n, prop, cond, vars, true, out);
+        for b in branches {
+            match b {
+                Expr::List(items) => spread(n, prop, items, vars, out, flat),
+                one => spread(n, prop, std::slice::from_ref(one), vars, out, flat),
+            }
         }
     }
 }

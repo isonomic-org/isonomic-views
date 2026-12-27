@@ -4,9 +4,10 @@ catalog	brief	answers	passed	valid	repaired	runs	mean_tokens
 0.1	budget-watch	1	1	1	1	1	94
 0.1	circle-area	1	1	1	1	1	38
 0.1	cited-answer	1	1	1	1	1	82
+0.1	customer-voices	1	1	1	1	1	226
 0.1	delete-confirm	3	3	3	3	3	108
 0.1	file-tree	1	1	1	1	1	81
-0.1	metric-template	5	4	4	5	5	93
+0.1	metric-template	5	4	4	5	5	94
 0.1	month-calendar	1	1	1	1	1	63
 0.1	notification-settings	3	3	3	3	3	81
 0.1	order-status	1	1	1	1	1	148

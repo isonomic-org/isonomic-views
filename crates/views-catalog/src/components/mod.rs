@@ -5,6 +5,7 @@
 
 mod agent;
 mod choice;
+mod content;
 mod control;
 mod data_views;
 mod drawing;
@@ -25,6 +26,7 @@ use crate::Component;
 use agent::*;
 pub use agent::{CONFIDENCE, STEP_STATES};
 use choice::*;
+use content::*;
 use control::*;
 pub use data_views::WEEK_STARTS;
 use data_views::*;
@@ -78,6 +80,8 @@ pub static COMPONENTS: &[Component] = &[
     MARKDOWN,
     CODE,
     MATH,
+    QUOTE,
+    FIGURE,
     BADGE,
     KBD,
     STRONG,
@@ -144,10 +148,12 @@ pub static COMPONENTS: &[Component] = &[
     EDGE,
     ICON,
     AVATAR,
+    AVATAR_GROUP,
     IMAGE,
     CAROUSEL,
     GALLERY,
     CALLOUT,
+    EMPTY,
     TOOLTIP,
     SLOT,
     SKELETON,

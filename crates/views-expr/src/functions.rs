@@ -92,6 +92,16 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
     ),
     ("repeat", "repeat(text, n)", "The text n times over."),
     (
+        "title",
+        "title(text)",
+        "Each word's first letter in upper case, the rest lower: title(\"ada LOVELACE\") is \"Ada Lovelace\".",
+    ),
+    (
+        "match",
+        "match(text, pattern)",
+        "Whether the pattern occurs in the text: characters, ., \\d \\w \\s, [sets], ? * +, ^ and $. No groups.",
+    ),
+    (
         "join",
         "join(list, sep?)",
         "Join a list into text (default separator \", \").",
