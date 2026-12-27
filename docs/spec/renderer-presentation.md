@@ -32,6 +32,17 @@ Arrow keys follow the direction only where an item is moved with Alt and an arro
 `Row` list; the arrow keys of tabs, tables, sliders, the tree and the pickers' grids keep
 their left-to-right meaning.
 
+## The host's context
+
+A pane follows `Host::context()` ([locale.md](locale.md)): after each tick it sets the light or
+dark look, the text scale and reduced motion the context asks for, once per change and after
+the frame, so the change shows in the next one; a field the context leaves open keeps what the
+app set. Each frame the pane tells the runtime how it shows the view (`Runtime::shown_as`), for
+the `host` scope, and draws its own words and the cells and values it formats in the reader's
+locale. The words and locale are kept for the thread while the frame is drawn, so two panes of
+one thread with hosts of different languages each draw in their own, and a picker one of them
+opened draws in the language of the pane drawn last.
+
 ## Text scale
 
 `set_text_scale(2.0, cx)` shows every view at 200 percent: the scale multiplies every size

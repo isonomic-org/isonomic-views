@@ -5,6 +5,30 @@ workspace shares one version.
 
 ## Unreleased
 
+- Formats follow the reader's locale, which the host gives in the new `HostContext`
+  (`Host::context`): number and group marks, currency placement and symbols, percent and
+  compact units, date order and month and day names, AM and PM, for English, German, French,
+  Spanish, Italian, Portuguese, Dutch, Swedish, Polish, Russian, Turkish, Japanese, Chinese,
+  Korean and Hindi and some of their regions; any other language is written in English
+  (`views_expr::Locale`, `docs/spec/locale.md`).
+- `currency` takes its decimals from the ISO 4217 code (`¥5`, `KWD 5.000`), and a `Column`
+  takes `currency` for a currency column (default USD).
+- A missing number (null or NaN) is an em dash in `number`, `currency`, `percent`, `compact`
+  and `plural`, and in a table's number, currency and percent columns, never `NaN`; before,
+  the functions gave null and a cell was blank.
+- `plural(n, {one, few, many, other, "=0"})` picks by the locale's plural rules, with `#` for
+  the number; `plural(n, one, many)` keeps working and follows the locale's `one`.
+- `formatDate` and `formatTime` take the styles `short`, `medium`, `long` and `full`, and text
+  in single quotes; the default date is the locale's medium one (unchanged in English).
+- `formatDateTime(t, pattern?)` shows a moment in the reader's zone and names the zone when the
+  moment was written in another; `relativeTime(t)` writes `3 minutes ago` by the host's
+  clock; `compact(x, "long")` spells the unit out (`1.2 thousand`).
+- Views read `host.locale`, `host.language`, `host.dark`, `host.timeZone`, `host.textScale`
+  and `host.reducedMotion`. The renderer applies the look, text scale and reduced motion the
+  host's context asks for, from the next frame.
+- The engine's own words (empty states, page buttons, picker prompts, Close, OK, Cancel and the
+  like) come from a table the host translates (`HostContext::with_word`, `WORDS`).
+
 - Actions: `increment(path, by?)` counts a number up or down (null counts as 0),
   `insertAt(path, index, item)` puts an item into a list before a position, and
   `if(cond, then, else?)` runs one action or a list of them in its place, so the actions after

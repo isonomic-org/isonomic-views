@@ -6,8 +6,11 @@ The runtime has no clock. `Runtime::tick()`, called by the renderer at the start
 asks `Host::time()` for a `Time::new(seconds, offset_minutes)` (seconds since 1970 in UTC; the
 reader's offset from UTC in minutes) or nothing. Formulas read it through the scope name `$clock`:
 `today()` is the reader's date, `now()` the seconds, and both are null without a clock.
-Every formula of a frame sees the time of its tick, and bindings that use `today()`, `now()`
-or `formatTime()` are computed again when it moves. A host may give a clock only after the
+Every formula of a frame sees the time of its tick, and bindings that use `today()`, `now()`,
+`formatTime()`, `formatDateTime()` or `relativeTime()` are computed again when it moves. The
+name of the reader's zone comes from the host's context (`HostContext::time_zone`, see
+[locale.md](locale.md)); the offset is always the clock's, so a zone that changes while the
+view is open, or a change of summer time, is seen in the next frame. A host may give a clock only after the
 first frame or take it away: the formulas become null and timers stop without one, and start
 afresh once it is there. A time that moves backwards, also from the last time known before
 the clock went away, is shown as it is, but running timers and request timeouts keep the

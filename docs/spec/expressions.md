@@ -65,7 +65,10 @@ span moves and grows with the node (`crates/views-runtime/tests/formula_gone.rs`
   equals nothing. Comparing lists or records costs a step for every item compared. `<`, `<=`,
   `>` and `>=` order two numbers, texts (by code point), dates or
   booleans; any other pair, null or NaN on either side, is a type error.
-- Formatting is fixed to English conventions (`1,234.50`, `$`, `Nov 14, 2026`).
+- Formats follow the reader's locale, which the host gives (English without one or for a
+  language the engine has no data for): see [locale.md](locale.md). A missing number (null or
+  NaN) is written as an em dash (—) by `number`, `currency`, `percent` and `compact`, never
+  `null` or `NaN`; `plural` writes the number the same way.
 
 ## Standard functions
 
@@ -135,8 +138,11 @@ decimal text of the number (what Rust's `{}` prints) is rounded a half away from
 `currency(0.125)` is `$0.13`. `percent` moves the point two places in that text, so
 `percent(0.285)` is `29%`. A number too large to have a fraction is already rounded and comes
 back unchanged.
-`compact` takes the unit of the rounded value (`999999` is `1M`, not `1000K`). Every format
-writes an infinite number as `∞` with its sign: `compact` gives `-∞`, `currency` `-$∞`.
+`compact` takes the unit of the rounded value (`999999` is `1M`, not `1000K`); `compact(x,
+"long")` spells the unit out as it is read aloud (`1.2 thousand`), the plain spoken form for a
+label. Every format writes an infinite number as `∞` with its sign: `compact` gives `-∞`,
+`currency` `-$∞`. `currency` takes its decimals from the ISO 4217 code: `¥5`, `$5.00`,
+`KWD 5.000`, `CLF 5.0000`; a code it does not know has two.
 `num(text)` reads digits with an optional sign, point, exponent and thousands commas; other
 text, including `NaN`, `inf` and a number too large to hold, is null.
 
