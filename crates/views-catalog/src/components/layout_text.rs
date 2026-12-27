@@ -58,6 +58,12 @@ pub(crate) const ON_BLUR: Prop = p(
     "Runs when the field loses the focus; its value is `event`.",
 );
 pub(crate) const TONE: Prop = p("tone", Tone, "Semantic color.");
+pub(crate) const DIR: Prop = p(
+    "dir",
+    Enum(&["ltr", "rtl"]),
+    "Reading direction here and inside; rtl mirrors rows and text. Default: the host's.",
+)
+.literal();
 pub(crate) const PLACEHOLDER: Prop = p("placeholder", Text, "Shown when empty.");
 
 pub const VIEW: Component = Component {
@@ -114,6 +120,7 @@ pub const VIEW: Component = Component {
             List,
             "Only in a view written in a conversation: what the view may send back, written out in full, as records {name, label, values: {field: text|number|boolean}}. A press that runs call(name, values) sends one; it becomes the reader's next message, which reads `label`.",
         ),
+        DIR,
     ],
     example: "<View version=\"0.1\" local={{ rows: null }} onLoad={query(\"orders\", local.rows)}>...</View>",
 };
@@ -124,12 +131,13 @@ pub const ROW: Component = Component {
     role: "group",
     children: Children::Any,
     parent: None,
-    doc: "Lays children out left to right.",
+    doc: "Lays children out left to right (right to left in rtl).",
     props: &[
         p("align", ALIGN, "Cross-axis alignment (default center)."),
         p("justify", JUSTIFY, "Main-axis distribution."),
         p("wrap", Bool, "Wrap onto new lines."),
         ON_HOVER,
+        DIR,
     ],
     example: "<Row class=\"gap-2\"><Badge>a</Badge><Badge>b</Badge></Row>",
 };
@@ -145,6 +153,7 @@ pub const COL: Component = Component {
         p("align", ALIGN, "Cross-axis alignment (default stretch)."),
         p("justify", JUSTIFY, "Main-axis distribution."),
         ON_HOVER,
+        DIR,
     ],
     example: "<Col class=\"gap-3 p-4\">...</Col>",
 };
@@ -221,6 +230,7 @@ pub const CARD: Component = Component {
         ),
         p("description", Text, "Muted line under the title."),
         ON_HOVER,
+        DIR,
     ],
     example: "<Card title=\"Plan\">...</Card>",
 };

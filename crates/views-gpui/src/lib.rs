@@ -20,7 +20,9 @@
 //!   [`Host::open`] and the rest, all denied unless it grants them; [`ViewEvent::Acted`]
 //!   tells the app what every action did; a request answered later with [`Reply::Later`] is
 //!   settled with [`ViewPane::settle`];
-//! - theming: [`set_appearance`] with [`Appearance::Light`] or [`Appearance::Dark`];
+//! - theming: [`set_appearance`] with [`Appearance::Light`] or [`Appearance::Dark`]; the
+//!   reading direction with [`set_direction`], the size with [`set_text_scale`] and motion
+//!   with [`set_reduce_motion`];
 //! - errors: [`ViewPane::diagnostics`] lists every problem with a position; nothing panics
 //!   on a bad source.
 //!
@@ -63,6 +65,7 @@ mod gallery;
 mod icon;
 mod image;
 mod inline;
+mod items;
 mod kbd;
 mod keep_focus;
 mod keys;
@@ -111,7 +114,10 @@ pub use embed::ViewEvent;
 pub use inline::LinkLook;
 pub use pane::ViewPane;
 pub use slot::SlotContent;
-pub use style::{Appearance, appearance, set_appearance};
+pub use style::{
+    Appearance, Direction, TEXT_SCALES, appearance, direction, follow_system_motion, reduce_motion,
+    set_appearance, set_direction, set_reduce_motion, set_text_scale, text_scale,
+};
 #[doc(hidden)]
 pub use table::{TablePart, TableView};
 pub use views_ir::{Diagnostic, Edit, EditError, LimitKind, Limits, NodeId, Patch, Severity};

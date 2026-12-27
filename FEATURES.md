@@ -79,6 +79,7 @@ component.
   scrolling an element into sight, and undo and redo of the reader's changes; and, from a press,
   copying to the clipboard, downloading and printing through the host and sending a message to
   the conversation.
+- Lists the reader reorders by dragging or from the keyboard (`For reorder`).
 - Click, change, submit, load, key, hover, focus and blur events, timers, and watchers that
   run actions when a value changes.
 - A `saved` scope the host may keep for each viewer between visits.
@@ -89,6 +90,8 @@ component.
 ## Look and tools
 
 - Design tokens only, in light and dark.
+- Right-to-left layout for the app or a part of a view, a text scale from 50 to 300 percent,
+  and reduced motion; list items fade in with the theme's motion tokens.
 - An embedding API for a grid block or an editor block in another app: source in and out,
   theme, shared Tab order (`focus_into`) and Escape back to the app (`ViewEvent::Escaped`).
 - A playground with live diagnostics and stream replay, and offscreen screenshots.

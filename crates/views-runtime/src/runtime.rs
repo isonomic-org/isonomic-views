@@ -18,6 +18,7 @@ use env::Env;
 
 mod env;
 mod fit;
+mod frame;
 mod memo;
 mod patch;
 mod paths;
@@ -31,66 +32,14 @@ mod text;
 mod watch;
 
 pub use fit::cut_text;
+pub use frame::Frame;
+use frame::Var;
 pub use runs::{INLINE_TAGS, Run, RunStyle};
 
 /// Identifies one rendered instance of a node: empty outside `For`, one entry per
 /// enclosing `For` item otherwise.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Inst(pub Vec<u64>);
-
-#[derive(Clone, Debug)]
-struct Var {
-    name: String,
-    value: Value,
-    /// The state path this variable stands for, when it is an item of a stored list.
-    source: Option<Vec<String>>,
-    /// Where the item was found, so a write can find it again after the list changed.
-    row: Option<rows::Row>,
-}
-
-/// Loop variables in scope at a point of the tree.
-#[derive(Clone, Debug, Default)]
-pub struct Frame {
-    pub inst: Inst,
-    vars: Vec<Var>,
-    deps: BTreeSet<String>,
-    /// Stored lists the frame's items come from: only a write to the list itself or above it
-    /// (a new order, an item added or removed) reaches what is cached in this frame, not a
-    /// write inside one item.
-    shallow: BTreeSet<String>,
-    /// The source of the loops the frame is inside (their list, names and key): a value
-    /// cached in one loop's row is not used once the loop's source has changed.
-    ctx: u64,
-}
-
-impl Frame {
-    pub fn root() -> Frame {
-        Frame::default()
-    }
-
-    pub fn var(&self, name: &str) -> Option<&Value> {
-        self.vars
-            .iter()
-            .rev()
-            .find(|v| v.name == name)
-            .map(|v| &v.value)
-    }
-
-    /// The position of each stored row this frame stands in, outermost first.
-    fn positions(&self) -> Vec<usize> {
-        self.vars
-            .iter()
-            .filter_map(|v| v.row.as_ref().map(|r| r.index))
-            .collect()
-    }
-
-    /// The item of the innermost `For` or the row of the innermost `Table` this frame is
-    /// for, whatever name it goes by; nothing at the root.
-    pub fn item(&self) -> Option<&Value> {
-        let at = self.vars.len().checked_sub(2)?;
-        self.vars.get(at).map(|v| &v.value)
-    }
-}
 
 pub(crate) struct Parsed {
     src: String,

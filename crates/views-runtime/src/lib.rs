@@ -43,6 +43,7 @@ mod pattern;
 mod picture;
 mod random;
 mod rate;
+mod reorder;
 mod request;
 mod request_end;
 mod rules;
@@ -89,6 +90,7 @@ pub use outbound::{
 };
 pub use pattern::{PATTERNS, pattern_holds, pattern_text};
 pub use picture::MAX_IMAGE_PIXELS;
+pub use reorder::{moved, reorder_event};
 pub use request::{MAX_WAITING, Reply, Request};
 pub use rules::{
     CODE_LENGTH, MAX_CODE_LENGTH, Problem, REQUIRED_TEXT, code_digits, code_length, day_of,

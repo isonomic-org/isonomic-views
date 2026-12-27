@@ -280,6 +280,17 @@ set_appearance(Appearance::Dark, cx); // every window draws again
 assert_eq!(appearance(cx), Appearance::Dark);
 ```
 
+The reading direction, the text scale and reduced motion are app settings too
+(`docs/spec/renderer-presentation.md`):
+
+```rust
+use views_gpui::{Direction, set_direction, set_reduce_motion, set_text_scale};
+
+set_direction(Direction::of_locale("ar-EG"), cx); // right to left
+set_text_scale(1.5, cx); // 150 percent, held to 50 to 300
+set_reduce_motion(true, cx); // or follow_system_motion(cx)
+```
+
 ## 8. Errors
 
 Nothing panics on a bad source: the parser never fails, and every prefix of every document

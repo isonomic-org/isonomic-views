@@ -19,20 +19,31 @@ use ui::{
     px,
 };
 mod classes;
-mod navs;
+mod presentation;
 
 pub use classes::{apply, clamp, hold, scrolls, selectable, text_size, truncates, weight};
+pub use presentation::{
+    Direction, TEXT_SCALES, direction, enter_time, follow_system_motion, reduce_motion,
+    set_direction, set_reduce_motion, set_text_scale, text_scale,
+};
+pub(crate) use presentation::{aligned, begin_dir, enter_dir, restore_dir, rtl, scaled};
+mod helpers;
+mod navs;
+
+pub use helpers::*;
 pub use navs::*;
 
-/// One spacing step in pixels.
+/// One spacing step in pixels, at a text scale of 1.
 pub const UNIT: f32 = 4.0;
 
+/// `n` spacing steps, at the text scale (see [`set_text_scale`]).
 pub fn step(n: u8) -> Pixels {
-    px(n as f32 * UNIT)
+    px(n as f32 * UNIT * presentation::scale())
 }
 
+/// A size of `n` steps, at the text scale.
 pub fn size(n: u16) -> Pixels {
-    px(n as f32 * UNIT)
+    px(n as f32 * UNIT * presentation::scale())
 }
 
 /// The theme values the renderer draws with. Fields may be added.
@@ -86,6 +97,8 @@ pub struct Tokens {
     pub radius_lg: Pixels,
     pub font_family: SharedString,
     pub mono_font_family: SharedString,
+    /// The base text size, at the text scale.
+    pub text: Pixels,
 }
 
 /// Light or dark, for every view in the app: an app switches with this and every window is
@@ -183,6 +196,7 @@ pub fn tokens(cx: &App) -> Tokens {
         radius_lg: t.radius_lg,
         font_family: t.font_family.clone(),
         mono_font_family: t.mono_font_family.clone(),
+        text: t.font_size,
     }
 }
 
@@ -250,17 +264,6 @@ pub fn notification_time() -> std::time::Duration {
     std::time::Duration::from_secs(5)
 }
 
-/// The width of a notification in a window `room` wide whose notifications keep `margins`
-/// from its two sides together, and are at most `wide`.
-pub fn notification_width(room: Pixels, margins: Pixels, wide: Pixels) -> Pixels {
-    (room - margins).max(px(0.)).min(wide)
-}
-
-/// The thickness of an underline or a strike-through: one device-independent pixel.
-pub fn hairline() -> Pixels {
-    px(1.)
-}
-
 /// The look the library gives a field with an error, its danger ring, around `el`: a
 /// control the library draws without one of its own, such as an opener button.
 pub fn invalid_ring(el: ui::AnyElement, cx: &App) -> ui::AnyElement {
@@ -271,15 +274,6 @@ pub fn invalid_ring(el: ui::AnyElement, cx: &App) -> ui::AnyElement {
         .shadow(ui::component::look::surface::field_invalid(cx))
         .child(el)
         .into_any_element()
-}
-
-/// A table row's focus ring, inside the (relative) row.
-pub fn row_ring(t: &Tokens) -> ui::Div {
-    let mut d = ui::div().absolute().inset_0().border_color(t.ring);
-    let w = Some(ring().into());
-    let b = &mut d.style().border_widths;
-    (b.top, b.right, b.bottom, b.left) = (w, w, w, w);
-    d
 }
 
 /// The thickness of the ring around a picked swatch: half a spacing step.
@@ -301,23 +295,6 @@ pub fn skeleton_line() -> Pixels {
 /// changes: ten spacing steps.
 pub fn slider_value_width() -> Pixels {
     px(UNIT * 10.)
-}
-
-/// Digits of one width, so numbers in a column or a ticking number line up.
-pub fn tabular() -> ui::FontFeatures {
-    ui::FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]))
-}
-
-/// The width of `text` in the window's text style, with digits of one width.
-pub fn text_width(text: &str, window: &ui::Window) -> Pixels {
-    let style = window.text_style();
-    let size = style.font_size.to_pixels(window.rem_size());
-    let mut run = style.to_run(text.len());
-    run.font.features = tabular();
-    window
-        .text_system()
-        .shape_line(text.to_string().into(), size, &[run], None)
-        .width
 }
 
 /// The radius that makes any box fully round.
@@ -369,7 +346,35 @@ pub fn icon(name: &str) -> Option<IconName> {
     if !views_catalog::is_icon(name) {
         return None;
     }
-    BY_NAME
+    // Right to left, an arrow along the line points the other way.
+    if rtl()
+        && let Some(m) = mirrored(name)
+        && let Some(i) = icon_named(&m, &BY_NAME)
+    {
+        return Some(i);
+    }
+    icon_named(name, &BY_NAME)
+}
+
+/// The name of the icon that points the other way along the line, for an arrow, a chevron or
+/// a caret that points left or right.
+pub fn mirrored(name: &str) -> Option<String> {
+    let pointer = ["arrow", "chevron", "caret"]
+        .iter()
+        .any(|p| name.contains(p));
+    if !pointer {
+        return None;
+    }
+    let (l, r) = (name.contains("left"), name.contains("right"));
+    match (l, r) {
+        (true, false) => Some(name.replace("left", "right")),
+        (false, true) => Some(name.replace("right", "left")),
+        _ => None,
+    }
+}
+
+fn icon_named(name: &str, by_name: &OnceLock<HashMap<String, IconName>>) -> Option<IconName> {
+    by_name
         .get_or_init(|| {
             IconName::ALL
                 .iter()
@@ -435,39 +440,6 @@ pub fn submenu_icon(open: bool) -> IconName {
     .unwrap_or_else(fallback_icon)
 }
 
-/// A key name as a view writes it (`"ctrl+shift+s"`, `"meta+enter"`, `"ctrl++"`) in the
-/// component library's keystroke text (`"ctrl-shift-s"`, `"cmd-enter"`, `"ctrl-+"`).
-pub fn keystroke(key: &str) -> String {
-    let (mods, last) = match key.strip_suffix("++") {
-        Some(m) => (m, "+"),
-        None => match key.rsplit_once('+') {
-            Some((m, k)) if !k.is_empty() => (m, k),
-            _ => ("", key),
-        },
-    };
-    let mut out: Vec<&str> = mods
-        .split('+')
-        .filter(|m| !m.is_empty())
-        .map(|m| if m == "meta" { "cmd" } else { m })
-        .collect();
-    out.push(last);
-    out.join("-")
-}
-
-/// The key hint at the end of a menu row, drawn as the library's menus draw theirs: the keys
-/// in the platform's own symbols, with no box around them. None for a key it cannot read.
-pub fn key_hint(key: &str) -> Option<ui::AnyElement> {
-    use ui::{IntoElement, Styled as _};
-    let stroke = ui::Keystroke::parse(crate::menu_lines::hint(key)?).ok()?;
-    Some(
-        ui::component::key_hint::KeyHint::new(stroke)
-            .p_0()
-            .flex_nowrap()
-            .border_0()
-            .into_any_element(),
-    )
-}
-
 /// The arrow beside the header of the column a table is sorted by: up, or down for
 /// largest first.
 pub fn sort_icon(desc: bool) -> IconName {
@@ -482,15 +454,6 @@ pub fn trend_icon(up: bool, down: bool) -> Option<IconName> {
         _ => return None,
     };
     Some(icon(name).unwrap_or_else(fallback_icon))
-}
-
-/// The side of a `ProgressRing` of size `sm`, `md` or `lg`.
-pub fn ring_size(word: &str) -> Pixels {
-    match word {
-        "sm" => size(10),
-        "lg" => size(24),
-        _ => size(16),
-    }
 }
 
 /// The outline width of a drawn shape without a `strokeWidth`: a spacing step and a half,
@@ -513,20 +476,6 @@ pub fn caption_size(word: &str) -> Pixels {
     }
 }
 
-/// The color a drawn shape's color word names: a tone or a palette color; none is no color.
-pub fn mark_color(t: &Tokens, word: &str) -> Option<Hsla> {
-    match word {
-        "none" => None,
-        w if views_catalog::TONES.contains(&w) => Some(tone(t, w)),
-        w => Some(palette(t, w)),
-    }
-}
-
-/// A diagram's gap between nodes side by side, and between layers.
-pub fn diagram_gaps() -> (Pixels, Pixels) {
-    (size(6), size(12))
-}
-
 /// The text size of a formula, inline and on its own line.
 pub fn math_size(display: bool) -> Pixels {
     if display {
@@ -539,11 +488,6 @@ pub fn math_size(display: bool) -> Pixels {
 /// The text size of a diagram node's label; the node is measured at the same size.
 pub fn node_text_size() -> Pixels {
     px(UNIT * 3.5)
-}
-
-/// The height of a sparkline without a `height`.
-pub fn sparkline_height() -> Pixels {
-    size(8)
 }
 
 /// The width of a sparkline's stroke, and the room it keeps at the top and bottom.
@@ -576,12 +520,31 @@ pub fn tree_chosen() -> IconName {
 
 /// The icons on the buttons that step back and forward.
 pub fn step_icons() -> (IconName, IconName) {
-    (IconName::ChevronLeft, IconName::ChevronRight)
+    if rtl() {
+        (IconName::ChevronRight, IconName::ChevronLeft)
+    } else {
+        (IconName::ChevronLeft, IconName::ChevronRight)
+    }
 }
 
 /// `search` from `icons/search.svg`.
 fn file_name(path: &str) -> Option<&str> {
     path.rsplit('/').next()?.strip_suffix(".svg")
+}
+
+/// The theme's base text size.
+fn base_text(cx: &App) -> Pixels {
+    cx.theme().font_size
+}
+
+/// Set the theme's base text size; every window refreshes.
+fn set_base_text(size: Pixels, cx: &mut App) {
+    Theme::update(cx, |t| t.font_size = size);
+}
+
+/// The theme's fast motion duration.
+fn fast_motion(cx: &App) -> std::time::Duration {
+    cx.theme().motion_tokens().duration_fast
 }
 
 #[cfg(test)]

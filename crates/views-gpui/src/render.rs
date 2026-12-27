@@ -54,18 +54,7 @@ impl ViewPane {
                 continue;
             }
             match (n.kind, n.tag.as_str()) {
-                (Kind::Element, "For") => {
-                    let kids = n.children.clone();
-                    let (frames, cut) = self.rt.for_items(id, frame);
-                    self.rows.note(id, frame, &frames);
-                    for f in frames {
-                        self.children_into(&kids, &f, window, cx, out);
-                    }
-                    // A list longer than the list limit says that it shows only part.
-                    if let Some(all) = cut {
-                        out.push((id, self.cut_note(id, frame, all, cx)));
-                    }
-                }
+                (Kind::Element, "For") => self.for_into(id, frame, window, cx, out),
                 (Kind::Element, "Dialog" | "Sheet") => self.dialog_met(id, frame),
                 // Drawn by the component they are part of, in place of a prop. A watcher
                 // draws nothing: the runtime looks at it each frame.
@@ -193,7 +182,7 @@ impl ViewPane {
 
     /// Whether `id` lays out in a row: the nearest parent that draws a box is a `Row` or a
     /// `Stack`. `If`, `Else` and `For` draw no box of their own.
-    fn in_a_row(&self, id: NodeId) -> bool {
+    pub(crate) fn in_a_row(&self, id: NodeId) -> bool {
         let doc = self.rt.doc();
         let mut at = doc.node(id).and_then(|n| n.parent);
         while let Some(p) = at.and_then(|p| doc.node(p)) {
@@ -207,7 +196,14 @@ impl ViewPane {
 
     /// The class words applied to `e` (see [`style::apply`]), with a capped box held to its
     /// height in a column (see [`style::hold`]).
+    /// Text is aligned to the start of the line: the right in a subtree that reads right to
+    /// left. A class that aligns text wins.
     pub(crate) fn classed<E: Styled>(&self, e: E, class: Option<&str>, cx: &ui::App) -> E {
+        let e = match (style::rtl(), style::aligned()) {
+            (true, _) => e.text_right(),
+            (false, true) => e.text_left(),
+            _ => e,
+        };
         style::hold(style::apply(e, class, cx), self.in_row)
     }
 
@@ -259,6 +255,14 @@ impl ViewPane {
         }
         let class = self.class(id);
         let theme = style::tokens(cx);
+        // `dir` holds for the whole subtree; the root starts from the app's direction.
+        let dir = if self.rt.doc().root == Some(id) {
+            style::begin_dir(window, cx)
+        } else {
+            style::enter_dir(None)
+        };
+        let own = n.prop("dir").and_then(style::Direction::parse);
+        style::enter_dir(own.map(style::Direction::is_rtl));
         // `select-none` and `select-text` hold for the whole subtree.
         // `truncate` keeps the text of the whole subtree to one line.
         let outer = (self.no_select, self.one_line);
@@ -271,6 +275,7 @@ impl ViewPane {
         self.in_row = self.in_a_row(id);
         let el = self.tagged(&n, class, &theme, frame, window, cx);
         (self.no_select, self.one_line, self.in_row) = outer;
+        style::restore_dir(dir);
         self.revealed(id, el, cx)
     }
 
@@ -287,11 +292,13 @@ impl ViewPane {
         let el: AnyElement = match n.tag.as_str() {
             "View" => {
                 let kids = self.kids(id, frame, window, cx);
-                let e = self
-                    .classed(v_flex().w_full().gap_3().p_4(), class.as_deref(), cx)
-                    .id(self.eid(id, frame))
-                    .test_support()
-                    .children(kids);
+                let mut e = self.classed(v_flex().w_full().gap_3().p_4(), class.as_deref(), cx);
+                // At a text scale of 1 text keeps the window's size, so a view wraps and cuts
+                // its text as it does without a scale.
+                if style::scaled() {
+                    e = e.text_size(theme.text);
+                }
+                let e = e.id(self.eid(id, frame)).test_support().children(kids);
                 // The title is not drawn: it is the accessible name of the view's root. The
                 // root keeps its element ID either way, so a title that comes and goes moves
                 // no state below it.
@@ -303,6 +310,10 @@ impl ViewPane {
             "Row" => {
                 let kids = self.kids(id, frame, window, cx);
                 let mut e = h_flex().w_full().gap_2().items_center();
+                // Right to left, the first child stands at the right.
+                if style::rtl() {
+                    e = e.flex_row_reverse();
+                }
                 e = match self.s(id, "align", frame).as_deref() {
                     Some("start") => e.items_start(),
                     Some("end") => e.items_end(),
@@ -319,9 +330,13 @@ impl ViewPane {
             "Col" => {
                 let kids = self.kids(id, frame, window, cx);
                 let mut e = v_flex().gap_2();
+                // Start and end are the right and the left, right to left.
+                let flip = style::rtl();
                 e = match self.s(id, "align", frame).as_deref() {
+                    Some("start") if flip => e.items_end(),
                     Some("start") => e.items_start(),
                     Some("center") => e.items_center(),
+                    Some("end") if flip => e.items_start(),
                     Some("end") => e.items_end(),
                     _ => e,
                 };
