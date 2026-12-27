@@ -32,7 +32,8 @@ pub(crate) struct Arrow {
 
 impl Arrow {
     /// From the edge of one node's box to the edge of another's, along the direction the
-    /// diagram runs.
+    /// diagram runs. An edge back against that direction goes around the outside of both
+    /// boxes, so it never crosses a box or the edges going forward.
     pub fn between(
         a: (f32, f32),
         b: (f32, f32),
@@ -41,27 +42,43 @@ impl Arrow {
         label: Option<String>,
         dashed: bool,
     ) -> Arrow {
-        let (start, end) = if right {
-            let fwd = b.0 >= a.0 + w;
-            (
-                (if fwd { a.0 + w } else { a.0 }, a.1 + h / 2.0),
-                (if fwd { b.0 } else { b.0 + w }, b.1 + h / 2.0),
-            )
+        // Work as if the diagram ran down; for one that runs right, swap the axes in and out.
+        let flip = |(x, y): (f32, f32)| if right { (y, x) } else { (x, y) };
+        let (a, b, (w, h)) = (flip(a), flip(b), flip((w, h)));
+        let out = LOOP * style::step(1).as_f32();
+        let points = if b.1 >= a.1 + h {
+            vec![(a.0 + w / 2.0, a.1 + h), (b.0 + w / 2.0, b.1)]
+        } else if b.1 + h <= a.1 {
+            let side = a.0.max(b.0) + w + out;
+            vec![
+                (a.0 + w, a.1 + h / 2.0),
+                (side, a.1 + h / 2.0),
+                (side, b.1 + h / 2.0),
+                (b.0 + w, b.1 + h / 2.0),
+            ]
+        } else if b.0 >= a.0 {
+            vec![(a.0 + w, a.1 + h / 2.0), (b.0, b.1 + h / 2.0)]
         } else {
-            let fwd = b.1 >= a.1 + h;
-            (
-                (a.0 + w / 2.0, if fwd { a.1 + h } else { a.1 }),
-                (b.0 + w / 2.0, if fwd { b.1 } else { b.1 + h }),
-            )
+            vec![(a.0, a.1 + h / 2.0), (b.0 + w, b.1 + h / 2.0)]
         };
-        let mid = ((start.0 + end.0) / 2.0, (start.1 + end.1) / 2.0);
+        let points: Vec<(f32, f32)> = points.into_iter().map(flip).collect();
+        // The label sits halfway along the middle segment.
+        let (p, q) = (points[(points.len() - 1) / 2], points[points.len() / 2]);
+        let mid = ((p.0 + q.0) / 2.0, (p.1 + q.1) / 2.0);
         Arrow {
-            points: vec![start, end],
+            points,
             head: true,
             dashed,
             label: label.map(|l| (l, mid)),
             faint: false,
         }
+    }
+
+    /// The furthest right and down this arrow's line reaches.
+    pub fn reach(&self) -> (f32, f32) {
+        self.points
+            .iter()
+            .fold((0.0f32, 0.0f32), |(x, y), p| (x.max(p.0), y.max(p.1)))
     }
 
     /// A sequence's message at height `y`.

@@ -125,10 +125,7 @@ impl ViewPane {
                 }
             };
             let corners: Vec<(f32, f32)> = lay.at.iter().map(|a| place(*a)).collect();
-            let (mw, mh) = corners.iter().fold((0.0f32, 0.0f32), |(a, b), c| {
-                (a.max(c.0 + w), b.max(c.1 + h))
-            });
-            let arrows = links
+            let arrows: Vec<Arrow> = links
                 .iter()
                 .map(|l| {
                     Arrow::between(
@@ -141,6 +138,14 @@ impl ViewPane {
                     )
                 })
                 .collect();
+            // Edges back against the flow go around the boxes, so the size takes them in.
+            let (mw, mh) = corners.iter().fold((0.0f32, 0.0f32), |(a, b), c| {
+                (a.max(c.0 + w), b.max(c.1 + h))
+            });
+            let (mw, mh) = arrows.iter().fold((mw, mh), |(a, b), r| {
+                let (x, y) = r.reach();
+                (a.max(x), b.max(y))
+            });
             (corners, (mw, mh), arrows)
         };
 
@@ -386,15 +391,11 @@ impl ViewPane {
     }
 }
 
+/// Where a sequence puts each box's corner, how big it is in all, and its message arrows.
+type Sequence = (Vec<(f32, f32)>, (f32, f32), Vec<Arrow>);
+
 /// A sequence: nodes side by side along the top, each edge a message one row below the last.
-fn sequence(
-    boxes: &[Shown],
-    links: &[Link],
-    w: f32,
-    h: f32,
-    gap: f32,
-    row: f32,
-) -> (Vec<(f32, f32)>, (f32, f32), Vec<Arrow>) {
+fn sequence(boxes: &[Shown], links: &[Link], w: f32, h: f32, gap: f32, row: f32) -> Sequence {
     let corners: Vec<(f32, f32)> = (0..boxes.len())
         .map(|i| (i as f32 * (w + gap), 0.0))
         .collect();
