@@ -28,6 +28,7 @@ mod files;
 mod flood;
 mod form;
 mod form_scope;
+mod held;
 mod history;
 mod host;
 mod image;
@@ -76,6 +77,7 @@ pub use figures::{
 pub use files::{FilePick, MAX_FILE_BYTES, MAX_FILES, size_text, takes};
 pub use flood::{MAX_UNASKED_NOTICES_PER_MINUTE, MAX_UNASKED_QUERIES_PER_MINUTE};
 pub use form::{FORM_FIELDS, MAX_FORM_FIELDS, TOO_MANY_FIELDS_TEXT};
+pub use held::DISABLING;
 pub use history::MAX_UNDO;
 pub use host::{DenyAll, FixtureHost, Host, HostError, Tier};
 pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};

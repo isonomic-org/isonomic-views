@@ -19,7 +19,7 @@ use views_ir::{Kind, NodeId};
 use crate::{Chain, Effect, Frame, Inst, Runtime};
 
 /// The components a form checks and resets.
-pub const FORM_FIELDS: [&str; 18] = [
+pub const FORM_FIELDS: [&str; 19] = [
     "TextField",
     "TextArea",
     "NumberInput",
@@ -37,6 +37,7 @@ pub const FORM_FIELDS: [&str; 18] = [
     "Rating",
     "Slider",
     "Checkbox",
+    "CheckboxGroup",
     "Switch",
 ];
 

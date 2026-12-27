@@ -200,6 +200,8 @@ impl Problem {
 fn blank(tag: &str, v: &Value) -> bool {
     match (tag, v) {
         (_, Value::Null) => true,
+        // A group of boxes holds the list of the ticked values; anything else ticks none.
+        ("CheckboxGroup", v) => v.as_list().is_none_or(<[Value]>::is_empty),
         // Text that is no time of day.
         ("TimePicker", v) => v.as_str().and_then(parse_time).is_none(),
         ("MonthPicker", v) => month_of(v).is_none(),
@@ -217,6 +219,9 @@ fn blank(tag: &str, v: &Value) -> bool {
 
 impl Runtime {
     pub(crate) fn flag(&self, id: NodeId, prop: &str, frame: &Frame) -> bool {
+        if prop == "disabled" {
+            return self.disabled(id, frame);
+        }
         match self.eval(id, prop, frame) {
             Value::Str(s) => &*s == "true",
             v => v.truthy(),
