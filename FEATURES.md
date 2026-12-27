@@ -59,6 +59,10 @@ component.
 - Bar, line, area, pie, donut and scatter charts and sparklines, with several series and a
   legend.
 - Stats, progress bars and progress rings.
+- Timelines of events, month calendars with events on their days, and boards of cards in
+  columns that a reader moves by dragging or with the keyboard.
+- Tables edited in place, with fields bound to each row and rows added and removed.
+- In a conversation, follow-up chips that send the reader's next request.
 - Pagination, steps, breadcrumbs and trees that open, close and select.
 
 ## Behaviour

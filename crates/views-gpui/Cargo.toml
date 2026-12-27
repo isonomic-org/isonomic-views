@@ -410,6 +410,10 @@ name = "agent"
 harness = false
 
 [[test]]
+name = "data_views"
+harness = false
+
+[[test]]
 name = "panes"
 harness = false
 

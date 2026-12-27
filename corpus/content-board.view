@@ -1,0 +1,15 @@
+<View version="0.1" title="Content plan" local={{ moved: null }} shared={{ posts: [
+  {id: "p1", title: "Spring sale", body: "Banner and two emails", column: "ideas", date: "2026-04-02"},
+  {id: "p2", title: "Customer story", body: "Interview booked", column: "writing", badge: "Draft", tone: "info", date: "2026-04-08"},
+  {id: "p3", title: "Price change notice", column: "review", badge: "Legal", tone: "warning", date: "2026-04-15"},
+  {id: "p4", title: "Product tour video", column: "writing", date: "2026-04-21"},
+  {id: "p5", title: "March recap", column: "published", badge: "Live", tone: "success", date: "2026-03-30"}
+] }}>
+  <Col class="gap-4 p-4">
+    <Heading>Content plan</Heading>
+    <Text tone="muted" size="sm">Drag a card, or press Alt and an arrow on it, to move it.</Text>
+    <Board columns={[{key: "ideas", label: "Ideas"}, {key: "writing", label: "Writing"}, {key: "review", label: "In review"}, {key: "published", label: "Published"}]} bind={shared.posts} onMove={set(local.moved, event.card.title + " to " + event.to)} />
+    <If when={local.moved != null}><Text size="sm">Moved {local.moved}</Text></If>
+    <Calendar events={shared.posts} month="2026-04" />
+  </Col>
+</View>

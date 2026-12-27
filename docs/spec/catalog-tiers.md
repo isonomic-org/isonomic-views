@@ -38,7 +38,7 @@ approve or decline: a step of a `StepTrail` has no waiting state.
 
 ## Agent components
 
-All three are display components with no children, drawn with the library's extra components
+All four are display components with no children, drawn with the library's extra components
 (`ui::extra`). While a component's source is still arriving it is drawn in its writing state, at
 the size its text will give it, and nothing in it can be pressed.
 
@@ -47,8 +47,9 @@ the size its text will give it, and nothing in it can be pressed.
 | `StepTrail` | `steps`: records `{title, state: done\|running\|pending\|failed, status}`, or texts | `title` | none |
 | `RecommendationCard` | `options`: records `{label, reason, confidence: low\|medium\|high}`, the recommended one first | `title` | `onAccept`, `onUndo` |
 | `ResultCarousel` | `title`; `items`: records `{title, meta, price, rating, badge, action}` | `subtitle`, `compact` | `onAction` (the card's button, shown with it), `onOpen` (the title) |
+| `FollowUps` | `items`: texts, or records `{title, prompt}` | `title` | `onSelect` (`event` is the text to send: `prompt`, else `title`) |
 
-A state the trail does not know draws as pending. A rating is clamped to 0 to 5. Lists keep to the
+`FollowUps` shows at most 6 chips, in a row that wraps; an item with a blank title is left out. Outside the conversation tier it is drawn as nothing, since there is no one to send to, and the validator says `outside-tier`. A state the trail does not know draws as pending. A rating is clamped to 0 to 5. Lists keep to the
 list limit. A step runs no timer.
 
 ## View actions

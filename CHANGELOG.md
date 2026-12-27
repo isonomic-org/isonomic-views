@@ -5,6 +5,14 @@ workspace shares one version.
 
 ## Unreleased
 
+- `Timeline`, `Calendar` and `Board` in the catalog (`docs/spec/renderer-data-views.md`): a
+  timeline draws events on a line, a calendar shows a month with events on their days and steps
+  between months (kept in `bind`), and a board shows cards in columns that a reader moves by
+  dragging or with Alt and the arrows, writing `bind` and running `onMove`. `FollowUps` joins
+  the conversation tier: chips that run `onSelect` with the text to send. New:
+  `WEEK_STARTS`. The corpus gains views for each, and `stock-editor`, a table edited in place.
+  The schema defines the tones and the palette once (`$defs/tone`, `$defs/color`); its size
+  budget is 320 KB.
 - New components: `Sheet`, a panel from an edge of the pane; `Split` and `SplitPane`, two or
   three panes with handles to drag or move with the keys; `Carousel`; `Gallery`, a grid of
   pictures with a viewer; `Toggle` and `ToggleGroup` (`docs/spec/catalog-panes.md`). A `Sheet`

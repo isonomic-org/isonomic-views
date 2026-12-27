@@ -1,0 +1,16 @@
+<View version="0.1" title="Delivery history" local={{ newest: true }}>
+  <Col class="gap-3 p-4">
+    <Row class="gap-2 items-center">
+      <Heading>Order A-1043</Heading>
+      <Spacer />
+      <Switch bind={local.newest} label="Newest first" />
+    </Row>
+    <Timeline label="Delivery history" reverse={local.newest} items={[
+      {time: "2026-11-05", title: "Order placed", body: "Paid by card"},
+      {time: "2026-11-06", title: "Packed", body: "Two boxes"},
+      {time: "2026-11-07", title: "Delayed at the depot", body: "Weather on the route", tone: "warning"},
+      {time: "2026-11-09", title: "Out for delivery", tone: "info"},
+      {time: "Today, 14:20", title: "Delivered", body: "Left with a neighbour", tone: "success"}
+    ]} />
+  </Col>
+</View>
