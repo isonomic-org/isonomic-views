@@ -24,8 +24,6 @@ use ui::{
 
 use crate::{ViewPane, contain_parts::UNSET, pane::StateKey, style};
 
-/// What the field says while it is empty, and the name it is read out by.
-
 /// The search field of the open list of `key`.
 pub(crate) struct Search {
     key: StateKey,
