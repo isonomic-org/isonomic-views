@@ -179,7 +179,9 @@ while it streams, `Kbd` and a narrow `Badge`: [renderer-text.md](renderer-text.m
 or an area draws with the library's charts; several series, stacked charts and scatter charts
 draw on a canvas from the library's plot parts, with a legend under them. How a reader hovers a chart and
 hides its series, and what a chart does with records it cannot draw, are in
-[renderer-charts.md](renderer-charts.md). A sparkline is a
+[renderer-charts.md](renderer-charts.md). Drawings of shapes bound to data and diagrams laid out
+from nodes and edges: [renderer-drawing.md](renderer-drawing.md); math:
+[renderer-math.md](renderer-math.md). A sparkline is a
 canvas line per series with no axes. `format` and `xFormat` go through the runtime's
 `format_value`. `ProgressRing` is the library's progress circle with the node's children in
 its middle. Charts have their appear

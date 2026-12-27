@@ -206,6 +206,9 @@ impl ViewPane {
                 )
                 .into_any_element(),
             "Chart" => self.chart(id, frame, cx),
+            "Drawing" => self.drawing_el(id, frame, window, cx),
+            "Diagram" => self.diagram_el(id, frame, window, cx),
+            "Math" => self.math_el(id, frame, window, cx),
             "Icon" => self.icon_el(id, frame, cx),
             "Avatar" => {
                 let name = self.s(id, "name", frame).unwrap_or_default();

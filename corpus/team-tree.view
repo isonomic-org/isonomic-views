@@ -1,0 +1,11 @@
+<View version="0.1" title="Team">
+  <Card title="Who reports to whom">
+    <Diagram kind="tree" label="Team structure" nodes={[{id: "ana", label: "Ana, lead"}, {id: "ben", label: "Ben"}, {id: "chi", label: "Chi"}, {id: "dev", label: "Dev"}, {id: "eli", label: "Eli"}]}>
+      <Node id="fay" label="Fay, new" tone="accent" />
+      <Edge from="ben" to="fay" />
+      <For each={[["ana", "ben"], ["ana", "chi"], ["chi", "dev"], ["chi", "eli"]]} as="e">
+        <Edge from={e[0]} to={e[1]} />
+      </For>
+    </Diagram>
+  </Card>
+</View>

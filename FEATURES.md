@@ -21,11 +21,14 @@ component.
 
 - Headings, paragraphs, inline styles and links, Markdown, lists, code, badges and key caps.
 - Selecting and copying text, cutting it after a number of lines, and expandable text.
+- Math from a subset of TeX notation, inline or on its own line, with a spoken form.
 
 ## Media
 
 - Images and avatars from host assets, the component library's icon set, and `Slot` for content
   the host draws, such as video, a map or an embedded page.
+- Drawings of rectangles, circles, lines, paths and text bound to data, with pressable shapes.
+- Diagrams laid out from nodes and edges: flows, trees and sequences.
 
 ## Forms
 
@@ -64,4 +67,6 @@ component.
 ## Look and tools
 
 - Design tokens only, in light and dark.
+- An embedding API for a grid block or an editor block in another app: source in and out,
+  theme, shared Tab order (`focus_into`) and Escape back to the app (`ViewEvent::Escaped`).
 - A playground with live diagnostics and stream replay, and offscreen screenshots.

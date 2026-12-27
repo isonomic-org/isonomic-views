@@ -5,6 +5,20 @@ workspace shares one version.
 
 ## Unreleased
 
+- Drawings: `Drawing` with `Rect`, `Circle`, `Line`, `Path`, `Caption` and `Group`, every value
+  bound to data, colors from the palette and tones only, and shapes that can be pressed
+  (`docs/spec/renderer-drawing.md`). New: `MARKS`, `is_mark_color`, and `views_runtime::draw`
+  (`parse_path`, `view_box`, `layout_flow`, `layout_tree`).
+- Diagrams: `Diagram` with `Node` and `Edge`, laid out headless as a flow, a tree or a sequence,
+  down or to the right, with pressable nodes.
+- Math: `Math` reads a subset of TeX notation in pure Rust and draws it inline or on its own
+  line, with a spoken form for assistive technology (`docs/spec/renderer-math.md`). New:
+  `views_runtime::math` (`parse_tex`, `layout_math`, `spoken`, `commands`).
+- Embedding in another app: `ViewPane::focus_into` moves focus into the view's first or last
+  stop, and `ViewEvent::Escaped` tells the app that Escape was pressed with nothing open, so a
+  grid block or an editor block can share its Tab order (`docs/integration.md`).
+- The JSON Schema's size budget is 384 KB.
+
 - `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
   from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
   carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path

@@ -6,6 +6,7 @@
 mod agent;
 mod choice;
 mod control;
+mod drawing;
 mod figures;
 mod form;
 mod inline;
@@ -20,6 +21,8 @@ use agent::*;
 pub use agent::{CONFIDENCE, STEP_STATES};
 use choice::*;
 use control::*;
+pub use drawing::MARKS;
+use drawing::*;
 use figures::*;
 use form::*;
 use inline::*;
@@ -58,6 +61,7 @@ pub static COMPONENTS: &[Component] = &[
     TEXT,
     MARKDOWN,
     CODE,
+    MATH,
     BADGE,
     KBD,
     STRONG,
@@ -98,6 +102,16 @@ pub static COMPONENTS: &[Component] = &[
     PROGRESS,
     PROGRESS_RING,
     CHART,
+    DRAWING,
+    RECT,
+    CIRCLE,
+    LINE,
+    PATH,
+    CAPTION,
+    GROUP,
+    DIAGRAM,
+    NODE,
+    EDGE,
     ICON,
     AVATAR,
     IMAGE,
