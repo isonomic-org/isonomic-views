@@ -1,0 +1,17 @@
+<View version="0.1" title="Floor plan" local={{ picked: "Kitchen", rooms: [{name: "Kitchen", x: 0, y: 0, w: 40, h: 30, tone: "chart-1"}, {name: "Living room", x: 40, y: 0, w: 60, h: 30, tone: "chart-2"}, {name: "Bedroom", x: 0, y: 30, w: 55, h: 30, tone: "chart-3"}, {name: "Bath", x: 55, y: 30, w: 45, h: 30, tone: "chart-4"}] }}>
+  <Col class="gap-3 p-4 max-w-128">
+    <Heading level={2}>Floor plan</Heading>
+    <Drawing viewBox="0 0 100 60" label="Floor plan of the flat" description="Four rooms; press one to pick it.">
+      <For each={local.rooms} as="r" key={r.name}>
+        <Rect x={r.x} y={r.y} width={r.w} height={r.h} fill={r.tone} stroke={local.picked == r.name ? "accent" : "none"} strokeWidth={3} label={r.name} onClick={set(local.picked, r.name)} />
+        <Caption x={r.x + r.w / 2} y={r.y + r.h / 2} anchor="middle">{r.name}</Caption>
+      </For>
+      <Group x={92} y={52}>
+        <Circle cx={0} cy={0} r={3} fill="none" stroke="gray" />
+        <Path d="M 0 -3 L 1.5 0 L 0 3 L -1.5 0 Z" fill="danger" />
+      </Group>
+      <Line x1={0} y1={60} x2={100} y2={60} stroke="gray" dashed />
+    </Drawing>
+    <Text>Picked: {local.picked}</Text>
+  </Col>
+</View>

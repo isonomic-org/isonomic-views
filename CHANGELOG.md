@@ -5,6 +5,19 @@ workspace shares one version.
 
 ## Unreleased
 
+- Drawings: `Drawing` with `Rect`, `Circle`, `Line`, `Path`, `Caption` and `Group`, every value
+  bound to data, colors from the palette and tones only, and shapes that can be pressed
+  (`docs/spec/renderer-drawing.md`). New: `MARKS`, `is_mark_color`, and `views_runtime::draw`
+  (`parse_path`, `view_box`, `layout_flow`, `layout_tree`).
+- Diagrams: `Diagram` with `Node` and `Edge`, laid out headless as a flow, a tree or a sequence,
+  down or to the right, with pressable nodes.
+- Math: `Math` reads a subset of TeX notation in pure Rust and draws it inline or on its own
+  line, with a spoken form for assistive technology (`docs/spec/renderer-math.md`). New:
+  `views_runtime::math` (`parse_tex`, `layout_math`, `spoken`, `commands`).
+- Embedding in another app: `ViewPane::focus_into` moves focus into the view's first or last
+  stop, and `ViewEvent::Escaped` tells the app that Escape was pressed with nothing open, so a
+  grid block or an editor block can share its Tab order (`docs/integration.md`).
+- The long authoring guide's size budget is 112 KB, room for the components added in this release.
 - `Timeline`, `Calendar` and `Board` in the catalog (`docs/spec/renderer-data-views.md`): a
   timeline draws events on a line, a calendar shows a month with events on their days and steps
   between months (kept in `bind`), and a board shows cards in columns that a reader moves by
@@ -29,7 +42,6 @@ workspace shares one version.
   moves the focused one with alt and an arrow key; the new order is written to the list's
   state. `Runtime::reorder`, `Runtime::reorder_failed`, `moved` and `reorder_event`.
   `Tokens` has `text`, the base text size.
-- The long authoring guide's size budget is 100 KB.
 - New actions, each only from a press of the reader and through the host, which denies by
   default: `copy(text)` (`Host::copy`, `Effect::Copy`; the renderer writes the clipboard and
   says "Copied to the clipboard"), `download(name, text)` (`Host::download`, `Download`,

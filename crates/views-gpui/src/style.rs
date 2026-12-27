@@ -533,6 +533,54 @@ pub fn ring_size(word: &str) -> Pixels {
     }
 }
 
+/// The outline width of a drawn shape without a `strokeWidth`: a spacing step and a half,
+/// in quarters.
+pub fn mark_stroke() -> Pixels {
+    px(UNIT * 0.375)
+}
+
+/// A dashed line's dash and gap.
+pub fn mark_dash() -> [Pixels; 2] {
+    [px(UNIT), px(UNIT * 0.75)]
+}
+
+/// The text size of a drawing's `Caption`, by its `size` word.
+pub fn caption_size(word: &str) -> Pixels {
+    match word {
+        "lg" => px(UNIT * 4.5),
+        "md" => px(UNIT * 3.5),
+        _ => px(UNIT * 3.),
+    }
+}
+
+/// The color a drawn shape's color word names: a tone or a palette color; none is no color.
+pub fn mark_color(t: &Tokens, word: &str) -> Option<Hsla> {
+    match word {
+        "none" => None,
+        w if views_catalog::TONES.contains(&w) => Some(tone(t, w)),
+        w => Some(palette(t, w)),
+    }
+}
+
+/// A diagram's gap between nodes side by side, and between layers.
+pub fn diagram_gaps() -> (Pixels, Pixels) {
+    (size(6), size(12))
+}
+
+/// The text size of a formula, inline and on its own line.
+pub fn math_size(display: bool) -> Pixels {
+    if display {
+        px(UNIT * 5.)
+    } else {
+        px(UNIT * 4.)
+    }
+}
+
+/// The text size of a diagram node's label; the node is measured at the same size.
+pub fn node_text_size() -> Pixels {
+    px(UNIT * 3.5)
+}
+
 /// The height of a sparkline without a `height`.
 pub fn sparkline_height() -> Pixels {
     size(8)

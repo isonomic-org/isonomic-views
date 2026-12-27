@@ -1,0 +1,12 @@
+<View version="0.1" title="Formulas" local={{ n: 2 }}>
+  <Col class="gap-3 p-4 max-w-128">
+    <Heading level={2}>Formulas to know</Heading>
+    <Text>Energy and mass:</Text>
+    <Math tex="E = mc^2" />
+    <Text>The quadratic formula:</Text>
+    <Math display tex="x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}" />
+    <Math display tex="\sum_{i=1}^{n} i = \frac{n(n+1)}{2}" />
+    <NumberInput bind={local.n} min={1} max={9} label="Power" />
+    <Math tex={"(a + b)^{" + local.n + "} \\ne a^{" + local.n + "} + b^{" + local.n + "}"} />
+  </Col>
+</View>

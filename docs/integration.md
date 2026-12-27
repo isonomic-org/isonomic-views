@@ -314,3 +314,32 @@ on Linux. The UI platform must be created on the main thread, so such a test fil
 `FixtureHost::default()` and its `with_*` setters (`with_data`, `with_result`, `with_slot`,
 `with_image`, `contained`); a host's own tests can build a `Request` with `Request::new` and a
 `SlotRequest` with `SlotRequest::new`.
+
+## 10. A view as a block in another app
+
+An app that holds views as blocks of its own, such as a grid block or an editor block, uses
+the same pane with four more pieces. Nothing here needs a new host: the block's app is the
+host, as in section 4.
+
+- **Content in and out.** The block stores the view's markup: `pane.read(cx).source()` gives
+  it, `ViewPane::new(&saved)` or `set_source(&saved, cx)` brings it back, and `apply_edits`
+  takes changes while the block is edited. Node IDs stay stable across these, so state and
+  focus survive an edit.
+- **App content inside the view.** A `<Slot name="…">` is drawn by the app
+  (`ViewPane::set_slot_content`), for content of the block's own engine inside the view.
+- **Theme.** `set_appearance` (section 7) switches every view at once; a block never passes
+  colors of its own.
+- **Focus.** When Tab reaches the block, call `focus_into(false, window, cx)` (or
+  `focus_into(true, …)` for Shift-Tab). Tab then moves through the view's controls and on to
+  the app's in one order. When it returns false the view has nothing to focus and the block
+  keeps the focus. When the reader presses Escape and nothing in the view takes it, the pane
+  emits `ViewEvent::Escaped`; the block takes the focus back:
+
+```rust
+cx.subscribe_in(&pane, window, |block, _pane, event, window, cx| {
+    if let ViewEvent::Escaped = event {
+        window.focus(&block.focus, cx);
+    }
+})
+.detach();
+```

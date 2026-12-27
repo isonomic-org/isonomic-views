@@ -8,6 +8,8 @@ mod actions;
 mod bind;
 mod clamp;
 pub(crate) mod content;
+pub(crate) mod drawing;
+pub use drawing::is_mark_color;
 mod form;
 mod inline;
 mod items;
@@ -187,6 +189,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
             );
         }
         inline::check(doc, n, &mut out);
+        drawing::check(doc, n, &mut out);
         parts::check(doc, n, &mut out);
         panes::check(doc, n, &mut out);
         layout::check_grid(doc, n, &mut out);

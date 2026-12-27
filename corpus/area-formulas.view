@@ -1,0 +1,19 @@
+<View version="0.1" title="Areas">
+  <Card title="Area of shapes">
+    <Grid cols={2} class="gap-3">
+      <Text>Circle</Text>
+      <Math tex="A = \pi r^2" />
+      <Text>Triangle</Text>
+      <Math tex="A = \frac{1}{2} b h" />
+      <Text>Sphere</Text>
+      <Math tex="V = \frac{4}{3} \pi r^3" label="V equals four thirds pi r cubed" />
+      <Text>Angle</Text>
+      <Math tex="\sin^2 \theta + \cos^2 \theta = 1" />
+    </Grid>
+    <Drawing viewBox="0 0 120 40" label="A circle, a triangle and a sphere">
+      <Circle cx={20} cy={20} r={15} fill="chart-1" />
+      <Path d="M 45 35 L 65 5 L 85 35 Z" fill="chart-2" />
+      <Circle cx={102} cy={20} r={15} fill="chart-3" stroke="gray" strokeWidth={1} />
+    </Drawing>
+  </Card>
+</View>
