@@ -234,11 +234,11 @@ impl ViewPane {
         id: NodeId,
         list: &Frame,
         item: &Value,
-        _from: usize,
+        from: usize,
         to: usize,
         cx: &mut Context<Self>,
     ) {
-        match self.rt.reorder(id, list, item, to) {
+        match self.rt.reorder(id, list, item, from, to) {
             Ok(Some((from, to))) => {
                 self.fire(
                     id,

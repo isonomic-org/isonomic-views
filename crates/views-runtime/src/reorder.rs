@@ -32,8 +32,10 @@ pub fn moved(list: &[Value], from: usize, to: usize) -> Vec<Value> {
 }
 
 impl Runtime {
-    /// Move `item` of the `For` `id` to place `to`, found by its value in the list as it is
-    /// now, so a list that changed while the reader dragged moves the right item or none.
+    /// Move `item` of the `For` `id`, which was at place `from`, to place `to`. When the list
+    /// still has `item` at `from` that one moves, so of equal items the one dragged moves;
+    /// otherwise it is found by its value in the list as it is now, so a list that changed
+    /// while the reader dragged moves the right item or none.
     /// Returns the places it moved from and to; None when nothing moved (the item is gone,
     /// or dropped on its own place). Errors when `each` names no state.
     pub fn reorder(
@@ -41,12 +43,16 @@ impl Runtime {
         id: NodeId,
         frame: &Frame,
         item: &Value,
+        from: usize,
         to: usize,
     ) -> Result<Option<(usize, usize)>, String> {
         let Value::List(list) = self.eval(id, "each", frame) else {
             return Ok(None);
         };
-        let Some(from) = list.iter().position(|v| v == item) else {
+        let Some(from) = (list.get(from) == Some(item))
+            .then_some(from)
+            .or_else(|| list.iter().position(|v| v == item))
+        else {
             return Ok(None);
         };
         let to = to.min(list.len().saturating_sub(1));

@@ -28,6 +28,9 @@ A view sets the direction of a part with `dir="rtl"` or `dir="ltr"` on `View`, `
 
 A part that says `dir="ltr"` inside a right-to-left one is aligned to the left again. Grids
 fill their cells left to right in either direction, and a table keeps its column order.
+Arrow keys follow the direction only where an item is moved with Alt and an arrow in a
+`Row` list; the arrow keys of tabs, tables, sliders, the tree and the pickers' grids keep
+their left-to-right meaning.
 
 ## Text scale
 
