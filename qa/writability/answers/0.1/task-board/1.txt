@@ -1,0 +1,8 @@
+<View version="0.1" title="Tasks" local={{ tasks: [
+  {id: "t1", title: "Write the brief", stage: "todo"},
+  {id: "t2", title: "Draw the logo", stage: "todo"},
+  {id: "t3", title: "Book the venue", stage: "doing"},
+  {id: "t4", title: "Send invites", stage: "done"}
+] }}>
+  <Board columns={["todo", "doing", "done"]} cards={local.tasks} group="stage" bind={local.tasks} empty="Nothing here" />
+</View>

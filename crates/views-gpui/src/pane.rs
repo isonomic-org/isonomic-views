@@ -47,6 +47,8 @@ pub(crate) enum Slot {
     Combo(Entity<crate::widgets::ComboEntity>, crate::widgets::Made),
     /// A one-time code, the number of its digits, and the digits last bound to it.
     Code(Entity<ui::component::input::OtpState>, usize, String),
+    Part(crate::parts::Part),
+    Tree(Entity<ui::component::tree::TreeState>, crate::tree::Made),
 }
 
 pub(crate) struct Held {
@@ -464,6 +466,7 @@ impl Render for ViewPane {
         let root = div()
             .id("view")
             .overflow_y_scroll()
+            .track_scroll(&self.stops.root)
             .track_focus(&focus)
             .on_key_down(cx.listener(Self::key_down))
             .on_action(cx.listener(Self::copy_text))

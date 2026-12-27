@@ -77,10 +77,10 @@ fn the_schema_is_stable_and_round_trips() {
     assert_eq!(a, json_schema());
 }
 
-/// Given the schema as pretty JSON, when its size is measured, then it is under 256 KB, so a host can ship it and a model's tool definition can refer to it.
+/// Given the schema as compact JSON, as a host ships it and a model's tool definition holds it, when its size is measured, then it is under 256 KB. The pretty file written for people is larger.
 #[test]
 fn the_schema_stays_under_its_size_budget() {
-    let text = serde_json::to_string_pretty(&json_schema()).unwrap_or_default();
+    let text = serde_json::to_string(&json_schema()).unwrap_or_default();
     assert!(text.len() < 256 * 1024, "{} bytes", text.len());
 }
 

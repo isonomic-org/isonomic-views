@@ -41,7 +41,7 @@ impl Runtime {
         let root = path.first().ok_or(None)?;
         // A loop variable shadows a scope of the same name, as it does when read.
         let Some(at) = vars.iter().rposition(|v| &v.name == root) else {
-            let scope = root == "local" || root == "shared" || root == "data";
+            let scope = matches!(root.as_str(), "local" | "saved" | "shared" | "data");
             return if scope { Ok(path.to_vec()) } else { Err(None) };
         };
         let mut p = self.row_path(vars, at)?;
@@ -111,7 +111,7 @@ impl Runtime {
     pub(super) fn stored_path(&self, path: &[String], frame: &Frame) -> Option<Vec<String>> {
         let root = path.first()?;
         let Some(var) = frame.vars.iter().rev().find(|v| &v.name == root) else {
-            let scope = root == "local" || root == "shared" || root == "data";
+            let scope = matches!(root.as_str(), "local" | "saved" | "shared" | "data");
             return scope.then(|| path.to_vec());
         };
         let mut p = var.source.clone()?;

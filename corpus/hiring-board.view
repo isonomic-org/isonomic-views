@@ -1,0 +1,12 @@
+<View version="0.1" title="Hiring" local={{ open: null, people: [
+  {title: "Ada Novak", body: "Backend engineer", stage: "applied"},
+  {title: "Sam Osei", body: "Designer", stage: "applied", badge: "Referral", tone: "accent"},
+  {title: "Iris Holm", body: "Backend engineer", stage: "interview"},
+  {title: "Noor Haddad", body: "Support lead", stage: "offer", badge: "Waiting", tone: "warning"}
+] }}>
+  <Col class="gap-4 p-4">
+    <Heading>Hiring</Heading>
+    <Board columns={["applied", "interview", "offer", "hired"]} cards={local.people} group="stage" empty="Nobody yet" onCardClick={set(local.open, event.title)} />
+    <If when={local.open != null}><Callout title={local.open}>Open the profile to see the notes.</Callout></If>
+  </Col>
+</View>

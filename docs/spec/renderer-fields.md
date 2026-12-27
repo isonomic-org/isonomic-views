@@ -46,7 +46,7 @@ does not open, and `onChange` does not run. The value is still shown and follows
 
 The pane draws the same frame around `TextField`, `TextArea`, `NumberInput`, `Select`,
 `Combobox`, `DatePicker`, `TimePicker`, `MonthPicker`, `TagInput`, `Slider`, `RadioGroup`,
-`Checkbox`, `Switch`, `SegmentedControl`, `Rating`, `ColorPicker` and `CodeInput`:
+`Checkbox`, `Switch`, `SegmentedControl`, `Rating`, `ColorPicker`, `CodeInput` and `FileInput`:
 `description` under the control while there is no error, and an `error` that is not null,
 empty or blank in its place, so a field shows one line under it, not two. (The catalog gives
 a `Slider` no `error`.) A `DatePicker`'s `placeholder` is drawn only while it holds no day and
@@ -141,3 +141,19 @@ missing end is the slider's own `min` or `max`, and ends that cross are shown in
 value beside the track reads "20 – 60". `marks` draws points on the track, numbers or records
 `{value, label}`, at most 40, leaving out those outside `min` to `max`. `showValue={false}`
 leaves the value out beside the track, so the track takes the room.
+
+## File input
+
+A `FileInput` draws an outlined button with the upload icon ("Choose a file", or "Choose
+files" with `multiple`) and, under it, the name of the file it holds, the names of the files,
+or "No file chosen". The button is named by its `label` and says what is chosen, so a screen
+reader hears the file. A press asks the host (`Runtime::pick_files`); files dragged over the
+button ring it in the primary color, and dropped ones go to the host as the window gave them,
+for the host alone. A disabled input takes neither. A host that answers later gives its answer
+to `ViewPane::files_chosen` with the pick's ticket.
+
+## Copy
+
+After a `copy` the host allowed, the pane writes the text to the clipboard and shows the
+success notification "Copied to the clipboard" (`COPIED`), which a screen reader announces. A
+refused copy writes nothing.

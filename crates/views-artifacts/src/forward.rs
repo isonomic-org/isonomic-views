@@ -22,20 +22,14 @@ use serde_json::{Map, Value as Json};
 use views_catalog::{ViewAction, view_actions};
 use views_expr::Value;
 use views_ir::{Doc, Limits};
-use views_runtime::{DenyAll, Host, HostError, OpenTarget, Reply, Request, Tier, Time};
+use views_runtime::{
+    DenyAll, Download, FilePick, Host, HostError, Message, OpenTarget, Reply, Request, Tier, Time,
+};
 
 use crate::Stored;
 
-/// The event props through which a press of the reader sends an action. A hover, a focus, a
-/// key, a change of a field's value or a timer does not.
-pub const PRESSES: &[&str] = &[
-    "onClick",
-    "onSubmit",
-    "onRowClick",
-    "onAccept",
-    "onAction",
-    "onOpen",
-];
+/// The event props through which a press of the reader sends an action or a message.
+pub use views_runtime::PRESSES;
 
 /// Most characters in a text value of a forwarded action.
 pub const MAX_ACTION_TEXT: usize = 1000;
@@ -75,12 +69,39 @@ impl SentAction {
 /// and sends the message. Refusing is always allowed.
 pub trait Conversation {
     fn send(&self, action: &SentAction) -> Result<(), HostError>;
+
+    /// Send a message the view wrote, as the reader (the `ask` action). The default refuses;
+    /// a conversation that takes them may show the message to the reader first, and should
+    /// when it was built from data.
+    fn ask(&self, message: &SentMessage) -> Result<(), HostError> {
+        let _ = message;
+        Err(HostError::Denied("a message to the conversation".into()))
+    }
+}
+
+/// A message on its way to the conversation. Fields may be added.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct SentMessage {
+    /// The view's artifact id and the version the reader pressed in.
+    pub view: String,
+    pub version: u64,
+    /// The message, as the reader's next one.
+    pub text: String,
+    /// The state the view attached for the model, as JSON; null when it attached none.
+    pub context: Json,
+    /// The reader's act that sent it ([`views_runtime::Act::serial`]).
+    pub act: u64,
 }
 
 /// A conversation the app also keeps a handle to.
 impl<C: Conversation + ?Sized> Conversation for std::rc::Rc<C> {
     fn send(&self, action: &SentAction) -> Result<(), HostError> {
         (**self).send(action)
+    }
+
+    fn ask(&self, message: &SentMessage) -> Result<(), HostError> {
+        (**self).ask(message)
     }
 }
 
@@ -138,6 +159,34 @@ impl<C: Conversation, H: Host> ConversationHost<C, H> {
             .iter()
             .find(|a| a.name == name)
             .cloned()
+    }
+
+    /// Send an `ask` message: only from a press, and one action or message per press.
+    fn say(&self, msg: &Message<'_>) -> Result<(), HostError> {
+        let Some(act) = msg.act.filter(|a| PRESSES.contains(&a.prop)) else {
+            return Err(HostError::Denied(
+                "a message without a press of the reader".into(),
+            ));
+        };
+        if self.sent.get() == Some(act.serial) {
+            return Err(HostError::Denied(
+                "a message: one press sends one action or message".into(),
+            ));
+        }
+        let (view, version) = {
+            let shown = self.shown.borrow();
+            (shown.0.clone(), shown.1)
+        };
+        let sent = SentMessage {
+            view,
+            version,
+            text: msg.text.to_string(),
+            context: msg.context.map(Value::to_json).unwrap_or(Json::Null),
+            act: act.serial,
+        };
+        self.conversation.ask(&sent)?;
+        self.sent.set(Some(act.serial));
+        Ok(())
     }
 
     fn forward(&self, req: &Request<'_>, action: &ViewAction) -> Result<Reply, HostError> {
@@ -263,6 +312,27 @@ impl<C: Conversation, H: Host> Host for ConversationHost<C, H> {
 
     fn dialog(&self, title: &str) -> Result<(), HostError> {
         self.inner.dialog(title)
+    }
+
+    fn copy(&self, text: &str) -> Result<(), HostError> {
+        self.inner.copy(text)
+    }
+
+    fn download(&self, file: &Download<'_>) -> Result<(), HostError> {
+        self.inner.download(file)
+    }
+
+    fn print(&self) -> Result<(), HostError> {
+        self.inner.print()
+    }
+
+    /// A message goes to the conversation, never to the inner host.
+    fn message(&self, msg: &Message<'_>) -> Result<(), HostError> {
+        self.say(msg)
+    }
+
+    fn pick_files(&self, pick: &FilePick<'_>) -> Result<Reply, HostError> {
+        self.inner.pick_files(pick)
     }
 
     /// Always: nothing a view in a conversation opens reaches over the window.

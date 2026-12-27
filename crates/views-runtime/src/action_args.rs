@@ -12,11 +12,16 @@ use crate::{Frame, Runtime};
 pub fn action_arity(name: &str) -> Option<(usize, usize)> {
     Some(match name {
         "set" | "append" | "remove" => (2, 2),
-        "toggle" | "open" | "confirm" | "cancel" => (1, 1),
+        "toggle" | "open" | "confirm" | "cancel" | "focus" | "scrollTo" => (1, 1),
+        "undo" | "redo" => (0, 0),
         "reset" => (0, 1),
         "query" => (2, 3),
         "call" => (1, 3),
         "notify" => (1, 2),
+        "copy" => (1, 1),
+        "download" => (2, 2),
+        "print" => (0, 0),
+        "ask" => (1, 2),
         _ => return None,
     })
 }

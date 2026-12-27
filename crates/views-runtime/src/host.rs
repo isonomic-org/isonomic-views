@@ -123,6 +123,37 @@ pub trait Host {
         Err(HostError::Denied("a dialog".into()))
     }
 
+    /// May the view put this text on the clipboard? The `copy(text)` action, from a press;
+    /// the renderer writes it.
+    fn copy(&self, _text: &str) -> Result<(), HostError> {
+        Err(HostError::Denied("copying to the clipboard".into()))
+    }
+
+    /// Save a text file the view hands out: the `download(name, text)` action, from a press.
+    /// The host asks the reader where; the name is already a plain file name.
+    fn download(&self, file: &crate::Download<'_>) -> Result<(), HostError> {
+        Err(HostError::Denied(format!("saving '{}'", file.name)))
+    }
+
+    /// Print the view: the `print()` action, from a press.
+    fn print(&self) -> Result<(), HostError> {
+        Err(HostError::Denied("printing".into()))
+    }
+
+    /// Send a message to the conversation as the reader: the `ask(text, context?)` action,
+    /// from a press. A host with no conversation denies it; one may show it for approval.
+    fn message(&self, _msg: &crate::Message<'_>) -> Result<(), HostError> {
+        Err(HostError::Denied("a message to the conversation".into()))
+    }
+
+    /// Let the reader choose files for a `FileInput`, or take the files they dropped on it.
+    /// Answer with a list of `{name, size, type, asset}`, at once or later through
+    /// `Runtime::files_chosen` with the pick's ticket. Never give a path or the bytes: the
+    /// asset names the file for [`Host::image`] and the host's own requests.
+    fn pick_files(&self, _pick: &crate::FilePick<'_>) -> Result<Reply, HostError> {
+        Err(HostError::Denied("choosing files".into()))
+    }
+
     /// Must everything the view opens over other content (a popover, a menu, a tooltip, the
     /// list of a `Select`, a calendar, a dialog, a question, a notification) stay inside the
     /// pane's own bounds? The pane asks once, when it is made. True (the default) places and
@@ -143,6 +174,27 @@ pub trait Host {
     /// that gives none (the default) leaves those formulas null and timers still.
     fn time(&self) -> Option<crate::Time> {
         None
+    }
+
+    /// The seed of the generator `random()`, `randomInt()` and `shuffle()` draw from, read
+    /// the first time a view draws. One seed gives one sequence, so a test or a replay draws
+    /// the same numbers. A host that gives none (the default) makes those functions an error.
+    fn random_seed(&self) -> Option<u64> {
+        None
+    }
+
+    /// What this viewer saved of this artifact on an earlier visit, as a record: the starting
+    /// `saved` scope. Asked once, when the view starts. A refusal (the default) means nothing
+    /// is kept: `saved` then lives as long as the view, like `local`.
+    fn saved(&self) -> Result<Value, HostError> {
+        Err(HostError::Denied("saved state".into()))
+    }
+
+    /// Keep `value` as what this viewer saved of this artifact. Writes are held a moment and
+    /// sent together (see [`crate::SAVE_AFTER`]); a host that refused [`Host::saved`] is
+    /// never asked. A view never names another artifact's saved state.
+    fn save(&self, _value: &Value) -> Result<(), HostError> {
+        Err(HostError::Denied("saved state".into()))
     }
 
     /// The runtime stopped waiting for the request with this ticket (cancelled, timed out,
@@ -185,6 +237,18 @@ pub struct FixtureHost {
     pub contained: bool,
     /// The tier it says ([`Host::tier`]); base unless made [`FixtureHost::in_tier`].
     pub tier: Tier,
+    /// The seed it gives for random numbers: 0 unless made [`FixtureHost::with_seed`].
+    pub seed: u64,
+    /// What it keeps of `saved`: none (refused) unless made [`FixtureHost::keeping`]; each
+    /// save replaces it, and `saves` counts them.
+    pub kept: std::cell::RefCell<Option<Value>>,
+    pub saves: std::cell::Cell<usize>,
+    /// What the view handed out, allowed: `copy <text>`, `download <name>`, `print` and
+    /// `ask <text>`.
+    pub handed: std::cell::RefCell<Vec<String>>,
+    /// The answer to every `FileInput` pick; none takes picks for later, listed in `asked`
+    /// as `files`.
+    pub files: Option<Value>,
 }
 
 impl FixtureHost {
@@ -246,6 +310,24 @@ impl FixtureHost {
             return Ok(Reply::Later);
         }
         now.map(Reply::Now)
+    }
+
+    /// Give this seed for random numbers.
+    pub fn with_seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+
+    /// Keep `saved`, starting from `start` (a record).
+    pub fn keeping(self, start: Value) -> Self {
+        *self.kept.borrow_mut() = Some(start);
+        self
+    }
+
+    /// Answer every file pick at once with these files.
+    pub fn with_files(mut self, files: Value) -> Self {
+        self.files = Some(files);
+        self
     }
 
     pub fn with_result(mut self, name: &str, v: Value) -> Self {
@@ -323,12 +405,62 @@ impl Host for FixtureHost {
         Ok(())
     }
 
+    fn copy(&self, text: &str) -> Result<(), HostError> {
+        self.handed.borrow_mut().push(format!("copy {text}"));
+        Ok(())
+    }
+
+    fn download(&self, file: &crate::Download<'_>) -> Result<(), HostError> {
+        self.handed
+            .borrow_mut()
+            .push(format!("download {}", file.name));
+        Ok(())
+    }
+
+    fn print(&self) -> Result<(), HostError> {
+        self.handed.borrow_mut().push("print".into());
+        Ok(())
+    }
+
+    fn message(&self, msg: &crate::Message<'_>) -> Result<(), HostError> {
+        self.handed.borrow_mut().push(format!("ask {}", msg.text));
+        Ok(())
+    }
+
+    fn pick_files(&self, pick: &crate::FilePick<'_>) -> Result<Reply, HostError> {
+        match &self.files {
+            Some(v) => Ok(Reply::Now(v.clone())),
+            None => {
+                self.asked.borrow_mut().push((pick.ticket, "files".into()));
+                Ok(Reply::Later)
+            }
+        }
+    }
+
     fn time(&self) -> Option<crate::Time> {
         self.time.get()
     }
 
     fn tier(&self) -> Tier {
         self.tier
+    }
+
+    fn random_seed(&self) -> Option<u64> {
+        Some(self.seed)
+    }
+
+    fn saved(&self) -> Result<Value, HostError> {
+        (self.kept.borrow().clone()).ok_or_else(|| HostError::Denied("saved state".into()))
+    }
+
+    fn save(&self, value: &Value) -> Result<(), HostError> {
+        let mut kept = self.kept.borrow_mut();
+        if kept.is_none() {
+            return Err(HostError::Denied("saved state".into()));
+        }
+        *kept = Some(value.clone());
+        self.saves.set(self.saves.get() + 1);
+        Ok(())
     }
 
     fn cancel(&self, ticket: u64) {

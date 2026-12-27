@@ -89,3 +89,22 @@ value is still true. Opened near an edge of the pane, it lies wholly inside the 
 window: inside the window). Its content is built by the pane each time the popup is drawn, like a
 dialog's, and the component state it uses is kept while it is open. A `Dialog` inside is not
 looked at.
+
+## Sheets and the gallery viewer
+
+`sheet.rs`, `gallery.rs`. A `Sheet` is met like a `Dialog` (open while its `bind` is true), but
+the pane always draws it itself, in a contained pane and over a window alike: the backdrop
+covers the pane, and the card stands against the `side`, full height or full width, at the
+`size` the theme gives. The focus is held inside and goes back where it was when it closes;
+closing for any reason writes false to `bind`. The gallery viewer is drawn the same way while
+a picture is open, as a dialog named by the picture's `alt`. A window `Dialog` stands above
+the pane, so above an open sheet. A gallery inside a `Dialog` or `Sheet` shows its tiles but
+does not open the viewer. The catalog side is in [catalog-panes.md](catalog-panes.md).
+
+## Split panes, carousels and toggles
+
+`split.rs` measures the split each frame and keeps the drag, the shares and a focus stop per
+handle while the node lives. A drag or a key moves only the two panes beside the handle and keeps
+each at its `min` or more, as far as the two have room. `carousel.rs` draws the library's carousel and keeps its position
+while the node lives; `bind`, when set, wins each frame. `toggle.rs` draws the library's toggle
+and toggle group, pressed as the bound value says.

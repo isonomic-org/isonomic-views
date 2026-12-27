@@ -1,0 +1,15 @@
+Here is the order page.
+
+```view
+<View version="0.1" title="Order 2207" local={{ step: 2, page: 1 }}>
+  <Breadcrumb items={[{label: "Home", to: "page:home"}, {label: "Orders", to: "page:orders"}, "Order 2207"]} />
+  <Heading level={2}>Order 2207</Heading>
+  <Steps bind={local.step} label="Order progress" steps={["Placed", "Paid", "Shipped", "Delivered"]} />
+  <Facts>
+    <Fact label="Customer" value="Grace Hopper" />
+    <Fact label="Total" value={currency(72.4)} />
+    <Fact label="Status"><Badge tone="info">Shipped</Badge></Fact>
+  </Facts>
+  <Pagination bind={local.page} total={5} label="Order lines" />
+</View>
+```

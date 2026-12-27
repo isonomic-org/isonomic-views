@@ -1,4 +1,5 @@
 <View version="0.1" title="Order search" local={{ q: "", rows: null }}>
+  <Watch value={local.q} onChange={set(local.rows, null)} />
   <Col class="gap-3 p-4">
     <Heading>Find an order</Heading>
     <Row class="gap-2">

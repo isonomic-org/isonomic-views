@@ -1,0 +1,5 @@
+<View version="0.1" title="Formulas">
+  <Text>The area of a circle:</Text>
+  <Math tex="A = \pi r^2" />
+  <Math display tex="a^2 + b^2 = c^2" />
+</View>

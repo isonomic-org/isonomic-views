@@ -23,7 +23,7 @@ use ui::{
 pub use views_expr::Value;
 pub use views_gpui::{FrameClock, ViewPane};
 pub use views_ir::{Diagnostic, Edit, Limits, NodeId};
-pub use views_runtime::{FixtureHost, Frame, Host, MemoryStore};
+pub use views_runtime::{FixtureHost, Frame, Host, MemoryStore, SharedHandle};
 
 /// A frame clock that never moves: no frame is cut by real time.
 struct Stopped;
@@ -84,6 +84,17 @@ impl Shown {
 
     /// The general opener: any host, any limits, a window `height` pixels tall.
     pub fn open(src: impl AsRef<str>, host: Rc<dyn Host>, limits: Limits, height: f32) -> Self {
+        Self::open_in(src, host, MemoryStore::handle(), limits, height)
+    }
+
+    /// As `open`, with shared state in `store`, which a test may fill beforehand.
+    pub fn open_in(
+        src: impl AsRef<str>,
+        host: Rc<dyn Host>,
+        store: SharedHandle,
+        limits: Limits,
+        height: f32,
+    ) -> Self {
         let src = src.as_ref().to_string();
         let mut cx = HeadlessAppContext::with_platform(
             ui::platform::current_platform(true).text_system(),
@@ -107,8 +118,7 @@ impl Shown {
                     cx,
                     |_, cx| {
                         cx.new(|_| {
-                            let mut p =
-                                ViewPane::with_host(&src, host, MemoryStore::handle(), limits);
+                            let mut p = ViewPane::with_host(&src, host, store, limits);
                             p.set_clock(Box::new(Stopped));
                             p
                         })

@@ -66,9 +66,10 @@ impl ViewPane {
                         out.push((id, self.cut_note(id, frame, all, cx)));
                     }
                 }
-                (Kind::Element, "Dialog") => self.dialog_met(id, frame),
-                // Drawn by the component they are part of, in place of a prop.
-                (Kind::Element, "Title" | "Label" | "DialogFooter") => {}
+                (Kind::Element, "Dialog" | "Sheet") => self.dialog_met(id, frame),
+                // Drawn by the component they are part of, in place of a prop. A watcher
+                // draws nothing: the runtime looks at it each frame.
+                (Kind::Element, "Title" | "Label" | "DialogFooter" | "Watch") => {}
                 // A template draws nothing where it is declared, only where it is used.
                 (Kind::Element, "Define") => {}
                 // A timer draws nothing; naming it to the runtime keeps it running.
@@ -270,7 +271,7 @@ impl ViewPane {
         self.in_row = self.in_a_row(id);
         let el = self.tagged(&n, class, &theme, frame, window, cx);
         (self.no_select, self.one_line, self.in_row) = outer;
-        el
+        self.revealed(id, el, cx)
     }
 
     fn tagged(

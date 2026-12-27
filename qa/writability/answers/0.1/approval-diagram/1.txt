@@ -1,0 +1,10 @@
+<View version="0.1" title="Approval">
+  <Diagram label="Expense approval">
+    <Node id="sub" label="Submitted" />
+    <Node id="review" label="Manager review" tone="accent" />
+    <Node id="paid" label="Paid" tone="success" />
+    <Edge from="sub" to="review" />
+    <Edge from="review" to="paid" label="approved" />
+    <Edge from="review" to="sub" label="rejected" dashed />
+  </Diagram>
+</View>

@@ -223,6 +223,7 @@ guide list all of them.
 | `invalid-child` | a child its parent does not accept |
 | `limit` | more of something than the runtime allows, such as timers; the rest does not run |
 | `limit-depth` | nesting deeper than the depth limit is dropped |
+| `limit-file` | a file the host gave that a file input does not take: of another type, too large or one too many |
 | `limit-image` | an image too large or cut short to draw safely; a placeholder takes its place |
 | `limit-list` | a list longer than the list limit; only the first items are shown |
 | `limit-nodes` | more nodes than the node limit; the rest is dropped |
@@ -237,6 +238,7 @@ guide list all of them.
 | `nested-view` | a <View> that is not the root |
 | `outside-root` | text or an expression outside the root element; it is ignored |
 | `outside-tier` | a component the host's tier does not admit, such as an agent component outside a conversation |
+| `random-outside-action` | random(), randomInt() or shuffle() in a formula the view shows; they only work in an action |
 | `repaired` | a safe repair was made to the source before it was read; the message says which |
 | `root-not-view` | the root element is not <View> |
 | `secret-in-shared` | a password field bound to shared state, which everyone sharing the view sees |
@@ -255,4 +257,5 @@ guide list all of them.
 | `unsupported-version` | the view declares a catalog version this host does not support |
 | `url-not-allowed` | a URL or path where only a name the host resolves is allowed |
 | `view-action` | a fault in the actions a view declares; it declares none until it is fixed |
+| `watch-loop` | watchers kept changing each other's values; the last one to run was stopped |
 | `wrong-bracket` | an expression closed by the wrong bracket; it is ignored |

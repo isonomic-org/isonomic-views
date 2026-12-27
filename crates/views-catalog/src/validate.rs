@@ -8,6 +8,8 @@ mod actions;
 mod bind;
 mod clamp;
 pub(crate) mod content;
+pub(crate) mod drawing;
+pub use drawing::is_mark_color;
 mod form;
 mod inline;
 mod items;
@@ -18,6 +20,8 @@ mod link_text;
 mod loops;
 mod menu;
 mod names;
+mod nav;
+mod panes;
 mod parts;
 mod scope;
 mod timer;
@@ -206,16 +210,22 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
             );
         }
         inline::check(doc, n, &mut out);
+        drawing::check(doc, n, &mut out);
         parts::check(doc, n, &mut out);
+        panes::check(doc, n, &mut out);
         layout::check_grid(doc, n, &mut out);
         layout::check_ratio(n, &mut out);
         layout::check_tabs(doc, n, &mut out);
         form::check(doc, n, &mut out);
         content::check(doc, n, false, &mut out);
         limits::check(n, &mut out);
+        nav::check(doc, n, &mut out);
         scope::check_names(n, &mut out);
         if c.tag == "Timer" {
             timer::check(n, &mut out);
+        }
+        if c.tag == "Watch" {
+            timer::check_watch(doc, n, &mut out);
         }
         if c.tag == "List" {
             items::check(n, &mut out);

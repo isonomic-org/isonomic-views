@@ -74,16 +74,18 @@ impl ViewPane {
         {
             let gone = self.dialogs.split_off(ix);
             for d in gone.iter().filter(|d| is_wanted(d)) {
-                let _ = self.rt.write_bind(d.id, &d.frame, Value::Bool(false));
+                self.shut(d.id, &d.frame, cx);
             }
-            // A contained pane draws its dialogs itself, from the list.
-            if self.contained() {
+            // A contained pane draws its dialogs itself, from the list, and any pane draws
+            // its sheets.
+            let windowed = gone.iter().filter(|d| !self.pane_drawn(d.id)).count();
+            if self.contained() || windowed == 0 {
                 let back = gone.first().and_then(|d| d.back.clone());
                 self.dialog_focus_back(back, window, cx);
                 cx.notify();
                 return;
             }
-            let (count, pane) = (gone.len(), pane.clone());
+            let (count, pane) = (windowed, pane.clone());
             // The focus goes back to what had it when the lowest of them opened.
             let back = self.back_target(gone.first().and_then(|d| d.back.clone()), window);
             window.defer(cx, move |window, cx| {
@@ -102,7 +104,9 @@ impl ViewPane {
             if self.dialogs.iter().any(|d| d.is(id, &frame.inst)) {
                 continue;
             }
-            if !self.rt.open_dialog(id, &frame) {
+            // A gallery's viewer shows pictures the host already gave; it asks nothing.
+            let viewer = self.rt.doc().node(id).is_some_and(|n| n.is("Gallery"));
+            if !viewer && !self.rt.open_dialog(id, &frame) {
                 let pane = pane.clone();
                 window.defer(cx, move |_, cx| {
                     let _ = pane.update(cx, |_, cx| cx.notify());
@@ -119,7 +123,7 @@ impl ViewPane {
                 enter: true,
                 painted: Rc::default(),
             });
-            if self.contained() {
+            if self.contained() || self.pane_drawn(id) {
                 self.popup_focus(&(id, inst), cx).focus(window, cx);
                 cx.notify();
                 continue;
@@ -286,7 +290,7 @@ impl ViewPane {
         if body.contains_focused(window, cx) && !body.is_focused(window) {
             return;
         }
-        if self.contained() {
+        if self.contained() || self.pane_drawn(key.0) {
             self.popup_focus(&key, cx).focus(window, cx);
         } else if let Some(f) = before {
             f.focus(window, cx);
@@ -371,9 +375,7 @@ pub(crate) fn closed(
 ) -> Option<WeakFocusHandle> {
     let ix = pane.dialogs.iter().position(|d| d.is(id, inst))?;
     let closed = pane.dialogs.remove(ix);
-    let _ = pane
-        .rt
-        .write_bind(closed.id, &closed.frame, Value::Bool(false));
+    pane.shut(closed.id, &closed.frame, cx);
     pane.fire(closed.id, "onClose", &closed.frame, Value::Null, cx);
     closed.back
 }

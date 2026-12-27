@@ -18,6 +18,18 @@ use views_runtime::Frame;
 
 use crate::{ViewPane, kbd, style};
 
+/// The library's tag in a tone: what a `Badge` is drawn with.
+pub(crate) fn tone_tag(tone: Option<&str>) -> Tag {
+    match tone {
+        Some("info") => Tag::info(),
+        Some("success") => Tag::success(),
+        Some("warning") => Tag::warning(),
+        Some("danger") => Tag::danger(),
+        Some("accent") => Tag::primary(),
+        _ => Tag::secondary(),
+    }
+}
+
 impl ViewPane {
     pub(crate) fn display(
         &mut self,
@@ -33,14 +45,7 @@ impl ViewPane {
             "Badge" => {
                 let (t, label) = self.label_text(id, frame, cx);
                 self.note(id, frame, &t);
-                let tag = match tone.as_deref() {
-                    Some("info") => Tag::info(),
-                    Some("success") => Tag::success(),
-                    Some("warning") => Tag::warning(),
-                    Some("danger") => Tag::danger(),
-                    Some("accent") => Tag::primary(),
-                    _ => Tag::secondary(),
-                };
+                let tag = tone_tag(tone.as_deref());
                 // In a row narrower than its text the badge shrinks, keeps to one line and
                 // ends in an ellipsis; its name stays the whole text.
                 let text = div().min_w_0().truncate();
@@ -88,6 +93,9 @@ impl ViewPane {
             }
             "Stat" => self.stat(id, frame, window, cx),
             "Table" => self.table(id, frame, window, cx),
+            "Timeline" => self.timeline_el(id, frame, cx),
+            "Calendar" => self.calendar_el(id, frame, cx),
+            "Board" => self.board_el(id, frame, window, cx),
             "List" => {
                 let items = self.rt.eval(id, "items", frame);
                 let items = items.as_list().unwrap_or(&[]);
@@ -206,6 +214,9 @@ impl ViewPane {
                 )
                 .into_any_element(),
             "Chart" => self.chart(id, frame, cx),
+            "Drawing" => self.drawing_el(id, frame, window, cx),
+            "Diagram" => self.diagram_el(id, frame, window, cx),
+            "Math" => self.math_el(id, frame, window, cx),
             "Icon" => self.icon_el(id, frame, cx),
             "Avatar" => {
                 let name = self.s(id, "name", frame).unwrap_or_default();
@@ -221,6 +232,9 @@ impl ViewPane {
                 .into_any_element()
             }
             "Image" => self.image_el(id, frame, cx),
+            "Carousel" => self.carousel_el(id, frame, window, cx),
+            "Gallery" => self.gallery_el(id, frame, cx),
+            "Split" => self.split_el(id, frame, window, cx),
             "Callout" => self.callout(id, frame, cx),
             "Tooltip" => {
                 let kids = self.kids(id, frame, window, cx);
@@ -263,11 +277,15 @@ impl ViewPane {
                 }
                 e.into_any_element()
             }
+            tag if crate::navs::NAV_TAGS.contains(&tag) => self.nav(n, frame, window, cx),
+            "Fact" => self.fact(id, frame, window, cx),
             tag if crate::agent::AGENT_TAGS.contains(&tag)
                 && self.rt.host().tier() == views_runtime::Tier::Conversation =>
             {
                 self.agent(n, frame, cx)
             }
+            // Outside a conversation there is no one to send a follow-up to.
+            "FollowUps" => div().into_any_element(),
             other => {
                 // Unknown tag: a visible placeholder, never a blank view.
                 let kids = self.kids(id, frame, window, cx);

@@ -19,8 +19,10 @@ use ui::{
     px,
 };
 mod classes;
+mod navs;
 
 pub use classes::{apply, clamp, hold, scrolls, selectable, text_size, truncates, weight};
+pub use navs::*;
 
 /// One spacing step in pixels.
 pub const UNIT: f32 = 4.0;
@@ -412,6 +414,11 @@ pub fn fallback_icon() -> IconName {
     IconName::Square
 }
 
+/// The icon on the button of a `FileInput`.
+pub fn upload_icon() -> IconName {
+    icon("upload").unwrap_or_else(fallback_icon)
+}
+
 /// The icon on the button that takes a tag out of a list.
 pub fn remove_icon() -> IconName {
     IconName::Close
@@ -486,6 +493,54 @@ pub fn ring_size(word: &str) -> Pixels {
     }
 }
 
+/// The outline width of a drawn shape without a `strokeWidth`: a spacing step and a half,
+/// in quarters.
+pub fn mark_stroke() -> Pixels {
+    px(UNIT * 0.375)
+}
+
+/// A dashed line's dash and gap.
+pub fn mark_dash() -> [Pixels; 2] {
+    [px(UNIT), px(UNIT * 0.75)]
+}
+
+/// The text size of a drawing's `Caption`, by its `size` word.
+pub fn caption_size(word: &str) -> Pixels {
+    match word {
+        "lg" => px(UNIT * 4.5),
+        "md" => px(UNIT * 3.5),
+        _ => px(UNIT * 3.),
+    }
+}
+
+/// The color a drawn shape's color word names: a tone or a palette color; none is no color.
+pub fn mark_color(t: &Tokens, word: &str) -> Option<Hsla> {
+    match word {
+        "none" => None,
+        w if views_catalog::TONES.contains(&w) => Some(tone(t, w)),
+        w => Some(palette(t, w)),
+    }
+}
+
+/// A diagram's gap between nodes side by side, and between layers.
+pub fn diagram_gaps() -> (Pixels, Pixels) {
+    (size(6), size(12))
+}
+
+/// The text size of a formula, inline and on its own line.
+pub fn math_size(display: bool) -> Pixels {
+    if display {
+        px(UNIT * 5.)
+    } else {
+        px(UNIT * 4.)
+    }
+}
+
+/// The text size of a diagram node's label; the node is measured at the same size.
+pub fn node_text_size() -> Pixels {
+    px(UNIT * 3.5)
+}
+
 /// The height of a sparkline without a `height`.
 pub fn sparkline_height() -> Pixels {
     size(8)
@@ -494,6 +549,29 @@ pub fn sparkline_height() -> Pixels {
 /// The width of a sparkline's stroke, and the room it keeps at the top and bottom.
 pub fn sparkline_stroke() -> Pixels {
     px(UNIT / 2.)
+}
+
+/// The mark of a done step and of a step that failed.
+pub fn step_marks() -> (IconName, IconName) {
+    (
+        icon("check").unwrap_or_else(fallback_icon),
+        icon("close").unwrap_or_else(fallback_icon),
+    )
+}
+
+/// The arrow of a tree row that opens and of one that is open.
+pub fn tree_arrow(open: bool) -> IconName {
+    icon(if open {
+        "chevron-down"
+    } else {
+        "chevron-right"
+    })
+    .unwrap_or_else(fallback_icon)
+}
+
+/// The mark of a row chosen in a tree that takes several.
+pub fn tree_chosen() -> IconName {
+    icon("check").unwrap_or_else(fallback_icon)
 }
 
 /// The icons on the buttons that step back and forward.

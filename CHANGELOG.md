@@ -5,6 +5,69 @@ workspace shares one version.
 
 ## Unreleased
 
+- Drawings: `Drawing` with `Rect`, `Circle`, `Line`, `Path`, `Caption` and `Group`, every value
+  bound to data, colors from the palette and tones only, and shapes that can be pressed
+  (`docs/spec/renderer-drawing.md`). New: `MARKS`, `is_mark_color`, and `views_runtime::draw`
+  (`parse_path`, `view_box`, `layout_flow`, `layout_tree`).
+- Diagrams: `Diagram` with `Node` and `Edge`, laid out headless as a flow, a tree or a sequence,
+  down or to the right, with pressable nodes.
+- Math: `Math` reads a subset of TeX notation in pure Rust and draws it inline or on its own
+  line, with a spoken form for assistive technology (`docs/spec/renderer-math.md`). New:
+  `views_runtime::math` (`parse_tex`, `layout_math`, `spoken`, `commands`).
+- Embedding in another app: `ViewPane::focus_into` moves focus into the view's first or last
+  stop, and `ViewEvent::Escaped` tells the app that Escape was pressed with nothing open, so a
+  grid block or an editor block can share its Tab order (`docs/integration.md`).
+- The long authoring guide's size budget is 112 KB, room for the components added in this release.
+- `Timeline`, `Calendar` and `Board` in the catalog (`docs/spec/renderer-data-views.md`): a
+  timeline draws events on a line, a calendar shows a month with events on their days and steps
+  between months (kept in `bind`), and a board shows cards in columns that a reader moves by
+  dragging or with Alt and the arrows, writing `bind` and running `onMove`. `FollowUps` joins
+  the conversation tier: chips that run `onSelect` with the text to send. New:
+  `WEEK_STARTS`. The corpus gains views for each, and `stock-editor`, a table edited in place.
+  The schema defines the tones and the palette once (`$defs/tone`, `$defs/color`); its size
+  budget is 320 KB.
+- New components: `Sheet`, a panel from an edge of the pane; `Split` and `SplitPane`, two or
+  three panes with handles to drag or move with the keys; `Carousel`; `Gallery`, a grid of
+  pictures with a viewer; `Toggle` and `ToggleGroup` (`docs/spec/catalog-panes.md`). A `Sheet`
+  ends the form around it, as a `Dialog` does.
+- The schema's size budget counts it as compact JSON, as a host ships it.
+- New actions, each only from a press of the reader and through the host, which denies by
+  default: `copy(text)` (`Host::copy`, `Effect::Copy`; the renderer writes the clipboard and
+  says "Copied to the clipboard"), `download(name, text)` (`Host::download`, `Download`,
+  `file_name`), `print()` (`Host::print`) and `ask(text, context?)` (`Host::message`,
+  `Message`). `ConversationHost` sends `ask` messages through the new `Conversation::ask` with a
+  `SentMessage`; the default refuses. New: `PRESSES` (now also what `views-artifacts` exports),
+  `MAX_COPY_CHARS`, `MAX_DOWNLOAD_CHARS`, `MAX_FILE_NAME_CHARS`, `MAX_MESSAGE_CHARS`,
+  `MAX_CONTEXT_CHARS`.
+- `FileInput`: a button that asks the host for files (`Host::pick_files`, `FilePick`), or takes
+  files dropped on it, and stores `{name, size, type, asset}` for each, never a path. `accept`,
+  `maxSize` and `multiple`; a later answer goes to `Runtime::files_chosen` or
+  `ViewPane::files_chosen`. New: `FixtureHost::with_files`, `FixtureHost::handed`,
+  `MAX_FILE_BYTES`, `MAX_FILES`, `takes`, `size_text`, and the code `limit-file`.
+- The `saved` scope (`<View saved={{...}}>`): per-viewer state the host may keep between visits
+  through `Host::saved` and `Host::save`, with writes held for `SAVE_AFTER` and a cap of
+  `MAX_SAVED_BYTES`. A host that refuses makes it like `local`. New: `Runtime::saved`,
+  `Runtime::save_now`, `Runtime::keeps_saved`, `FixtureHost::keeping`
+  (`docs/spec/runtime-steps.md`).
+- `undo()` and `redo()` take back the reader's steps in `local` and `saved`, one press at a
+  time; a host request is a boundary and `shared` is never undone. The pane takes cmd with z on
+  macOS and ctrl with z elsewhere, and with shift and z or y, outside fields that take typing. New: `Runtime::undo`,
+  `Runtime::redo`, `Runtime::can_undo`, `MAX_UNDO`, `Effect::Undone`.
+- `<Watch value={...} onChange={...} />` runs actions when a value changes, at most once per
+  change; watchers that chase each other stop with `watch-loop`. New: `Runtime::run_watchers`,
+  `MAX_WATCH_ROUNDS`.
+- `focus(key)` and `scrollTo(key)` name an element by its `key`; the pane moves the focus
+  and scrolls the areas around the element, and the pane itself, to show it.
+  New: `Effect::Focus`, `Effect::Scroll`, `Runtime::keyed`.
+- `random()`, `randomInt(a, b)` and `shuffle(list)` draw, in actions only, from a generator
+  seeded by `Host::random_seed` (`FixtureHost::with_seed`). In a shown formula they are
+  `random-outside-action`.
+- New components: `Pagination`, `Steps`, `Breadcrumb` and `Tree` for moving through content;
+  `Facts` with `Fact` rows for labelled values; and `Cite` marks with a `Sources` list, numbered
+  by first use (`docs/spec/renderer-navigation.md`). `Runtime::citation`, `Runtime::sources` and
+  `Runtime::sources_node` give the numbers; `STEPS_STATES` lists the states of a step. The
+  validator reports a `Fact` outside `Facts`, a `Cite` inside a link, a cited source that is not
+  listed, and a second `Sources`. The JSON Schema's size budget is now 320 KB.
 - Templates: `<Define name="…" params="…">` directly inside `<View>` declares one, and an
   element named like it uses it; the builder puts the template's content there with the
   parameters filled in, and `<Children />` stands for the use's children
@@ -20,7 +83,6 @@ workspace shares one version.
   `views_catalog::score` (`Brief`, `Score`, `Summary`, `PASS_RATE`) and tabled per catalog
   version by `cargo xtask writability`. A component without a brief fails the tests unless it
   is listed in `qa/writability/uncovered.txt`; a new component ships with a brief that passes.
-
 - `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
   from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
   carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path

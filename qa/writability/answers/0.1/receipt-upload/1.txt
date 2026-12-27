@@ -1,0 +1,6 @@
+<View version="0.1" title="Receipts" local={{ files: [] }}>
+  <Card title="Receipts">
+    <FileInput bind={local.files} label="Attach receipts" accept="application/pdf,image/*" multiple />
+    <Text tone="muted" size="sm">{len(local.files)} attached</Text>
+  </Card>
+</View>

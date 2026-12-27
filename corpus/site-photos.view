@@ -1,0 +1,32 @@
+<View version="0.1" title="Site photos" local={{ open: null, details: false, layers: ["Walls"], grid: true, slide: 0, shots: [{ asset: "harbour", alt: "The harbour at dawn", caption: "North side" }, { asset: "dunes", alt: "Dunes behind the site" }, { asset: "forest", alt: "Pine forest to the east" }, { asset: "lighthouse", alt: "Lighthouse on the headland", caption: "From the roof" }] }}>
+  <Row justify="between">
+    <Heading>Survey, week 12</Heading>
+    <Row>
+      <Toggle bind={local.grid} icon="grid" label="Show as tiles" iconOnly={true} variant="outline" />
+      <Button variant="ghost" onClick={set(local.details, true)}>Details</Button>
+    </Row>
+  </Row>
+  <ToggleGroup bind={local.layers} label="Layers" multiple={true} options={["Walls", "Roof", "Drainage", "Paths"]} />
+  <If when={local.grid}>
+    <Gallery label="Site photos" items={local.shots} columns={4} ratio="4/3" bind={local.open} />
+  </If>
+  <Else>
+    <Carousel label="Site photos" bind={local.slide}>
+      <For each={local.shots} as="s" key={s.asset}>
+        <Image asset={s.asset} alt={s.alt} ratio="16/9" />
+      </For>
+    </Carousel>
+  </Else>
+  <Split direction="column" height="sm">
+    <SplitPane label="Notes" size={60}>
+      <Text>{len(local.shots)} photos, {len(local.layers)} layers shown.</Text>
+    </SplitPane>
+    <SplitPane label="To do" collapsed={!local.grid}>
+      <Text tone="muted" size="sm">Check the drainage on the next visit.</Text>
+    </SplitPane>
+  </Split>
+  <Sheet bind={local.details} title="Survey details" description="Taken on the second visit.">
+    <Text>Four photos from the north side and the roof.</Text>
+    <Button onClick={set(local.details, false)}>Close</Button>
+  </Sheet>
+</View>

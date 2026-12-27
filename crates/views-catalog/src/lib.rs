@@ -26,7 +26,9 @@ mod writability;
 use serde::Serialize;
 
 pub use classes::{PATTERNS, PLACES, Utility, at_width, parse_class, resolve_class};
-pub use components::{COMPONENTS, CONFIDENCE, CONVERSATION, STEP_STATES, TRACKS};
+pub use components::{
+    COMPONENTS, CONFIDENCE, CONVERSATION, MARKS, STEP_STATES, STEPS_STATES, TRACKS, WEEK_STARTS,
+};
 pub use guide::{authoring_guide, authoring_guide_in, tier_guide};
 pub use guide_short::{GUIDE_BUDGET, SHORT_GUIDE_BUDGET, authoring_guide_short};
 pub use icons::{COMMON_ICONS, icon_hint, icons, is_icon, suggest_icons};
@@ -40,7 +42,9 @@ pub use tier::{
     validate_in,
 };
 pub use tokens::{BREAKPOINTS, PALETTE, SIZES, SPACING, TONES, size_px};
-pub use validate::{HEADING_LEVELS, MAX_LINES, MAX_MENU_DEPTH, clamp_lines, heading_level};
+pub use validate::{
+    HEADING_LEVELS, MAX_LINES, MAX_MENU_DEPTH, clamp_lines, heading_level, is_mark_color,
+};
 pub use view_actions::{
     ACTION_KINDS, MAX_ACTION_LABEL, MAX_ACTION_NAME, MAX_ACTION_VALUES, MAX_ACTIONS, ViewAction,
     view_actions,

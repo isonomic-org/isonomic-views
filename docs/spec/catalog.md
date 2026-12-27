@@ -7,11 +7,11 @@ A static registry: tag → category, description, typed props (required, literal
 Every element also accepts `class` and `key`. A view declares `<View version="0.1">`.
 
 Components: layout (View, Row, Col, Grid, Card, Tabs + Tab, Accordion + Section, Divider,
-Spacer, ScrollArea + Sticky, Stack, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
+Spacer, ScrollArea + Sticky, Stack, Split + SplitPane, Dialog, Sheet, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
 Strike, Mono, Link); input (Form, Field, Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
-RadioGroup, Rating, Combobox, DatePicker, TimePicker, MonthPicker, TagInput); display (Stat (a dash for null, a number delta with an arrow, a sparkline inside), Table, Column, List, Progress (moves while null), ProgressRing, Chart (bar, line, area, pie, donut, scatter, sparkline; one series or several, stacked, legend; value and x formats; series colors), Icon, Avatar,
-Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, Else, For, Timer). `Tab` and `Section` are child tags of
+Toggle, ToggleGroup, RadioGroup, Rating, Combobox, DatePicker, TimePicker, MonthPicker, TagInput); display (Stat (a dash for null, a number delta with an arrow, a sparkline inside), Table, Column, List, Timeline, Calendar, Board, Progress (moves while null), ProgressRing, Chart (bar, line, area, pie, donut, scatter, sparkline; one series or several, stacked, legend; value and x formats; series colors), Icon, Avatar,
+Image, Carousel, Gallery, Callout, Tooltip, Skeleton, Spinner, Slot); drawing (Drawing with Rect, Circle, Line, Path, Caption and Group; Diagram with Node and Edge; Math); control (If, Else, For, Timer). `Tab` and `Section` are child tags of
 Tabs and Accordion. `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal
 and never a URL. A video, audio, a map or an embedded page is a `Slot` too. `Image` and `Slot`
@@ -176,102 +176,13 @@ cut text.
 
 ## Tokens
 
-Tones (`neutral info success warning danger accent`), a named palette, spacing steps
-(0 1 2 3 4 5 6 8 10 12 × 4 px), size steps for width and height, height words
-(`xs sm md lg xl`), and the icon list. The class subset covers layout, spacing and whether
-text can be selected (`select-none`, `select-text`) or is cut after some lines
-(`line-clamp-N`, 1 to 6), plus `min-h-N` and `max-h-N` (size steps), `aspect-W/H` (the
-ratios `Image ratio` takes), `row-span-N` and `place-*` (where a child of a `Stack` sits:
-`top-start` to `bottom-end`, or `center`). Any class may carry a breakpoint prefix, `sm:`,
-`md:` or `lg:` (`BREAKPOINTS`: 480, 720 and 1024 px); it holds when the pane is at least
-that wide and wins over the bare class. `Grid cols` also takes a record by breakpoint
-(`{ base: 1, md: 2 }`, read with `at_width`), `Grid min` a size step and `Grid tracks`
-one to six shares from `1fr` to `6fr` (a `bad-value` otherwise); a constant `Grid cols`
-outside 1 to 6, or a fraction, is a `bad-value` warning. A `Sticky` must be the
-first child of a `ScrollArea` (`invalid-child`). Anything else, including bracketed
-arbitrary values, other prefixes and numbers written with a sign or a leading zero
-(`gap-+3`, `p-03`), is a `bad-class` error.
-
-Icons: `icons()` is the component library's icon set (2,380 names, kept one per line in
-`src/icons/*.txt`), without brand and product marks and without icons whose drawing does not
-match their name. `is_icon` checks a name. The authoring guide lists `COMMON_ICONS` (151 names)
-and says the rest are accepted; a wrong name is an error whose hint carries up to four near
-names from `suggest_icons` (the closest spelling, then names sharing a word, so `trash-2` finds
-`trash-can`). The JSON Schema holds the list once, as `$defs/icon`.
+The design tokens a view may name are in [catalog-tokens.md](catalog-tokens.md).
 
 ## Generated artifacts
 
-- `json_schema()`: JSON Schema (2020-12) for the tree form of a view, one definition per
-  component. Literal props are typed; expressions are `{"$expr": "..."}`. The props every element
-  accepts are defined once (`$defs/class`, `$defs/key`) and referred to from each component.
-- `authoring_guide(examples)`: plain text for a model: rules, every component and prop,
-  functions, actions, class utilities, tokens, limits, the diagnostic codes with their
-  meanings, and examples from the corpus.
-
-- `authoring_guide_short()`: the short form for a model with little room: the same rules,
-  and every component with its props as `name:type` (`*` required, `=` literal only), every
-  function and action signature, class pattern, token, the icon count, the limits and the
-  diagnostic codes, without descriptions, the icon list or examples. It stays under
-  `SHORT_GUIDE_BUDGET` (24 KB) and the long form with the corpus examples under `GUIDE_BUDGET`
-  (96 KB); a test of the xtask crate holds both.
-
-`cargo xtask guide` writes the long and short guides, the schema and the icon list to
-`target/generated`. They are not committed (each is over the 20 KB file limit);
-`docs/generated.sha256` is, with the SHA-256 of each in the format `sha256sum -c` reads, and
-the guide task rewrites it. `cargo xtask guide --check` and a test of the xtask crate fail
-when it is stale, and under CI `cargo xtask guide` is one of the required checks: it writes
-the files for the run and fails when the committed digests do not match, so a change to the
-catalog or the corpus that forgets the guide task fails the required checks. The schema is
-written with its keys in order. Other tests check that the files are complete and the same
-on every run.
+The JSON Schema, the long and short authoring guides and how they are checked:
+[catalog-generated.md](catalog-generated.md).
 
 ## Validator
 
-`validate(&Doc)` and `check(src) -> Report { ok, catalog, diagnostics }`. Each diagnostic has
-`code`, `severity`, `message`, `span`, `node` and an optional `hint`, and serializes to JSON.
-Codes include `root-not-view`, `missing-version`, `unknown-component`, `misplaced`,
-`invalid-child`, `bare-text`, `missing-prop`, `unknown-prop`, `bad-value`, `bad-class`,
-`literal-required`, `url-not-allowed`, `expr-syntax`, `unknown-name`, `unknown-function`,
-`bad-bind`, `bad-action`, and the parser's and limits' codes; the full list with meanings is
-`views_ir::CODES` (see the node map page). Hints suggest the nearest valid name. Where the
-repair is certain a diagnostic also carries `fixes`, and content rules warn of a button or
-field with no name, a heading that skips a level and a password in shared state: see
-[catalog-fixes.md](catalog-fixes.md). `validate_artifact` runs once per version of the
-artifact in the pane, which keeps the report until the source changes.
-
-`bind` must name a field of `local` or `shared`, or a loop item that stands for a stored row:
-the item of a `For` (or the row of a `Table`) whose list is a path through `local`, `shared`
-or such an item. Anything else is `bad-bind`: `data` and `request`, a whole scope, a formula,
-the index of a loop and the item of a computed list (`filter(...)`, a literal list), whose
-writes the runtime refuses. A loop whose `as` or `index` is `local`, `shared`, `data`,
-`request` or `event` is `shadowed-name` (a warning): inside the loop the name is the loop
-variable, for reads and writes alike. So is a lambda parameter named like one: inside the
-lambda the name is the parameter.
-
-`validate` is for a map that may still be streaming. A catalog diagnostic on a node of the
-open path waits until that node is complete: the open path is the root if it is not complete,
-then its last child if that is not complete, and so on, the nodes the end of the source is
-still inside. So a half-written attribute, text or child does not flash an error, and the
-root's own diagnostics (`missing-version`, `root-not-view`) wait while the root is open. An
-element closed by an ancestor's closing tag (`<Frob>x</Col>`) is not complete but not on the
-path either, and is reported. The parser's and the limits' diagnostics are always given. No
-prefix of a corpus view raises a catalog diagnostic. `check(src)` and
-`validate_complete(&Doc)` treat the source as finished and hold nothing back;
-`validate_artifact(&Artifact)` is `validate` while `Artifact::is_streaming` (the last change
-was an append) and `validate_complete` after `create`, `replace_source` or `apply_edits`. The
-viewer pane uses it. All of them return lists capped by `views_ir::cap`: one mistake in 500
-siblings is one diagnostic ending `(and 499 more like it)`.
-
-An event prop is a list of actions (`validate/actions.rs`): each must be a known action with
-the right number of arguments and, where it writes, a `local.*` or `shared.*` path
-(`bad-action`). A constant tone of `notify` or `confirm` outside `info success warning danger`
-is `bad-value`; a `confirm` that nothing follows is a warning.
-
-A `Number` prop written as a literal is a finite number: `max="NaN"`, `"inf"`, `"infinity"`
-and `"1e400"` are `bad-value` ("'NaN' is not a number"), and the renderer reads such text as
-no value.
-
-The root is one `View` (`root-not-view`); a second root is `extra-root`, content outside it
-`outside-root`, and a `View` inside another `nested-view`. A name of one or two letters gets
-no nearest-name hint, unless it differs from a valid name only in case (`size="LG"` hints
-`lg`).
+The validator, its diagnostics and their codes are in [catalog-validator.md](catalog-validator.md).

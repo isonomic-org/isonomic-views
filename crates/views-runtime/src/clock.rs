@@ -131,8 +131,9 @@ impl Runtime {
         if moved {
             self.invalidate(views_expr::CLOCK);
         }
+        self.save_if_due(time.map(|t| t.seconds));
         let Some(now) = time.map(|t| t.seconds) else {
-            return vec![];
+            return self.run_watchers();
         };
         let mut out = self.end_timed_out(now);
         let _by = self.started(true);
@@ -181,6 +182,7 @@ impl Runtime {
             // What it wrote may move the rows of a list.
             rows.clear();
         }
+        out.extend(self.run_watchers());
         out
     }
 
@@ -277,6 +279,7 @@ impl Runtime {
             .values()
             .filter(|t| t.met && t.due.is_finite())
             .map(|t| (t.due - now).max(0.0))
+            .chain(self.save_wait(now))
             .reduce(f64::min)
     }
 
