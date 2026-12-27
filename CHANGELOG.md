@@ -23,6 +23,24 @@ workspace shares one version.
   `maxSize` and `multiple`; a later answer goes to `Runtime::files_chosen` or
   `ViewPane::files_chosen`. New: `FixtureHost::with_files`, `FixtureHost::handed`,
   `MAX_FILE_BYTES`, `MAX_FILES`, `takes`, `size_text`, and the code `limit-file`.
+- The `saved` scope (`<View saved={{...}}>`): per-viewer state the host may keep between visits
+  through `Host::saved` and `Host::save`, with writes held for `SAVE_AFTER` and a cap of
+  `MAX_SAVED_BYTES`. A host that refuses makes it like `local`. New: `Runtime::saved`,
+  `Runtime::save_now`, `Runtime::keeps_saved`, `FixtureHost::keeping`
+  (`docs/spec/runtime-steps.md`).
+- `undo()` and `redo()` take back the reader's steps in `local` and `saved`, one press at a
+  time; a host request is a boundary and `shared` is never undone. The pane takes cmd with z on
+  macOS and ctrl with z elsewhere, and with shift and z or y, outside fields that take typing. New: `Runtime::undo`,
+  `Runtime::redo`, `Runtime::can_undo`, `MAX_UNDO`, `Effect::Undone`.
+- `<Watch value={...} onChange={...} />` runs actions when a value changes, at most once per
+  change; watchers that chase each other stop with `watch-loop`. New: `Runtime::run_watchers`,
+  `MAX_WATCH_ROUNDS`.
+- `focus(key)` and `scrollTo(key)` name an element by its `key`; the pane moves the focus
+  and scrolls the areas around the element, and the pane itself, to show it.
+  New: `Effect::Focus`, `Effect::Scroll`, `Runtime::keyed`.
+- `random()`, `randomInt(a, b)` and `shuffle(list)` draw, in actions only, from a generator
+  seeded by `Host::random_seed` (`FixtureHost::with_seed`). In a shown formula they are
+  `random-outside-action`.
 - New components: `Pagination`, `Steps`, `Breadcrumb` and `Tree` for moving through content;
   `Facts` with `Fact` rows for labelled values; and `Cite` marks with a `Sources` list, numbered
   by first use (`docs/spec/renderer-navigation.md`). `Runtime::citation`, `Runtime::sources` and

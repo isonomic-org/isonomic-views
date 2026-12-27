@@ -35,6 +35,28 @@ pub const TIMER: Component = Component {
     example: "<Timer every={30} onTick={query(\"orders\", local.rows)} />",
 };
 
+pub const WATCH: Component = Component {
+    tag: "Watch",
+    category: C::Control,
+    role: "none",
+    children: Children::None,
+    parent: None,
+    doc: "Runs actions when a value changes. It draws nothing. It looks at the start of each \
+          frame and after each press; the first look, and the first after its formula was \
+          edited, only notes the value. Hidden by an If, or inside a For, it runs nothing. \
+          Watchers that keep changing each other stop after a few rounds. Nobody pressed \
+          anything, so call and open need a confirm before them, and focus does not run.",
+    props: &[
+        p("value", Any, "The value to watch, such as local.query.").required(),
+        p(
+            "onChange",
+            Action,
+            "Actions to run when the value changes; `event` is the new value.",
+        ),
+    ],
+    example: "<Watch value={local.query} onChange={query(\"search\", {q: event}, local.hits)} />",
+};
+
 pub const ELSE: Component = Component {
     tag: "Else",
     category: C::Control,

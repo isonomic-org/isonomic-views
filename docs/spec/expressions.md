@@ -88,6 +88,11 @@ gives null (`len(null)` is 0, `text(null)` and `join(null)` are `""`); null in a
 argument stands for `""`, so `replace(t, 'b', null)` removes every `b`, but a null count or
 position (`repeat`, the pads, `slice`) is a type error, as for every number argument.
 
+`random()`, `randomInt(a, b)` and `shuffle(list)` draw from the scope's `$random`, which the
+runtime fills only while an action runs, from a generator the host seeds; elsewhere they are
+an error (see [runtime-steps.md](runtime-steps.md)). `randomInt` rounds both ends and includes
+them, in either order.
+
 `isEmail(t)` trims `t`, then asks for: no whitespace, exactly one `@`, a name before it, and
 after it two or more labels split by dots, none empty, the last of two or more characters
 (`a@b.co` and `a@b.12` pass, `a@b`, `a@b.c`, `a@b..co` and `a@b.co.` do not). The `email`

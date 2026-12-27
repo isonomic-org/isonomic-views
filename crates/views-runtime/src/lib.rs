@@ -13,6 +13,7 @@
 mod act;
 mod action_args;
 mod actions;
+mod aim;
 mod ask;
 mod branch;
 mod chart;
@@ -25,26 +26,32 @@ mod files;
 mod flood;
 mod form;
 mod form_scope;
+mod history;
 mod host;
 mod image;
 mod keys;
 mod listen;
 mod load;
 pub mod markdown;
+mod more;
+mod more_actions;
 mod open_target;
 mod outbound;
 mod pattern;
 mod picture;
+mod random;
 mod rate;
 mod request;
 mod request_end;
 mod rules;
 mod runtime;
+mod saved;
 mod slot;
 mod store;
 mod sync;
 mod table;
 mod table_cells;
+mod watchers;
 
 pub use act::Act;
 pub use action_args::action_arity;
@@ -64,6 +71,7 @@ pub use figures::{
 pub use files::{FilePick, MAX_FILE_BYTES, MAX_FILES, size_text, takes};
 pub use flood::{MAX_UNASKED_NOTICES_PER_MINUTE, MAX_UNASKED_QUERIES_PER_MINUTE};
 pub use form::{FORM_FIELDS, MAX_FORM_FIELDS, TOO_MANY_FIELDS_TEXT};
+pub use history::MAX_UNDO;
 pub use host::{DenyAll, FixtureHost, Host, HostError, Tier};
 pub use image::{HostImage, MAX_IMAGE_BYTES, is_location};
 pub use keys::{
@@ -85,9 +93,11 @@ pub use rules::{
     format_time, moment_of, month_name, month_of, parse_time, span_of, year_month,
 };
 pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime, cut_text};
+pub use saved::{MAX_SAVED_BYTES, SAVE_AFTER};
 pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};
 pub use sync::{MAX_CLOCK, Stamp, SyncedStore, Write, WriteKind};
 pub use table::{Page, Sort, order, page, page_text};
 pub use table_cells::{Total, cell, cell_text, filter_text, keeps};
 pub use views_expr::Value;
+pub use watchers::{MAX_WATCH_ROUNDS, ON_CHANGE, WATCH};

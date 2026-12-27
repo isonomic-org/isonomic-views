@@ -203,6 +203,7 @@ guide list all of them.
 | `nested-view` | a <View> that is not the root |
 | `outside-root` | text or an expression outside the root element; it is ignored |
 | `outside-tier` | a component the host's tier does not admit, such as an agent component outside a conversation |
+| `random-outside-action` | random(), randomInt() or shuffle() in a formula the view shows; they only work in an action |
 | `root-not-view` | the root element is not <View> |
 | `secret-in-shared` | a password field bound to shared state, which everyone sharing the view sees |
 | `shadowed-name` | a loop item, loop index or lambda parameter named like a scope or event; it hides that name there |
@@ -220,4 +221,5 @@ guide list all of them.
 | `unsupported-version` | the view declares a catalog version this host does not support |
 | `url-not-allowed` | a URL or path where only a name the host resolves is allowed |
 | `view-action` | a fault in the actions a view declares; it declares none until it is fixed |
+| `watch-loop` | watchers kept changing each other's values; the last one to run was stopped |
 | `wrong-bracket` | an expression closed by the wrong bracket; it is ignored |

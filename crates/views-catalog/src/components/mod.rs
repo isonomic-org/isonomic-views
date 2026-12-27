@@ -132,6 +132,7 @@ pub static COMPONENTS: &[Component] = &[
     SKELETON,
     SPINNER,
     TIMER,
+    WATCH,
     IF,
     ELSE,
     FOR,

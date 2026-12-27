@@ -63,7 +63,8 @@ pub(super) fn check(n: &Node, prop: &str, src: &str, vars: &[String], out: &mut 
         if let Some(a) = path_arg {
             let root = a.as_path().and_then(|p| p.first().cloned());
             if !root.is_some_and(|r| {
-                r == "local" || r == "shared" || (r != super::scope::FORM && vars.contains(&r))
+                matches!(r.as_str(), "local" | "saved" | "shared")
+                    || (r != super::scope::FORM && vars.contains(&r))
             }) {
                 out.push(bad(
                     n,
@@ -130,7 +131,8 @@ pub(super) fn check(n: &Node, prop: &str, src: &str, vars: &[String], out: &mut 
             .any(|c| matches!(c, Expr::Call(n, _) if n == "confirm"));
         let alone = prop == views_runtime::ON_LOAD
             || prop == views_runtime::ON_HOVER
-            || (prop == "onTick" && n.is("Timer"));
+            || (prop == "onTick" && n.is("Timer"))
+            || (prop == views_runtime::ON_CHANGE && n.is(views_runtime::WATCH));
         if alone && matches!(name.as_str(), "call" | "open") && !asked {
             out.push(
                 bad(
@@ -138,6 +140,17 @@ pub(super) fn check(n: &Node, prop: &str, src: &str, vars: &[String], out: &mut 
                     format!("{prop}: {name}() cannot run before the reader has pressed anything"),
                 )
                 .hint("put confirm(...) before it, or move it to a button"),
+            );
+        }
+        if alone && name == "focus" {
+            out.push(
+                bad(
+                    n,
+                    format!(
+                        "{prop}: focus() only moves the focus after the reader pressed something"
+                    ),
+                )
+                .hint("move it to a button's onClick"),
             );
         }
         if !views_runtime::PRESSES.contains(&prop)

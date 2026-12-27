@@ -19,11 +19,19 @@ impl Scope for Env<'_> {
         if name == expr::CLOCK {
             return self.rt.clock.borrow().value();
         }
+        // A number is drawn only while an action runs, never for what the view shows.
+        if name == expr::RANDOM {
+            return self
+                .event
+                .and_then(|_| self.rt.next_random())
+                .map(Value::Num);
+        }
         if let Some(v) = self.frame.var(name) {
             return Some(v.clone());
         }
         match name {
             "local" => Some(self.rt.local.borrow().clone()),
+            "saved" => Some(self.rt.saved_value()),
             "shared" => Some(self.rt.store.borrow().get()),
             "data" => Some(Value::map(self.rt.data.borrow().clone())),
             "request" => Some(self.rt.requests.borrow().value()),

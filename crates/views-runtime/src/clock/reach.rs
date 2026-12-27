@@ -18,10 +18,10 @@ use crate::{Chain, Frame, Inst, Runtime};
 /// The rows of each `For` and `Table` worked out while the state stays as it is, by node and
 /// the instance of the frame around it, so several due timers in one list walk it once.
 /// Clear it when state may have changed.
-pub(super) type Rows = HashMap<(NodeId, Inst), Vec<Frame>>;
+pub(crate) type Rows = HashMap<(NodeId, Inst), Vec<Frame>>;
 
 /// Where a timer that is still shown stands.
-pub(super) struct Reached {
+pub(crate) struct Reached {
     /// The frame it is shown in now: the row of each `For` around it as the list stands.
     pub frame: Frame,
     /// Its place in document order: the position of each node on the way down among its
@@ -35,7 +35,7 @@ impl Runtime {
     /// must still hold the row. Nothing when it is hidden or no longer in the document. The
     /// rows of a `Table` count in the order of `rows`: the renderer sorts and pages them, so
     /// a row on another page is only known to be hidden once a walk leaves it out.
-    pub(super) fn reach(&self, id: NodeId, last: &Frame, rows: &mut Rows) -> Option<Reached> {
+    pub(crate) fn reach(&self, id: NodeId, last: &Frame, rows: &mut Rows) -> Option<Reached> {
         let mut path: Vec<NodeId> = self.doc.ancestors(id).map(|n| n.id).collect();
         path.reverse();
         path.push(id);
