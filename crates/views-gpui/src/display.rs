@@ -271,6 +271,8 @@ impl ViewPane {
                 }
                 e.into_any_element()
             }
+            tag if crate::navs::NAV_TAGS.contains(&tag) => self.nav(n, frame, window, cx),
+            "Fact" => self.fact(id, frame, window, cx),
             tag if crate::agent::AGENT_TAGS.contains(&tag)
                 && self.rt.host().tier() == views_runtime::Tier::Conversation =>
             {

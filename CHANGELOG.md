@@ -13,6 +13,12 @@ workspace shares one version.
   `WEEK_STARTS`. The corpus gains views for each, and `stock-editor`, a table edited in place.
   The schema defines the tones and the palette once (`$defs/tone`, `$defs/color`); its size
   budget is 320 KB.
+- New components: `Pagination`, `Steps`, `Breadcrumb` and `Tree` for moving through content;
+  `Facts` with `Fact` rows for labelled values; and `Cite` marks with a `Sources` list, numbered
+  by first use (`docs/spec/renderer-navigation.md`). `Runtime::citation`, `Runtime::sources` and
+  `Runtime::sources_node` give the numbers; `STEPS_STATES` lists the states of a step. The
+  validator reports a `Fact` outside `Facts`, a `Cite` inside a link, a cited source that is not
+  listed, and a second `Sources`. The JSON Schema's size budget is now 320 KB.
 - `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
   from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
   carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path

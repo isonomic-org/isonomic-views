@@ -67,21 +67,16 @@ fn card_state(board: &StateKey, card: &str) -> StateKey {
 }
 
 impl ViewPane {
-    /// The cards of a board: its `bind` when it has one, else its `cards`.
+    /// All the cards of a board: its `bind` when it has one, else its `cards`. A move works on
+    /// the whole list, so the cards past `max_list` that are not drawn are written back too.
     fn board_cards(&self, id: NodeId, frame: &Frame) -> Vec<Value> {
         let prop = if self.rt.has(id, "bind") {
             "bind"
         } else {
             "cards"
         };
-        let max = self.rt.limits().max_list;
         let v = self.rt.eval(id, prop, frame);
-        v.as_list()
-            .unwrap_or(&[])
-            .iter()
-            .take(max)
-            .cloned()
-            .collect()
+        v.as_list().unwrap_or(&[]).to_vec()
     }
 
     fn board_group(&self, id: NodeId, frame: &Frame) -> String {
@@ -162,7 +157,8 @@ impl ViewPane {
     ) -> AnyElement {
         let theme = style::tokens(cx);
         let cols = board_moves::columns(&self.rt.eval(id, "columns", frame));
-        let cards = self.board_cards(id, frame);
+        let mut cards = self.board_cards(id, frame);
+        cards.truncate(self.rt.limits().max_list);
         let group = self.board_group(id, frame);
         let board = self.key(id, frame);
         let empty = self

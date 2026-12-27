@@ -172,6 +172,29 @@ fn a_dragged_card_lands_where_it_is_dropped() {
     assert!(s.local("moved").to_text().starts_with("a>doing@"));
 }
 
+const LONG_BOARD: &str = r#"<View version="0.1" shared={{ tasks: [] }}>
+  <Board columns={["todo", "doing"]} bind={shared.tasks} />
+</View>"#;
+
+fn a_move_keeps_the_cards_past_the_list_limit() {
+    let mut s = Shown::with_limits(LONG_BOARD, views_gpui::Limits::default().with_max_list(3));
+    let card = |id: &str| {
+        Value::empty_map()
+            .with_path(&["id"], text(id))
+            .with_path(&["title"], text(id))
+            .with_path(&["column"], text("todo"))
+    };
+    s.set(
+        "shared.tasks",
+        Value::list(["a", "b", "c", "d"].map(card).to_vec()),
+    );
+    let first = part(&mut s, "Board", 0, "bdk0_");
+    click(&mut s, first);
+    s.window(|w, cx| w.press("alt-right", cx));
+    s.frames();
+    assert_eq!(order(&mut s), ["a:doing", "b:todo", "c:todo", "d:todo"]);
+}
+
 const FOLLOW: &str = r#"<View version="0.1" local={{ next: null }}>
   <FollowUps title="Ask next" items={["Compare plans", {title: "Yearly cost", prompt: "What does it cost a year?"}, ""]} onSelect={set(local.next, event)} />
 </View>"#;
@@ -219,6 +242,10 @@ fn main() {
             (
                 "a_dragged_card_lands_where_it_is_dropped",
                 a_dragged_card_lands_where_it_is_dropped,
+            ),
+            (
+                "a_move_keeps_the_cards_past_the_list_limit",
+                a_move_keeps_the_cards_past_the_list_limit,
             ),
             (
                 "follow_ups_send_their_text_in_a_conversation",

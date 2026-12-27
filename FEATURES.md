@@ -21,6 +21,7 @@ component.
 
 - Headings, paragraphs, inline styles and links, Markdown, lists, code, badges and key caps.
 - Selecting and copying text, cutting it after a number of lines, and expandable text.
+- Labelled facts, and citations numbered by first use with a list of sources.
 
 ## Media
 
@@ -57,6 +58,7 @@ component.
   columns that a reader moves by dragging or with the keyboard.
 - Tables edited in place, with fields bound to each row and rows added and removed.
 - In a conversation, follow-up chips that send the reader's next request.
+- Pagination, steps, breadcrumbs and trees that open, close and select.
 
 ## Behaviour
 

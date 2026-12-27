@@ -1,0 +1,15 @@
+<View version="0.1" title="Order details" local={{ step: 3, page: 1, file: null }}>
+  <Breadcrumb items={[{label: "Home", to: "page:home"}, {label: "Orders", to: "page:orders"}, "Order 1042"]} />
+  <Heading level={2}>Order 1042</Heading>
+  <Steps bind={local.step} label="Order progress" steps={["Placed", "Paid", "Packed", "Shipped", {title: "Delivered", description: "Expected Friday"}]} />
+  <Facts>
+    <Fact label="Customer" value="Ada Lovelace" />
+    <Fact label="Total" value={currency(184.5)} />
+    <Fact label="Status"><Badge tone="info">Packed</Badge></Fact>
+    <Fact label="Note" value={null} />
+  </Facts>
+  <Text>Packing takes two days on average<Cite source="ops" />, and a parcel then travels for three<Cite source="carrier" />.</Text>
+  <Tree label="Documents" bind={local.file} open={["Invoices"]} items={[{label: "Invoices", children: ["invoice-1042.pdf", "receipt.pdf"]}, {label: "Labels", children: ["label-1.pdf"]}]} />
+  <Pagination bind={local.page} total={3} label="Order lines" />
+  <Sources items={[{id: "ops", title: "Warehouse handbook", to: "doc:handbook", meta: "Operations"}, {id: "carrier", title: "Carrier delivery times", to: "doc:carrier"}]} />
+</View>

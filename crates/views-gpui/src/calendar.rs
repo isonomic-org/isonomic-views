@@ -79,11 +79,11 @@ pub(crate) fn spoken_day(day: i64, events: &[(usize, Value)]) -> String {
 }
 
 impl ViewPane {
-    /// The month a calendar shows: its `bind`, the month a reader stepped to, its `month`,
-    /// this month, or the month of its first event.
+    /// The month a calendar shows: the month a reader stepped to when it could not be written
+    /// to `bind`, its `bind`, its `month`, this month, or the month of its first event.
     fn calendar_month(&self, id: NodeId, frame: &Frame, events: &[Value]) -> Option<i64> {
-        month_of(&self.rt.eval(id, "bind", frame))
-            .or_else(|| self.months.get(&self.key(id, frame)).copied())
+        (self.months.get(&self.key(id, frame)).copied())
+            .or_else(|| month_of(&self.rt.eval(id, "bind", frame)))
             .or_else(|| month_of(&self.rt.eval(id, "month", frame)))
             .or_else(|| self.rt.today().and_then(|d| month_of(&Value::Date(d))))
             .or_else(|| events.iter().find_map(|e| month_of(&e.field("date"))))

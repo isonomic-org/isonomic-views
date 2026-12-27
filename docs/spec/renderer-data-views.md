@@ -21,11 +21,13 @@ The calendar shows one month as whole weeks, from the week of its first day to t
 last (four to six weeks), starting on `weekStart` (Monday unless it says `sunday`). Days of the
 months before and after are shaded. Today, by the host's clock, has a filled number.
 
-The month shown is, in order: `bind` (a month like `"2026-03"`, or any day in it), the month a
-reader stepped to, `month`, today's month, then the month of the first event. With none of
+The month shown is, in order: the month a reader stepped to when it could not be written to
+`bind`, `bind` (a month like `"2026-03"`, or any day in it), `month`, today's month, then the
+month of the first event. With none of
 these (no time from the host and no events) nothing is drawn. The buttons beside the title
 step one month back or forward: they write `bind` when there is one, as `"2026-04"`, and
-otherwise the calendar keeps the month for as long as its node lives.
+otherwise (or when the write is refused) the calendar keeps the month for as long as its node
+lives.
 
 `events` with a `date` (a day, as a date value or `"2026-03-01"`) are placed on their day, in
 list order; an event with no day is left out. A day writes its first two events, each a chip in
@@ -40,7 +42,9 @@ its month; each day is a cell named by its full date and its events ("Tuesday, N
 
 `columns` are texts or records `{key, label}`, each key once; a blank key is left out. The
 cards are `bind` when there is one, else `cards`. A card's column is its `group` field
-(`column` unless `group` names another field); a card whose group is no column is not shown.
+(`column` unless `group` names another field), without spaces around it; a card whose group is
+no column is not shown. Only the first `max_list` cards are drawn, but a move writes the
+whole list back, so no card is lost.
 Cards keep their order in the list. Each column is headed by its label and its count, and a
 column with no cards shows `empty` ("No cards"). A column grows to 600 pixels and then scrolls;
 the board scrolls sideways when its columns need more room than the pane gives.
@@ -61,7 +65,8 @@ at the end of the list for an empty column). It writes the new list to `bind`, t
 joined, and its place in the new column from zero. Without `bind` nothing is written and only
 `onMove` runs. A move to where the card already is does nothing. A drop names its card by its
 `id` field (by its place when it has none), so a card that another viewer moved or removed
-while it was dragged is not moved again by the drop. `onCardClick` runs with the card as
+while it was dragged is not moved again by the drop. Give each card an `id`: a card without one
+is known by its place, which changes when it moves, so it loses the focus after a keyboard move. `onCardClick` runs with the card as
 `event`. Each column is a list named by its label and count, and each card is read as its
 title, its column and its place ("Write, in Doing, 2 of 3").
 

@@ -49,10 +49,15 @@ pub(crate) fn find(cards: &[Value], key: &str) -> Option<usize> {
     }
 }
 
+/// The column a card is in: its `group` field, without spaces around it.
+pub(crate) fn column_of(card: &Value, group: &str) -> String {
+    card.field(group).to_text().trim().to_string()
+}
+
 /// The places in `cards` of the cards of column `col`, in order.
 pub(crate) fn in_column(cards: &[Value], group: &str, col: &str) -> Vec<usize> {
     (cards.iter().enumerate())
-        .filter(|(_, c)| c.field(group).to_text() == col)
+        .filter(|(_, c)| column_of(c, group) == col)
         .map(|(i, _)| i)
         .collect()
 }
@@ -74,7 +79,7 @@ pub(crate) fn move_card(
     index: usize,
 ) -> Option<Moved> {
     let card = cards.get(from)?;
-    let was = card.field(group).to_text();
+    let was = column_of(card, group);
     let mut rest: Vec<Value> = cards.to_vec();
     rest.remove(from);
     let others = in_column(&rest, group, to);
@@ -109,7 +114,7 @@ pub(crate) fn step(
     dx: i64,
     dy: i64,
 ) -> Option<Moved> {
-    let col = cards.get(from)?.field(group).to_text();
+    let col = column_of(cards.get(from)?, group);
     let ci = cols.iter().position(|(k, _)| *k == col)? as i64;
     if dx != 0 {
         let (to, _) = cols.get(usize::try_from(ci + dx).ok()?)?;
@@ -217,5 +222,13 @@ mod tests {
                 ("done".to_string(), "Done".to_string())
             ]
         );
+    }
+
+    #[test]
+    fn a_card_s_column_is_matched_without_spaces_around_it() {
+        let cards = vec![card("a", " todo "), card("b", "doing")];
+        assert_eq!(in_column(&cards, "column", "todo"), [0]);
+        let m = move_card(&cards, "column", 0, "doing", 1).expect("a move");
+        assert_eq!(m.event.field("from").to_text(), "todo");
     }
 }

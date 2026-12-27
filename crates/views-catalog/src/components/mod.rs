@@ -7,11 +7,13 @@ mod agent;
 mod choice;
 mod control;
 mod data_views;
+mod facts;
 mod figures;
 mod form;
 mod inline;
 mod input_display;
 mod layout_text;
+mod nav;
 mod overlay;
 mod picker;
 mod table;
@@ -23,6 +25,7 @@ use choice::*;
 use control::*;
 pub use data_views::WEEK_STARTS;
 use data_views::*;
+use facts::*;
 use figures::*;
 use form::*;
 use inline::*;
@@ -30,6 +33,8 @@ pub(crate) use input_display::RATIOS;
 use input_display::*;
 pub use layout_text::TRACKS;
 use layout_text::*;
+pub use nav::STEPS_STATES;
+use nav::*;
 use overlay::*;
 use picker::*;
 use table::*;
@@ -70,6 +75,7 @@ pub static COMPONENTS: &[Component] = &[
     STRIKE,
     MONO,
     LINK,
+    CITE,
     FORM,
     FIELD,
     BUTTON,
@@ -102,6 +108,13 @@ pub static COMPONENTS: &[Component] = &[
     TIMELINE,
     CALENDAR,
     BOARD,
+    FACTS,
+    FACT,
+    SOURCES,
+    PAGINATION,
+    STEPS,
+    BREADCRUMB,
+    TREE,
     PROGRESS,
     PROGRESS_RING,
     CHART,
