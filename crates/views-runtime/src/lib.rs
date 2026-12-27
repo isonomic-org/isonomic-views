@@ -34,6 +34,7 @@ mod open_target;
 mod pattern;
 mod picture;
 mod rate;
+mod reorder;
 mod request;
 mod request_end;
 mod rules;
@@ -72,14 +73,13 @@ pub use load::ON_LOAD;
 pub use open_target::{OpenTarget, TargetKind, target_kind};
 pub use pattern::{PATTERNS, pattern_holds, pattern_text};
 pub use picture::MAX_IMAGE_PIXELS;
+pub use reorder::{moved, reorder_event};
 pub use request::{MAX_WAITING, Reply, Request};
 pub use rules::{
     CODE_LENGTH, MAX_CODE_LENGTH, Problem, REQUIRED_TEXT, code_digits, code_length, day_of,
     format_time, moment_of, month_name, month_of, parse_time, span_of, year_month,
 };
-pub use runtime::{
-    Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime, cut_text, moved, reorder_event,
-};
+pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime, cut_text};
 pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};
 pub use sync::{MAX_CLOCK, Stamp, SyncedStore, Write, WriteKind};

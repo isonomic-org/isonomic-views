@@ -289,12 +289,13 @@ impl ViewPane {
         let el: AnyElement = match n.tag.as_str() {
             "View" => {
                 let kids = self.kids(id, frame, window, cx);
-                let e = self
-                    .classed(v_flex().w_full().gap_3().p_4(), class.as_deref(), cx)
-                    .text_size(theme.text)
-                    .id(self.eid(id, frame))
-                    .test_support()
-                    .children(kids);
+                let mut e = self.classed(v_flex().w_full().gap_3().p_4(), class.as_deref(), cx);
+                // At a text scale of 1 text keeps the window's size, so a view wraps and cuts
+                // its text as it does without a scale.
+                if style::scaled() {
+                    e = e.text_size(theme.text);
+                }
+                let e = e.id(self.eid(id, frame)).test_support().children(kids);
                 // The title is not drawn: it is the accessible name of the view's root. The
                 // root keeps its element ID either way, so a title that comes and goes moves
                 // no state below it.

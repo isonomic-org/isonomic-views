@@ -22,7 +22,6 @@ mod memo;
 mod patch;
 mod paths;
 mod reload;
-mod reorder;
 mod rows;
 mod runs;
 mod size;
@@ -31,7 +30,6 @@ mod text;
 mod watch;
 
 pub use fit::cut_text;
-pub use reorder::{moved, reorder_event};
 pub use runs::{INLINE_TAGS, Run, RunStyle};
 
 /// Identifies one rendered instance of a node: empty outside `For`, one entry per

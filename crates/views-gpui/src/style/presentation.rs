@@ -12,17 +12,20 @@
 use std::{cell::Cell, time::Duration};
 
 use ui::{
-    App, Global,
+    App,
     base::{LayoutDirection, ReduceMotionPreference, set_reduce_motion_preference},
-    component::{ActiveTheme, Theme},
     px,
 };
+
+use super::{base_text, fast_motion, set_base_text};
 
 /// The smallest and the largest text scale.
 pub const TEXT_SCALES: (f32, f32) = (0.5, 3.0);
 
 thread_local! {
     static SCALE: Cell<f32> = const { Cell::new(1.0) };
+    /// The base text size the app had before a scale was set, so scales do not compound.
+    static BASE: Cell<Option<f32>> = const { Cell::new(None) };
     /// The direction of the subtree being built, and whether a subtree around it reads
     /// right to left (so a left-to-right one inside must say so).
     static DIR: Cell<Dir> = const { Cell::new(Dir { rtl: false, mixed: false }) };
@@ -47,12 +50,17 @@ pub(crate) fn aligned() -> bool {
     d.rtl || d.mixed
 }
 
+/// Whether views are shown at a text scale other than 1 (see [`set_text_scale`]).
+pub(crate) fn scaled() -> bool {
+    BASE.with(Cell::get).is_some() && scale() != 1.0
+}
+
 /// Start a frame in the app's direction, at the text scale. Returns the state to restore.
 pub(crate) fn begin_dir(window: &mut ui::Window, cx: &App) -> Dir {
     // Text sizes are relative to the window's base size, which the library's root keeps at
     // the theme's text size; once a scale was set, the pane keeps it so too.
-    if cx.has_global::<BaseText>() {
-        window.set_rem_size(cx.theme().font_size);
+    if BASE.with(Cell::get).is_some() {
+        window.set_rem_size(base_text(cx));
     }
     let rtl = direction(cx).is_rtl();
     DIR.with(|d| d.replace(Dir { rtl, mixed: rtl }))
@@ -135,11 +143,6 @@ pub fn direction(cx: &App) -> Direction {
     }
 }
 
-/// The base text size the app had before a scale was set, so scales do not compound.
-struct BaseText(ui::Pixels);
-
-impl Global for BaseText {}
-
 /// Show every view at `scale` times its size: 2.0 is 200 percent. The scale is held to
 /// [`TEXT_SCALES`]; a scale that is not a number is 1. Layouts reflow at the new size.
 pub fn set_text_scale(scale: f32, cx: &mut App) {
@@ -149,14 +152,17 @@ pub fn set_text_scale(scale: f32, cx: &mut App) {
     } else {
         1.0
     };
-    if !cx.has_global::<BaseText>() {
-        let base = cx.theme().font_size;
-        cx.set_global(BaseText(base));
-    }
-    let base = cx.global::<BaseText>().0;
+    let base = match BASE.with(Cell::get) {
+        Some(b) => b,
+        None => {
+            let b = f32::from(base_text(cx));
+            BASE.with(|c| c.set(Some(b)));
+            b
+        }
+    };
     SCALE.with(|s| s.set(scale));
     // The theme refreshes every window when it changes.
-    Theme::update(cx, |t| t.font_size = px(f32::from(base) * scale));
+    set_base_text(px(base * scale), cx);
     cx.refresh_windows();
 }
 
@@ -195,6 +201,6 @@ pub fn enter_time(cx: &App) -> Duration {
     if cx.reduce_motion() {
         Duration::ZERO
     } else {
-        cx.theme().motion_tokens().duration_fast
+        fast_motion(cx)
     }
 }

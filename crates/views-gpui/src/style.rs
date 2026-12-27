@@ -26,7 +26,7 @@ pub use presentation::{
     Direction, TEXT_SCALES, direction, enter_time, follow_system_motion, reduce_motion,
     set_direction, set_reduce_motion, set_text_scale, text_scale,
 };
-pub(crate) use presentation::{aligned, begin_dir, enter_dir, restore_dir, rtl};
+pub(crate) use presentation::{aligned, begin_dir, enter_dir, restore_dir, rtl, scaled};
 
 /// One spacing step in pixels, at a text scale of 1.
 pub const UNIT: f32 = 4.0;
@@ -547,6 +547,21 @@ pub fn step_icons() -> (IconName, IconName) {
 /// `search` from `icons/search.svg`.
 fn file_name(path: &str) -> Option<&str> {
     path.rsplit('/').next()?.strip_suffix(".svg")
+}
+
+/// The theme's base text size.
+fn base_text(cx: &App) -> Pixels {
+    cx.theme().font_size
+}
+
+/// Set the theme's base text size; every window refreshes.
+fn set_base_text(size: Pixels, cx: &mut App) {
+    Theme::update(cx, |t| t.font_size = size);
+}
+
+/// The theme's fast motion duration.
+fn fast_motion(cx: &App) -> std::time::Duration {
+    cx.theme().motion_tokens().duration_fast
 }
 
 #[cfg(test)]
