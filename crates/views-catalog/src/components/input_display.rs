@@ -4,8 +4,8 @@
 //! Input, display and control components.
 
 use super::layout_text::{
-    DESCRIPTION, DISABLED, ERROR, HEIGHT, LABEL, MESSAGES, ON_BLUR, ON_CHANGE, ON_FOCUS, ON_HOVER,
-    ON_SUBMIT, PLACEHOLDER, READ_ONLY, REQUIRED, SIZE3, TONE, p,
+    DESCRIPTION, DISABLED, ERROR, HEIGHT, LABEL, MESSAGES, ON_BLUR, ON_CHANGE, ON_ERROR, ON_FOCUS,
+    ON_HOVER, ON_SUBMIT, ON_SUCCESS, PLACEHOLDER, READ_ONLY, REQUIRED, SIZE3, TONE, p,
 };
 use crate::{Category as C, Children, Component, Prop, Type::*};
 
@@ -25,6 +25,16 @@ pub const BUTTON: Component = Component {
         p("size", SIZE3, "Size."),
         p("icon", Icon, "Leading icon."),
         p(
+            "trailingIcon",
+            Icon,
+            "Icon after the label, like chevron-right.",
+        ),
+        p(
+            "loading",
+            Bool,
+            "Busy: a spinner, and presses do nothing. A button is busy by itself while a query or call its onClick started waits for the host.",
+        ),
+        p(
             "type",
             Enum(&["button", "submit", "reset"]),
             "Inside a Form: submit or reset it after onClick (default button).",
@@ -32,6 +42,8 @@ pub const BUTTON: Component = Component {
         DISABLED,
         p("onClick", Action, "Actions to run."),
         ON_HOVER,
+        ON_SUCCESS,
+        ON_ERROR,
     ],
     example: "<Button variant=\"primary\" onClick={set(local.n, local.n + 1)}>Add</Button>",
 };
@@ -140,6 +152,7 @@ pub const NUMBER_INPUT: Component = Component {
         p("prefix", Text, "Text before the number, like $."),
         p("suffix", Text, "Text after the number, like %."),
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
         ON_SUBMIT,
         ON_FOCUS,
@@ -262,6 +275,7 @@ pub const SELECT: Component = Component {
         MESSAGES,
         PLACEHOLDER,
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
     ],
     example: "<Select bind={local.plan} options={[\"Free\", \"Pro\"]} />",
@@ -333,6 +347,7 @@ pub const DATE_PICKER: Component = Component {
         MESSAGES,
         PLACEHOLDER,
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
     ],
     example: "<DatePicker bind={shared.due} />",
@@ -452,13 +467,21 @@ pub const CALLOUT: Component = Component {
     tag: "Callout",
     category: C::Display,
     role: "note",
-    children: Children::Inline,
+    children: Children::Any,
     parent: None,
-    doc: "A highlighted message.",
+    doc: "A highlighted message. Its body is a paragraph of text and inline tags, or blocks \
+          (Text, List, another Callout); the Buttons right inside it stand in a row of actions \
+          at the end. A danger callout is announced when it appears.",
     props: &[
         TONE,
         p("title", Text, "Bold first line."),
         p("icon", Icon, "Overrides the tone's icon."),
+        p(
+            "bind",
+            Bind("boolean"),
+            "Whether it is shown: with it the callout has a close button that sets it to false.",
+        ),
+        p("onDismiss", Action, "Runs after the close button hid it."),
     ],
     example: "<Callout tone=\"warning\" title=\"Heads up\">Prices change in May.</Callout>",
 };
@@ -577,6 +600,11 @@ pub const FOR: Component = Component {
             "onReorder",
             Action,
             "Runs after a move; `event` is {item, from, to}.",
+        ),
+        p(
+            "empty",
+            Text,
+            "Shown, as an empty state, when the list has no items. Without it an empty list shows nothing.",
         ),
     ],
     example: "<For each={shared.todos} as=\"t\"><Checkbox bind={t.done} label={t.title} /></For>",

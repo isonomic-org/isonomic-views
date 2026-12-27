@@ -5,7 +5,7 @@
 //! code.
 
 use super::layout_text::{
-    DESCRIPTION, DISABLED, ERROR, LABEL, MESSAGES, ON_CHANGE, PLACEHOLDER, REQUIRED, p,
+    DESCRIPTION, DISABLED, ERROR, LABEL, MESSAGES, ON_CHANGE, PLACEHOLDER, READ_ONLY, REQUIRED, p,
 };
 use crate::{Category as C, Children, Component, Type::*};
 
@@ -48,6 +48,7 @@ pub const TIME_PICKER: Component = Component {
             "The latest time, as \"HH:MM\" (\"5:30pm\" is read too). A Form stops its submit after it.",
         ),
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
     ],
     example: "<TimePicker bind={local.start} label=\"Starts at\" step={15} />",

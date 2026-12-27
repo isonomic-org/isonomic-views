@@ -37,7 +37,11 @@ with a capital first letter. The shortcut is one element with the label role, na
 ## Badge
 
 In a row narrower than its text a `Badge` shrinks, keeps to
-one line and ends in an ellipsis; it never draws past the row.
+one line and ends in an ellipsis; it never draws past the row. `variant="outline"` draws it
+with a border and no fill. `icon` leads the text; `dot` draws a dot in the tone's colour there
+instead, for a status, whose text still names it. With `onRemove` it is a removable tag, a size
+up, with a close button named "Remove" and its text that runs the actions with the text as
+`event`; only that button takes a press.
 
 ## Selecting text
 

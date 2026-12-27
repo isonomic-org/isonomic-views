@@ -35,7 +35,17 @@ pub(crate) const DISABLED: Prop = p("disabled", Bool, "Not interactive.");
 pub(crate) const READ_ONLY: Prop = p(
     "readOnly",
     Bool,
-    "Shown and reachable by Tab, its text selectable and copyable, but not editable.",
+    "Shown and reachable by Tab, its text selectable and copyable, but not editable: a dropdown or picker does not open and a number has no step buttons.",
+);
+pub(crate) const ON_SUCCESS: Prop = p(
+    "onSuccess",
+    Action,
+    "Runs once the press or submit that made a query or call is done and its last request succeeded.",
+);
+pub(crate) const ON_ERROR: Prop = p(
+    "onError",
+    Action,
+    "Runs when a query or call the press or submit made fails; `event` is the message.",
 );
 pub(crate) const ON_CHANGE: Prop = p(
     "onChange",
@@ -429,9 +439,27 @@ pub const BADGE: Component = Component {
     role: "status",
     children: Children::Styled,
     parent: None,
-    doc: "A small label on one line.",
-    props: &[TONE],
-    example: "<Badge tone=\"success\">Paid</Badge>",
+    doc: "A small label on one line. With onRemove it is a removable tag with a close button.",
+    props: &[
+        TONE,
+        p(
+            "variant",
+            Enum(&["solid", "outline"]),
+            "Filled (default) or outlined.",
+        ),
+        p("icon", Icon, "Leading icon."),
+        p(
+            "dot",
+            Bool,
+            "A dot in the tone before the text, instead of an icon: for a status.",
+        ),
+        p(
+            "onRemove",
+            Action,
+            "Shows a close button that runs these; `event` is the badge's text.",
+        ),
+    ],
+    example: "<Badge tone=\"success\" dot>Paid</Badge>",
 };
 
 pub const KBD: Component = Component {

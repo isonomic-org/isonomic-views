@@ -311,7 +311,14 @@ impl Runtime {
                     let _by = self.started(w.unasked);
                     // The answer came later: the act that asked is over.
                     let _act = self.acting(None);
-                    out.extend(self.run_list(id, &w.prop, &w.frame, &w.event, &w.rest));
+                    out.extend(self.run_list_after(
+                        id,
+                        &w.prop,
+                        &w.frame,
+                        &w.event,
+                        &w.rest,
+                        Some(Ok(())),
+                    ));
                 }
                 out
             }
@@ -329,11 +336,17 @@ impl Runtime {
                     }
                     self.errors.borrow_mut().insert((id, w.prop.clone()), d);
                 }
-                vec![Effect::Host {
+                let mut out = vec![Effect::Host {
                     request: label,
                     ok: false,
-                    message: Some(message),
-                }]
+                    message: Some(message.clone()),
+                }];
+                if let Some(id) = w.id {
+                    let _by = self.started(w.unasked);
+                    let _act = self.acting(None);
+                    out.extend(self.request_ended(id, &w.prop, &w.frame, Some(Err(message))));
+                }
+                out
             }
         }
     }

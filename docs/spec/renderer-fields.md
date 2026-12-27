@@ -42,7 +42,12 @@ value is set by a `NumberInput` instead.
 
 A `TextField` or `TextArea` with `readOnly` is drawn as the library's read-only input: it
 takes the focus and Tab stops on it, its text can be selected and copied, and typing changes
-nothing. `NumberInput` and the other inputs do not take `readOnly` yet. A disabled `NumberInput`, `Slider`, `Select`, `DatePicker` or `Rating` takes no press and no
+nothing. A `NumberInput` with `readOnly` is the same read-only input holding its number, with
+its prefix and suffix and no step buttons; arrow keys do not step it. A `Select`, `Combobox`,
+`DatePicker` or `TimePicker` with `readOnly` is a box shaped like the field holding what the
+control would show (the chosen labels joined by commas, the day or the time) as selectable
+text: Tab stops on it, a press does not open it, and nothing changes. The other inputs do not
+take `readOnly`. A disabled `NumberInput`, `Slider`, `Select`, `DatePicker` or `Rating` takes no press and no
 key: a step button, an arrow key or a typed digit changes nothing, a select or a calendar
 does not open, and `onChange` does not run. The value is still shown and follows the state.
 

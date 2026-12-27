@@ -129,12 +129,9 @@ impl ViewPane {
             };
             let empty = self.s(id, "empty", frame).unwrap_or_else(|| none.into());
             self.note(id, frame, &empty);
-            return div()
-                .p_3()
-                .text_sm()
-                .text_color(theme.muted_foreground)
-                .child(empty)
-                .into_any_element();
+            // A filter that hides every row says so with a search icon.
+            let icon = if rows.is_empty() { "inbox" } else { "search" };
+            return self.auto_empty(id, frame, empty, icon, cx);
         }
         let size = self
             .num(id, "pageSize", frame)

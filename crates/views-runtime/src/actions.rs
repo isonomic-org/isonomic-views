@@ -144,9 +144,24 @@ impl Runtime {
         event: &Value,
         calls: &[Expr],
     ) -> Vec<Effect> {
+        self.run_list_after(id, prop, frame, event, calls, None)
+    }
+
+    /// As [`Self::run_list`], for the rest of a list after a request of it ended as `ended`:
+    /// once the list is done, the node's `onSuccess` or `onError` runs for the last request.
+    pub(crate) fn run_list_after(
+        &self,
+        id: NodeId,
+        prop: &str,
+        frame: &Frame,
+        event: &Value,
+        calls: &[Expr],
+        ended: crate::request_hooks::Ended,
+    ) -> Vec<Effect> {
         let outer = self.at.replace(Some(id));
-        let out = self.run_calls(id, prop, frame, event, calls);
+        let (mut out, ended) = self.run_calls(id, prop, frame, event, calls, ended);
         self.at.set(outer);
+        out.extend(self.request_ended(id, prop, frame, ended));
         out
     }
 
@@ -157,7 +172,8 @@ impl Runtime {
         frame: &Frame,
         event: &Value,
         calls: &[Expr],
-    ) -> Vec<Effect> {
+        mut ended: crate::request_hooks::Ended,
+    ) -> (Vec<Effect>, crate::request_hooks::Ended) {
         // A new run, or the rest after an answer, replaces what the last run said went wrong
         // (including a syntax error since fixed); a failure in this run puts its warning back.
         let key = (id, prop.to_string());
@@ -247,23 +263,30 @@ impl Runtime {
             // The actions after a request wait for its answer, and a request that failed, at
             // the host or before it got there, drops them. Any other failure leaves a
             // diagnostic and the list goes on.
+            let request = named("query") || named("call");
             let stop = match &eff {
                 Effect::Waiting { ticket, .. } => {
                     self.hold(*ticket, id, prop, frame, event, &calls[at + 1..]);
+                    // The answer decides; `settle` runs the rest and the hooks.
+                    ended = None;
                     true
                 }
-                Effect::Host { ok: false, .. } | Effect::Error(_) => {
-                    named("query") || named("call")
-                }
+                Effect::Host { ok: false, .. } | Effect::Error(_) => request,
                 _ => false,
             };
+            if request && !matches!(eff, Effect::Waiting { .. }) {
+                ended = crate::request_hooks::ended_by(&eff);
+            }
             out.push(eff);
             // Nothing after a question runs until it is answered, or at all if it was not put.
             if asks || stop {
+                if asks {
+                    ended = None;
+                }
                 break;
             }
         }
-        out
+        (out, ended)
     }
 
     fn action(&self, call: &Expr, frame: &Frame, event: &Value) -> Effect {

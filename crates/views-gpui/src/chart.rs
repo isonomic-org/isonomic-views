@@ -165,7 +165,22 @@ impl ViewPane {
         };
         let fmt = format.clone();
         let value_text = move |v: f64| format_or_text(&Value::Num(v), fmt.as_deref());
-        let chart = if empty || all_hidden {
+        // A chart with no data shows the empty state; a sparkline or an xs chart is too
+        // small for one and says so in a line.
+        let chart = if empty && !spark && h >= views_catalog::size_px("sm") {
+            let icon = match kind.as_str() {
+                "line" | "area" | "scatter" => "chart-line",
+                "pie" | "donut" => "chart-pie",
+                _ => "chart-bar",
+            };
+            div()
+                .size_full()
+                .flex()
+                .items_center()
+                .overflow_hidden()
+                .child(self.auto_empty(id, frame, NO_DATA.into(), icon, cx))
+                .into_any_element()
+        } else if empty || all_hidden {
             let text = if empty { NO_DATA } else { ALL_HIDDEN };
             div()
                 .size_full()

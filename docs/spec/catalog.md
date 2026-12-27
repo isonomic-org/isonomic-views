@@ -139,7 +139,8 @@ warning (`docs.example.test` opening `https://elsewhere.test`). The list of
 inline tags is the runtime's (`INLINE_TAGS`), so the two cannot drift; the schema has it as
 `$defs/inline`.
 
-Inline tags beyond `Text`: `Callout` and `List` take `Inline` children too. A `List` with
+Inline tags beyond `Text`: `List` takes `Inline` children too, and so does a `Callout` whose
+children are all text and inline tags (it takes blocks as well, like a container). A `List` with
 children draws them as each item's text in place of the record's `title`, with `item` and
 `index` in scope there (and not in the List's own props); a record's description, badge and
 icon still show, and a `key` on the List names the List, not its items. A `For` without

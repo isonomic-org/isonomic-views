@@ -12,7 +12,19 @@ workspace shares one version.
   The validator checks the actions of both branches.
 - Text functions: `title(text)` and `match(text, pattern)`, a small pattern language read in one
   pass with no backtracking (`MAX_PATTERN`, `docs/spec/expressions.md`).
-- `readOnly` on `TextField` and `TextArea`: focusable and selectable, not editable.
+- `readOnly` on `TextField` and `TextArea`: focusable and selectable, not editable. Also on
+  `NumberInput` (no step buttons) and on `Select`, `Combobox`, `DatePicker` and `TimePicker`,
+  which show their value as selectable text and do not open.
+- `onSuccess` and `onError` on `Button` and `Form` run when the last `query` or `call` of a
+  list succeeds or fails (`event` is the message); a button whose request waits is busy, with a
+  spinner, and takes no press (`Runtime::busy`).
+- `Button` takes `loading` and `trailingIcon`.
+- `Table`, `List`, `Chart` and a `For` with the new `empty` text draw the `Empty` state by
+  themselves when they have nothing to show.
+- `Callout` takes blocks as well as inline text, with its `Button`s in a row of actions, and
+  `bind` with `onDismiss` for a close button; a danger callout is an alert.
+- `Badge` takes `variant="outline"`, a leading `icon`, a status `dot` and `onRemove` for a
+  removable tag.
 - New components: `Quote` with a `cite` line, `Figure` with a caption and an optional label,
   `Empty` with an icon, a title, a description and an action, and `AvatarGroup` with +N.
   `Avatar` takes a `status` dot.

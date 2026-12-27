@@ -19,7 +19,8 @@ pub(super) fn is_style(tag: &str) -> bool {
 /// `Link` also stands alone, but not inside another link, nor inside a label that takes
 /// style tags only. A parent that takes no elements at all already reports the child, so
 /// only a container is reported here. A table `Column` whose children are all text and
-/// inline tags is one paragraph per cell, so it takes them too.
+/// inline tags is one paragraph per cell, and such a `Callout` is one paragraph, so they
+/// take them too.
 pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
     if !is_inline(&n.tag) {
         return;
@@ -63,7 +64,7 @@ pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
     }
     let in_container = parent.is_none_or(|p| {
         component(&p.tag).is_none_or(|c| matches!(c.children, Children::Any))
-            && !(p.is("Column") && all_inline(doc, p))
+            && !((p.is("Column") || p.is("Callout")) && all_inline(doc, p))
     });
     if in_container {
         out.push(

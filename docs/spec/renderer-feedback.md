@@ -35,7 +35,12 @@ library's menu item does not yet mark it.
 ## Callouts
 
 A `Callout` is a box in the colours of its `tone`, with an icon, its `title` (if any) as a bold
-first line and its text children below, wrapped to the width it has. With no `icon`, each tone
+first line and its body below, wrapped to the width it has. A body of text and inline tags is
+one paragraph; a body with blocks stacks them (a callout inside a callout too), and the
+`Button`s right inside it stand in a row of actions at the end. Text loose among blocks gets
+the `bare-text` warning. With `bind` the callout is shown while the value is true and has a
+close button, named Dismiss, that sets it to false and runs `onDismiss`. A `danger` callout has
+the role `alert`, so one that appears is announced; the others are notes. With no `icon`, each tone
 shows its own icon, so the tone is not told by colour alone:
 
 | Tone | Icon |
@@ -56,6 +61,12 @@ on the page's background.
 title, the description and the children (the action, usually a `Button`) under them. It has
 the role `status` and is named by its title and description. It is not drawn for loading or
 for an error; a view shows it from an `Else` after an `If` that tests the data.
+
+A `Table` with no rows, a `List` with no items, a `For` with an `empty` text over no items and
+a `Chart` with no data draw the same empty state by themselves, with their `empty` text (or
+"No rows.", "No rows match." with a search icon when a filter hides every row, "Nothing here
+yet." and "No data") as its title and status name. A `For` without `empty` draws nothing; a
+sparkline or an `xs` chart keeps its one muted line.
 
 `AvatarGroup` draws the library's overlapping avatars for the first `max` items (default 4,
 at most 50), each record's `name` and `asset` or a text as the name, then `+N` for the rest

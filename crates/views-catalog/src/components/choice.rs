@@ -4,7 +4,7 @@
 //! Choice inputs beyond the first ten: a radio group, a star rating and a combobox.
 
 use super::layout_text::{
-    DESCRIPTION, DISABLED, ERROR, LABEL, MESSAGES, ON_CHANGE, PLACEHOLDER, REQUIRED, p,
+    DESCRIPTION, DISABLED, ERROR, LABEL, MESSAGES, ON_CHANGE, PLACEHOLDER, READ_ONLY, REQUIRED, p,
 };
 use crate::{Category as C, Children, Component, Type::*};
 
@@ -91,6 +91,7 @@ pub const COMBOBOX: Component = Component {
             "Shown in the list when no option matches the search.",
         ),
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
     ],
     example: "<Combobox bind={local.country} options={data.countries} placeholder=\"Choose a country\" />",
