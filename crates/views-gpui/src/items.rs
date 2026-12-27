@@ -97,6 +97,13 @@ impl ViewPane {
             Value::Null
         };
         let len = frames.len();
+        if len == 0
+            && let Some(empty) = self.s(id, "empty", frame)
+        {
+            self.note(id, frame, &empty);
+            out.push((id, self.auto_empty(id, frame, empty, "inbox", cx)));
+            return;
+        }
         for (i, f) in frames.iter().enumerate() {
             let start = out.len();
             self.children_into(&kids, f, window, cx, out);

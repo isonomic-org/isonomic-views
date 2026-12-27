@@ -432,3 +432,7 @@ harness = false
 [[test]]
 name = "content_blocks"
 harness = false
+
+[[test]]
+name = "quick_features"
+harness = false

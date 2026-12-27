@@ -81,9 +81,18 @@ impl Runtime {
                 self.errors.borrow_mut().insert((id, w.prop.clone()), d);
             }
         }
-        vec![Effect::Cancelled {
+        let mut out = vec![Effect::Cancelled {
             requests: Self::named(&ended),
-        }]
+        }];
+        // A request that timed out failed: its node's `onError` runs.
+        for w in &ended {
+            if let Some(id) = w.id {
+                let _by = self.started(w.unasked);
+                let _act = self.acting(None);
+                out.extend(self.request_ended(id, &w.prop, &w.frame, Some(Err(message.clone()))));
+            }
+        }
+        out
     }
 
     /// After a new document: a request whose node has left stops waiting.

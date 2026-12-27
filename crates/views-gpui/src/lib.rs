@@ -29,6 +29,7 @@
 //! `docs/integration.md` walks through it, and `examples/host-demo` is an app that does it.
 
 mod agent;
+mod badge;
 mod board;
 mod board_moves;
 mod budget;

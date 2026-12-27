@@ -114,7 +114,9 @@ nothing. Enter while an input method composes only commits what it composed and 
 nothing; the composed text stays in the field until it is committed. Inside a `Form` (`form.rs`) a field without `onSubmit` submits the form instead; a
 `NumberInput` that holds nothing that reads as a number then stores null first, so a
 required one stops the submit, while its own `onSubmit` does not run without a number. A
-`Button` runs `onClick` and then submits or resets the form its `type` names; the pane
+`Button` runs `onClick` and then submits or resets the form its `type` names. A button with
+`loading`, or one whose own `query` or `call` waits for the host, shows the library's
+spinner and takes no press; `trailingIcon` draws an icon after its label. The pane
 notes the form around each field and button as it draws them. A field of a stopped
 form that breaks a rule shows `Runtime::field_line` as its error, unless the view's own
 `error` speaks or the field is disabled. So does a text field, text area or number field

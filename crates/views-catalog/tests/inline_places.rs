@@ -72,7 +72,6 @@ fn a_label_takes_no_link() {
 #[test]
 fn other_elements_stay_invalid_children() {
     for src in [
-        "<Callout><Badge>x</Badge></Callout>",
         "<Badge><Text>x</Text></Badge>",
         "<Button><Icon name=\"star\" /></Button>",
         "<List items={local.rows}><Text>{item}</Text></List>",
@@ -161,7 +160,6 @@ fn catalog_schema_and_guide_agree() {
         ("Badge", Children::Styled),
         ("Button", Children::Styled),
         ("Label", Children::Styled),
-        ("Callout", Children::Inline),
         ("List", Children::Inline),
         ("Title", Children::Inline),
     ] {

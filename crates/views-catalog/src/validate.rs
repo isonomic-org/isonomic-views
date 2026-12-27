@@ -308,6 +308,7 @@ fn check_inline(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
             c.tag,
             "If" | "Else" | "For" | "Tab" | "Section" | "Tooltip" | "Column"
         )
+        && !(c.tag == "Callout" && inline::all_inline(doc, parent))
     {
         out.push(
             Diagnostic::new(

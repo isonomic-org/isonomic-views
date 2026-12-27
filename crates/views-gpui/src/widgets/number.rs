@@ -7,7 +7,9 @@ use ui::{
     AnyElement, AppContext, Context, IntoElement, ParentElement, Styled, Window,
     component::{
         Disableable,
-        input::{InputEvent, InputState, MaskPattern, NumberInput, NumberInputEvent, StepAction},
+        input::{
+            Input, InputEvent, InputState, MaskPattern, NumberInput, NumberInputEvent, StepAction,
+        },
     },
     div,
 };
@@ -74,7 +76,7 @@ impl ViewPane {
                 window,
                 move |this, _, ev: &NumberInputEvent, _, cx| {
                     let NumberInputEvent::Step(a) = ev;
-                    if this.flag(id, "disabled", &f) {
+                    if this.flag(id, "disabled", &f) || this.flag(id, "readOnly", &f) {
                         return;
                     }
                     // A step that is not a positive finite number is 1, as on a slider.
@@ -132,27 +134,41 @@ impl ViewPane {
         }
         self.note(id, frame, &want);
         self.menu_inside(&state, cx);
+        let muted = crate::style::tokens(cx).muted_foreground;
+        let prefix = (self.s(id, "prefix", frame)).map(|p| div().text_color(muted).child(p));
+        let suffix = (self.s(id, "suffix", frame)).map(|sx| div().text_color(muted).child(sx));
+        let name = self.name(id, frame);
+        let disabled = self.flag(id, "disabled", frame);
+        let invalid = self.invalid(id, frame);
+        // A read-only number is its text in a read-only field, without step buttons: it can
+        // be selected and copied but not changed.
+        if self.flag(id, "readOnly", frame) {
+            let mut e = Input::new(&state)
+                .readonly(true)
+                .disabled(disabled)
+                .invalid(invalid);
+            if let Some(name) = name {
+                e = e.accessibility_label(name);
+            }
+            if let Some(p) = prefix {
+                e = e.prefix(p);
+            }
+            if let Some(sx) = suffix {
+                e = e.suffix(sx);
+            }
+            return e.into_any_element();
+        }
         let mut e = NumberInput::new(&state);
-        if let Some(name) = self.name(id, frame) {
+        if let Some(name) = name {
             e = e.accessibility_label(name);
         }
-        if let Some(p) = self.s(id, "prefix", frame) {
-            e = e.prefix(
-                div()
-                    .text_color(crate::style::tokens(cx).muted_foreground)
-                    .child(p),
-            );
+        if let Some(p) = prefix {
+            e = e.prefix(p);
         }
-        if let Some(sx) = self.s(id, "suffix", frame) {
-            e = e.suffix(
-                div()
-                    .text_color(crate::style::tokens(cx).muted_foreground)
-                    .child(sx),
-            );
+        if let Some(sx) = suffix {
+            e = e.suffix(sx);
         }
-        e.disabled(self.flag(id, "disabled", frame))
-            .invalid(self.invalid(id, frame))
-            .into_any_element()
+        e.disabled(disabled).invalid(invalid).into_any_element()
     }
 
     /// Enter in a number field: store the number, then run `onSubmit` with it, or submit the

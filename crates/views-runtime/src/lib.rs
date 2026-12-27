@@ -47,6 +47,7 @@ mod rate;
 mod reorder;
 mod request;
 mod request_end;
+mod request_hooks;
 mod rules;
 mod runtime;
 mod saved;

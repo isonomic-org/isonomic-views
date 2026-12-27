@@ -31,6 +31,7 @@ mod combo;
 mod date;
 mod day;
 mod file;
+mod fixed;
 mod month;
 mod number;
 mod pick;
@@ -143,6 +144,9 @@ impl ViewPane {
         let class = self.class(id);
         self.in_form(id, frame);
         let el = match n.tag.as_str() {
+            tag if fixed::FIXED_TAGS.contains(&tag) && self.flag(id, "readOnly", frame) => {
+                self.read_only_el(id, frame, tag, cx)
+            }
             "Button" => self.button(id, frame, cx),
             "Link" => self.link(id, frame, cx),
             "TextField" | "TextArea" => self.text_input(id, frame, n.tag == "TextArea", window, cx),
@@ -296,8 +300,11 @@ impl ViewPane {
         let (label, styled) = self.label_text(id, frame, cx);
         self.note(id, frame, &label);
         let f = frame.clone();
-        // A submit button waits, busy, for the request its form's submit started.
-        let pending = self.submit_pending(id, frame);
+        // A submit button waits, busy, for the request its form's submit started; any button
+        // waits for a request its own press started, and one may be told it is loading.
+        let pending = self.submit_pending(id, frame)
+            || self.rt.busy(id, frame)
+            || self.flag(id, "loading", frame);
         let focus = self.stop_focus(self.key(id, frame), cx);
         let mut b = Button::new(self.eid(id, frame)).track_focus(&focus);
         // A label with style tags is drawn as the plain label is, on one line, and is
@@ -331,6 +338,10 @@ impl ViewPane {
         };
         if let Some(icon) = self.s(id, "icon", frame).and_then(|n| style::icon(&n)) {
             b = b.icon(icon);
+        }
+        // The library draws its children after the label: a trailing icon goes last.
+        if let Some(icon) = (self.s(id, "trailingIcon", frame)).and_then(|n| style::icon(&n)) {
+            b = b.child(ui::component::Icon::new(icon));
         }
         if self.rt.has(id, views_runtime::ON_HOVER) {
             b = b.on_hover(self.on_hover(id, frame, cx));

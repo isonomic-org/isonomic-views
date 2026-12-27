@@ -3,7 +3,7 @@
 
 //! The form: a group of fields with one submit and one reset.
 
-use super::layout_text::{DESCRIPTION, ERROR, LABEL, REQUIRED, p};
+use super::layout_text::{DESCRIPTION, ERROR, LABEL, ON_ERROR, ON_SUCCESS, REQUIRED, p};
 use crate::{Category as C, Children, Component, Type::*};
 
 pub const FORM: Component = Component {
@@ -42,6 +42,8 @@ pub const FORM: Component = Component {
             "A reset also puts fields bound to shared state back to what the view declared.",
         ),
         p("onReset", Action, "Runs after the form was reset."),
+        ON_SUCCESS,
+        ON_ERROR,
     ],
     example: "<Form onSubmit={call(\"invite\", event)}><TextField bind={local.email} label=\"Email\" type=\"email\" required /><Button type=\"submit\" variant=\"primary\">Invite</Button></Form>",
 };

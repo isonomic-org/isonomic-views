@@ -40,26 +40,8 @@ impl ViewPane {
     ) -> AnyElement {
         let id = n.id;
         let theme = style::tokens(cx);
-        let tone = self.tone_word(id, "tone", frame);
         match n.tag.as_str() {
-            "Badge" => {
-                let (t, label) = self.label_text(id, frame, cx);
-                self.note(id, frame, &t);
-                let tag = tone_tag(tone.as_deref());
-                // In a row narrower than its text the badge shrinks, keeps to one line and
-                // ends in an ellipsis; its name stays the whole text.
-                let text = div().min_w_0().truncate();
-                let text = match label {
-                    Some(styled) => text.child(styled),
-                    None => text.child(t),
-                };
-                tag.small()
-                    .flex_shrink(1.)
-                    .min_w_0()
-                    .overflow_hidden()
-                    .child(text)
-                    .into_any_element()
-            }
+            "Badge" => self.badge(id, frame, cx),
             "Kbd" => {
                 let t = self.rt.text(id, frame);
                 self.note(id, frame, &t);
@@ -104,11 +86,8 @@ impl ViewPane {
                     let empty = self
                         .s(id, "empty", frame)
                         .unwrap_or_else(|| "Nothing here yet.".into());
-                    return div()
-                        .text_sm()
-                        .text_color(theme.muted_foreground)
-                        .child(empty)
-                        .into_any_element();
+                    self.note(id, frame, &empty);
+                    return self.auto_empty(id, frame, empty, "list", cx);
                 }
                 let max = self.rt.limits().max_list;
                 // Children draw each item's title line with the item in scope.
@@ -236,7 +215,7 @@ impl ViewPane {
             "Carousel" => self.carousel_el(id, frame, window, cx),
             "Gallery" => self.gallery_el(id, frame, cx),
             "Split" => self.split_el(id, frame, window, cx),
-            "Callout" => self.callout(id, frame, cx),
+            "Callout" => self.callout(id, frame, window, cx),
             "Tooltip" => {
                 let kids = self.kids(id, frame, window, cx);
                 self.tooltip_el(id, frame, kids, window, cx)

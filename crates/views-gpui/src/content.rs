@@ -193,6 +193,36 @@ impl ViewPane {
             .into_any_element()
     }
 
+    /// What a `Table`, `List`, `For` or `Chart` with nothing to show draws by itself: the
+    /// library's empty state with `icon` and `title`, a status named by the title. The text
+    /// is not selectable: it is the view's, not the data's.
+    pub(crate) fn auto_empty(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        title: String,
+        icon: &str,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let theme = style::tokens(cx);
+        let mut header = EmptyHeader::new().title(EmptyTitle::new().child(title.clone()));
+        if let Some(icon) = style::icon(icon) {
+            header = header.media(
+                EmptyMedia::new()
+                    .with_variant(EmptyMediaVariant::Icon)
+                    .child(Icon::new(icon).text_color(theme.muted_foreground)),
+            );
+        }
+        div()
+            .id(self.eid_as("empty", id, frame))
+            .test_support()
+            .role(Role::Status)
+            .aria_label(title)
+            .w_full()
+            .child(Empty::new().header(header))
+            .into_any_element()
+    }
+
     fn avatar_group_el(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) -> AnyElement {
         let theme = style::tokens(cx);
         let items = self.listed(id, "items", frame);
