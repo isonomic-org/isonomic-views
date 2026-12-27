@@ -61,7 +61,7 @@ pub(crate) const TONE: Prop = p("tone", Tone, "Semantic color.");
 pub(crate) const DIR: Prop = p(
     "dir",
     Enum(&["ltr", "rtl"]),
-    "Reading direction of this part and all inside it: rtl lays rows out from the right and aligns text to the right. Default: the host's.",
+    "Reading direction here and inside; rtl mirrors rows and text. Default: the host's.",
 )
 .literal();
 pub(crate) const PLACEHOLDER: Prop = p("placeholder", Text, "Shown when empty.");
@@ -89,6 +89,11 @@ pub const VIEW: Component = Component {
             "local",
             Record,
             "Starting per-viewer state, not saved: local={{ tab: \"a\" }}.",
+        ),
+        p(
+            "saved",
+            Record,
+            "Starting per-viewer state the host may keep between visits: saved={{ theme: \"light\" }}. A host that keeps nothing makes it like local.",
         ),
         p(
             "shared",
@@ -126,7 +131,7 @@ pub const ROW: Component = Component {
     role: "group",
     children: Children::Any,
     parent: None,
-    doc: "Lays children out along the line: left to right, or right to left where the view reads that way.",
+    doc: "Lays children out left to right (right to left in rtl).",
     props: &[
         p("align", ALIGN, "Cross-axis alignment (default center)."),
         p("justify", JUSTIFY, "Main-axis distribution."),
@@ -145,11 +150,7 @@ pub const COL: Component = Component {
     parent: None,
     doc: "Lays children out top to bottom.",
     props: &[
-        p(
-            "align",
-            ALIGN,
-            "Cross-axis alignment (default stretch); start is the right where the view reads right to left.",
-        ),
+        p("align", ALIGN, "Cross-axis alignment (default stretch)."),
         p("justify", JUSTIFY, "Main-axis distribution."),
         ON_HOVER,
         DIR,

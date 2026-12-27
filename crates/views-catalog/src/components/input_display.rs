@@ -556,7 +556,7 @@ pub const FOR: Component = Component {
     role: "none",
     children: Children::Any,
     parent: None,
-    doc: "Repeats its children for each item of a list. Inside, the item is `item` (or the `as` name) and its position is `index`. Give key={item.id} so a row keeps its state when a sorted or filtered list changes order. With reorder, the reader drags an item to a new place, or moves the focused item with alt and an arrow key, and the new order is written to the list.",
+    doc: "Repeats its children for each item of a list. Inside, the item is `item` (or the `as` name) and its position is `index`. Give key={item.id} so a row keeps its state when a sorted or filtered list changes order. With reorder, the reader moves items by dragging or with alt and an arrow.",
     props: &[
         p("each", List, "The list.").required(),
         p("as", Text, "Name for the item (default item).").literal(),
@@ -564,12 +564,12 @@ pub const FOR: Component = Component {
         p(
             "reorder",
             Bool,
-            "The reader may move items; `each` must name local or shared state, which takes the new order.",
+            "The reader may move items; `each` must be local or shared state.",
         ),
         p(
             "onReorder",
             Action,
-            "Runs after an item moved; `event` is {item, from, to}, the positions before and after.",
+            "Runs after a move; `event` is {item, from, to}.",
         ),
     ],
     example: "<For each={shared.todos} as=\"t\"><Checkbox bind={t.done} label={t.title} /></For>",

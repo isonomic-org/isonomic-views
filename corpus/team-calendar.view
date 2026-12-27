@@ -1,0 +1,21 @@
+<View version="0.1" title="Team calendar" local={{ month: "2026-11", picked: null }} shared={{ events: [
+  {date: "2026-11-03", title: "Planning", tone: "info"},
+  {date: "2026-11-03", title: "Design review"},
+  {date: "2026-11-03", title: "Hiring sync"},
+  {date: "2026-11-11", title: "Office closed", tone: "warning"},
+  {date: "2026-11-18", title: "Release 4.2", tone: "success"},
+  {date: "2026-11-27", title: "Board meeting", tone: "accent"}
+] }}>
+  <Col class="gap-4 p-4">
+    <Heading>Team calendar</Heading>
+    <Calendar events={shared.events} bind={local.month} weekStart="monday" onEventClick={set(local.picked, event)} onDayClick={set(local.picked, {date: event, title: "No event"})} />
+    <If when={local.picked != null}>
+      <Callout tone="info" title={local.picked.title}>{formatDate(date(local.picked.date), "EEEE, MMMM d")}</Callout>
+    </If>
+    <Heading level="3">Coming up</Heading>
+    <Timeline items={[
+      {time: "2026-11-18", title: "Release 4.2", tone: "success"},
+      {time: "2026-11-27", title: "Board meeting"}
+    ]} />
+  </Col>
+</View>

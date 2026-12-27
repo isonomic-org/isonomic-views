@@ -55,9 +55,10 @@ impl ViewPane {
             }
             match (n.kind, n.tag.as_str()) {
                 (Kind::Element, "For") => self.for_into(id, frame, window, cx, out),
-                (Kind::Element, "Dialog") => self.dialog_met(id, frame),
-                // Drawn by the component they are part of, in place of a prop.
-                (Kind::Element, "Title" | "Label" | "DialogFooter") => {}
+                (Kind::Element, "Dialog" | "Sheet") => self.dialog_met(id, frame),
+                // Drawn by the component they are part of, in place of a prop. A watcher
+                // draws nothing: the runtime looks at it each frame.
+                (Kind::Element, "Title" | "Label" | "DialogFooter" | "Watch") => {}
                 // A timer draws nothing; naming it to the runtime keeps it running.
                 (Kind::Element, "Timer") => self.rt.timer(id, frame),
                 _ => out.push((id, self.element(id, frame, window, cx))),
@@ -273,7 +274,7 @@ impl ViewPane {
         let el = self.tagged(&n, class, &theme, frame, window, cx);
         (self.no_select, self.one_line, self.in_row) = outer;
         style::restore_dir(dir);
-        el
+        self.revealed(id, el, cx)
     }
 
     fn tagged(

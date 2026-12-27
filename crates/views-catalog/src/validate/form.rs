@@ -12,7 +12,7 @@ fn in_form(doc: &Doc, n: &Node) -> bool {
     while let Some(p) = at.and_then(|id| doc.nodes.get(&id)) {
         match p.tag.as_str() {
             "Form" => return true,
-            "Dialog" | "Popover" | "Menu" => return false,
+            "Dialog" | "Sheet" | "Popover" | "Menu" => return false,
             _ => at = p.parent,
         }
     }

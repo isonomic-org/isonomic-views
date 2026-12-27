@@ -11,7 +11,7 @@ use views_ir::{Diagnostic, Node, Severity};
 use super::scope::RESERVED;
 use crate::closest;
 
-const ROOTS: [&str; 4] = ["local", "shared", "data", "request"];
+const ROOTS: [&str; 5] = ["local", "saved", "shared", "data", "request"];
 
 pub(super) fn names_in(
     n: &Node,
@@ -59,6 +59,18 @@ pub(super) fn names_in(
                 ("unknown-name", "name", closest(name, near))
             }
             Use::Call => {
+                if !event && matches!(name, "random" | "randomInt" | "shuffle") {
+                    out.push(
+                        Diagnostic::new(
+                            "random-outside-action",
+                            Severity::Error,
+                            format!("{prop}: {name}() only works in an action"),
+                        )
+                        .on(n)
+                        .hint("draw in an event, as onClick={set(local.roll, randomInt(1, 6))}, and show local.roll"),
+                    );
+                    return;
+                }
                 if FUNCTIONS.iter().any(|(f, _, _)| *f == name) {
                     return;
                 }

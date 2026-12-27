@@ -29,7 +29,7 @@ impl ViewPane {
             cx.stop_propagation();
             return;
         }
-        if self.select_all_key(ev, window, cx) {
+        if self.select_all_key(ev, window, cx) || self.undo_key(ev, window, cx) {
             cx.stop_propagation();
             return;
         }
@@ -63,14 +63,37 @@ impl ViewPane {
     /// keys are the view's.
     #[doc(hidden)]
     pub fn typing_has_focus(&self, window: &Window, cx: &App) -> bool {
-        let within = |h: FocusHandle| h.contains_focused(window, cx);
-        self.held.values().any(|held| match &held.slot {
-            Slot::Input(e) | Slot::Number(e) => within(e.read(cx).focus_handle(cx)),
-            Slot::Area(e) => within(e.read(cx).focus_handle(cx)),
-            Slot::Code(e, ..) => within(e.read(cx).focus_handle(cx)),
-            Slot::Combo(e, _) => within(e.read(cx).focus_handle(cx)),
-            _ => false,
-        })
+        (self.held.values())
+            .filter_map(|held| slot_focus(&held.slot, cx))
+            .any(|h| h.contains_focused(window, cx))
+    }
+
+    /// Undo or redo the reader's last step with the platform's keys (cmd with z on macOS, ctrl
+    /// with z elsewhere, with shift or y to redo), unless a field that takes typing has the focus: there the
+    /// keys undo the typing. Whether a step was taken.
+    fn undo_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let (k, m) = (ev.keystroke.key.as_str(), ev.keystroke.modifiers);
+        // On macOS the keys are cmd with z; elsewhere ctrl with z.
+        let cmd = if cfg!(target_os = "macos") {
+            m.platform && !m.control
+        } else {
+            m.control
+        };
+        let back = match (k, m.shift) {
+            ("z", false) => true,
+            ("z", true) | ("y", false) => false,
+            _ => return false,
+        };
+        if !cmd || m.alt || self.modal_open() || self.typing_has_focus(window, cx) {
+            return false;
+        }
+        let effects = if back { self.rt.undo() } else { self.rt.redo() };
+        if effects.is_empty() {
+            return false;
+        }
+        self.took(effects, cx);
+        cx.notify();
+        true
     }
 
     /// Give a container its `onHover`, when it has one, and the element ID a container
@@ -165,4 +188,15 @@ impl ViewPane {
             f.focus(window, cx);
         }
     }
+}
+
+/// The focus of a control that takes typed text, if `slot` holds one.
+pub(crate) fn slot_focus(slot: &Slot, cx: &App) -> Option<FocusHandle> {
+    Some(match slot {
+        Slot::Input(e) | Slot::Number(e) => e.read(cx).focus_handle(cx),
+        Slot::Area(e) => e.read(cx).focus_handle(cx),
+        Slot::Code(e, ..) => e.read(cx).focus_handle(cx),
+        Slot::Combo(e, _) => e.read(cx).focus_handle(cx),
+        _ => return None,
+    })
 }

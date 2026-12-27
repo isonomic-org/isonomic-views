@@ -5,6 +5,19 @@ workspace shares one version.
 
 ## Unreleased
 
+- `Timeline`, `Calendar` and `Board` in the catalog (`docs/spec/renderer-data-views.md`): a
+  timeline draws events on a line, a calendar shows a month with events on their days and steps
+  between months (kept in `bind`), and a board shows cards in columns that a reader moves by
+  dragging or with Alt and the arrows, writing `bind` and running `onMove`. `FollowUps` joins
+  the conversation tier: chips that run `onSelect` with the text to send. New:
+  `WEEK_STARTS`. The corpus gains views for each, and `stock-editor`, a table edited in place.
+  The schema defines the tones and the palette once (`$defs/tone`, `$defs/color`); its size
+  budget is 320 KB.
+- New components: `Sheet`, a panel from an edge of the pane; `Split` and `SplitPane`, two or
+  three panes with handles to drag or move with the keys; `Carousel`; `Gallery`, a grid of
+  pictures with a viewer; `Toggle` and `ToggleGroup` (`docs/spec/catalog-panes.md`). A `Sheet`
+  ends the form around it, as a `Dialog` does.
+- The schema's size budget counts it as compact JSON, as a host ships it.
 - Right-to-left views: `dir` on `View`, `Row`, `Col` and `Card`, and `set_direction`,
   `direction` and `Direction` for the app. Rows start at the right, start alignment is the
   right, text is aligned to the right, and arrows that point along the line are mirrored.
@@ -16,6 +29,7 @@ workspace shares one version.
   moves the focused one with alt and an arrow key; the new order is written to the list's
   state. `Runtime::reorder`, `Runtime::reorder_failed`, `moved` and `reorder_event`.
   `Tokens` has `text`, the base text size.
+- The long authoring guide's size budget is 100 KB.
 - New actions, each only from a press of the reader and through the host, which denies by
   default: `copy(text)` (`Host::copy`, `Effect::Copy`; the renderer writes the clipboard and
   says "Copied to the clipboard"), `download(name, text)` (`Host::download`, `Download`,
@@ -29,6 +43,24 @@ workspace shares one version.
   `maxSize` and `multiple`; a later answer goes to `Runtime::files_chosen` or
   `ViewPane::files_chosen`. New: `FixtureHost::with_files`, `FixtureHost::handed`,
   `MAX_FILE_BYTES`, `MAX_FILES`, `takes`, `size_text`, and the code `limit-file`.
+- The `saved` scope (`<View saved={{...}}>`): per-viewer state the host may keep between visits
+  through `Host::saved` and `Host::save`, with writes held for `SAVE_AFTER` and a cap of
+  `MAX_SAVED_BYTES`. A host that refuses makes it like `local`. New: `Runtime::saved`,
+  `Runtime::save_now`, `Runtime::keeps_saved`, `FixtureHost::keeping`
+  (`docs/spec/runtime-steps.md`).
+- `undo()` and `redo()` take back the reader's steps in `local` and `saved`, one press at a
+  time; a host request is a boundary and `shared` is never undone. The pane takes cmd with z on
+  macOS and ctrl with z elsewhere, and with shift and z or y, outside fields that take typing. New: `Runtime::undo`,
+  `Runtime::redo`, `Runtime::can_undo`, `MAX_UNDO`, `Effect::Undone`.
+- `<Watch value={...} onChange={...} />` runs actions when a value changes, at most once per
+  change; watchers that chase each other stop with `watch-loop`. New: `Runtime::run_watchers`,
+  `MAX_WATCH_ROUNDS`.
+- `focus(key)` and `scrollTo(key)` name an element by its `key`; the pane moves the focus
+  and scrolls the areas around the element, and the pane itself, to show it.
+  New: `Effect::Focus`, `Effect::Scroll`, `Runtime::keyed`.
+- `random()`, `randomInt(a, b)` and `shuffle(list)` draw, in actions only, from a generator
+  seeded by `Host::random_seed` (`FixtureHost::with_seed`). In a shown formula they are
+  `random-outside-action`.
 - New components: `Pagination`, `Steps`, `Breadcrumb` and `Tree` for moving through content;
   `Facts` with `Fact` rows for labelled values; and `Cite` marks with a `Sources` list, numbered
   by first use (`docs/spec/renderer-navigation.md`). `Runtime::citation`, `Runtime::sources` and

@@ -176,6 +176,27 @@ pub trait Host {
         None
     }
 
+    /// The seed of the generator `random()`, `randomInt()` and `shuffle()` draw from, read
+    /// the first time a view draws. One seed gives one sequence, so a test or a replay draws
+    /// the same numbers. A host that gives none (the default) makes those functions an error.
+    fn random_seed(&self) -> Option<u64> {
+        None
+    }
+
+    /// What this viewer saved of this artifact on an earlier visit, as a record: the starting
+    /// `saved` scope. Asked once, when the view starts. A refusal (the default) means nothing
+    /// is kept: `saved` then lives as long as the view, like `local`.
+    fn saved(&self) -> Result<Value, HostError> {
+        Err(HostError::Denied("saved state".into()))
+    }
+
+    /// Keep `value` as what this viewer saved of this artifact. Writes are held a moment and
+    /// sent together (see [`crate::SAVE_AFTER`]); a host that refused [`Host::saved`] is
+    /// never asked. A view never names another artifact's saved state.
+    fn save(&self, _value: &Value) -> Result<(), HostError> {
+        Err(HostError::Denied("saved state".into()))
+    }
+
     /// The runtime stopped waiting for the request with this ticket (cancelled, timed out,
     /// its node left the view, a newer request of the same name replaced it, or it was
     /// answered `Reply::Later` while `MAX_WAITING` others were waiting): its work may stop,
@@ -216,6 +237,12 @@ pub struct FixtureHost {
     pub contained: bool,
     /// The tier it says ([`Host::tier`]); base unless made [`FixtureHost::in_tier`].
     pub tier: Tier,
+    /// The seed it gives for random numbers: 0 unless made [`FixtureHost::with_seed`].
+    pub seed: u64,
+    /// What it keeps of `saved`: none (refused) unless made [`FixtureHost::keeping`]; each
+    /// save replaces it, and `saves` counts them.
+    pub kept: std::cell::RefCell<Option<Value>>,
+    pub saves: std::cell::Cell<usize>,
     /// What the view handed out, allowed: `copy <text>`, `download <name>`, `print` and
     /// `ask <text>`.
     pub handed: std::cell::RefCell<Vec<String>>,
@@ -283,6 +310,18 @@ impl FixtureHost {
             return Ok(Reply::Later);
         }
         now.map(Reply::Now)
+    }
+
+    /// Give this seed for random numbers.
+    pub fn with_seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+
+    /// Keep `saved`, starting from `start` (a record).
+    pub fn keeping(self, start: Value) -> Self {
+        *self.kept.borrow_mut() = Some(start);
+        self
     }
 
     /// Answer every file pick at once with these files.
@@ -404,6 +443,24 @@ impl Host for FixtureHost {
 
     fn tier(&self) -> Tier {
         self.tier
+    }
+
+    fn random_seed(&self) -> Option<u64> {
+        Some(self.seed)
+    }
+
+    fn saved(&self) -> Result<Value, HostError> {
+        (self.kept.borrow().clone()).ok_or_else(|| HostError::Denied("saved state".into()))
+    }
+
+    fn save(&self, value: &Value) -> Result<(), HostError> {
+        let mut kept = self.kept.borrow_mut();
+        if kept.is_none() {
+            return Err(HostError::Denied("saved state".into()));
+        }
+        *kept = Some(value.clone());
+        self.saves.set(self.saves.get() + 1);
+        Ok(())
     }
 
     fn cancel(&self, ticket: u64) {

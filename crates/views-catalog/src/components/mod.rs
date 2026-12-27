@@ -6,6 +6,7 @@
 mod agent;
 mod choice;
 mod control;
+mod data_views;
 mod facts;
 mod figures;
 mod files;
@@ -15,6 +16,7 @@ mod input_display;
 mod layout_text;
 mod nav;
 mod overlay;
+mod panes;
 mod picker;
 mod table;
 
@@ -23,6 +25,8 @@ use agent::*;
 pub use agent::{CONFIDENCE, STEP_STATES};
 use choice::*;
 use control::*;
+pub use data_views::WEEK_STARTS;
+use data_views::*;
 use facts::*;
 use figures::*;
 use files::*;
@@ -35,11 +39,13 @@ use layout_text::*;
 pub use nav::STEPS_STATES;
 use nav::*;
 use overlay::*;
+use panes::*;
 use picker::*;
 use table::*;
 
 /// The agent components only the conversation tier admits, in guide order.
-pub static CONVERSATION: &[Component] = &[STEP_TRAIL, RECOMMENDATION_CARD, RESULT_CAROUSEL];
+pub static CONVERSATION: &[Component] =
+    &[STEP_TRAIL, RECOMMENDATION_CARD, RESULT_CAROUSEL, FOLLOW_UPS];
 
 /// Every component of the base tier, in guide order.
 pub static COMPONENTS: &[Component] = &[
@@ -58,9 +64,12 @@ pub static COMPONENTS: &[Component] = &[
     SPACER,
     SCROLL_AREA,
     STICKY,
+    SPLIT,
+    SPLIT_PANE,
     DIALOG,
     DIALOG_FOOTER,
     POPOVER,
+    SHEET,
     HEADING,
     TEXT,
     MARKDOWN,
@@ -89,6 +98,8 @@ pub static COMPONENTS: &[Component] = &[
     SLIDER,
     SELECT,
     SEGMENTED_CONTROL,
+    TOGGLE,
+    TOGGLE_GROUP,
     RADIO_GROUP,
     RATING,
     COMBOBOX,
@@ -104,6 +115,9 @@ pub static COMPONENTS: &[Component] = &[
     TABLE,
     COLUMN,
     LIST,
+    TIMELINE,
+    CALENDAR,
+    BOARD,
     FACTS,
     FACT,
     SOURCES,
@@ -117,12 +131,15 @@ pub static COMPONENTS: &[Component] = &[
     ICON,
     AVATAR,
     IMAGE,
+    CAROUSEL,
+    GALLERY,
     CALLOUT,
     TOOLTIP,
     SLOT,
     SKELETON,
     SPINNER,
     TIMER,
+    WATCH,
     IF,
     ELSE,
     FOR,

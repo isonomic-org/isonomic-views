@@ -444,7 +444,7 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         if !self.contained() {
-            return root;
+            return self.pane_overlays(root, window, cx);
         }
         let mut layer: Vec<AnyElement> = std::mem::take(&mut self.contain.layer)
             .into_iter()

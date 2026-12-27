@@ -19,6 +19,7 @@ mod loops;
 mod menu;
 mod names;
 mod nav;
+mod panes;
 mod parts;
 mod scope;
 mod timer;
@@ -187,6 +188,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         }
         inline::check(doc, n, &mut out);
         parts::check(doc, n, &mut out);
+        panes::check(doc, n, &mut out);
         layout::check_grid(doc, n, &mut out);
         layout::check_ratio(n, &mut out);
         layout::check_tabs(doc, n, &mut out);
@@ -197,6 +199,9 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         scope::check_names(n, &mut out);
         if c.tag == "Timer" {
             timer::check(n, &mut out);
+        }
+        if c.tag == "Watch" {
+            timer::check_watch(doc, n, &mut out);
         }
         if c.tag == "List" {
             items::check(n, &mut out);

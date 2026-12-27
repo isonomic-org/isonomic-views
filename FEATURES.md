@@ -27,11 +27,13 @@ component.
 
 - Images and avatars from host assets, the component library's icon set, and `Slot` for content
   the host draws, such as video, a map or an embedded page.
+- Carousels of slides, and galleries of pictures with a viewer that steps through them.
 
 ## Forms
 
 - Text fields (plain, password, email, web address, phone, search), text areas, number fields,
-  checkboxes, switches, sliders, segmented controls, radio groups and ratings.
+  checkboxes, switches, sliders, segmented controls, toggle buttons and groups, radio groups
+  and ratings.
 - Selects for one or several values, comboboxes with search, and tag inputs.
 - Date, date range, date with time, time and month pickers, color pickers and one-time codes.
 - Labels, help, required marks and error text; `Form` with rules, one submit and a reset.
@@ -42,12 +44,13 @@ component.
 
 - Rows, columns, grids with tracks and spans, cards, tabs, accordions, dividers, `Stack` and
   scroll areas with a sticky header.
+- Split panes with handles the reader drags or moves with the keys.
 - Responsive classes by the width of the pane, aspect ratios, and minimum and maximum heights.
 
 ## Overlays and feedback
 
-- Tooltips, dialogs, popovers, menus with submenus, context menus, notifications and
-  confirmation questions.
+- Tooltips, dialogs, sheets from any edge, popovers, menus with submenus, context menus,
+  notifications and confirmation questions.
 - Callouts, skeletons, spinners and empty text.
 
 ## Data display
@@ -56,17 +59,25 @@ component.
 - Bar, line, area, pie, donut and scatter charts and sparklines, with several series and a
   legend.
 - Stats, progress bars and progress rings.
+- Timelines of events, month calendars with events on their days, and boards of cards in
+  columns that a reader moves by dragging or with the keyboard.
+- Tables edited in place, with fields bound to each row and rows added and removed.
+- In a conversation, follow-up chips that send the reader's next request.
 - Pagination, steps, breadcrumbs and trees that open, close and select.
 
 ## Behaviour
 
-- Declarative actions for state, requests, notifications and opening links, and, from a press,
+- Declarative actions for state, requests, notifications and opening links, moving the focus,
+  scrolling an element into sight, and undo and redo of the reader's changes; and, from a press,
   copying to the clipboard, downloading and printing through the host and sending a message to
   the conversation.
 - Lists the reader reorders by dragging or from the keyboard (`For reorder`).
-- Click, change, submit, load, key, hover, focus and blur events, and timers.
+- Click, change, submit, load, key, hover, focus and blur events, timers, and watchers that
+  run actions when a value changes.
+- A `saved` scope the host may keep for each viewer between visits.
 - `If`, `Else` and `For`.
-- Functions for math, text, lists, dates, times and formatting.
+- Functions for math, text, lists, dates, times and formatting, and random numbers from a seed
+  the host gives.
 
 ## Look and tools
 
