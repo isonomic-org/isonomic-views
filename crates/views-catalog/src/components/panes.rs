@@ -4,7 +4,7 @@
 //! Sheets, split panes, carousels, galleries and toggles.
 
 use super::input_display::RATIOS;
-use super::layout_text::{DISABLED, HEIGHT, LABEL, ON_CHANGE, SIZE3, p};
+use super::layout_text::{DISABLED, HEIGHT, LABEL, ON_CHANGE, READ_ONLY, SIZE3, p};
 use crate::{Category as C, Children, Component, Type::*};
 
 pub const SHEET: Component = Component {
@@ -220,6 +220,7 @@ pub const TOGGLE: Component = Component {
         TOGGLE_VARIANT,
         p("size", SIZE3, "Size of the button."),
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
     ],
     example: "<Toggle bind={local.bold} icon=\"text-bold\" label=\"Bold\" iconOnly={true} />",
@@ -257,6 +258,7 @@ pub const TOGGLE_GROUP: Component = Component {
         TOGGLE_VARIANT,
         p("size", SIZE3, "Size of the buttons."),
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
     ],
     example: "<ToggleGroup bind={local.align} label=\"Alignment\" options={[\"Left\", \"Center\", \"Right\"]} />",

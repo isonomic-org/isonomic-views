@@ -3,8 +3,20 @@
 
 //! The form: a group of fields with one submit and one reset.
 
-use super::layout_text::{DESCRIPTION, ERROR, LABEL, ON_ERROR, ON_SUCCESS, REQUIRED, p};
-use crate::{Category as C, Children, Component, Type::*};
+use super::layout_text::{DESCRIPTION, ERROR, LABEL, ON_ERROR, ON_SUCCESS, OPTIONAL, REQUIRED, p};
+use crate::{Category as C, Children, Component, Prop, Type::*};
+
+const GROUP_DISABLED: Prop = p(
+    "disabled",
+    Bool,
+    "Disables every control inside, whatever their own disabled says.",
+);
+const LABELS: Prop = p(
+    "labels",
+    Enum(&["above", "beside", "auto"]),
+    "Where the labels of the fields inside stand: above the control (default), beside it, \
+     or auto, beside it while the pane is md wide or wider and above it when narrower.",
+);
 
 pub const FORM: Component = Component {
     tag: "Form",
@@ -42,6 +54,8 @@ pub const FORM: Component = Component {
             "A reset also puts fields bound to shared state back to what the view declared.",
         ),
         p("onReset", Action, "Runs after the form was reset."),
+        GROUP_DISABLED,
+        LABELS,
         ON_SUCCESS,
         ON_ERROR,
     ],
@@ -55,10 +69,18 @@ pub const FIELD: Component = Component {
     children: Children::Any,
     parent: None,
     doc: "A label, help and error around any content: a row of controls that make one \
-          value, or a control drawn by the host. The label names the group; the error \
-          takes the place of the help text. Inside a Form an error that is not empty stops \
+          value, or a control drawn by the host. The label names the group and the help \
+          under it describes the group; the error stands under the content. Inside a Form an error that is not empty stops \
           the submit, as a control's does; required only draws the mark, and the controls \
           inside are checked as they are anywhere in the form.",
-    props: &[LABEL, DESCRIPTION, REQUIRED, ERROR],
+    props: &[
+        LABEL,
+        DESCRIPTION,
+        REQUIRED,
+        OPTIONAL,
+        ERROR,
+        GROUP_DISABLED,
+        LABELS,
+    ],
     example: "<Field label=\"Size\" error={local.w * local.h > 100 ? \"Too large.\" : null}><Row><NumberInput bind={local.w} /><NumberInput bind={local.h} /></Row></Field>",
 };

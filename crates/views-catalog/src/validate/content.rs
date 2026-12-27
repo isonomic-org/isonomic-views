@@ -1,11 +1,11 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Content rules, all warnings so the view is still drawn: a button that shows only an icon and
-//! has no name, a heading that skips a level, and a password kept in state other viewers share,
-//! which every check gives; and a field with no label, which only [`crate::content_rules`]
-//! gives, as many views name a field by its placeholder alone. Each says what a screen reader
-//! would read without the fix.
+//! Content rules: a button that shows only an icon and has no name (an error), a heading that
+//! skips a level, and a password kept in state other viewers share (warnings, so the view is
+//! still drawn), which every check gives; and a field with no label, which only
+//! [`crate::content_rules`] gives, as many views name a field by its placeholder alone. Each
+//! says what a screen reader would read without the fix.
 
 use views_ir::{Diagnostic, Doc, Kind, Node, Severity};
 
@@ -13,15 +13,20 @@ use crate::component;
 
 /// The rules on one element; `fields`: the field-label rule too.
 pub(crate) fn check(doc: &Doc, n: &Node, fields: bool, out: &mut Vec<Diagnostic>) {
-    if n.tag == "Button" && n.has("icon") && !has_text(doc, n) && !in_tooltip(doc, n) {
+    if n.tag == "Button"
+        && n.has("icon")
+        && !n.has("label")
+        && !has_text(doc, n)
+        && !in_tooltip(doc, n)
+    {
         out.push(
             Diagnostic::new(
                 "icon-button-without-label",
-                Severity::Warning,
+                Severity::Error,
                 "a button with only an icon has no name; a screen reader says just \"button\"",
             )
             .on(n)
-            .hint("put a word in the button, or wrap it in <Tooltip text=\"...\">"),
+            .hint("give it label=\"...\", put a word in it, or wrap it in <Tooltip text=\"...\">"),
         );
     }
     let labelled = component(&n.tag).and_then(|c| c.prop("label")).is_some();

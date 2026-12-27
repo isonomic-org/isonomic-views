@@ -1,8 +1,9 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Content rules: warnings, so the view is still drawn, for a button with only an icon and no
-//! name, a field with no label, a heading that skips a level and a password in shared state.
+//! Content rules: warnings, so the view is still drawn, for a field with no label, a heading
+//! that skips a level and a password in shared state; and an error for a button with only an
+//! icon and no name.
 
 use views_catalog::{check, content_rules};
 use views_ir::{Doc, Limits, Severity};
@@ -33,7 +34,6 @@ fn codes(body: &str) -> Vec<String> {
 #[test]
 fn content_rules_warn() {
     for (body, code) in [
-        (r#"<Button icon="plus" />"#, "icon-button-without-label"),
         (r#"<TextField bind={local.pw} />"#, "field-without-label"),
         (r#"<Checkbox bind={local.pw} />"#, "field-without-label"),
         (
@@ -59,6 +59,8 @@ fn content_rules_stay_quiet_on_good_content() {
         r#"<Button icon="plus">Add</Button>"#,
         r#"<Tooltip text="Add a row"><Button icon="plus" /></Tooltip>"#,
         r#"<Button icon="plus">{"Add"}</Button>"#,
+        r#"<Button icon="plus" label="Add a row" />"#,
+        r#"<ButtonGroup label="Rows"><Button icon="plus" label="Add" /></ButtonGroup>"#,
         r#"<TextField label="Name" bind={local.pw} />"#,
         r#"<Heading level={1}>A</Heading><Heading level={2}>B</Heading><Heading level={1}>C</Heading><Heading level={2}>D</Heading>"#,
         r#"<Heading level={3}>Starts low</Heading><Heading level={4}>B</Heading>"#,
@@ -83,6 +85,16 @@ fn a_check_leaves_the_field_label_rule_to_the_host() {
 fn headings_are_counted_through_if_and_for() {
     let body = r#"<Heading level={1}>A</Heading><If when={true}><For each={[1]} as="i"><Heading level={3}>{i}</Heading></For></If>"#;
     assert_eq!(codes(body), vec!["heading-skip".to_string()]);
+}
+
+#[test]
+fn an_icon_only_button_without_a_name_is_an_error() {
+    let r = check(&view(r#"<Button icon="plus" />"#));
+    assert!(!r.ok);
+    let d = &r.diagnostics[0];
+    assert_eq!(d.code, "icon-button-without-label");
+    assert_eq!(d.severity, Severity::Error);
+    assert!(d.hint.as_deref().is_some_and(|h| h.contains("label=")));
 }
 
 #[test]

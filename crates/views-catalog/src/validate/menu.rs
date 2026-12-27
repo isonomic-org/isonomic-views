@@ -3,10 +3,10 @@
 
 //! What a `Menu` holds through `If`, `Else` and `For`: the children of a branch or a loop
 //! that stands in a menu follow the menu's rule, so a `Button` there is an `invalid-child`
-//! just as it is directly in the menu. Also how deep a submenu stands, and the key a
-//! `MenuItem` hint names.
+//! just as it is directly in the menu (or in the `MenuGroup` they stand in). Also how deep a
+//! submenu stands, the key a `MenuItem` hint names, and the two parts of a `SplitButton`.
 
-use views_ir::{Diagnostic, Doc, Node, Severity};
+use views_ir::{Diagnostic, Doc, Kind, Node, Severity};
 
 use crate::{Component, component};
 
@@ -21,8 +21,8 @@ pub(super) fn rule(doc: &Doc, n: &Node) -> Option<&'static Component> {
     }
     let mut at = n.parent.and_then(|p| doc.nodes.get(&p));
     while let Some(p) = at {
-        if p.tag == "Menu" {
-            return component("Menu");
+        if p.tag == "Menu" || p.tag == "MenuGroup" {
+            return component(&p.tag);
         }
         if !THROUGH.contains(&p.tag.as_str()) {
             return None;
@@ -52,6 +52,9 @@ pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
             .hint("write it as onKey keys are written: ctrl+s, meta+shift+z, f2"),
         );
     }
+    if n.tag == "SplitButton" {
+        split(doc, n, out);
+    }
     if n.tag != "Menu" {
         return;
     }
@@ -60,7 +63,7 @@ pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
     while let Some(p) = at {
         match p.tag.as_str() {
             "Menu" | "ContextMenu" => depth += 1,
-            t if THROUGH.contains(&t) => {}
+            t if THROUGH.contains(&t) || t == "MenuGroup" => {}
             _ => break,
         }
         at = p.parent.and_then(|p| doc.nodes.get(&p));
@@ -74,6 +77,28 @@ pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
             )
             .on(n)
             .hint("move its items up into the menu around it"),
+        );
+    }
+}
+
+/// A `SplitButton` holds one `Button` and then one `Menu`, and nothing else.
+fn split(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
+    let tags: Vec<&str> = n
+        .children
+        .iter()
+        .filter_map(|k| doc.nodes.get(k))
+        .filter(|k| k.kind == Kind::Element)
+        .map(|k| k.tag.as_str())
+        .collect();
+    if tags != ["Button", "Menu"] {
+        out.push(
+            Diagnostic::new(
+                "invalid-child",
+                Severity::Error,
+                "<SplitButton> holds one <Button> and then one <Menu>",
+            )
+            .on(n)
+            .hint("put the main action's Button first and the Menu of the others after it"),
         );
     }
 }
