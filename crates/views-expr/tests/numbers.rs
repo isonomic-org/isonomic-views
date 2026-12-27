@@ -20,7 +20,7 @@ fn text(src: &str) -> String {
 fn infinite_numbers_keep_their_sign_and_symbol() {
     assert_eq!(compact(f64::INFINITY), "∞");
     assert_eq!(compact(f64::NEG_INFINITY), "-∞");
-    assert_eq!(compact(f64::NAN), "NaN");
+    assert_eq!(compact(f64::NAN), "\u{2014}", "never NaN");
     assert_eq!(currency(f64::NEG_INFINITY, "USD", None), "-$∞");
     assert_eq!(currency(f64::INFINITY, "XYZ", None), "XYZ ∞");
     assert_eq!(text("compact(-pow(10, 400))"), "-∞");

@@ -6,7 +6,6 @@
 use crate::{
     Value, date,
     eval::{ErrorKind, EvalError, EvalResult, Evaluator, compare, type_err},
-    format,
     functions::FUNCTIONS,
     parser::Expr,
     time,
@@ -90,10 +89,6 @@ fn list<'v>(name: &str, v: &'v Value) -> Result<&'v [Value], EvalError> {
 
 fn text(ev: &Evaluator<'_>, v: &Value) -> Result<String, EvalError> {
     crate::bounded::text(ev, v)
-}
-
-fn opt_text(ev: &Evaluator<'_>, v: Option<&Value>, default: &str) -> Result<String, EvalError> {
-    v.map_or(Ok(default.to_string()), |v| text(ev, v))
 }
 
 fn date_of(name: &str, v: &Value) -> Result<i64, EvalError> {
@@ -194,12 +189,15 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
     let n = a.name;
     let one = |lo, hi| a.arity(lo, hi);
     crate::arity::check(n, v.len())?;
+    if crate::formats::NAMES.contains(&n) {
+        return crate::formats::call(ev, n, v);
+    }
     // Missing input gives a missing result rather than an error, so partial views render.
     // The aggregates skip a null wherever it stands.
     let null_in = v.first().is_some_and(Value::is_null)
         && !matches!(
             n,
-            "text" | "len" | "date" | "plural" | "join" | "count" | "sum" | "min" | "max" | "avg"
+            "text" | "len" | "date" | "join" | "count" | "sum" | "min" | "max" | "avg"
         );
     if null_in {
         return Ok(Value::Null);
@@ -295,16 +293,6 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
         "isEmail" => {
             one(1, 1)?;
             Value::Bool(crate::stdlib::is_email(text(ev, &v[0])?.trim()))
-        }
-        "plural" => {
-            one(3, 3)?;
-            let k = v[0].as_num().unwrap_or(0.0);
-            let word = if k == 1.0 {
-                text(ev, &v[1])?
-            } else {
-                text(ev, &v[2])?
-            };
-            Value::str(format!("{} {word}", crate::value::fmt_num(k)))
         }
         "reverse" => {
             one(1, 1)?;
@@ -440,24 +428,6 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
             one(2, 2)?;
             Value::Num(date::days_between(date_of(n, &v[0])?, date_of(n, &v[1])?))
         }
-        "number" => {
-            one(1, 2)?;
-            Value::str(format::grouped(num(n, &v[0])?, opt_usize(v.get(1), 0)))
-        }
-        "currency" => {
-            one(1, 3)?;
-            let code = opt_text(ev, v.get(1), "USD")?;
-            let dec = v.get(2).map(|d| opt_usize(Some(d), 2));
-            Value::str(format::currency(num(n, &v[0])?, &code, dec))
-        }
-        "percent" => {
-            one(1, 2)?;
-            Value::str(format::percent(num(n, &v[0])?, opt_usize(v.get(1), 0)))
-        }
-        "compact" => {
-            one(1, 1)?;
-            Value::str(format::compact(num(n, &v[0])?))
-        }
         "today" | "now" => {
             one(0, 0)?;
             match (n, time::read(ev.outer(time::CLOCK))) {
@@ -468,25 +438,9 @@ fn plain(ev: &mut Evaluator<'_>, a: &Args<'_>, v: &[Value]) -> EvalResult {
                 _ => Value::Null,
             }
         }
-        "formatTime" => {
-            one(1, 2)?;
-            let pat = opt_text(ev, v.get(1), "HH:mm")?;
-            let off = time::read(ev.outer(time::CLOCK)).map_or(0.0, |c| c.1);
-            // Text is a time of day as a picker stores it: shown as written, in no zone.
-            match v[0].as_str().map(time::seconds_of) {
-                Some(Some(t)) => Value::str(time::format(t, 0.0, &pat)),
-                Some(None) => return Err(type_err(n, &v[0])),
-                None => Value::str(time::format(num(n, &v[0])?, off, &pat)),
-            }
-        }
         "duration" => {
             one(1, 1)?;
             Value::str(time::duration(num(n, &v[0])?))
-        }
-        "formatDate" => {
-            one(1, 2)?;
-            let pat = opt_text(ev, v.get(1), "MMM d, yyyy")?;
-            Value::str(date::format(date_of(n, &v[0])?, &pat))
         }
         "num" => {
             one(1, 1)?;
