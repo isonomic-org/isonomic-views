@@ -291,6 +291,13 @@ fn lower_child(
         out.extend(lower_el_in(e, depth, limits, budget, diags, cx));
         return;
     };
+    // Each expansion spends a node, so a chain of templates that doubles itself stops at the
+    // budget instead of growing without bound.
+    if *budget == 0 {
+        diags.push(over_budget(limits, e.span));
+        return;
+    }
+    *budget -= 1;
     let inner = Cx {
         defs: cx.defs,
         at: Some(at),

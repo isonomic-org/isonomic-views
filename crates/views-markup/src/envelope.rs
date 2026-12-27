@@ -53,6 +53,45 @@ pub struct Envelope {
     buf: String,
     /// The start of `buf` is inside a line already decided (not a line start).
     mid_line: bool,
+    /// How far the opening tag of a bare view has been read.
+    head: Head,
+}
+
+/// The reading of a bare view's opening tag, to find where it ends and whether it closes
+/// itself (`<View />`). Quotes and `{…}` formulas may hold a `>`.
+#[derive(Clone, Debug, Default)]
+struct Head {
+    /// Bytes of `buf` already read.
+    pos: usize,
+    quote: Option<char>,
+    depth: usize,
+    slash: bool,
+    done: bool,
+}
+
+impl Head {
+    /// Read `buf` from `pos`: the byte index of the `>` that ends the tag, and whether a `/`
+    /// came right before it.
+    fn read(&mut self, buf: &str) -> Option<(usize, bool)> {
+        for (i, c) in buf[self.pos..].char_indices() {
+            let i = self.pos + i;
+            match (self.quote, c) {
+                (Some(q), c) if c == q => self.quote = None,
+                (Some(_), _) => {}
+                (None, '"' | '\'') => self.quote = Some(c),
+                (None, '{') => self.depth += 1,
+                (None, '}') => self.depth = self.depth.saturating_sub(1),
+                (None, '>') if self.depth == 0 => {
+                    self.done = true;
+                    return Some((i, self.slash));
+                }
+                _ => {}
+            }
+            self.slash = self.quote.is_none() && self.depth == 0 && c == '/';
+        }
+        self.pos = buf.len();
+        None
+    }
 }
 
 const OPEN_TAG: &str = "<View";
@@ -140,6 +179,7 @@ impl Envelope {
         }
         self.state = State::Prose;
         self.mid_line = false;
+        self.head = Head::default();
         merge(out)
     }
 
@@ -237,7 +277,18 @@ impl Envelope {
     /// In a bare view: give the source up to `</View>` and close, or all but what could
     /// still be the start of `</View>`.
     fn bare(&mut self, out: &mut Vec<Piece>, end: bool) -> bool {
+        if !self.head.done
+            && let Some((i, true)) = self.head.read(&self.buf)
+        {
+            out.push(Piece::View(self.take(i + 1)));
+            out.push(Piece::Close { closed: true });
+            self.state = State::Prose;
+            self.mid_line = true;
+            self.head = Head::default();
+            return true;
+        }
         if let Some(i) = self.buf.find(CLOSE_TAG) {
+            self.head = Head::default();
             out.push(Piece::View(self.take(i + CLOSE_TAG.len())));
             out.push(Piece::Close { closed: true });
             self.state = State::Prose;
@@ -257,6 +308,7 @@ impl Envelope {
             return false;
         }
         out.push(Piece::View(self.take(cut)));
+        self.head.pos = self.head.pos.saturating_sub(cut);
         false
     }
 

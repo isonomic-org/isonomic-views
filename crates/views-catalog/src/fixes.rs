@@ -28,6 +28,12 @@ fn fixes(src: &str, doc: &Doc, n: &Node, d: &Diagnostic) -> Vec<Fix> {
     let head = head(src, doc, n);
     match d.code.as_str() {
         "unknown-component" => {
+            // A template used before its `Define` is moved, not renamed to a near component.
+            let defined = (doc.nodes.values())
+                .any(|o| o.is("Define") && o.prop("name") == Some(n.tag.as_str()));
+            if defined {
+                return vec![];
+            }
             let Some(to) = closest(&n.tag, COMPONENTS.iter().map(|c| c.tag)) else {
                 return vec![];
             };

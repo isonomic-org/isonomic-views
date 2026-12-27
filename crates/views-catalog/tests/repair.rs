@@ -81,3 +81,12 @@ fn repairing_twice_changes_nothing_more() {
     assert!(twice.repairs.is_empty(), "{:?}", twice.repairs);
     assert!(check(&once.source).ok, "{}", once.source);
 }
+
+#[test]
+fn a_template_used_before_its_define_is_not_renamed_to_a_component() {
+    let src =
+        "<View version=\"0.1\"><Cards /><Define name=\"Cards\"><Text>x</Text></Define></View>";
+    let (s, _) = notes(src);
+    assert!(s.contains("<Cards />"), "{s}");
+    assert!(!s.contains("<Card />"), "{s}");
+}

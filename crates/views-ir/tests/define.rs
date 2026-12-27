@@ -144,3 +144,25 @@ fn an_unrelated_edit_keeps_the_expanded_nodes_ids() {
     assert_eq!(stat(&before), stat(art.doc()));
     assert!(shape(art.doc()).contains("value={(4) * 2}"));
 }
+
+#[test]
+fn a_chain_of_templates_that_doubles_itself_stops_at_the_node_budget() {
+    let mut src = String::from("<View>");
+    for i in 0..30 {
+        src.push_str(&format!(
+            "<Define name=\"T{i}\"><T{n} /><T{n} /></Define>",
+            n = i + 1
+        ));
+    }
+    src.push_str("<Define name=\"T30\"><Text>x</Text></Define><T0 /></View>");
+    let lim = Limits::default();
+    let started = std::time::Instant::now();
+    let doc = Doc::parse(&src, &lim);
+    assert!(
+        started.elapsed().as_secs() < 5,
+        "took {:?}",
+        started.elapsed()
+    );
+    assert!(doc.len() <= lim.max_nodes + 1);
+    assert!(codes(&doc).contains(&"limit-nodes"), "{:?}", codes(&doc));
+}

@@ -113,3 +113,26 @@ fn prose_streams_without_waiting_for_the_line_to_end() {
         ]
     );
 }
+
+#[test]
+fn a_bare_view_that_closes_itself_ends_at_its_tag() {
+    let m = "Here:\n<View title=\"a > b\" when={x > 1} />\nThat's all.\n";
+    let whole = split_message(m);
+    assert_eq!(views_in(m), ["<View title=\"a > b\" when={x > 1} />"]);
+    assert_eq!(prose(&whole), "Here:\n\nThat's all.\n");
+    for size in [1, 2, 3, 5, 7] {
+        let mut e = Envelope::new();
+        let mut got = Vec::new();
+        let chars: Vec<char> = m.chars().collect();
+        for chunk in chars.chunks(size) {
+            got.extend(e.push(&chunk.iter().collect::<String>()));
+        }
+        got.extend(e.finish());
+        assert_eq!(join(got), join(whole.clone()), "chunks of {size}");
+    }
+    // At the very end of a message too.
+    assert_eq!(
+        split_message("Done:\n<View />").last(),
+        Some(&Piece::Close { closed: true })
+    );
+}
