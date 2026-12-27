@@ -46,6 +46,7 @@ mod dates;
 mod dialog;
 mod display;
 mod embed;
+mod facts;
 mod field;
 mod figures;
 #[doc(hidden)]
@@ -63,6 +64,7 @@ mod markdown;
 mod menu;
 mod menu_lines;
 mod named;
+mod navs;
 mod notes;
 mod overlay;
 mod pane;
@@ -80,6 +82,7 @@ mod table_cols;
 mod table_keys;
 mod timers;
 mod tooltip;
+mod tree;
 mod widgets;
 mod words;
 

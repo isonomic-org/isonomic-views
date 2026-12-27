@@ -3,12 +3,21 @@
 
 //! Text content as styled runs: a sentence with bold, italic, code and links inside it.
 
+use views_expr::Value;
 use views_ir::{Kind, NodeId};
 
 use super::{Frame, Runtime};
 
 /// Tags that style part of a sentence. They hold text, expressions and each other.
-pub const INLINE_TAGS: &[&str] = &["Strong", "Em", "Underline", "Strike", "Mono", "Link"];
+pub const INLINE_TAGS: &[&str] = &[
+    "Strong",
+    "Em",
+    "Underline",
+    "Strike",
+    "Mono",
+    "Link",
+    "Cite",
+];
 
 /// How a run of text is drawn. More styles may be added.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -130,6 +139,16 @@ impl Runtime {
                     push(out, t, style);
                 }
                 Kind::Expr => push(out, &self.eval(*c, "value", frame).to_text(), style),
+                // A citation: its text, then its number, which is a link to its source. A
+                // source the view does not list gets a question mark and no link.
+                Kind::Element if depth < self.limits.max_inline_depth && cn.tag == "Cite" => {
+                    self.collect_runs(*c, frame, style, depth + 1, out);
+                    let (mark, link) = match self.citation(*c, frame) {
+                        Some((n, _)) => (format!("[{n}]"), Some(*c)),
+                        None => ("[?]".to_string(), None),
+                    };
+                    push(out, &mark, RunStyle { link, ..style });
+                }
                 Kind::Element
                     if depth < self.limits.max_inline_depth
                         && INLINE_TAGS.contains(&cn.tag.as_str()) =>
@@ -140,6 +159,66 @@ impl Runtime {
                 _ => {}
             }
         }
+    }
+}
+
+impl Runtime {
+    /// The view's `Sources`: the first in reading order.
+    pub fn sources_node(&self) -> Option<NodeId> {
+        let doc = &self.doc;
+        (doc.preorder().into_iter()).find(|id| doc.nodes.get(id).is_some_and(|n| n.is("Sources")))
+    }
+
+    /// The items of the view's `Sources`, at most the list limit of them.
+    fn source_items(&self) -> Vec<Value> {
+        let Some(id) = self.sources_node() else {
+            return vec![];
+        };
+        let items = self.eval(id, "items", &Frame::root());
+        let items = items.as_list().unwrap_or(&[]);
+        items.iter().take(self.limits.max_list).cloned().collect()
+    }
+
+    /// The ids of the listed sources in the order they are first cited.
+    fn cited(&self, listed: &[String]) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for id in self.doc.preorder() {
+            if !self.doc.nodes.get(&id).is_some_and(|n| n.is("Cite")) {
+                continue;
+            }
+            let s = self.eval(id, "source", &Frame::root()).to_text();
+            if listed.contains(&s) && !out.contains(&s) {
+                out.push(s);
+            }
+        }
+        out
+    }
+
+    /// The number of a `Cite` mark and the source it points to, or None when the view's
+    /// `Sources` does not list it.
+    pub fn citation(&self, cite: NodeId, frame: &Frame) -> Option<(usize, Value)> {
+        let want = self.eval(cite, "source", frame).to_text();
+        if want.is_empty() {
+            return None;
+        }
+        // A source cited only from inside a loop is numbered where `Sources` lists it.
+        (self.sources().into_iter()).find(|(_, item)| item.field("id").to_text() == want)
+    }
+
+    /// The items of `Sources` as they are listed: cited ones first, by their numbers, then
+    /// the others in their own order, each with its number.
+    pub fn sources(&self) -> Vec<(usize, Value)> {
+        let items = self.source_items();
+        let ids: Vec<String> = items.iter().map(|i| i.field("id").to_text()).collect();
+        let cited = self.cited(&ids);
+        let mut order: Vec<usize> = (cited.iter())
+            .filter_map(|c| ids.iter().position(|i| i == c))
+            .collect();
+        let rest: Vec<usize> = (0..items.len()).filter(|i| !order.contains(i)).collect();
+        order.extend(rest);
+        (order.into_iter().enumerate())
+            .map(|(n, i)| (n + 1, items[i].clone()))
+            .collect()
     }
 }
 
