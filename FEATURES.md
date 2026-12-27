@@ -56,10 +56,14 @@ component.
 
 ## Behaviour
 
-- Declarative actions for state, requests, notifications and opening links.
-- Click, change, submit, load, key, hover, focus and blur events, and timers.
+- Declarative actions for state, requests, notifications and opening links, moving the focus,
+  scrolling an element into sight, and undo and redo of the reader's changes.
+- Click, change, submit, load, key, hover, focus and blur events, timers, and watchers that
+  run actions when a value changes.
+- A `saved` scope the host may keep for each viewer between visits.
 - `If`, `Else` and `For`.
-- Functions for math, text, lists, dates, times and formatting.
+- Functions for math, text, lists, dates, times and formatting, and random numbers from a seed
+  the host gives.
 
 ## Look and tools
 

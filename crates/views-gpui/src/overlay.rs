@@ -41,6 +41,13 @@ impl ViewPane {
         if !effects.is_empty() {
             cx.emit(crate::ViewEvent::Acted(effects.clone()));
         }
+        // The focus moves once the frame has drawn its target (see `keep_focus.rs`).
+        if let Some(node) = effects.iter().rev().find_map(|e| match e {
+            Effect::Focus { node, .. } => Some(*node),
+            _ => None,
+        }) {
+            self.stops.aim = Some(node);
+        }
         self.outbox.extend(
             effects
                 .into_iter()

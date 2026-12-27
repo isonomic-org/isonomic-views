@@ -5,6 +5,7 @@
 | Scope | Who sees it | Saved | Written by |
 | --- | --- | --- | --- |
 | `local` | one viewer | no | actions, binds |
+| `saved` | one viewer | if the host keeps it ([runtime-steps.md](runtime-steps.md)) | actions, binds |
 | `shared` | every viewer, identically | yes, through `SharedStore` | actions, binds |
 | `data` | every viewer | no (host-owned) | read-only |
 
@@ -87,7 +88,9 @@ bounded by the text limit. `Runtime::text` is the runs joined.
 
 `set(path, value)`, `toggle(path)`, `append(path, item)`, `remove(path, index | x => cond)`,
 `reset(path?)`, `query(name, args?, into)`, `call(name, args?, into?)`, `cancel(name)`,
-`open(target)`, `notify(text, tone?)`, `confirm(text | {title, text, ok, cancel, tone})`.
+`open(target)`, `notify(text, tone?)`, `confirm(text | {title, text, ok, cancel, tone})`,
+`focus(key)`, `scrollTo(key)`, `undo()` and `redo()` (the last four in
+[runtime-steps.md](runtime-steps.md), with watchers and random numbers).
 A notification's text is cut to 240 characters (`MAX_NOTICE_CHARS`), and so is a question's
 text; a question's title and its two labels are cut to 40 (`MAX_LABEL_CHARS`), counted in
 characters, each cut ending in an ellipsis. Several actions are separated by `;`. `event` holds the new value in `onChange`.
@@ -197,7 +200,7 @@ another viewer made before it.
 ## The host
 
 `trait Host { data, query, call, query_begin, call_begin, open, image, slot, notify, confirm,
-dialog, time, cancel, contain_overlays }`. Every method denies by default (the two `_begin` methods
+dialog, time, random_seed, saved, save, cancel, contain_overlays }`. Every method denies by default (the two `_begin` methods
 pass on to `query` and `call`, and `cancel` does nothing); `DenyAll` is the default host. Views have
 no network, files, data or images of their own. `FixtureHost` is an in-memory host for tests,
 screenshots and the playground.

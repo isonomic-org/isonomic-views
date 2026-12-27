@@ -196,6 +196,9 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         if c.tag == "Timer" {
             timer::check(n, &mut out);
         }
+        if c.tag == "Watch" {
+            timer::check_watch(doc, n, &mut out);
+        }
         if c.tag == "List" {
             items::check(n, &mut out);
         }

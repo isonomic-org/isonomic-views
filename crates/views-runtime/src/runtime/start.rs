@@ -38,6 +38,7 @@ impl Runtime {
             *self.local_init.borrow_mut() = li;
             self.invalidate("local");
         }
+        self.merge_saved_start(self.eval_root_init(root, "saved"));
         let si = self.eval_root_init(root, "shared");
         if si != *self.shared_init.borrow() {
             self.store.borrow_mut().init(&si);

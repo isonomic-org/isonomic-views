@@ -54,3 +54,21 @@ pub(super) fn check(n: &Node, out: &mut Vec<Diagnostic>) {
             )),
     );
 }
+
+/// `misplaced` on a `Watch` inside a `For`: a watcher there is never shown, so it never runs.
+pub(super) fn check_watch(doc: &views_ir::Doc, n: &Node, out: &mut Vec<Diagnostic>) {
+    if doc
+        .ancestors(n.id)
+        .any(|a| a.tag == "For" || a.tag == "Table")
+    {
+        out.push(
+            Diagnostic::new(
+                "misplaced",
+                Severity::Warning,
+                "a Watch inside a For or a Table never runs",
+            )
+            .on(n)
+            .hint("put it outside the loop and watch the whole list"),
+        );
+    }
+}

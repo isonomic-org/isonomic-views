@@ -9,13 +9,13 @@ use crate::eval::{ErrorKind, EvalError};
 /// The argument counts `name` accepts, or `None` when any count is fine.
 fn counts(name: &str) -> Option<&'static [usize]> {
     Some(match name {
-        "today" | "now" => &[0],
+        "today" | "now" | "random" => &[0],
         "abs" | "floor" | "ceil" | "sqrt" | "len" | "upper" | "lower" | "trim" | "text"
         | "isEmail" | "reverse" | "first" | "last" | "unique" | "keys" | "values" | "year"
-        | "month" | "day" | "weekday" | "compact" | "duration" | "num" => &[1],
+        | "month" | "day" | "weekday" | "compact" | "duration" | "num" | "shuffle" => &[1],
         "round" | "join" | "range" | "number" | "percent" | "formatTime" | "formatDate" => &[1, 2],
         "pow" | "contains" | "startsWith" | "endsWith" | "split" | "merge" | "addDays"
-        | "addMonths" | "daysBetween" | "indexOf" | "repeat" => &[2],
+        | "addMonths" | "daysBetween" | "indexOf" | "repeat" | "randomInt" => &[2],
         "slice" | "padStart" | "padEnd" => &[2, 3],
         "clamp" | "replace" | "plural" => &[3],
         "currency" => &[1, 2, 3],

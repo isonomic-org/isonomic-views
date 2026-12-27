@@ -5,6 +5,24 @@ workspace shares one version.
 
 ## Unreleased
 
+- The `saved` scope (`<View saved={{...}}>`): per-viewer state the host may keep between visits
+  through `Host::saved` and `Host::save`, with writes held for `SAVE_AFTER` and a cap of
+  `MAX_SAVED_BYTES`. A host that refuses makes it like `local`. New: `Runtime::saved`,
+  `Runtime::save_now`, `Runtime::keeps_saved`, `FixtureHost::keeping`
+  (`docs/spec/runtime-steps.md`).
+- `undo()` and `redo()` take back the reader's steps in `local` and `saved`, one press at a
+  time; a host request is a boundary and `shared` is never undone. The pane takes ctrl or cmd
+  with z, and with shift and z or y, outside fields that take typing. New: `Runtime::undo`,
+  `Runtime::redo`, `Runtime::can_undo`, `MAX_UNDO`, `Effect::Undone`.
+- `<Watch value={...} onChange={...} />` runs actions when a value changes, at most once per
+  change; watchers that chase each other stop with `watch-loop`. New: `Runtime::run_watchers`,
+  `MAX_WATCH_ROUNDS`.
+- `focus(key)` and `scrollTo(key)` name an element by its `key`; the pane moves the focus.
+  New: `Effect::Focus`, `Effect::Scroll`, `Runtime::keyed`.
+- `random()`, `randomInt(a, b)` and `shuffle(list)` draw, in actions only, from a generator
+  seeded by `Host::random_seed` (`FixtureHost::with_seed`). In a shown formula they are
+  `random-outside-action`.
+
 - `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
   from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
   carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path

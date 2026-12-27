@@ -135,6 +135,10 @@ pub const CODES: &[(&str, &str)] = &[
     ),
     ("root-not-view", "the root element is not <View>"),
     (
+        "random-outside-action",
+        "random(), randomInt() or shuffle() in a formula the view shows; they only work in an action",
+    ),
+    (
         "secret-in-shared",
         "a password field bound to shared state, which everyone sharing the view sees",
     ),
@@ -185,6 +189,10 @@ pub const CODES: &[(&str, &str)] = &[
     (
         "view-action",
         "a fault in the actions a view declares; it declares none until it is fixed",
+    ),
+    (
+        "watch-loop",
+        "watchers kept changing each other's values; the last one to run was stopped",
     ),
     (
         "wrong-bracket",
