@@ -269,7 +269,7 @@ impl ViewPane {
         self.in_row = self.in_a_row(id);
         let el = self.tagged(&n, class, &theme, frame, window, cx);
         (self.no_select, self.one_line, self.in_row) = outer;
-        el
+        self.revealed(id, el, cx)
     }
 
     fn tagged(

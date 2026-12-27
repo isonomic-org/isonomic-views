@@ -48,6 +48,13 @@ impl ViewPane {
         }) {
             self.stops.aim = Some(node);
         }
+        // What either names is brought into sight once it is laid out (see `reveal.rs`).
+        if let Some(node) = effects.iter().rev().find_map(|e| match e {
+            Effect::Focus { node, .. } | Effect::Scroll { node, .. } => Some(*node),
+            _ => None,
+        }) {
+            self.stops.reveal = Some(node);
+        }
         self.outbox.extend(
             effects
                 .into_iter()

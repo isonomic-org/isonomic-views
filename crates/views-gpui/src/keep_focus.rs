@@ -21,6 +21,12 @@ pub(crate) struct Stops {
     inside: HashSet<StateKey>,
     /// The element `focus(key)` named, to take the focus once this frame has drawn it.
     pub(crate) aim: Option<views_ir::NodeId>,
+    /// The element `scrollTo(key)` or `focus(key)` named, to bring into sight once this
+    /// frame has laid it out (see `reveal.rs`).
+    pub(crate) reveal: Option<views_ir::NodeId>,
+    /// The scroll of the pane, and of each scroll area this frame drew, by node.
+    pub(crate) root: ui::ScrollHandle,
+    pub(crate) areas: Vec<(views_ir::NodeId, ui::ScrollHandle)>,
 }
 
 impl ViewPane {
@@ -40,6 +46,7 @@ impl ViewPane {
     /// Start a frame: the last frame's buttons become the ones to compare with.
     pub(crate) fn stops_begin(&mut self) {
         self.stops.last = std::mem::take(&mut self.stops.order);
+        self.stops.areas.clear();
     }
 
     /// End a frame: if the button with the focus was not drawn, give the focus to the next

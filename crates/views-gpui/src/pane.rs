@@ -465,6 +465,7 @@ impl Render for ViewPane {
         let root = div()
             .id("view")
             .overflow_y_scroll()
+            .track_scroll(&self.stops.root)
             .track_focus(&focus)
             .on_key_down(cx.listener(Self::key_down))
             .on_action(cx.listener(Self::copy_text))

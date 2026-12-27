@@ -35,8 +35,11 @@ kept, the oldest dropped first. Lists the reader did not start (`onLoad`, timers
 `undo()` and `redo()` give `Effect::Undone { back, scopes }`, naming the scopes that changed
 (none when there was nothing to take), for the renderer or the host to announce.
 `Runtime::undo`, `Runtime::redo` and `Runtime::can_undo` do the same from outside. The pane
-takes ctrl or cmd with z to undo, and with shift and z, or y, to redo, unless a field that
-takes typing has the focus: there the keys undo the typing.
+takes cmd with z on macOS, ctrl with z elsewhere, to undo, and the same with shift and z, or
+y, to redo, unless a field that takes typing has the focus: there the keys undo the typing.
+What watchers wrote after a press is part of that press's step, so undoing the press takes
+their writes back too. A watcher whose value the undo changed back sees the change on its next
+look and runs again.
 
 ## Watchers
 
@@ -68,8 +71,10 @@ it as `bad-action`. They give `Effect::Focus { key, node }` and `Effect::Scroll 
 Once the frame has drawn it, the pane gives the focus to the first field that takes typing at
 the element or inside it, or else the first button there; the target then announces itself by
 its own name. A target the frame did not draw, in a closed tab or accordion or a hidden
-branch, takes nothing. The pane does not scroll by itself yet: an app hears `Effect::Scroll`
-through `ViewEvent::Acted`.
+branch, takes nothing. For both actions the pane then brings the element into sight: each
+`ScrollArea` around it, from the innermost out to the pane itself, moves the least that shows
+it, its top first when it is taller than the area. A target the frame did not draw moves
+nothing. An app also hears `Effect::Scroll` through `ViewEvent::Acted`.
 
 ## Random numbers
 

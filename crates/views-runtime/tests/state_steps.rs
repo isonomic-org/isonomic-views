@@ -166,6 +166,44 @@ fn a_refusing_host_makes_saved_like_local() {
     assert_eq!(rt.save_now(), Ok(()));
 }
 
+/// A host that keeps `saved` but refuses the first save.
+#[derive(Default)]
+struct Flaky {
+    tries: std::cell::Cell<u32>,
+    kept: std::cell::RefCell<Option<Value>>,
+}
+
+impl Host for Flaky {
+    fn saved(&self) -> Result<Value, views_runtime::HostError> {
+        Ok(Value::empty_map())
+    }
+
+    fn save(&self, value: &Value) -> Result<(), views_runtime::HostError> {
+        self.tries.set(self.tries.get() + 1);
+        if self.tries.get() == 1 {
+            return Err(views_runtime::HostError::Denied("busy".into()));
+        }
+        *self.kept.borrow_mut() = Some(value.clone());
+        Ok(())
+    }
+}
+
+#[test]
+fn a_save_the_host_refused_is_tried_again() {
+    let host = Rc::new(Flaky::default());
+    let rt = rt_with(NOTES, host.clone());
+    assert!(rt.keeps_saved());
+    press(&rt, 0);
+    assert!(rt.save_now().is_err());
+    assert!(host.kept.borrow().is_none());
+    assert_eq!(rt.save_now(), Ok(()));
+    let kept = host.kept.borrow().clone().unwrap();
+    assert_eq!(num(kept.field("count")), 1.0);
+    // Nothing is left to save after that.
+    assert_eq!(rt.save_now(), Ok(()));
+    assert_eq!(host.tries.get(), 2);
+}
+
 #[test]
 fn saved_is_capped() {
     let src = NOTES.replace(

@@ -113,14 +113,19 @@ impl Runtime {
     /// Send what `saved` holds to the host now, whatever waits: for an app that closes the
     /// view. Nothing is sent when nothing changed or the host keeps nothing.
     pub fn save_now(&self) -> Result<(), HostError> {
-        let value = {
+        let (value, dirty) = {
             let mut s = self.more.saved.borrow_mut();
-            if s.dirty.take().is_none() {
+            let Some(dirty) = s.dirty.take() else {
                 return Ok(());
-            }
-            s.value.clone()
+            };
+            (s.value.clone(), dirty)
         };
-        self.host.save(&value)
+        // A write the host refused is still to be saved: the next call tries again.
+        let saved = self.host.save(&value);
+        if saved.is_err() {
+            self.more.saved.borrow_mut().dirty.get_or_insert(dirty);
+        }
+        saved
     }
 
     /// Whether the host keeps `saved` between visits.

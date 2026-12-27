@@ -11,13 +11,14 @@ workspace shares one version.
   `Runtime::save_now`, `Runtime::keeps_saved`, `FixtureHost::keeping`
   (`docs/spec/runtime-steps.md`).
 - `undo()` and `redo()` take back the reader's steps in `local` and `saved`, one press at a
-  time; a host request is a boundary and `shared` is never undone. The pane takes ctrl or cmd
-  with z, and with shift and z or y, outside fields that take typing. New: `Runtime::undo`,
+  time; a host request is a boundary and `shared` is never undone. The pane takes cmd with z on
+  macOS and ctrl with z elsewhere, and with shift and z or y, outside fields that take typing. New: `Runtime::undo`,
   `Runtime::redo`, `Runtime::can_undo`, `MAX_UNDO`, `Effect::Undone`.
 - `<Watch value={...} onChange={...} />` runs actions when a value changes, at most once per
   change; watchers that chase each other stop with `watch-loop`. New: `Runtime::run_watchers`,
   `MAX_WATCH_ROUNDS`.
-- `focus(key)` and `scrollTo(key)` name an element by its `key`; the pane moves the focus.
+- `focus(key)` and `scrollTo(key)` name an element by its `key`; the pane moves the focus
+  and scrolls the areas around the element, and the pane itself, to show it.
   New: `Effect::Focus`, `Effect::Scroll`, `Runtime::keyed`.
 - `random()`, `randomInt(a, b)` and `shuffle(list)` draw, in actions only, from a generator
   seeded by `Host::random_seed` (`FixtureHost::with_seed`). In a shown formula they are

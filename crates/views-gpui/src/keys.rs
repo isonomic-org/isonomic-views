@@ -68,12 +68,17 @@ impl ViewPane {
             .any(|h| h.contains_focused(window, cx))
     }
 
-    /// Undo or redo the reader's last step with the platform's keys (ctrl or cmd with z,
-    /// with shift or y to redo), unless a field that takes typing has the focus: there the
+    /// Undo or redo the reader's last step with the platform's keys (cmd with z on macOS, ctrl
+    /// with z elsewhere, with shift or y to redo), unless a field that takes typing has the focus: there the
     /// keys undo the typing. Whether a step was taken.
     fn undo_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let (k, m) = (ev.keystroke.key.as_str(), ev.keystroke.modifiers);
-        let cmd = m.control || m.platform;
+        // On macOS the keys are cmd with z; elsewhere ctrl with z.
+        let cmd = if cfg!(target_os = "macos") {
+            m.platform && !m.control
+        } else {
+            m.control
+        };
         let back = match (k, m.shift) {
             ("z", false) => true,
             ("z", true) | ("y", false) => false,

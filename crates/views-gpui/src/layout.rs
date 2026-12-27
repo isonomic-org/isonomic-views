@@ -180,6 +180,7 @@ impl ViewPane {
             Some("both") => area.flex().items_start().overflow_scroll().child(content),
             _ => {
                 let h = crate::scroll_keys::handle(&eid, window, cx);
+                self.stops.areas.push((id, h.clone()));
                 crate::scroll_keys::chained(area.overflow_y_scroll(), content, h, cx)
             }
         };
