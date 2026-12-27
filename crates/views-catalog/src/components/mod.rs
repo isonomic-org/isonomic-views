@@ -7,6 +7,7 @@ mod agent;
 mod choice;
 mod control;
 mod data_views;
+mod drawing;
 mod facts;
 mod figures;
 mod files;
@@ -27,6 +28,8 @@ use choice::*;
 use control::*;
 pub use data_views::WEEK_STARTS;
 use data_views::*;
+pub use drawing::MARKS;
+use drawing::*;
 use facts::*;
 use figures::*;
 use files::*;
@@ -74,6 +77,7 @@ pub static COMPONENTS: &[Component] = &[
     TEXT,
     MARKDOWN,
     CODE,
+    MATH,
     BADGE,
     KBD,
     STRONG,
@@ -128,6 +132,16 @@ pub static COMPONENTS: &[Component] = &[
     PROGRESS,
     PROGRESS_RING,
     CHART,
+    DRAWING,
+    RECT,
+    CIRCLE,
+    LINE,
+    PATH,
+    CAPTION,
+    GROUP,
+    DIAGRAM,
+    NODE,
+    EDGE,
     ICON,
     AVATAR,
     IMAGE,

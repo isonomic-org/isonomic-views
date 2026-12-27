@@ -29,6 +29,10 @@ impl ViewPane {
             cx.stop_propagation();
             return;
         }
+        // Nothing in the view took Escape: the app that holds it may take the focus back.
+        if ev.keystroke.key == "escape" && !self.modal_open() {
+            cx.emit(crate::ViewEvent::Escaped);
+        }
         if self.select_all_key(ev, window, cx) || self.undo_key(ev, window, cx) {
             cx.stop_propagation();
             return;

@@ -1,0 +1,17 @@
+<View version="0.1" title="Sign-up flow" local={{ picked: "" }}>
+  <Col class="gap-3 p-4">
+    <Heading level={2}>How sign-up works</Heading>
+    <Diagram label="Sign-up flow">
+      <Node id="form" label="Sign-up form" tone="accent" onClick={set(local.picked, "form")} />
+      <Node id="check" label="Check email" onClick={set(local.picked, "check")} />
+      <Node id="ok" label="Account ready" tone="success" />
+      <Node id="retry" label="Try again" tone="warning" />
+      <Edge from="form" to="check" />
+      <Edge from="check" to="ok" label="valid" />
+      <Edge from="check" to="retry" label="invalid" />
+      <Edge from="retry" to="form" dashed />
+    </Diagram>
+    <Diagram kind="sequence" label="Messages when a person signs up" nodes={[{id: "app", label: "App"}, {id: "server", label: "Server"}, {id: "mail", label: "Mail"}]} edges={[{from: "app", to: "server", label: "create account"}, {from: "server", to: "mail", label: "send code"}, {from: "server", to: "app", label: "created"}]} />
+    <Text>{local.picked == "" ? "Press a step to read about it." : "Picked: " + local.picked}</Text>
+  </Col>
+</View>

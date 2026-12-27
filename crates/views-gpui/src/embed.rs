@@ -6,7 +6,7 @@
 //!
 //! See `docs/integration.md` for the whole surface and a worked example.
 
-use ui::{Context, EventEmitter};
+use ui::{Context, EventEmitter, Window};
 use views_runtime::{Effect, Value};
 
 use crate::ViewPane;
@@ -19,6 +19,10 @@ pub enum ViewEvent {
     /// answered question). What they did, in order: state set, host requests and how they
     /// went, requests taken for later, notifications, questions and errors.
     Acted(Vec<Effect>),
+    /// Escape was pressed in the view and nothing in it took the key (no tooltip, popup or
+    /// dialog to close). An app that holds the view as a block of its own, in a grid or a
+    /// document, moves the focus back out to that block.
+    Escaped,
 }
 
 impl EventEmitter<ViewEvent> for ViewPane {}
@@ -68,5 +72,24 @@ impl ViewPane {
     /// [`Runtime::set_request_timeout`](views_runtime::Runtime::set_request_timeout).
     pub fn set_request_timeout(&mut self, seconds: Option<f64>) {
         self.rt.set_request_timeout(seconds);
+    }
+
+    /// Move the keyboard's focus into the view: to its first control, or its last when
+    /// `last`, as an app does when Tab (or Shift-Tab) reaches the block that holds the view.
+    /// Tab and Shift-Tab then move through the view's controls and on to the app's, in one
+    /// order. False when the view has nothing to focus.
+    pub fn focus_into(&mut self, last: bool, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let pane = self.focus.get_or_insert_with(|| cx.focus_handle()).clone();
+        window.focus(&pane, cx);
+        if last {
+            window.focus_prev(cx);
+        } else {
+            window.focus_next(cx);
+        }
+        let landed = pane.contains_focused(window, cx) && !pane.is_focused(window);
+        if !landed {
+            window.blur(cx);
+        }
+        landed
     }
 }

@@ -15,7 +15,7 @@ Part of [catalog.md](catalog.md).
   function and action signature, class pattern, token, the icon count, the limits and the
   diagnostic codes, without descriptions, the icon list or examples. It stays under
   `SHORT_GUIDE_BUDGET` (24 KB) and the long form with the corpus examples under `GUIDE_BUDGET`
-  (96 KB); a test of the xtask crate holds both.
+  (112 KB); a test of the xtask crate holds both.
 
 `cargo xtask guide` writes the long and short guides, the schema and the icon list to
 `target/generated`. They are not committed (each is over the 20 KB file limit);
