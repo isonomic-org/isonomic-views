@@ -1,0 +1,11 @@
+<View version="0.1" title="Setup guide" local={{ step: 2, page: 4, picked: ["install"] }}>
+  <Breadcrumb items={["Handbook", "Guides", "Setup", "Install", "On a laptop"]} onSelect={set(local.page, 1)} />
+  <Steps bind={local.step} clickable vertical steps={[{title: "Download", state: "done"}, {title: "Install", description: "Run the installer and follow it."}, {title: "Sign in", state: "error", description: "The code has run out."}, "Invite your team"]} />
+  <Facts density="spacious" items={[{label: "Version", value: "4.2"}, {label: "Size", value: "120 MB"}, {label: "Needs", value: "A recent system with 4 GB of memory"}]}>
+    <Fact label="Licence"><Link to="doc:licence">Read the licence</Link></Fact>
+  </Facts>
+  <Tree label="Topics" bind={local.picked} multiple open={["setup"]} items={[{id: "setup", label: "Setup", children: [{id: "install", label: "Install"}, {id: "update", label: "Update"}]}, {id: "use", label: "Use", children: [{id: "views", label: "Views"}, {id: "state", label: "State", disabled: true}]}]} />
+  <Text>Most installs finish in under five minutes<Cite source="survey" />; an update takes less<Cite source="survey" />.</Text>
+  <Pagination bind={local.page} total={40} compact />
+  <Sources title="Where these come from" items={[{id: "survey", title: "Install survey, spring", to: "doc:survey"}, {id: "notes", title: "Release notes"}]} />
+</View>

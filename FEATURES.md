@@ -21,6 +21,7 @@ component.
 
 - Headings, paragraphs, inline styles and links, Markdown, lists, code, badges and key caps.
 - Selecting and copying text, cutting it after a number of lines, and expandable text.
+- Labelled facts, and citations numbered by first use with a list of sources.
 
 ## Media
 
@@ -55,6 +56,7 @@ component.
 - Bar, line, area, pie, donut and scatter charts and sparklines, with several series and a
   legend.
 - Stats, progress bars and progress rings.
+- Pagination, steps, breadcrumbs and trees that open, close and select.
 
 ## Behaviour
 

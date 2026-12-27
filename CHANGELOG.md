@@ -18,7 +18,12 @@ workspace shares one version.
   `maxSize` and `multiple`; a later answer goes to `Runtime::files_chosen` or
   `ViewPane::files_chosen`. New: `FixtureHost::with_files`, `FixtureHost::handed`,
   `MAX_FILE_BYTES`, `MAX_FILES`, `takes`, `size_text`, and the code `limit-file`.
-
+- New components: `Pagination`, `Steps`, `Breadcrumb` and `Tree` for moving through content;
+  `Facts` with `Fact` rows for labelled values; and `Cite` marks with a `Sources` list, numbered
+  by first use (`docs/spec/renderer-navigation.md`). `Runtime::citation`, `Runtime::sources` and
+  `Runtime::sources_node` give the numbers; `STEPS_STATES` lists the states of a step. The
+  validator reports a `Fact` outside `Facts`, a `Cite` inside a link, a cited source that is not
+  listed, and a second `Sources`. The JSON Schema's size budget is now 320 KB.
 - `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
   from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
   carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path
