@@ -114,6 +114,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("cancel", "Cancel"),
     ("copied", "Copied to the clipboard"),
     ("show_more", "Show more"),
+    ("show_less", "Show less"),
     ("pick.day", "Pick a day"),
     ("pick.month", "Pick a month"),
     ("pick.year_before", "Year before"),

@@ -18,7 +18,7 @@ use ui::{
     div, px,
 };
 use views_ir::NodeId;
-use views_runtime::{ChartData, FORMATS, Frame, Value, format_or_text, offered_colors};
+use views_runtime::{ChartData, FORMATS, Frame, Value, format_or_text_in, offered_colors};
 
 use crate::{
     ViewPane,
@@ -67,7 +67,9 @@ impl ViewPane {
             .filter(|f| FORMATS.contains(&f.as_str()));
         if x_format.is_some() && kind != "scatter" {
             data.labels = (rows.iter())
-                .map(|r| format_or_text(&r.field(&x), x_format.as_deref()))
+                .map(|r| {
+                    format_or_text_in(&r.field(&x), x_format.as_deref(), &crate::reader::locale())
+                })
                 .collect();
         }
         let tidied = views_runtime::tidy(&mut data, &rows, &kind);
@@ -143,7 +145,7 @@ impl ViewPane {
             }
         }
         if empty {
-            note = NO_DATA.into();
+            note = crate::reader::word("chart.empty").to_string();
         }
         self.note(id, frame, &note);
         let legend = legend && !empty;
@@ -164,7 +166,9 @@ impl ViewPane {
             _ => Mark::Bars,
         };
         let fmt = format.clone();
-        let value_text = move |v: f64| format_or_text(&Value::Num(v), fmt.as_deref());
+        let value_text = move |v: f64| {
+            format_or_text_in(&Value::Num(v), fmt.as_deref(), &crate::reader::locale())
+        };
         // A chart with no data shows the empty state; a sparkline or an xs chart is too
         // small for one and says so in a line.
         let chart = if empty && !spark && h >= views_catalog::size_px("sm") {
@@ -178,10 +182,16 @@ impl ViewPane {
                 .flex()
                 .items_center()
                 .overflow_hidden()
-                .child(self.auto_empty(id, frame, NO_DATA.into(), icon, cx))
+                .child(self.auto_empty(
+                    id,
+                    frame,
+                    crate::reader::word("chart.empty").to_string(),
+                    icon,
+                    cx,
+                ))
                 .into_any_element()
         } else if empty || all_hidden {
-            let text = if empty { NO_DATA } else { ALL_HIDDEN };
+            let text = crate::reader::word(if empty { "chart.empty" } else { "chart.hidden" });
             div()
                 .size_full()
                 .flex()
@@ -221,10 +231,6 @@ impl ViewPane {
     }
 }
 
-/// What a chart with nothing to draw shows.
-const NO_DATA: &str = "No data";
-/// What a chart shows when the reader hid every series in its legend.
-const ALL_HIDDEN: &str = "Every series is hidden. Press one in the legend to show it.";
 /// The hint of the warning on records a chart cannot draw.
 const DATA_HINT: &str = "give each record a number in the y field (and in x, for a scatter \
                          chart); a pie takes no value below zero";

@@ -28,9 +28,6 @@ const NAMES: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
-/// What the button says while no month is picked and the view gives no placeholder.
-const PICK: &str = "Pick a month";
-
 /// The years a month can be written in.
 const YEARS: std::ops::RangeInclusive<i64> = 1..=9999;
 
@@ -102,7 +99,7 @@ impl ViewPane {
             Some(m) => month_name(m),
             None => self
                 .s(id, "placeholder", frame)
-                .unwrap_or_else(|| PICK.to_string()),
+                .unwrap_or_else(|| crate::reader::word("pick.month").to_string()),
         };
         let disabled = self.flag(id, "disabled", frame);
         // Read aloud, the button says what the field is and the month it holds.
@@ -232,7 +229,7 @@ impl ViewPane {
                     .ghost()
                     .small()
                     .icon(back)
-                    .accessibility_label("Year before")
+                    .accessibility_label(crate::reader::word("pick.year_before"))
                     .disabled(!reach(year - 1))
                     .on_click(on(MonthPart::Earlier)),
             )
@@ -242,7 +239,7 @@ impl ViewPane {
                     .ghost()
                     .small()
                     .icon(forward)
-                    .accessibility_label("Year after")
+                    .accessibility_label(crate::reader::word("pick.year_after"))
                     .disabled(!reach(year + 1))
                     .on_click(on(MonthPart::Later)),
             );
@@ -275,7 +272,7 @@ impl ViewPane {
                 Button::new(part(self, MonthPart::Clear))
                     .ghost()
                     .small()
-                    .label("Clear")
+                    .label(crate::reader::word("clear"))
                     .on_click(on(MonthPart::Clear)),
             );
         }

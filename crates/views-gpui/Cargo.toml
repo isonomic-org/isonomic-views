@@ -436,3 +436,7 @@ harness = false
 [[test]]
 name = "quick_features"
 harness = false
+
+[[test]]
+name = "host_context"
+harness = false

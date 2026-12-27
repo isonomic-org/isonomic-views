@@ -14,7 +14,7 @@ use ui::{
     fill, point, px, size,
 };
 use views_runtime::{
-    ChartData, Value, extent, format_or_text, span_extent, spans, tick_text, ticks,
+    ChartData, Value, extent, format_or_text_in, span_extent, spans, tick_text, ticks,
 };
 
 use crate::style;
@@ -120,7 +120,7 @@ pub(crate) fn plot(
 /// A tick's text: through the chart's format when it has one.
 fn axis_text(v: f64, ticks: &[f64], format: Option<&str>) -> String {
     match format {
-        Some(f) => format_or_text(&Value::Num(v), Some(f)),
+        Some(f) => format_or_text_in(&Value::Num(v), Some(f), &crate::reader::locale()),
         None => tick_text(v, ticks),
     }
 }
@@ -407,7 +407,9 @@ impl Plot {
 
     /// The tooltip's title and rows (color, name, value) for `hit`.
     pub(crate) fn tip(&self, hit: &Hit) -> (String, Vec<(Hsla, String, String)>) {
-        let text = |v: f64, f: Option<&str>| format_or_text(&Value::Num(v), f);
+        let text = |v: f64, f: Option<&str>| {
+            format_or_text_in(&Value::Num(v), f, &crate::reader::locale())
+        };
         let fmt = self.format.as_deref();
         if self.mark == Mark::Dots {
             let Some(&(s, _)) = hit.dots.first() else {

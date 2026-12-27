@@ -174,6 +174,8 @@ pub struct ViewPane {
     pub(crate) watching: Option<Option<views_runtime::ListenerId>>,
     frames: u64,
     pub(crate) build_us: u64,
+    /// The presentation the host's context asked for last (see `follow_host.rs`).
+    pub(crate) host_asked: Option<crate::follow_host::Asked>,
 }
 
 impl ViewPane {
@@ -265,6 +267,7 @@ impl ViewPane {
             visits: Default::default(),
             frames: 0,
             build_us: 0,
+            host_asked: None,
         }
     }
 
@@ -353,6 +356,7 @@ impl Render for ViewPane {
         self.took(loaded, cx);
         let ticked = self.rt.tick();
         self.took(ticked, cx);
+        self.follow_host(cx);
         self.show_overlays(window, cx);
         self.enter_dialog(window, cx);
         self.watch_shared(cx);
