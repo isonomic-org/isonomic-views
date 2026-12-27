@@ -1,0 +1,9 @@
+```view
+<View version="0.1" local={{ email: true, push: true, digest: "Daily" }}>
+  <Col class="gap-3">
+    <Switch bind={local.email} label="Email notifications" description="Sent to your work address." />
+    <Switch bind={local.push} label="Push notifications" />
+    <Select bind={local.digest} label="Digest" options={["Daily", "Weekly", "Monthly"]} />
+  </Col>
+</View>
+```

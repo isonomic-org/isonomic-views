@@ -1,0 +1,12 @@
+```view
+<View version="0.1" local={{ asking: false }}>
+  <Button onClick={set(local.asking, true)}>Delete project</Button>
+  <Dialog bind={local.asking} title="Delete the project?">
+    <Text>Everything in it goes too.</Text>
+    <DialogFooter>
+      <Button variant="ghost" onClick={set(local.asking, false)}>Keep it</Button>
+      <Button variant="danger" onClick={set(local.asking, false); notify("Project deleted", "info")}>Delete</Button>
+    </DialogFooter>
+  </Dialog>
+</View>
+```

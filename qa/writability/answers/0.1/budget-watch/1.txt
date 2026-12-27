@@ -1,0 +1,5 @@
+<View version="0.1" title="Budget" local={{ spent: 320 }}>
+  <Watch value={local.spent > 500} onChange={notify(event ? "You are over the budget." : "Back under the budget.", event ? "warning" : "info")} />
+  <NumberInput bind={local.spent} prefix="$" step={10} label="Spent" />
+  <Progress value={min(100, local.spent / 500 * 100)} label="Of the 500 dollar budget" />
+</View>

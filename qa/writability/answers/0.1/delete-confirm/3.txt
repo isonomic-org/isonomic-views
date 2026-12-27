@@ -1,0 +1,11 @@
+This asks before it deletes:
+
+<View version="0.1" local={{ open: false }}>
+  <Button variant="outline" onClick={set(local.open, true)}>Delete</Button>
+  <Dialog bind={local.open} title="Are you sure?">
+    <DialogFooter>
+      <Button onClick={set(local.open, false)}>No</Button>
+      <Button variant="danger" onClick={set(local.open, false)}>Yes, delete</Button>
+    </DialogFooter>
+  </Dialog>
+</View>

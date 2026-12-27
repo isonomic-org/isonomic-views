@@ -70,6 +70,8 @@ impl ViewPane {
                 // Drawn by the component they are part of, in place of a prop. A watcher
                 // draws nothing: the runtime looks at it each frame.
                 (Kind::Element, "Title" | "Label" | "DialogFooter" | "Watch") => {}
+                // A template draws nothing where it is declared, only where it is used.
+                (Kind::Element, "Define") => {}
                 // A timer draws nothing; naming it to the runtime keeps it running.
                 (Kind::Element, "Timer") => self.rt.timer(id, frame),
                 _ => out.push((id, self.element(id, frame, window, cx))),

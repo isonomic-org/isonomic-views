@@ -1,0 +1,6 @@
+<View version="0.1">
+  <Card>
+    <Image asset="lake" alt="Mountain lake" />
+    <Text size="sm">A quiet lake high in the hills.</Text>
+  </Card>
+</View>

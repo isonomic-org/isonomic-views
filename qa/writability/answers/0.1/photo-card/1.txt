@@ -1,0 +1,6 @@
+<View version="0.1">
+  <Card>
+    <Image asset="lake" alt="A still mountain lake below snowy peaks" ratio="16/9" />
+    <Text>Lake at first light.</Text>
+  </Card>
+</View>
