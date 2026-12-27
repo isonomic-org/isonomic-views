@@ -1,0 +1,13 @@
+Sure, here it is.
+
+<View version="0.1" title="List" local={{ items: [], text: "", next: 1 }}>
+  <Card title="Shopping list">
+    <For each={local.items} as="x" key={x.id}>
+      <Checkbox bind={x.done} label={x.name} />
+    </For>
+    <Row class="gap-2">
+      <TextField bind={local.text} label="What to buy" />
+      <Button onClick={append(local.items, {id: local.next, name: local.text, done: false}); set(local.next, local.next + 1); reset(local.text)}>Add</Button>
+    </Row>
+  </Card>
+</View>

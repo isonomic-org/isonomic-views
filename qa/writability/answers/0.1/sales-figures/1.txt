@@ -1,0 +1,7 @@
+<View version="0.1" title="Sales">
+  <Grid cols={3} class="gap-3">
+    <Card><Stat label="Revenue" value={currency(48200, "USD", 0)} /></Card>
+    <Card><Stat label="Orders" value={number(1210)} /></Card>
+    <Card><Stat label="Average order" value={currency(39.8)} /></Card>
+  </Grid>
+</View>

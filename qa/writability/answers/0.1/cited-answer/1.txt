@@ -1,0 +1,4 @@
+<View version="0.1" title="Shipping">
+  <Text>Most parcels arrive within three days<Cite source="ship" />, and returns are free for thirty days<Cite source="returns" />.</Text>
+  <Sources items={[{id: "ship", title: "Shipping policy", to: "doc:shipping"}, {id: "returns", title: "Returns policy", to: "doc:returns"}]} />
+</View>

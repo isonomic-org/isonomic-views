@@ -1,0 +1,7 @@
+```view
+<View version="0.1">
+  <Card title="Recent orders">
+    <Table rows={[{customer: "A. Ruiz", amount: 120, status: "Paid"}, {customer: "S. Okafor", amount: 75, status: "Pending"}, {customer: "L. Wei", amount: 310, status: "Paid"}, {customer: "N. Haddad", amount: 42, status: "Refunded"}, {customer: "J. Berg", amount: 90, status: "Paid"}]} />
+  </Card>
+</View>
+```

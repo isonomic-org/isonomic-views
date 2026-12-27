@@ -1,0 +1,13 @@
+<View version="0.1" title="Bars" local={{ bars: [{name: "A", h: 20}, {name: "B", h: 35}, {name: "C", h: 10}] }}>
+  <Drawing viewBox="0 0 100 50" label="Three bars">
+    <For each={local.bars} as="b" index="i" key={b.name}>
+      <Rect x={10 + i * 25} y={40 - b.h} width={15} height={b.h} fill="chart-1" label={b.name} />
+      <Caption x={17.5 + i * 25} y={47} anchor="middle">{b.name}</Caption>
+    </For>
+    <Line x1={5} y1={40} x2={85} y2={40} stroke="gray" />
+    <Group x={92} y={8}>
+      <Circle cx={0} cy={0} r={4} fill="none" stroke="gray" />
+      <Path d="M -2 0 L 2 0 M 0 -2 L 2 0 L 0 2" stroke="accent" />
+    </Group>
+  </Drawing>
+</View>

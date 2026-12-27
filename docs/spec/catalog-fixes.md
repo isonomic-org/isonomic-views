@@ -25,6 +25,26 @@ the source backwards. `Fix::as_edit(src)` turns one into a find-and-replace `Edi
 `Artifact::apply_edits`: the text under the span, widened a character at a time until it occurs
 once in the source, and the replacement with the same context.
 
+## Repairs
+
+`repair(src)` makes the safe repairs to a source that has fully arrived and gives the new
+source with one `repaired` diagnostic (severity info) for each repair, in order, so a model
+learns what it got wrong. Each step reads the source the step before left, so two repairs never
+conflict, and repairing twice changes nothing more. The steps:
+
+1. The view is taken out of the prose or fence around it, when the source holds exactly one
+   view (see [mixed output](mixed-output.md)).
+2. A tag written as a well-known alias (`ALIASES`: `VStack` for `Col`, `P` for `Text`,
+   `Img` for `Image` and so on) is renamed, in both tags, when no component has that name.
+3. The certain fixes above are applied, except a near value for a `bad-value`: a value is
+   never guessed.
+4. A prop no component has and no name is near is removed, unless it starts with `on`:
+   dropping a misspelt event would hide that nothing runs.
+5. A tag or formula cut off at the end is dropped, and the tags still open are closed.
+
+Anything else stays as it is and keeps its error. Repairs are for a finished source; while a
+view streams the parser already closes what is open and holds back what is cut off.
+
 ## Content rules
 
 Warnings, so the view is still drawn; each says what a screen reader would read without the

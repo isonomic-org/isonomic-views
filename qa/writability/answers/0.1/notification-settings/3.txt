@@ -1,0 +1,5 @@
+<View version="0.1" local={{ email: false, push: false, digest: "Never" }}>
+  <Switch bind={local.email} label="By email" />
+  <Switch bind={local.push} label="On this device" />
+  <Select bind={local.digest} label="Summary" options={["Never", "Daily", "Weekly"]} />
+</View>

@@ -125,7 +125,8 @@ impl Grow {
     /// place. `None`: nothing was changed, and this state must be dropped.
     pub(crate) fn advance(&mut self, src: &str, doc: &mut Doc, lim: &Limits) -> Option<Vec<Patch>> {
         let (cut, _) = build::source_cut(src, lim);
-        if cut < self.parser.len() {
+        // A template changes what is lowered far from where the source grows: re-parse.
+        if cut < self.parser.len() || src[..cut].contains("<Define") {
             return None;
         }
         self.parser.advance(&src[..cut]);

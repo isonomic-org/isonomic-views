@@ -1,0 +1,9 @@
+<View version="0.1" local={{ name: "", email: "" }}>
+  <Card title="Join">
+    <Form onSubmit={notify("Signed up", "success")}>
+      <TextField bind={local.name} label="Name" required />
+      <TextField bind={local.email} label="Email" type="email" required />
+      <Button type="submit">Send</Button>
+    </Form>
+  </Card>
+</View>

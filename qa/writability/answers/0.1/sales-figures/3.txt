@@ -1,0 +1,10 @@
+Three figures:
+```xml
+<View version="0.1" title="Figures">
+  <Grid cols={3} class="gap-4">
+    <Card><Stat label="Revenue" value={currency(48200, "USD", 0)} /></Card>
+    <Card><Stat label="Orders" value="1,210" /></Card>
+    <Card><Stat label="Average order" value={currency(39.8, "USD")} /></Card>
+  </Grid>
+</View>
+```

@@ -1,0 +1,25 @@
+<View version="0.1" title="Photo review" local={{ tiles: true, filters: ["Outdoor"], slide: 0, open: null, details: false, shots: [{asset: "harbour", alt: "Harbour at dawn"}, {asset: "dunes", alt: "Dunes at noon"}, {asset: "forest", alt: "Forest at night"}] }}>
+  <Row justify="between">
+    <Toggle bind={local.tiles} label="Show as tiles" />
+    <Button variant="ghost" onClick={set(local.details, true)}>Details</Button>
+  </Row>
+  <ToggleGroup bind={local.filters} label="Filters" multiple={true} options={["Indoor", "Outdoor", "Night"]} />
+  <If when={local.tiles}>
+    <Gallery label="Photos" items={local.shots} columns={3} bind={local.open} />
+  </If>
+  <Else>
+    <Carousel label="Photos" bind={local.slide}>
+      <For each={local.shots} as="s" key={s.asset}>
+        <Image asset={s.asset} alt={s.alt} ratio="16/9" />
+      </For>
+    </Carousel>
+  </Else>
+  <Split height="sm">
+    <SplitPane label="Notes"><Text>Three photos from the first visit.</Text></SplitPane>
+    <SplitPane label="Comments"><Text tone="muted">No comments yet.</Text></SplitPane>
+  </Split>
+  <Sheet bind={local.details} title="Details">
+    <Text>Taken in November.</Text>
+    <Button onClick={set(local.details, false)}>Close</Button>
+  </Sheet>
+</View>

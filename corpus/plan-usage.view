@@ -1,0 +1,18 @@
+<View version="0.1" title="Plan usage" local={{ seats: 12, used: 9, storage: 41, projects: 7 }}>
+  <Define name="Meter" params="caption used total unit">
+    <Card>
+      <Col class="gap-2">
+        <Stat label={caption} value={used + " of " + total + " " + unit} />
+        <Progress value={used / total * 100} label={caption} />
+      </Col>
+    </Card>
+  </Define>
+  <Col class="gap-4 p-4">
+    <Heading>Plan usage</Heading>
+    <Grid cols={3} class="gap-3">
+      <Meter caption="Seats" used={local.used} total={local.seats} unit="seats" />
+      <Meter caption="Storage" used={local.storage} total={100} unit="GB" />
+      <Meter caption="Projects" used={local.projects} total={10} unit="projects" />
+    </Grid>
+  </Col>
+</View>

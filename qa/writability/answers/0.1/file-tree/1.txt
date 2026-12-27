@@ -1,0 +1,4 @@
+<View version="0.1" title="Files" local={{ file: null }}>
+  <Tree label="Project files" bind={local.file} open={["Docs"]} items={[{label: "Docs", children: ["guide.md", "notes.md"]}, {label: "Src", children: ["main.rs"]}]} />
+  <Text tone="muted">{local.file == null ? "Pick a file." : "Picked " + local.file}</Text>
+</View>

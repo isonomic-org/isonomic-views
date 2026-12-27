@@ -37,7 +37,9 @@ fn chunks<'a>(src: &'a str, rng: &mut Rng, max: usize) -> Vec<&'a str> {
 /// source never changes a node's key while it is written, so streaming never needs a full
 /// re-parse and never removes or moves a node.
 fn check(name: &str, src: &str, lim: Limits, rng: &mut Rng, max: usize) {
-    check_with(name, src, lim, rng, max, true);
+    // A template changes nodes far from where the source grows, so it is re-parsed in full.
+    let strict = !src.contains("<Define");
+    check_with(name, src, lim, rng, max, strict);
 }
 
 fn check_with(name: &str, src: &str, lim: Limits, rng: &mut Rng, max: usize, strict: bool) {

@@ -1,0 +1,3 @@
+<View version="0.1" title="December" local={{ month: "2026-12" }}>
+  <Calendar bind={local.month} weekStart="monday" events={[{date: "2026-12-04", title: "Team lunch", tone: "info"}, {date: "2026-12-25", title: "Holiday", tone: "success"}]} />
+</View>

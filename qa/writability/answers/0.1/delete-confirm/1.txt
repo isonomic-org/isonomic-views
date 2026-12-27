@@ -1,0 +1,9 @@
+<View version="0.1" local={{ open: false }}>
+  <Button variant="danger" onClick={set(local.open, true)}>Delete</Button>
+  <Dialog bind={local.open} title="Delete this file?" description="This cannot be undone.">
+    <DialogFooter>
+      <Button onClick={set(local.open, false)}>Cancel</Button>
+      <Button variant="danger" onClick={set(local.open, false); notify("Deleted", "success")}>Delete</Button>
+    </DialogFooter>
+  </Dialog>
+</View>

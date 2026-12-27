@@ -28,6 +28,12 @@ fn fixes(src: &str, doc: &Doc, n: &Node, d: &Diagnostic) -> Vec<Fix> {
     let head = head(src, doc, n);
     match d.code.as_str() {
         "unknown-component" => {
+            // A template used before its `Define` is moved, not renamed to a near component.
+            let defined = (doc.nodes.values())
+                .any(|o| o.is("Define") && o.prop("name") == Some(n.tag.as_str()));
+            if defined {
+                return vec![];
+            }
             let Some(to) = closest(&n.tag, COMPONENTS.iter().map(|c| c.tag)) else {
                 return vec![];
             };
@@ -191,7 +197,7 @@ fn call(src: &str, region: Span, name: &str) -> Option<Span> {
 
 /// The two fixes that rename the element `n` to `to`: its opening tag's name and, when it has
 /// one, its closing tag's.
-fn rename_tag(src: &str, n: &Node, to: &str) -> Vec<Fix> {
+pub(crate) fn rename_tag(src: &str, n: &Node, to: &str) -> Vec<Fix> {
     let tag = n.tag.as_str();
     let open = n.span.start + 1;
     if src.get(open..open + tag.len()) != Some(tag) || !src[..open].ends_with('<') {

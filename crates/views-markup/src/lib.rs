@@ -10,10 +10,12 @@
 //!
 //! [`Stream`] parses a source that grows at the end without scanning the settled part again.
 
+mod envelope;
 mod lex;
 mod scan;
 mod stream;
 
+pub use envelope::{Envelope, Piece, split as split_message, views_in};
 pub use lex::line_col;
 pub use stream::{Cut, Stream, parse, unclosed};
 
