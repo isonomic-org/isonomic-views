@@ -1,4 +1,4 @@
-<View version="0.1" title="Trip to Lisbon" local={{ plan: null, picked: null }} actions={[
+<View version="0.1" title="Trip to Lisbon" local={{ plan: null, picked: null, next: null }} actions={[
   {name: "book", label: "Book this flight", values: {flight: "text"}},
   {name: "plan", label: "Use this plan", values: {plan: "text"}}
 ]}>
@@ -19,5 +19,10 @@
       {label: "Alfama", reason: "Walkable to the sights, and quiet at night", confidence: "high"},
       {label: "Baixa", reason: "Central, with more rooms to choose from", confidence: "medium"}
     ]} onAccept={set(local.plan, event.label); call("plan", {plan: event.label})} />
+    <FollowUps items={[
+      "Find a room in Alfama",
+      "What is the weather in June?",
+      {title: "Make a day plan", prompt: "Make a plan for my first day in Lisbon"}
+    ]} onSelect={set(local.next, event)} />
   </Col>
 </View>

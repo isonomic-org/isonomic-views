@@ -24,7 +24,7 @@ mod view_actions;
 use serde::Serialize;
 
 pub use classes::{PATTERNS, PLACES, Utility, at_width, parse_class, resolve_class};
-pub use components::{COMPONENTS, CONFIDENCE, CONVERSATION, STEP_STATES, TRACKS};
+pub use components::{COMPONENTS, CONFIDENCE, CONVERSATION, STEP_STATES, TRACKS, WEEK_STARTS};
 pub use guide::{authoring_guide, authoring_guide_in, tier_guide};
 pub use guide_short::{GUIDE_BUDGET, SHORT_GUIDE_BUDGET, authoring_guide_short};
 pub use icons::{COMMON_ICONS, icon_hint, icons, is_icon, suggest_icons};

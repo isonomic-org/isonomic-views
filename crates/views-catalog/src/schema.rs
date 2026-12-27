@@ -20,6 +20,9 @@ pub fn json_schema() -> Value {
     defs.insert("text".into(), json!({"type": "string"}));
     // One shared list: the icon set is large, and several props take an icon.
     defs.insert("icon".into(), json!({"enum": icons::icons()}));
+    // So are the tones and the palette, which many props take.
+    defs.insert("tone".into(), json!({"enum": tokens::TONES}));
+    defs.insert("color".into(), json!({"enum": tokens::PALETTE}));
     // The props every element accepts are written once and referred to from each component.
     for p in UNIVERSAL {
         defs.insert(p.name.into(), prop_schema(p.ty, p.literal_only, p.doc));
@@ -130,8 +133,8 @@ fn prop_schema(ty: Type, literal_only: bool, doc: &str) -> Value {
         Type::Number => json!({"type": "number"}),
         Type::Bool => json!({"type": "boolean"}),
         Type::Enum(v) => json!({"enum": v}),
-        Type::Tone => json!({"enum": tokens::TONES}),
-        Type::Color => json!({"enum": tokens::PALETTE}),
+        Type::Tone => json!({"$ref": "#/$defs/tone"}),
+        Type::Color => json!({"$ref": "#/$defs/color"}),
         Type::Icon => json!({"$ref": "#/$defs/icon"}),
         Type::Date => json!({"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}),
         Type::List | Type::Record | Type::Any | Type::Bind(_) | Type::Action => Value::Null,

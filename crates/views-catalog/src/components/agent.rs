@@ -106,3 +106,34 @@ pub const RESULT_CAROUSEL: Component = Component {
     ],
     example: "<ResultCarousel title=\"Flights\" items={data.flights} onAction={set(local.picked, event)} />",
 };
+
+pub const FOLLOW_UPS: Component = Component {
+    tag: "FollowUps",
+    category: C::Display,
+    role: "list",
+    children: Children::None,
+    parent: None,
+    doc: "Short next questions or requests as chips in a row that wraps; pressing one runs \
+          onSelect with its text, which is usually the next thing the reader says. Only in a view \
+          written in a conversation. Use it under an answer, 2 to 5 of them, each a few words.",
+    props: &[
+        p(
+            "title",
+            Text,
+            "A line above the chips, which also names the list.",
+        ),
+        p(
+            "items",
+            List,
+            "Texts, or records {title, prompt}: `prompt` is the text sent when it is longer \
+             than the title. At most 6 are shown.",
+        )
+        .required(),
+        p(
+            "onSelect",
+            Action,
+            "Actions to run when a chip is pressed; `event` is the text to send.",
+        ),
+    ],
+    example: "<FollowUps items={[\"Compare the two plans\", \"What does it cost a year?\"]} onSelect={set(local.next, event)} />",
+};

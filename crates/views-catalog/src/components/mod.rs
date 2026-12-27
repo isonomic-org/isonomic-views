@@ -6,6 +6,7 @@
 mod agent;
 mod choice;
 mod control;
+mod data_views;
 mod figures;
 mod form;
 mod inline;
@@ -20,6 +21,8 @@ use agent::*;
 pub use agent::{CONFIDENCE, STEP_STATES};
 use choice::*;
 use control::*;
+pub use data_views::WEEK_STARTS;
+use data_views::*;
 use figures::*;
 use form::*;
 use inline::*;
@@ -32,7 +35,8 @@ use picker::*;
 use table::*;
 
 /// The agent components only the conversation tier admits, in guide order.
-pub static CONVERSATION: &[Component] = &[STEP_TRAIL, RECOMMENDATION_CARD, RESULT_CAROUSEL];
+pub static CONVERSATION: &[Component] =
+    &[STEP_TRAIL, RECOMMENDATION_CARD, RESULT_CAROUSEL, FOLLOW_UPS];
 
 /// Every component of the base tier, in guide order.
 pub static COMPONENTS: &[Component] = &[
@@ -95,6 +99,9 @@ pub static COMPONENTS: &[Component] = &[
     TABLE,
     COLUMN,
     LIST,
+    TIMELINE,
+    CALENDAR,
+    BOARD,
     PROGRESS,
     PROGRESS_RING,
     CHART,

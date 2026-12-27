@@ -5,6 +5,14 @@ workspace shares one version.
 
 ## Unreleased
 
+- `Timeline`, `Calendar` and `Board` in the catalog (`docs/spec/renderer-data-views.md`): a
+  timeline draws events on a line, a calendar shows a month with events on their days and steps
+  between months (kept in `bind`), and a board shows cards in columns that a reader moves by
+  dragging or with Alt and the arrows, writing `bind` and running `onMove`. `FollowUps` joins
+  the conversation tier: chips that run `onSelect` with the text to send. New:
+  `WEEK_STARTS`. The corpus gains views for each, and `stock-editor`, a table edited in place.
+  The schema defines the tones and the palette once (`$defs/tone`, `$defs/color`); its size
+  budget is 320 KB.
 - `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
   from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
   carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path

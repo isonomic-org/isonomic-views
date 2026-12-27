@@ -10,7 +10,7 @@ Components: layout (View, Row, Col, Grid, Card, Tabs + Tab, Accordion + Section,
 Spacer, ScrollArea + Sticky, Stack, Dialog, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
 Strike, Mono, Link); input (Form, Field, Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
-RadioGroup, Rating, Combobox, DatePicker, TimePicker, MonthPicker, TagInput); display (Stat (a dash for null, a number delta with an arrow, a sparkline inside), Table, Column, List, Progress (moves while null), ProgressRing, Chart (bar, line, area, pie, donut, scatter, sparkline; one series or several, stacked, legend; value and x formats; series colors), Icon, Avatar,
+RadioGroup, Rating, Combobox, DatePicker, TimePicker, MonthPicker, TagInput); display (Stat (a dash for null, a number delta with an arrow, a sparkline inside), Table, Column, List, Timeline, Calendar, Board, Progress (moves while null), ProgressRing, Chart (bar, line, area, pie, donut, scatter, sparkline; one series or several, stacked, legend; value and x formats; series colors), Icon, Avatar,
 Image, Callout, Tooltip, Skeleton, Spinner, Slot); control (If, Else, For, Timer). `Tab` and `Section` are child tags of
 Tabs and Accordion. `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal
@@ -203,7 +203,8 @@ names from `suggest_icons` (the closest spelling, then names sharing a word, so 
 
 - `json_schema()`: JSON Schema (2020-12) for the tree form of a view, one definition per
   component. Literal props are typed; expressions are `{"$expr": "..."}`. The props every element
-  accepts are defined once (`$defs/class`, `$defs/key`) and referred to from each component.
+  accepts, the icons, the tones and the palette are defined once (`$defs/class`, `key`,
+  `icon`, `tone`, `color`) and referred to.
 - `authoring_guide(examples)`: plain text for a model: rules, every component and prop,
   functions, actions, class utilities, tokens, limits, the diagnostic codes with their
   meanings, and examples from the corpus.
