@@ -16,6 +16,7 @@ impl Runtime {
     pub(crate) fn writable(&self, path: &[String]) -> Result<(), String> {
         let root = match path.first().map(String::as_str) {
             Some("local") => self.local.borrow().clone(),
+            Some("saved") => self.saved_value(),
             Some("shared") => self.store.borrow().get(),
             _ => {
                 return Err(format!(

@@ -85,6 +85,11 @@ pub const VIEW: Component = Component {
             "Starting per-viewer state, not saved: local={{ tab: \"a\" }}.",
         ),
         p(
+            "saved",
+            Record,
+            "Starting per-viewer state the host may keep between visits: saved={{ theme: \"light\" }}. A host that keeps nothing makes it like local.",
+        ),
+        p(
             "shared",
             Record,
             "Starting shared state, saved with the view and the same for every viewer.",

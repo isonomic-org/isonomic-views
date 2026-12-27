@@ -137,6 +137,10 @@ pub const CODES: &[(&str, &str)] = &[
         "outside-tier",
         "a component the host's tier does not admit, such as an agent component outside a conversation",
     ),
+    (
+        "random-outside-action",
+        "random(), randomInt() or shuffle() in a formula the view shows; they only work in an action",
+    ),
     ("root-not-view", "the root element is not <View>"),
     (
         "secret-in-shared",
@@ -189,6 +193,10 @@ pub const CODES: &[(&str, &str)] = &[
     (
         "view-action",
         "a fault in the actions a view declares; it declares none until it is fixed",
+    ),
+    (
+        "watch-loop",
+        "watchers kept changing each other's values; the last one to run was stopped",
     ),
     (
         "wrong-bracket",

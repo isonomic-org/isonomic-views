@@ -17,7 +17,7 @@ Area specs:
 | Formula language | [spec/expressions.md](spec/expressions.md) | views-expr |
 | Markup and the streaming parser | [spec/markup.md](spec/markup.md) | views-markup |
 | Node map, IDs, patches, limits | [spec/ir.md](spec/ir.md) | views-ir |
-| State, bindings, actions, host | [spec/runtime.md](spec/runtime.md), [spec/runtime-time.md](spec/runtime-time.md), [spec/runtime-requests.md](spec/runtime-requests.md), [spec/runtime-shared.md](spec/runtime-shared.md) | views-runtime |
+| State, bindings, actions, host | [spec/runtime.md](spec/runtime.md), [spec/runtime-time.md](spec/runtime-time.md), [spec/runtime-requests.md](spec/runtime-requests.md), [spec/runtime-shared.md](spec/runtime-shared.md), [spec/runtime-steps.md](spec/runtime-steps.md) | views-runtime |
 | Pointer and keyboard events | [spec/runtime-events.md](spec/runtime-events.md) | views-runtime |
 | Forms | [spec/runtime-forms.md](spec/runtime-forms.md) | views-runtime |
 | Catalog, schema, guide, validator | [spec/catalog.md](spec/catalog.md), [spec/catalog-tiers.md](spec/catalog-tiers.md), [spec/catalog-panes.md](spec/catalog-panes.md), [spec/catalog-validator.md](spec/catalog-validator.md), [spec/catalog-generated.md](spec/catalog-generated.md) | views-catalog, views-artifacts |
