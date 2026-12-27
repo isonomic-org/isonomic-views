@@ -43,8 +43,9 @@ its month; each day is a cell named by its full date and its events ("Tuesday, N
 `columns` are texts or records `{key, label}`, each key once; a blank key is left out. The
 cards are `bind` when there is one, else `cards`. A card's column is its `group` field
 (`column` unless `group` names another field), without spaces around it; a card whose group is
-no column is not shown. Only the first `max_list` cards are drawn, but a move writes the
-whole list back, so no card is lost.
+no column is not shown. Only the first `max_list` cards are drawn. A move works on the
+whole list; when that list is longer than `max_list` it cannot be written, so the move is not
+made and no card is lost.
 Cards keep their order in the list. Each column is headed by its label and its count, and a
 column with no cards shows `empty` ("No cards"). A column grows to 600 pixels and then scrolls;
 the board scrolls sideways when its columns need more room than the pane gives.

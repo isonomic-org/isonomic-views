@@ -11,9 +11,10 @@ mod field_support;
 mod runner;
 
 use field_support::*;
+use std::rc::Rc;
 use ui::{ElementId, test::TestWindowExt};
 use views_expr::{Value, parse_date};
-use views_runtime::{FixtureHost, Tier};
+use views_runtime::Tier;
 
 fn text(v: &str) -> Value {
     Value::str(v)
@@ -172,27 +173,31 @@ fn a_dragged_card_lands_where_it_is_dropped() {
     assert!(s.local("moved").to_text().starts_with("a>doing@"));
 }
 
-const LONG_BOARD: &str = r#"<View version="0.1" shared={{ tasks: [] }}>
-  <Board columns={["todo", "doing"]} bind={shared.tasks} />
+const LONG_BOARD: &str = r#"<View version="0.1" local={{ moved: null }}>
+  <Board columns={["todo", "doing"]} bind={shared.tasks} onMove={set(local.moved, event.to)} />
 </View>"#;
 
-fn a_move_keeps_the_cards_past_the_list_limit() {
-    let mut s = Shown::with_limits(LONG_BOARD, views_gpui::Limits::default().with_max_list(3));
+/// Another viewer left more cards in the shared list than this pane may draw: a move must not
+/// write back only the cards drawn.
+fn a_move_never_drops_the_cards_past_the_list_limit() {
     let card = |id: &str| {
         Value::empty_map()
             .with_path(&["id"], text(id))
             .with_path(&["title"], text(id))
             .with_path(&["column"], text("todo"))
     };
-    s.set(
-        "shared.tasks",
-        Value::list(["a", "b", "c", "d"].map(card).to_vec()),
-    );
+    let store = MemoryStore::handle();
+    let tasks = Value::list(["a", "b", "c", "d"].map(card).to_vec());
+    store.borrow_mut().set(&["tasks".to_string()], tasks);
+    let limits = views_gpui::Limits::default().with_max_list(3);
+    let host = Rc::new(FixtureHost::default());
+    let mut s = Shown::open_in(LONG_BOARD, host, store, limits, 600.);
     let first = part(&mut s, "Board", 0, "bdk0_");
     click(&mut s, first);
     s.window(|w, cx| w.press("alt-right", cx));
     s.frames();
-    assert_eq!(order(&mut s), ["a:doing", "b:todo", "c:todo", "d:todo"]);
+    assert_eq!(order(&mut s), ["a:todo", "b:todo", "c:todo", "d:todo"]);
+    assert_eq!(s.local("moved"), Value::Null);
 }
 
 const FOLLOW: &str = r#"<View version="0.1" local={{ next: null }}>
@@ -244,8 +249,8 @@ fn main() {
                 a_dragged_card_lands_where_it_is_dropped,
             ),
             (
-                "a_move_keeps_the_cards_past_the_list_limit",
-                a_move_keeps_the_cards_past_the_list_limit,
+                "a_move_never_drops_the_cards_past_the_list_limit",
+                a_move_never_drops_the_cards_past_the_list_limit,
             ),
             (
                 "follow_ups_send_their_text_in_a_conversation",

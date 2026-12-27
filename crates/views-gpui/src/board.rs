@@ -85,10 +85,11 @@ impl ViewPane {
             .unwrap_or_else(|| GROUP.to_string())
     }
 
-    /// Write a move and tell the view of it.
+    /// Write a move and tell the view of it. A move whose list cannot be written (one longer
+    /// than `max_list`, say) is not made, and `onMove` does not run.
     fn board_moved(&mut self, id: NodeId, frame: &Frame, m: Moved, cx: &mut Context<Self>) {
-        if self.rt.has(id, "bind") {
-            let _ = self.rt.write_bind(id, frame, Value::list(m.cards));
+        if self.rt.has(id, "bind") && self.rt.write_bind(id, frame, Value::list(m.cards)).is_err() {
+            return;
         }
         self.fire(id, "onMove", frame, m.event, cx);
     }
