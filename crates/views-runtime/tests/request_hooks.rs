@@ -13,7 +13,7 @@ const SRC: &str = r#"<View local={{ log: [], n: 0 }}>
   <Button onClick={call("save"); append(local.log, "after")} onSuccess={append(local.log, "ok")} onError={append(local.log, "error: " + event)}>Save</Button>
   <Button onClick={call("nope"); append(local.log, "after")} onSuccess={append(local.log, "ok")} onError={append(local.log, "error: " + event)}>Fail</Button>
   <Button onClick={call("slow")} onSuccess={append(local.log, "ok"); call("nope")} onError={append(local.log, "error")}>Slow</Button>
-  <Button onClick={set(local.n, 1)} onSuccess={append(local.log, "ok")}>Plain</Button>
+  <Button onClick={set(local.n, 1)} onHover={call("slow")} onSuccess={append(local.log, "ok")}>Plain</Button>
   <Form onSubmit={call("save", event)} onSuccess={append(local.log, "sent")}><Button type="submit">Send</Button></Form>
 </View>"#;
 
@@ -95,6 +95,19 @@ fn a_later_answer_runs_the_hook_and_the_node_is_busy_until_then() {
 fn a_list_without_a_request_runs_no_hook() {
     let rt = rt();
     press(&rt, 3);
+    assert!(log(&rt).is_empty());
+}
+
+#[test]
+fn a_hover_request_runs_no_hook_and_leaves_the_button_free() {
+    let rt = rt();
+    let b = node(&rt, "Button", 3);
+    let eff = rt.dispatch(b, "onHover", &Frame::root(), Value::Bool(true));
+    let Some(Effect::Waiting { ticket, .. }) = eff.first() else {
+        panic!("{eff:?}");
+    };
+    assert!(!rt.busy(b, &Frame::root()));
+    rt.settle(*ticket, Ok(Value::Null));
     assert!(log(&rt).is_empty());
 }
 

@@ -27,11 +27,12 @@ in the template, not to the row: taking the row out of the list leaves the reque
 and its answer runs the rest in that row's frame.
 
 A node's `onSuccess` and `onError` actions (on a `Button` or a `Form`) run when the last
-`query` or `call` of one of its lists ends: `onSuccess` once that request succeeded and the
+`query` or `call` of its press (`onClick`) or submit (`onSubmit`) ends: `onSuccess` once that request succeeded and the
 rest of the list has run (after `settle` when the answer came later), `onError` when it
 failed, at once, later or by a timeout, with the message as `event`. A list with no request
 runs neither, nor does one that stops for a `confirm`, one whose request was cancelled, or
-the hooks' own requests. While a request that a node's list started waits, the node is busy
+a request from another list (`onHover`, the hooks themselves). While a request that a node's
+press or submit started waits, the node is busy
 (`Runtime::busy(id, frame)`): a busy `Button` shows its spinner and takes no press.
 
 The read-only `request` scope holds, for the latest request of each name, `pending` (true or

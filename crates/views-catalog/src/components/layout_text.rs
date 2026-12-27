@@ -40,12 +40,12 @@ pub(crate) const READ_ONLY: Prop = p(
 pub(crate) const ON_SUCCESS: Prop = p(
     "onSuccess",
     Action,
-    "Runs once the actions that made a query or call are done and the last request succeeded.",
+    "Runs once the press or submit that made a query or call is done and its last request succeeded.",
 );
 pub(crate) const ON_ERROR: Prop = p(
     "onError",
     Action,
-    "Runs when a query or call these actions made fails; `event` is the message.",
+    "Runs when a query or call the press or submit made fails; `event` is the message.",
 );
 pub(crate) const ON_CHANGE: Prop = p(
     "onChange",
