@@ -6,11 +6,13 @@
 mod agent;
 mod choice;
 mod control;
+mod facts;
 mod figures;
 mod form;
 mod inline;
 mod input_display;
 mod layout_text;
+mod nav;
 mod overlay;
 mod panes;
 mod picker;
@@ -21,6 +23,7 @@ use agent::*;
 pub use agent::{CONFIDENCE, STEP_STATES};
 use choice::*;
 use control::*;
+use facts::*;
 use figures::*;
 use form::*;
 use inline::*;
@@ -28,6 +31,8 @@ pub(crate) use input_display::RATIOS;
 use input_display::*;
 pub use layout_text::TRACKS;
 use layout_text::*;
+pub use nav::STEPS_STATES;
+use nav::*;
 use overlay::*;
 use panes::*;
 use picker::*;
@@ -71,6 +76,7 @@ pub static COMPONENTS: &[Component] = &[
     STRIKE,
     MONO,
     LINK,
+    CITE,
     FORM,
     FIELD,
     BUTTON,
@@ -102,6 +108,13 @@ pub static COMPONENTS: &[Component] = &[
     TABLE,
     COLUMN,
     LIST,
+    FACTS,
+    FACT,
+    SOURCES,
+    PAGINATION,
+    STEPS,
+    BREADCRUMB,
+    TREE,
     PROGRESS,
     PROGRESS_RING,
     CHART,

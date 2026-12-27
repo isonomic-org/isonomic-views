@@ -34,6 +34,7 @@ const SRC: &str = r#"<View version="0.1" local={{ bold: false, align: "left", sh
   <Button onClick={set(local.open, true)}>Filters</Button>
   <Sheet bind={local.open} title="Filters" onClose={set(local.closed, local.closed + 1)}>
     <Text>Inside</Text>
+    <Button>Apply</Button>
   </Sheet>
 </View>"#;
 
@@ -231,6 +232,16 @@ fn a_sheet_opens_from_its_value_and_closes_on_escape() {
     assert_eq!(open(&mut s), 0);
 }
 
+/// Given a `Button` inside an open `Sheet`, when drawn, then it keeps its natural width at the
+/// start of the sheet, as it does in a `Dialog`, instead of stretching across it.
+fn a_button_in_a_sheet_keeps_its_width() {
+    let mut s = Shown::new();
+    s.open_button();
+    let b = s.window(|window, _| window.find_by_label("Apply").bounds());
+    let w = f32::from(b.size.width);
+    assert!(w > 0.0 && w < 200.0, "the button keeps its width, not {w}");
+}
+
 const TESTS: &[(&str, fn())] = &[
     (
         "a_toggle_writes_its_value_and_shows_it_pressed",
@@ -251,6 +262,10 @@ const TESTS: &[(&str, fn())] = &[
     (
         "a_sheet_opens_from_its_value_and_closes_on_escape",
         a_sheet_opens_from_its_value_and_closes_on_escape,
+    ),
+    (
+        "a_button_in_a_sheet_keeps_its_width",
+        a_button_in_a_sheet_keeps_its_width,
     ),
 ];
 

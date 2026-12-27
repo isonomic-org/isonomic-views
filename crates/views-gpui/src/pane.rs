@@ -48,6 +48,7 @@ pub(crate) enum Slot {
     /// A one-time code, the number of its digits, and the digits last bound to it.
     Code(Entity<ui::component::input::OtpState>, usize, String),
     Part(crate::parts::Part),
+    Tree(Entity<ui::component::tree::TreeState>, crate::tree::Made),
 }
 
 pub(crate) struct Held {

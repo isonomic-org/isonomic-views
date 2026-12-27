@@ -216,21 +216,23 @@ impl ViewPane {
             let (l, f) = (*l, frame.clone());
             let focus = self.link_focus(&key, l, cx);
             el = el.child(
-                div()
-                    .id(self.eid_as(&format!("lk{i}-"), id, frame))
-                    .absolute()
-                    .size_0()
-                    .track_focus(&focus)
-                    .on_key_down(cx.listener(move |this, ev: &KeyDownEvent, _, cx| {
-                        let m = ev.keystroke.modifiers;
-                        if ev.keystroke.key == "enter"
-                            && !(m.control || m.alt || m.platform || m.shift)
-                        {
-                            cx.stop_propagation();
-                            this.follow(l, &f, cx);
-                            cx.notify();
-                        }
-                    })),
+                self.cite_named(
+                    l,
+                    frame,
+                    div().id(self.eid_as(&format!("lk{i}-"), id, frame)),
+                )
+                .absolute()
+                .size_0()
+                .track_focus(&focus)
+                .on_key_down(cx.listener(move |this, ev: &KeyDownEvent, _, cx| {
+                    let m = ev.keystroke.modifiers;
+                    if ev.keystroke.key == "enter" && !(m.control || m.alt || m.platform || m.shift)
+                    {
+                        cx.stop_propagation();
+                        this.follow(l, &f, cx);
+                        cx.notify();
+                    }
+                })),
             );
         }
         el.on_mouse_move(cx.listener(move |this, ev: &MouseMoveEvent, _, cx| {
@@ -303,7 +305,9 @@ impl ViewPane {
     /// What a click on a link does: its `onClick` actions, or else the host opens `to`
     /// as the `open(to)` action would, a refusal included.
     pub(crate) fn follow(&mut self, link: NodeId, frame: &Frame, cx: &mut Context<Self>) {
-        if self.rt.has(link, "onClick") {
+        if self.rt.doc().node(link).is_some_and(|n| n.is("Cite")) {
+            self.follow_cite(link, frame, cx);
+        } else if self.rt.has(link, "onClick") {
             self.fire(link, "onClick", frame, Value::Null, cx);
         } else if let Some(to) = self.s(link, "to", frame) {
             let effects = self.rt.open_link(link, "to", &to);

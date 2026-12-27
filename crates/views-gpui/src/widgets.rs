@@ -82,6 +82,7 @@ const COLUMNS: &[&str] = &[
     "Sticky",
     "ScrollArea",
     "Dialog",
+    "Sheet",
     "Popover",
 ];
 
