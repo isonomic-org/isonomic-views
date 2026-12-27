@@ -90,7 +90,8 @@ bounded by the text limit. `Runtime::text` is the runs joined.
 `reset(path?)`, `query(name, args?, into)`, `call(name, args?, into?)`, `cancel(name)`,
 `open(target)`, `notify(text, tone?)`, `confirm(text | {title, text, ok, cancel, tone})`,
 `focus(key)`, `scrollTo(key)`, `undo()` and `redo()` (the last four in
-[runtime-steps.md](runtime-steps.md), with watchers and random numbers).
+[runtime-steps.md](runtime-steps.md), with watchers and random numbers), and `copy(text)`,
+`download(name, text)`, `print()` and `ask(text, context?)`.
 A notification's text is cut to 240 characters (`MAX_NOTICE_CHARS`), and so is a question's
 text; a question's title and its two labels are cut to 40 (`MAX_LABEL_CHARS`), counted in
 characters, each cut ending in an ellipsis. Several actions are separated by `;`. `event` holds the new value in `onChange`.
@@ -161,6 +162,47 @@ a time: a list that asks while one is open is an error and runs nothing further.
 
 `query`, `call`, `cancel` and the `request` scope are in [runtime-requests.md](runtime-requests.md).
 
+`copy`, `download`, `print` and `ask` hand something out through the host, and only from a
+press of the reader: a list started through one of `PRESSES` (`onClick`, `onSubmit`,
+`onRowClick`, `onAccept`, `onAction`, `onOpen`). On load, from a timer, on a hover, a focus, a
+key or a change, or after waiting for a late answer, each is a refused host request
+(`Effect::Host { ok: false }` and an `action` warning) that never reaches the host; the
+validator reports it as `bad-action`. Each asks the host, which denies by default:
+
+- `copy(text)` asks `Host::copy`; granted, it gives `Effect::Copy { text }` and the renderer
+  writes the clipboard. An empty text or one over `MAX_COPY_CHARS` (1,000,000) characters is
+  an error, not cut.
+- `download(name, text)` gives the host a `Download` (`Host::download`): the name through
+  `file_name` (the part after the last `/` or `\`, without control characters and
+  `: * ? " < > |`, trimmed of dots and spaces, at most `MAX_FILE_NAME_CHARS` (120), and
+  `download.txt` when nothing is left) and the text, at most `MAX_DOWNLOAD_CHARS` (5,000,000).
+  The host asks the reader where to save it.
+- `print()` asks `Host::print` to print the view.
+- `ask(text, context?)` gives the host a `Message` (`Host::message`): the trimmed text, at
+  most `MAX_MESSAGE_CHARS` (4,000), and only the context the view attaches, written out in at
+  most `MAX_CONTEXT_CHARS` (16,000). Nothing else of the view's state goes with it. The host
+  may show the message to the reader before it is sent, and should when it was built from
+  data. A host with no conversation denies it.
+
+`download`, `print` and `ask` count as host requests for the rate caps.
+
+## Files
+
+A `FileInput` asks `Host::pick_files` when the reader presses it or drops files on it
+(`Runtime::pick_files(id, frame, dropped)`). The `FilePick` carries a ticket, the declared
+types (`accept`, a list or a text split at commas: extensions such as `.pdf`, types such as
+`text/csv`, kinds such as `image/*`), the largest size (`maxSize`, at most and by default
+`MAX_FILE_BYTES`, 100 MB), whether it takes several (`multiple`, at most `MAX_FILES`, 20) and
+what was dropped, for the host alone. The host answers with a list of `{name, size, type,
+asset}`, at once (`Reply::Now`) or later through `Runtime::files_chosen(ticket, answer)`; a
+pick of a node that left the view, or that a newer pick of the node replaced, is ignored.
+The runtime keeps a file only with an asset and a size, of a declared type and not over the
+size, cleans its name as `download` does, and stores `{name, size, type, asset}` at `bind` (the
+list with `multiple`, else the first file), then runs `onChange` with it. A file it does not
+keep is a `limit-file` warning naming it; nothing kept leaves the value as it was. A refusal
+is a `host-denied` warning. A disabled input asks nothing. The view never sees a path or
+the bytes: the asset names the file for the host's own requests.
+
 `Runtime::load()` runs the root's `onLoad` list, once in the life of a runtime: not before the
 root's opening tag has fully arrived (the root has a child or is closed), and never again for
 later streaming or edits. A root without the prop counts as loaded at that same moment.
@@ -200,7 +242,7 @@ another viewer made before it.
 ## The host
 
 `trait Host { data, query, call, query_begin, call_begin, open, image, slot, notify, confirm,
-dialog, time, random_seed, saved, save, cancel, contain_overlays }`. Every method denies by default (the two `_begin` methods
+dialog, copy, download, print, message, pick_files, time, random_seed, saved, save, cancel, contain_overlays }`. Every method denies by default (the two `_begin` methods
 pass on to `query` and `call`, and `cancel` does nothing); `DenyAll` is the default host. Views have
 no network, files, data or images of their own. `FixtureHost` is an in-memory host for tests,
 screenshots and the playground.

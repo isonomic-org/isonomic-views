@@ -66,7 +66,7 @@ impl ViewPane {
                         out.push((id, self.cut_note(id, frame, all, cx)));
                     }
                 }
-                (Kind::Element, "Dialog") => self.dialog_met(id, frame),
+                (Kind::Element, "Dialog" | "Sheet") => self.dialog_met(id, frame),
                 // Drawn by the component they are part of, in place of a prop. A watcher
                 // draws nothing: the runtime looks at it each frame.
                 (Kind::Element, "Title" | "Label" | "DialogFooter" | "Watch") => {}

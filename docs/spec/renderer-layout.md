@@ -24,7 +24,7 @@ Fields (text, number, select, date and time pickers, tags, sliders, radio groups
 width of a column and share the width of a row equally, so a field beside a button takes what
 the button leaves; a field with a width class (`w-64`) keeps that width in a row too. Buttons,
 links, the openers of a `Menu` and a `Popover`, and toggles (`Checkbox`, `Switch`,
-`SegmentedControl`, `Rating`, `ColorPicker`, `CodeInput`) keep their natural size: in a
+`SegmentedControl`, `Rating`, `ColorPicker`, `CodeInput`, `FileInput`) keep their natural size: in a
 container that stacks its children (`View`, `Col`, `Card`, `Tab`, `Section`, `Form`, `Sticky`,
 `ScrollArea`, `Dialog` and a `Popover`'s body) they stand at the start. The container is the
 one that draws the control's box, past `If`, `Else` and `For`, which draw nothing of their

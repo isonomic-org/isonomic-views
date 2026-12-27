@@ -153,6 +153,17 @@ pub(super) fn check(n: &Node, prop: &str, src: &str, vars: &[String], out: &mut 
                 .hint("move it to a button's onClick"),
             );
         }
+        if !views_runtime::PRESSES.contains(&prop)
+            && matches!(name.as_str(), "copy" | "download" | "print" | "ask")
+        {
+            out.push(
+                bad(
+                    n,
+                    format!("{prop}: {name}() runs only when the reader presses something"),
+                )
+                .hint("move it to the onClick of a button"),
+            );
+        }
         if name == "confirm" && i + 1 == seq.len() {
             out.push(
                 Diagnostic::new(

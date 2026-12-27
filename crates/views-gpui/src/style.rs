@@ -414,6 +414,11 @@ pub fn fallback_icon() -> IconName {
     IconName::Square
 }
 
+/// The icon on the button of a `FileInput`.
+pub fn upload_icon() -> IconName {
+    icon("upload").unwrap_or_else(fallback_icon)
+}
+
 /// The icon on the button that takes a tag out of a list.
 pub fn remove_icon() -> IconName {
     IconName::Close

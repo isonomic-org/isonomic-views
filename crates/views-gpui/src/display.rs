@@ -221,6 +221,9 @@ impl ViewPane {
                 .into_any_element()
             }
             "Image" => self.image_el(id, frame, cx),
+            "Carousel" => self.carousel_el(id, frame, window, cx),
+            "Gallery" => self.gallery_el(id, frame, cx),
+            "Split" => self.split_el(id, frame, window, cx),
             "Callout" => self.callout(id, frame, cx),
             "Tooltip" => {
                 let kids = self.kids(id, frame, window, cx);

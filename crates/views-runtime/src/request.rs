@@ -94,6 +94,8 @@ pub(crate) struct Seen {
 pub(crate) struct Requests {
     pub next: u64,
     pub waiting: Vec<Waiting>,
+    /// `FileInput` picks the host took for later: the node and its loop instance.
+    pub picks: BTreeMap<u64, (NodeId, Frame)>,
     pub seen: BTreeMap<String, Seen>,
     /// Seconds of host time after which a waiting request fails; none by default.
     pub timeout: Option<f64>,
