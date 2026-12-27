@@ -30,14 +30,55 @@ fn records_without_a_number_are_left_out_and_counted() {
         rec("e", Value::Num(-2.0)),
     ];
     let mut d = chart_data(&rows, "k", &Value::str("v"));
-    let t = tidy(&mut d, &rows, "bar");
+    let t = tidy(&mut d, &rows, "pie");
     assert_eq!(d.labels, ["a", "e"]);
-    assert_eq!(d.series[0].values, [Some(1.0), Some(-2.0)]);
     assert_eq!(t.skipped, 3);
     assert_eq!(
         t.problem().as_deref(),
-        Some("3 records without a number left out")
+        Some("3 records without a number left out; 1 slice below zero drawn as nothing")
     );
+}
+
+/// Null and missing values are gaps a bar, line, area or heat map chart keeps in place; text
+/// that is no number is still left out.
+#[test]
+fn nulls_are_gaps_in_place() {
+    let rows = vec![
+        rec("a", Value::Num(1.0)),
+        rec("b", Value::Null),
+        rec("c", Value::str("x")),
+        keyless("d"),
+        rec("e", Value::Num(-2.0)),
+    ];
+    for kind in ["bar", "line", "area", "heatmap"] {
+        let mut d = chart_data(&rows, "k", &Value::str("v"));
+        let t = tidy(&mut d, &rows, kind);
+        assert_eq!(d.labels, ["a", "b", "d", "e"], "{kind}");
+        assert_eq!(d.series[0].values, [Some(1.0), None, None, Some(-2.0)]);
+        assert_eq!(
+            t.problem().as_deref(),
+            Some("1 record without a number left out")
+        );
+    }
+    // Only gaps is nothing to draw.
+    let blank = vec![rec("a", Value::Null), keyless("b")];
+    let mut d = chart_data(&blank, "k", &Value::str("v"));
+    tidy(&mut d, &blank, "line");
+    assert!(chart_is_empty(&d, "line"));
+}
+
+#[test]
+fn radar_radial_and_funnel_values_below_zero_are_nothing() {
+    let rows = vec![rec("a", Value::Num(3.0)), rec("b", Value::Num(-1.0))];
+    for kind in ["radar", "radial", "funnel"] {
+        let mut d = chart_data(&rows, "k", &Value::str("v"));
+        let t = tidy(&mut d, &rows, kind);
+        assert_eq!(d.series[0].values, [Some(3.0), Some(0.0)]);
+        assert_eq!(
+            t.problem().as_deref(),
+            Some("1 value below zero drawn as nothing")
+        );
+    }
 }
 
 #[test]

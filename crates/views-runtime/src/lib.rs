@@ -18,6 +18,8 @@ mod aim;
 mod ask;
 mod branch;
 mod chart;
+mod chart_sample;
+mod chart_text;
 mod chart_tidy;
 mod checked;
 mod clock;
@@ -66,7 +68,9 @@ pub use branch::Chain;
 pub use chart::{
     ChartData, Series, chart_data, extent, series_of, span_extent, spans, tick_text, ticks,
 };
-pub use chart_tidy::{MAX_SLICES, OTHER, Tidied, chart_is_empty, nearest, sizes_of, tidy};
+pub use chart_sample::{MAX_CHART_RECORDS, MAX_DOTS, MAX_POINTS, downsample};
+pub use chart_text::{NO_VALUE, chart_kind_name, chart_point, chart_summary};
+pub use chart_tidy::{GAPPED, MAX_SLICES, OTHER, Tidied, chart_is_empty, nearest, sizes_of, tidy};
 pub use clock::{MAX_TIMERS, MIN_TIMER_SECONDS, Time};
 pub use colors::{PALETTE, PICKER_COLORS, offered_colors, picked_color};
 pub use figures::{
