@@ -105,7 +105,7 @@ pub use saved::{MAX_SAVED_BYTES, SAVE_AFTER};
 pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};
 pub use sync::{MAX_CLOCK, Stamp, SyncedStore, Write, WriteKind};
-pub use table::{Page, Sort, order, page, page_text};
+pub use table::{Page, Sort, order, page, page_text, page_text_in};
 pub use table_cells::{Total, cell, cell_text, cell_text_in, filter_text, keeps};
 pub use views_expr::Value;
 pub use watchers::{MAX_WATCH_ROUNDS, ON_CHANGE, WATCH};

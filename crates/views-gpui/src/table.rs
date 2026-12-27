@@ -353,7 +353,8 @@ impl ViewPane {
                 },
             ));
         }
-        let range = views_runtime::page_text(&page, order.len());
+        let of = crate::reader::word("table.of");
+        let range = views_runtime::page_text_in(&page, order.len(), &of);
         if size > 0 {
             let (back, forward) = style::step_icons();
             let step = |by: isize| {

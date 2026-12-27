@@ -100,7 +100,6 @@ pub const WORDS: &[(&str, &str)] = &[
         "chart.hidden",
         "Every series is hidden. Press one in the legend to show it.",
     ),
-    ("chart.other", "Other"),
     ("table.empty", "No rows."),
     ("table.no_match", "No rows match."),
     ("table.previous", "Previous page"),

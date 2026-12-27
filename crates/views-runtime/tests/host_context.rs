@@ -157,3 +157,27 @@ fn the_engines_words_come_from_the_host_with_english_for_the_rest() {
     assert_eq!(english_word("nope"), "nope");
     assert!(WORDS.iter().all(|(k, t)| !k.is_empty() && !t.is_empty()));
 }
+
+#[test]
+fn a_required_field_says_the_hosts_word() {
+    let host = Rc::new(
+        FixtureHost::default()
+            .with_context(HostContext::default().with_word("field.required", "Pflichtfeld.")),
+    );
+    let rt = rt(
+        r#"<View local={{name: ""}}><TextField bind={local.name} required /></View>"#,
+        host,
+    );
+    frame(&rt);
+    let field = (rt.doc().preorder().into_iter())
+        .find(|id| rt.doc().nodes[id].tag == "TextField")
+        .unwrap_or_default();
+    assert_eq!(
+        rt.field_line(field, &Frame::root()).as_deref(),
+        Some("Pflichtfeld.")
+    );
+    assert_eq!(
+        views_runtime::page_text_in(&views_runtime::page(25, 10, 1), 25, "von"),
+        "11–20 von 25"
+    );
+}

@@ -250,13 +250,18 @@ impl Runtime {
     pub fn field_line(&self, id: NodeId, frame: &Frame) -> Option<String> {
         let problem = self.field_problem(id, frame)?;
         let own = self.eval(id, "messages", frame).field(problem.rule());
+        // The standard line of a required field is one of the engine's words.
+        let standard = || match problem {
+            Problem::Required => self.words().get("field.required").to_string(),
+            _ => problem.text(),
+        };
         Some(match own {
-            Value::Null => problem.text(),
+            Value::Null => standard(),
             v => {
                 let t = v.to_text();
                 let t = t.trim();
                 if t.is_empty() {
-                    problem.text()
+                    standard()
                 } else {
                     t.to_string()
                 }
