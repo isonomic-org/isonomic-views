@@ -412,3 +412,7 @@ harness = false
 [[test]]
 name = "panes"
 harness = false
+
+[[test]]
+name = "handed_out"
+harness = false

@@ -30,6 +30,7 @@ mod color;
 mod combo;
 mod date;
 mod day;
+mod file;
 mod month;
 mod number;
 mod pick;
@@ -225,6 +226,7 @@ impl ViewPane {
             "TagInput" => self.tags_el(id, frame, window, cx),
             "ColorPicker" => self.color_el(id, frame, cx),
             "CodeInput" => self.code_el(id, frame, window, cx),
+            "FileInput" => self.file_el(id, frame, cx),
             "RadioGroup" => self.radio_el(id, frame, cx),
             "Toggle" => self.toggle_el(id, frame, cx),
             "ToggleGroup" => {
@@ -258,7 +260,13 @@ impl ViewPane {
         let framed = field
             || matches!(
                 n.tag.as_str(),
-                "Checkbox" | "Switch" | "SegmentedControl" | "Rating" | "ColorPicker" | "CodeInput"
+                "Checkbox"
+                    | "Switch"
+                    | "SegmentedControl"
+                    | "Rating"
+                    | "ColorPicker"
+                    | "CodeInput"
+                    | "FileInput"
             );
         let el = if framed {
             self.framed(id, frame, el, cx)
