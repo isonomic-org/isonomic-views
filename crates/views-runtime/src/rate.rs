@@ -25,7 +25,7 @@ impl Rated {
         match action {
             "notify" => Some(Rated::Notice),
             "confirm" => Some(Rated::Question),
-            "query" | "call" | "open" => Some(Rated::Request),
+            "query" | "call" | "open" | "download" | "print" | "ask" => Some(Rated::Request),
             _ => None,
         }
     }

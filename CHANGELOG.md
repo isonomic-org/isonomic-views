@@ -5,6 +5,20 @@ workspace shares one version.
 
 ## Unreleased
 
+- New actions, each only from a press of the reader and through the host, which denies by
+  default: `copy(text)` (`Host::copy`, `Effect::Copy`; the renderer writes the clipboard and
+  says "Copied to the clipboard"), `download(name, text)` (`Host::download`, `Download`,
+  `file_name`), `print()` (`Host::print`) and `ask(text, context?)` (`Host::message`,
+  `Message`). `ConversationHost` sends `ask` messages through the new `Conversation::ask` with a
+  `SentMessage`; the default refuses. New: `PRESSES` (now also what `views-artifacts` exports),
+  `MAX_COPY_CHARS`, `MAX_DOWNLOAD_CHARS`, `MAX_FILE_NAME_CHARS`, `MAX_MESSAGE_CHARS`,
+  `MAX_CONTEXT_CHARS`.
+- `FileInput`: a button that asks the host for files (`Host::pick_files`, `FilePick`), or takes
+  files dropped on it, and stores `{name, size, type, asset}` for each, never a path. `accept`,
+  `maxSize` and `multiple`; a later answer goes to `Runtime::files_chosen` or
+  `ViewPane::files_chosen`. New: `FixtureHost::with_files`, `FixtureHost::handed`,
+  `MAX_FILE_BYTES`, `MAX_FILES`, `takes`, `size_text`, and the code `limit-file`.
+
 - `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
   from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
   carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path

@@ -111,6 +111,12 @@ it becomes the reader's next message. The rules are in
   implement `Conversation`: attach the reader's action token to each `SentAction` while the
   press is handled, and send it as a message whose data block is `SentAction::to_json` and whose
   visible text is its `text`. Call `show` with each new version.
+- A view may hand out text from a press of the reader: `copy`, `download` and `print` reach
+  the wrapped host (`Host::copy`, `Host::download`, `Host::print`), and `FileInput` asks it for
+  files (`Host::pick_files`). `ask(text, context?)` sends a message as the reader through
+  `Conversation::ask` with a `SentMessage` (`view`, `version`, `text`, `context`, `act`); the
+  default refuses. One press sends one action or one message. Show a message built from data
+  to the reader before it is sent.
 - Provide one `SharedStore` per artifact, shared by all its viewers.
 - Keep `local` state per viewer and discard it when the viewer closes the view.
 - Never fetch a URL on a view's behalf. Views cannot name URLs; images come only from assets

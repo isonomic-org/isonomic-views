@@ -34,6 +34,8 @@ component.
 - Selects for one or several values, comboboxes with search, and tag inputs.
 - Date, date range, date with time, time and month pickers, color pickers and one-time codes.
 - Labels, help, required marks and error text; `Form` with rules, one submit and a reset.
+- File inputs that ask the host for files, by a press or a drop, and keep a name, size, type
+  and asset handle for each, never a path.
 
 ## Layout
 
@@ -56,7 +58,9 @@ component.
 
 ## Behaviour
 
-- Declarative actions for state, requests, notifications and opening links.
+- Declarative actions for state, requests, notifications and opening links, and, from a press,
+  copying to the clipboard, downloading and printing through the host and sending a message to
+  the conversation.
 - Click, change, submit, load, key, hover, focus and blur events, and timers.
 - `If`, `Else` and `For`.
 - Functions for math, text, lists, dates, times and formatting.

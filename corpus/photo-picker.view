@@ -1,0 +1,13 @@
+<View version="0.1" title="Photos" local={{ photos: [] }}>
+  <Card title="Add photos">
+    <FileInput bind={local.photos} label="Choose photos" accept="image/*" multiple />
+    <Text tone="muted" size="sm">{len(local.photos)} chosen</Text>
+    <For each={local.photos} as="p">
+      <Text>{p.name}</Text>
+    </For>
+    <Row>
+      <Button variant="primary" disabled={len(local.photos) == 0} onClick={ask("Describe the photos I chose", {photos: local.photos})}>Ask about these</Button>
+      <Button variant="ghost" onClick={set(local.photos, [])}>Clear</Button>
+    </Row>
+  </Card>
+</View>
