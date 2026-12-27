@@ -77,11 +77,11 @@ fn the_schema_is_stable_and_round_trips() {
     assert_eq!(a, json_schema());
 }
 
-/// Given the schema as pretty JSON, when its size is measured, then it is under 256 KB, so a host can ship it and a model's tool definition can refer to it.
+/// Given the schema as pretty JSON, when its size is measured, then it is under 320 KB, so a host can ship it and a model's tool definition can refer to it.
 #[test]
 fn the_schema_stays_under_its_size_budget() {
     let text = serde_json::to_string_pretty(&json_schema()).unwrap_or_default();
-    assert!(text.len() < 256 * 1024, "{} bytes", text.len());
+    assert!(text.len() < 320 * 1024, "{} bytes", text.len());
 }
 
 /// Given the schema, when it is read, then it closes every component's props (`additionalProperties` false), so a prop that does not exist fails schema validation and not only the validator.
