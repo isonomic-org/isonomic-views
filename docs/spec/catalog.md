@@ -10,7 +10,7 @@ Components: layout (View, Row, Col, Grid, Card, Tabs + Tab, Accordion + Section,
 Spacer, ScrollArea + Sticky, Stack, Split + SplitPane, Dialog, Sheet, Popover); text (Heading, Text, Markdown, Code, Badge, Kbd, Strong, Em, Underline,
 Strike, Mono, Link, Quote, Figure); input (Form, Field, Button,
 TextField, TextArea, NumberInput, Checkbox, Switch, Slider, Select, SegmentedControl,
-Toggle, ToggleGroup, RadioGroup, Rating, Combobox, DatePicker, TimePicker, MonthPicker, TagInput); display (Stat (a dash for null, a number delta with an arrow, a sparkline inside), Table, Column, List, Timeline, Calendar, Board, Progress (moves while null), ProgressRing, Chart (bar, line, area, pie, donut, scatter, sparkline; one series or several, stacked, legend; value and x formats; series colors), Icon, Avatar (with a status dot), AvatarGroup,
+Toggle, ToggleGroup, RadioGroup, Rating, Combobox, DatePicker, TimePicker, MonthPicker, TagInput); display (Stat (a dash for null, a number delta with an arrow, a sparkline inside), Table, Column, List, Timeline, Calendar, Board, Progress (moves while null), ProgressRing, Chart (bar, line, area, pie, donut, scatter, sparkline, radar, radial, heat map, funnel; one series or several, stacked, bars across, legend, axis titles; value and x formats; series colors), Icon, Avatar (with a status dot), AvatarGroup,
 Image, Carousel, Gallery, Callout, Empty, Tooltip, Skeleton, Spinner, Slot); drawing (Drawing with Rect, Circle, Line, Path, Caption and Group; Diagram with Node and Edge; Math); control (If, Else, For, Timer). `Tab` and `Section` are child tags of
 Tabs and Accordion. `Slot` marks a place whose content the
 host draws (see [runtime.md](runtime.md) and [renderer.md](renderer.md)); its `name` is literal

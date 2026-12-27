@@ -182,7 +182,7 @@ impl ViewPane {
             // wheel still scrolls past it.
             "Chart" if self.contained() => div()
                 .relative()
-                .child(self.chart(id, frame, cx))
+                .child(self.chart(id, frame, window, cx))
                 .child(
                     div()
                         .absolute()
@@ -192,7 +192,7 @@ impl ViewPane {
                         .block_mouse_except_scroll(),
                 )
                 .into_any_element(),
-            "Chart" => self.chart(id, frame, cx),
+            "Chart" => self.chart(id, frame, window, cx),
             "Drawing" => self.drawing_el(id, frame, window, cx),
             "Diagram" => self.diagram_el(id, frame, window, cx),
             "Math" => self.math_el(id, frame, window, cx),

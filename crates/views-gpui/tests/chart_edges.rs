@@ -152,15 +152,21 @@ const MIXED: &str =
     r#"[{k: "a", v: 1}, {k: "b", v: null}, {k: "c", v: "x"}, {k: "d"}, {k: "e", v: 2}]"#;
 
 /// Given records whose `y` is null, text or missing beside two numbers, when the chart is
-/// drawn, then the two numbers are drawn and one warning on the chart counts the rest.
+/// drawn, then the numbers are drawn, the null and the missing one are gaps in their place,
+/// and one warning on the chart counts the text one, left out.
 fn records_without_a_number_are_left_out_with_one_warning() {
     let mut s = Shown::of(&format!(
-        r#"<Chart type="bar" data={{{MIXED}}} x="k" y="v" />"#
+        r#"<Chart type="bar" data={{{MIXED}}} x="k" y="v" />
+           <Chart type="pie" data={{{MIXED}}} x="k" y="v" />"#
     ));
-    assert_eq!(s.shown("Chart", 0), "2 points");
+    assert_eq!(s.shown("Chart", 0), "4 points");
+    assert_eq!(s.shown("Chart", 1), "2 points");
     assert_eq!(
         s.warnings(),
-        ["data: 3 records without a number left out"],
+        [
+            "data: 1 record without a number left out",
+            "data: 3 records without a number left out"
+        ],
         "one warning per chart, not one per record"
     );
 }

@@ -1,44 +1,39 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The chart. One series of bars, a line or an area, and every pie, draw with the
-//! library's charts, which show a value under the pointer. Several series, stacked bars
-//! and areas, and scatter charts draw on a canvas from the library's plot parts: grid,
-//! labels, lines and areas, with a crosshair and the values under the pointer (see
-//! `chart_hover.rs`). A legend under the chart names the series, or a pie's slices; a press
-//! on an entry hides or shows it. Records the chart cannot draw are left out with one
-//! warning, and a chart with nothing to draw says so.
+//! The chart. Bars (up or across), lines, areas, scatter charts and heat maps draw on a
+//! canvas from the library's plot parts (see `plot.rs`), with the values under the pointer
+//! and at the point the keyboard walks to (see `chart_hover.rs`); pies, donuts and radar
+//! charts draw with the library's charts; radial and funnel charts are in `chart_kinds.rs`.
+//! A legend under the chart names the series, or a pie's slices; a press on an entry hides
+//! or shows it. Records the chart cannot draw are left out with one warning, a chart of
+//! more records than it can show apart is downsampled, and a chart with nothing to draw
+//! says so. Every chart is named and summed up for assistive technology, which also gets
+//! its records, one row each.
 
 use ui::{
-    AnyElement, Context, FontWeight, Hsla, IntoElement, ParentElement, SharedString, Styled,
-    component::{
-        chart::{AreaChart, BarChart, LineChart, PieChart},
-        v_flex,
-    },
-    div, px,
+    Animation, AnimationExt, AnyElement, Context, FontWeight, Hsla, InteractiveElement,
+    IntoElement, ParentElement, Role, StatefulInteractiveElement, Styled, TestSupportExt, Window,
+    accesskit, component::v_flex, div, px,
 };
 use views_ir::NodeId;
-use views_runtime::{ChartData, FORMATS, Frame, Value, format_or_text, offered_colors};
-
-use crate::{
-    ViewPane,
-    plot::{AREA_FILL, Mark, plot},
-    style,
+use views_runtime::{
+    ChartData, FORMATS, Frame, MAX_CHART_RECORDS, Value, chart_point, chart_summary,
+    format_or_text, offered_colors,
 };
 
-/// More records than this label only [`FEW_LABELS`] of them along x.
-const MANY_LABELS: usize = 12;
-const FEW_LABELS: usize = 6;
-/// A pie's radius, as a share of the chart's height.
-const PIE_RADIUS: f32 = 0.42;
-/// A donut's hole, as a share of its radius.
-const DONUT_HOLE: f32 = 0.6;
+use crate::{
+    ViewPane, chart_kinds,
+    plot::{Mark, plot},
+    style,
+};
 
 impl ViewPane {
     pub(crate) fn chart(
         &mut self,
         id: NodeId,
         frame: &Frame,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let theme = style::tokens(cx);
@@ -48,7 +43,7 @@ impl ViewPane {
             .as_list()
             .unwrap_or(&[])
             .iter()
-            .take(self.rt.limits().max_list)
+            .take(MAX_CHART_RECORDS)
             .cloned()
             .collect();
         let x = self.s(id, "x", frame).unwrap_or_default();
@@ -73,6 +68,12 @@ impl ViewPane {
         let tidied = views_runtime::tidy(&mut data, &rows, &kind);
         let problem = tidied.problem().map(|m| (m, DATA_HINT.to_string()));
         self.rt.checked_found(id, "data", frame, problem);
+        let records = data.labels.len();
+        let thinned = views_runtime::downsample(&mut data, &kind);
+        let one = matches!(kind.as_str(), "radial" | "funnel");
+        if one {
+            data.series.truncate(1);
+        }
         let listed = if self.rt.has(id, "colors") {
             offered_colors(&self.rt.eval(id, "colors", frame))
         } else {
@@ -94,27 +95,30 @@ impl ViewPane {
             })
             .collect();
         let spark = kind == "sparkline";
+        let heat = kind == "heatmap";
         let h = match self.s(id, "height", frame) {
             Some(word) => views_catalog::size_px(&word),
             None if spark => style::sparkline_height().as_f32(),
             None => views_catalog::size_px("md"),
         };
+        // A pie's and a radial chart's legend names its records; any other its series.
         let round = matches!(kind.as_str(), "pie" | "donut");
-        let legend = if spark {
+        let by_record = round || kind == "radial";
+        let legend = if spark || heat || one && !round && kind != "radial" {
             false
         } else if self.rt.has(id, "legend") {
             self.flag(id, "legend", frame)
         } else {
-            several && !round
+            several && !by_record
         };
         let stacked = self.flag(id, "stacked", frame) && matches!(kind.as_str(), "bar" | "area");
+        let horizontal = self.flag(id, "horizontal", frame) && kind == "bar";
 
         let key = self.key(id, frame);
         let hidden = (self.charts.get(&key))
             .map(|c| c.hidden.clone())
             .unwrap_or_default();
-        // A pie's legend names its slices; any other names its series.
-        let keys: Vec<(Hsla, String)> = if round {
+        let keys: Vec<(Hsla, String)> = if by_record {
             (data.labels.iter().cloned().enumerate())
                 .map(|(i, l)| (slice_color(&theme, &listed, i), l))
                 .collect()
@@ -125,6 +129,9 @@ impl ViewPane {
         };
         let empty = views_runtime::chart_is_empty(&data, &kind);
         let mut note = format!("{} points", data.labels.len());
+        if thinned > 0 {
+            note.push_str(&format!(" of {records}"));
+        }
         if several {
             note.push_str(&format!(", {} series", data.series.len()));
         }
@@ -146,12 +153,24 @@ impl ViewPane {
             note = NO_DATA.into();
         }
         self.note(id, frame, &note);
+        // What assistive technology reads: the whole chart, hidden series and all.
+        let scatter = kind == "scatter";
+        let (fmt, xfmt) = (format.as_deref(), x_format.as_deref());
+        let summary = if empty {
+            NO_DATA.to_string()
+        } else {
+            chart_summary(&data, &kind, horizontal, fmt, xfmt)
+        };
+        let table: Vec<String> = (0..data.labels.len())
+            .map(|i| chart_point(&data, i, scatter, fmt, xfmt))
+            .collect();
         let legend = legend && !empty;
         // What the reader hid in the legend is not drawn, and the axis fits what is left.
         let slice_colors: Vec<Hsla> = (0..data.labels.len())
             .map(|i| slice_color(&theme, &listed, i))
             .collect();
-        let (data, colors, slice_colors) = shown_only(data, colors, slice_colors, &hidden, round);
+        let (data, colors, slice_colors) =
+            shown_only(data, colors, slice_colors, &hidden, by_record);
         let all_hidden = !empty
             && legend
             && hidden.len() >= keys.len()
@@ -161,16 +180,33 @@ impl ViewPane {
             "line" => Mark::Lines,
             "area" => Mark::Areas,
             "scatter" => Mark::Dots,
+            "heatmap" => Mark::Cells,
             _ => Mark::Bars,
         };
         let fmt = format.clone();
         let value_text = move |v: f64| format_or_text(&Value::Num(v), fmt.as_deref());
+        let kit_id = self.eid_as("kit", id, frame);
+        let fade = |el: AnyElement, this: &Self| {
+            if cx.reduce_motion() {
+                return el;
+            }
+            let time = style::enter_time(cx);
+            div()
+                .size_full()
+                .child(el)
+                .with_animation(
+                    this.eid_as("in", id, frame),
+                    Animation::new(time),
+                    |e, d| e.opacity(d),
+                )
+                .into_any_element()
+        };
         // A chart with no data shows the empty state; a sparkline or an xs chart is too
         // small for one and says so in a line.
         let chart = if empty && !spark && h >= views_catalog::size_px("sm") {
             let icon = match kind.as_str() {
                 "line" | "area" | "scatter" => "chart-line",
-                "pie" | "donut" => "chart-pie",
+                "pie" | "donut" | "radial" => "chart-pie",
                 _ => "chart-bar",
             };
             div()
@@ -194,30 +230,89 @@ impl ViewPane {
         } else if spark {
             crate::spark::sparkline(&data, colors)
         } else if round {
-            pie(&data, slice_colors, h, kind == "donut", value_text)
-        } else if several || stacked || mark == Mark::Dots {
+            chart_kinds::pie(kit_id, &data, slice_colors, h, kind == "donut", value_text)
+        } else if kind == "radar" {
+            chart_kinds::radar(kit_id, &data, &colors, h, value_text)
+        } else if kind == "radial" {
+            let radial = chart_kinds::radial(&data, slice_colors, &theme, value_text);
+            fade(radial, self)
+        } else if kind == "funnel" {
+            let color = colors.first().copied().unwrap_or(theme.chart[0]);
+            fade(chart_kinds::funnel(&data, color, &theme, value_text), self)
+        } else {
+            let points: Vec<String> = (0..data.labels.len())
+                .map(|i| chart_point(&data, i, scatter, format.as_deref(), x_format.as_deref()))
+                .collect();
             let mut plot = plot(data, colors, mark, stacked, &theme);
+            plot.horizontal = horizontal;
             plot.format = format;
             plot.x_format = x_format;
-            self.hovered_plot(id, frame, plot, cx)
-        } else {
-            single(
-                &data,
-                mark,
-                colors.first().copied().unwrap_or(theme.chart[0]),
-                value_text,
-            )
+            plot.x_title = self.s(id, "xTitle", frame).map(Into::into);
+            plot.y_title = self.s(id, "yTitle", frame).map(Into::into);
+            let scale = heat.then(|| {
+                let (lo, hi) = (plot.y_ticks[0], plot.y_ticks[1]);
+                let base = plot.color(0);
+                chart_kinds::heat_scale(value_text(lo), value_text(hi), base, &theme)
+            });
+            let canvas = self.hovered_plot(id, frame, plot, points, window, cx);
+            match scale {
+                Some(s) => v_flex()
+                    .size_full()
+                    .gap_1()
+                    .child(div().flex_1().min_h_0().child(canvas))
+                    .child(s)
+                    .into_any_element(),
+                None => canvas,
+            }
         };
 
-        let mut e = v_flex().w_full().gap_2();
-        if let Some(l) = self.s(id, "label", frame) {
+        let label = self.s(id, "label", frame);
+        let name = label
+            .clone()
+            .unwrap_or_else(|| views_runtime::chart_kind_name(&kind, horizontal).into());
+        let mut e = v_flex()
+            .id(self.eid_as("chart", id, frame))
+            .test_support()
+            .w_full()
+            .gap_2()
+            .role(Role::Figure)
+            .aria_label(name.clone())
+            .aria_description(summary);
+        if let Some(l) = label {
             e = e.child(div().text_sm().font_weight(FontWeight::MEDIUM).child(l));
         }
         e = e.child(div().w_full().h(px(h)).child(chart));
         if legend && !keys.is_empty() {
             e = e.child(self.legend(id, frame, keys, &hidden, cx));
         }
+        if !table.is_empty() {
+            e = e.child(self.chart_table(id, frame, &name, table));
+        }
         e.into_any_element()
+    }
+
+    /// The chart's records for assistive technology: a table of a row per record, each
+    /// read as its label and values, drawn as nothing.
+    fn chart_table(&self, id: NodeId, frame: &Frame, name: &str, rows: Vec<String>) -> AnyElement {
+        div()
+            .id(self.eid_as("data", id, frame))
+            .test_support()
+            .absolute()
+            .size_0()
+            .overflow_hidden()
+            .role(Role::Table)
+            .aria_label(format!("{name}: data"))
+            .aria_row_count(rows.len())
+            .a11y_synthetic_children(move |b| {
+                for (i, text) in rows.into_iter().enumerate() {
+                    let mut row = accesskit::Node::new(Role::Row);
+                    row.set_label(text);
+                    row.set_row_index(i);
+                    let node = b.synthetic_node_id(i);
+                    b.push_child(node, row);
+                }
+            })
+            .into_any_element()
     }
 }
 
@@ -227,7 +322,7 @@ const NO_DATA: &str = "No data";
 const ALL_HIDDEN: &str = "Every series is hidden. Press one in the legend to show it.";
 /// The hint of the warning on records a chart cannot draw.
 const DATA_HINT: &str = "give each record a number in the y field (and in x, for a scatter \
-                         chart); a pie takes no value below zero";
+                         chart); a pie, radar, radial or funnel chart takes no value below zero";
 
 /// `data` and its colors without what the reader hid: series, or a pie's slices.
 fn shown_only(
@@ -258,96 +353,6 @@ fn shown_only(
         keep(&(i - 1))
     });
     (data, colors, slices)
-}
-
-/// One series with the library's charts.
-fn single(
-    data: &ChartData,
-    mark: Mark,
-    color: Hsla,
-    text: impl Fn(f64) -> String + 'static,
-) -> AnyElement {
-    let tip = move |_: &(SharedString, f64), v: f64| SharedString::from(text(v));
-    let points: Vec<(SharedString, f64)> = data
-        .labels
-        .iter()
-        .zip(
-            data.series
-                .first()
-                .map(|s| s.values.as_slice())
-                .unwrap_or(&[]),
-        )
-        .map(|(l, v)| (SharedString::from(l.clone()), v.unwrap_or(0.0)))
-        .collect();
-    // Past a dozen records, a few labels spread from the first to the last, so that a long
-    // run of them on a narrow pane does not overlap.
-    let few = points.len() > MANY_LABELS;
-    match mark {
-        Mark::Lines => {
-            let c = LineChart::new(points)
-                .appear(false)
-                .x(|p| p.0.clone())
-                .y(|p| p.1)
-                .stroke(color)
-                .tooltip_value(tip);
-            if few { c.x_tick_count(FEW_LABELS) } else { c }.into_any_element()
-        }
-        Mark::Areas => {
-            let c = AreaChart::new(points)
-                .appear(false)
-                .x(|p| p.0.clone())
-                .y(|p| p.1)
-                .stroke(color)
-                .fill(color.opacity(AREA_FILL))
-                .tooltip_value(move |p, _, v| tip(p, v));
-            if few { c.x_tick_count(FEW_LABELS) } else { c }.into_any_element()
-        }
-        _ => {
-            let c = BarChart::new(points)
-                .appear(false)
-                .band(|p| p.0.clone())
-                .value(|p| p.1)
-                .fill(move |_, _, _, _| color)
-                .tooltip_value(tip);
-            if few {
-                c.band_tick_count(FEW_LABELS)
-            } else {
-                c
-            }
-            .into_any_element()
-        }
-    }
-}
-
-/// A pie or a donut of the first series.
-fn pie(
-    data: &ChartData,
-    colors: Vec<Hsla>,
-    h: f32,
-    donut: bool,
-    text: impl Fn(f64) -> String + 'static,
-) -> AnyElement {
-    let slices: Vec<(usize, f64)> = data
-        .series
-        .first()
-        .map(|s| {
-            s.values
-                .iter()
-                .enumerate()
-                .filter_map(|(i, v)| Some((i, (*v)?)))
-                .collect()
-        })
-        .unwrap_or_default();
-    let mut c = PieChart::new(slices)
-        .appear(false)
-        .value(|p| p.1 as f32)
-        .color(move |p| colors.get(p.0).copied().unwrap_or_default())
-        .tooltip_value(move |_, v, _| SharedString::from(text(v as f64)))
-        .outer_radius(h * PIE_RADIUS);
-    if donut {
-        c = c.inner_radius_ratio(DONUT_HOLE);
-    }
-    c.into_any_element()
 }
 
 /// The color of a pie's slice `i`: the chart's `colors` in turn, else the series colors.

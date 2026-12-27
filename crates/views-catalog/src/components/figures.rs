@@ -94,9 +94,10 @@ pub const CHART: Component = Component {
     role: "img",
     children: Children::None,
     parent: None,
-    doc: "A bar, line, area, pie, donut or scatter chart of a list of records, with one \
-          series or several; or a sparkline, a small line with no axes for a `Stat` or a \
-          table cell.",
+    doc: "A bar, line, area, pie, donut, scatter, radar, radial, heat map or funnel chart \
+          of a list of records, with one series or several; or a sparkline, a small line \
+          with no axes for a `Stat` or a table cell. A heat map's rows are its records and \
+          its columns its series.",
     props: &[
         p(
             "type",
@@ -108,6 +109,10 @@ pub const CHART: Component = Component {
                 "donut",
                 "scatter",
                 "sparkline",
+                "radar",
+                "radial",
+                "heatmap",
+                "funnel",
             ]),
             "Chart type.",
         )
@@ -148,6 +153,13 @@ pub const CHART: Component = Component {
             "Field that scales each dot's area in a scatter chart.",
         ),
         p("stacked", Bool, "Stack the series of a bar or area chart."),
+        p(
+            "horizontal",
+            Bool,
+            "Draw a bar chart's bars across, from the left, with the categories down the side.",
+        ),
+        p("xTitle", Text, "Title of the category or x axis."),
+        p("yTitle", Text, "Title of the value axis."),
         p(
             "legend",
             Bool,

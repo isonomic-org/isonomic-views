@@ -12,6 +12,17 @@
   {days: 21, size: 48, won: 40},
   {days: 30, size: 41, won: 25},
   {days: 38, size: 65, won: 51}
+], hours: [
+  {day: "Mon", morning: 12, noon: 30, evening: 18},
+  {day: "Tue", morning: 9, noon: 34, evening: 21},
+  {day: "Wed", morning: 15, noon: 28, evening: null},
+  {day: "Thu", morning: 11, noon: 40, evening: 26},
+  {day: "Fri", morning: 8, noon: 22, evening: 35}
+], steps: [
+  {step: "Visited", people: 1200},
+  {step: "Added to cart", people: 420},
+  {step: "Checked out", people: 210},
+  {step: "Paid", people: 160}
 ] }}>
   <Col class="gap-4 p-4">
     <Heading>Revenue by channel</Heading>
@@ -22,6 +33,11 @@
       <Chart type="area" label="Stacked" data={local.months} x="month" y={["web", "store", "partners"]} stacked height="sm" />
       <Chart type="donut" label="June" data={[{channel: "Web", value: 70}, {channel: "Store", value: 39}, {channel: "Partners", value: 25}]} x="channel" y="value" legend height="sm" />
       <Chart type="scatter" label="Deal size against days open" data={local.deals} x="days" y={[{key: "size", label: "Asked"}, {key: "won", label: "Won"}]} height="sm" />
+      <Chart type="bar" label="June by channel" data={[{channel: "Web", value: 70}, {channel: "Store", value: 39}, {channel: "Partners", value: 25}]} x="channel" y="value" horizontal xTitle="Channel" yTitle="Revenue" format="compact" height="sm" />
+      <Chart type="radar" label="First and last month" data={[{channel: "Web", jan: 42, jun: 70}, {channel: "Store", jan: 30, jun: 39}, {channel: "Partners", jan: 12, jun: 25}]} x="channel" y={[{key: "jan", label: "January"}, {key: "jun", label: "June"}]} height="sm" />
+      <Chart type="heatmap" label="Orders by hour" data={local.hours} x="day" y={["morning", "noon", "evening"]} height="sm" />
+      <Chart type="funnel" label="From visit to payment" data={local.steps} x="step" y="people" height="sm" />
+      <Chart type="radial" label="Web share by month" data={local.months} x="month" y="web" height="sm" />
     </Grid>
   </Col>
 </View>

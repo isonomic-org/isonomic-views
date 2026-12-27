@@ -18,8 +18,11 @@ use ui::{
     component::{ActiveTheme, Theme, ThemeMode},
     px,
 };
+mod chart;
 mod classes;
 mod presentation;
+
+pub use chart::{HEAT_STEPS, sequential};
 
 pub use classes::{apply, clamp, hold, scrolls, selectable, text_size, truncates, weight};
 pub use presentation::{
