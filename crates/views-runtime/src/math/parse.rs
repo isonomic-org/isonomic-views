@@ -132,7 +132,7 @@ impl Reader<'_> {
             }
             if c == '^' || c == '_' {
                 self.at += 1;
-                let arg = self.argument(depth);
+                let arg = self.argument(depth + 1);
                 let base = out.pop().unwrap_or(Atom::Group(vec![]));
                 out.push(attach(base, c == '^', arg, self));
                 continue;
@@ -163,6 +163,9 @@ impl Reader<'_> {
     /// The argument of `^`, `_` or a command: a group or one atom.
     fn argument(&mut self, depth: usize) -> Atom {
         self.skip_space();
+        if depth > MAX_DEPTH {
+            return self.too_deep();
+        }
         match self.peek() {
             None => Atom::Group(vec![]),
             Some('{') => self.group(depth),
@@ -225,6 +228,9 @@ impl Reader<'_> {
 
     fn atom(&mut self, depth: usize) -> Option<Atom> {
         let c = self.peek()?;
+        if depth > MAX_DEPTH {
+            return Some(self.too_deep());
+        }
         if c == '{' {
             return Some(self.group(depth));
         }
@@ -295,8 +301,8 @@ impl Reader<'_> {
         }
         Some(match name.as_str() {
             "frac" | "dfrac" | "tfrac" => {
-                let a = self.argument(depth);
-                let b = self.argument(depth);
+                let a = self.argument(depth + 1);
+                let b = self.argument(depth + 1);
                 Atom::Frac(Box::new(a), Box::new(b))
             }
             "sqrt" => {
@@ -309,7 +315,7 @@ impl Reader<'_> {
                             self.at += 1;
                             break;
                         }
-                        match self.atom(depth) {
+                        match self.atom(depth + 1) {
                             Some(a) => inner.push(a),
                             None => break,
                         }
@@ -317,18 +323,18 @@ impl Reader<'_> {
                     Box::new(Atom::Group(inner))
                 });
                 Atom::Sqrt {
-                    body: Box::new(self.argument(depth)),
+                    body: Box::new(self.argument(depth + 1)),
                     index,
                 }
             }
             "text" | "textrm" | "mbox" | "operatorname" => Atom::Text(self.raw()),
             "mathbf" | "boldsymbol" | "bm" => Atom::Font {
                 bold: true,
-                body: Box::new(self.argument(depth)),
+                body: Box::new(self.argument(depth + 1)),
             },
             "mathrm" | "mathit" | "mathsf" | "mathtt" | "mathcal" | "mathbb" => Atom::Font {
                 bold: false,
-                body: Box::new(self.argument(depth)),
+                body: Box::new(self.argument(depth + 1)),
             },
             "overline" | "bar" => self.over(depth, "‾"),
             "hat" | "widehat" => self.over(depth, "^"),
@@ -351,9 +357,17 @@ impl Reader<'_> {
 
     fn over(&mut self, depth: usize, mark: &str) -> Atom {
         Atom::Over {
-            body: Box::new(self.argument(depth)),
+            body: Box::new(self.argument(depth + 1)),
             mark: mark.into(),
         }
+    }
+
+    /// Everything left, read as plain text once nesting passes `MAX_DEPTH`.
+    fn too_deep(&mut self) -> Atom {
+        self.problem(format!("formulas nest deeper than {MAX_DEPTH}"));
+        let rest: String = self.chars[self.at..].iter().collect();
+        self.at = self.chars.len();
+        Atom::Source(rest)
     }
 
     /// The bracket after `\left` or `\right`; `.` is none.
@@ -387,6 +401,9 @@ impl Reader<'_> {
     }
 
     fn fenced(&mut self, depth: usize) -> Atom {
+        if depth >= MAX_DEPTH {
+            return self.too_deep();
+        }
         let open = self.delimiter();
         let body = self.list(depth + 1, true);
         let close = if self.at_word("\\right") {
@@ -458,6 +475,24 @@ mod tests {
         assert!(!parse_tex(r"\left( x").problems.is_empty());
         assert!(!parse_tex(r"x \right)").problems.is_empty());
         assert!(!parse_tex(r"x}").problems.is_empty());
+    }
+
+    #[test]
+    fn deep_nesting_stops_at_the_limit() {
+        for tex in [
+            "\\sqrt".repeat(800) + " x",
+            "\\left(".repeat(800) + "x",
+            "x^{".repeat(800) + "y",
+            "\\frac".repeat(800) + "ab",
+            "\\hat".repeat(800) + "x",
+        ] {
+            let f = parse_tex(&tex);
+            assert!(!f.problems.is_empty(), "{tex:.20}");
+            assert!(!crate::math::spoken(&f.atoms).is_empty());
+            let mut mono = |t: &str, _: bool, _: bool| t.chars().count() as f64;
+            let laid = crate::math::layout_math(&f.atoms, true, &mut mono);
+            assert!(laid.w.is_finite());
+        }
     }
 
     #[test]
