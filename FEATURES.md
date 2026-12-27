@@ -26,11 +26,13 @@ component.
 
 - Images and avatars from host assets, the component library's icon set, and `Slot` for content
   the host draws, such as video, a map or an embedded page.
+- Carousels of slides, and galleries of pictures with a viewer that steps through them.
 
 ## Forms
 
 - Text fields (plain, password, email, web address, phone, search), text areas, number fields,
-  checkboxes, switches, sliders, segmented controls, radio groups and ratings.
+  checkboxes, switches, sliders, segmented controls, toggle buttons and groups, radio groups
+  and ratings.
 - Selects for one or several values, comboboxes with search, and tag inputs.
 - Date, date range, date with time, time and month pickers, color pickers and one-time codes.
 - Labels, help, required marks and error text; `Form` with rules, one submit and a reset.
@@ -39,12 +41,13 @@ component.
 
 - Rows, columns, grids with tracks and spans, cards, tabs, accordions, dividers, `Stack` and
   scroll areas with a sticky header.
+- Split panes with handles the reader drags or moves with the keys.
 - Responsive classes by the width of the pane, aspect ratios, and minimum and maximum heights.
 
 ## Overlays and feedback
 
-- Tooltips, dialogs, popovers, menus with submenus, context menus, notifications and
-  confirmation questions.
+- Tooltips, dialogs, sheets from any edge, popovers, menus with submenus, context menus,
+  notifications and confirmation questions.
 - Callouts, skeletons, spinners and empty text.
 
 ## Data display

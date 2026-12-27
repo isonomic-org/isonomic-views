@@ -10,8 +10,8 @@ use std::sync::Arc;
 
 use ui::{
     AnyElement, AppContext, Context, Entity, Image, InteractiveElement, IntoElement, KeyDownEvent,
-    MouseButton, ObjectFit, ParentElement, Role, StatefulInteractiveElement, Styled,
-    StyledImage, TestSupportExt,
+    MouseButton, ObjectFit, ParentElement, Role, StatefulInteractiveElement, Styled, StyledImage,
+    TestSupportExt,
     component::{
         Disableable, FocusTrapElement, Icon, Sizable,
         button::{Button, ButtonVariants},
@@ -67,7 +67,12 @@ impl ViewPane {
             .collect()
     }
 
-    fn gallery_state(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) -> Entity<GalleryState> {
+    fn gallery_state(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        cx: &mut Context<Self>,
+    ) -> Entity<GalleryState> {
         let key = self.key(id, frame);
         if let Some(Held {
             slot: Slot::Part(Part::Gallery(s)),
@@ -96,7 +101,13 @@ impl ViewPane {
     }
 
     /// Open the picture `ix` in the viewer, or close it.
-    fn gallery_set(&mut self, id: NodeId, frame: &Frame, ix: Option<usize>, cx: &mut Context<Self>) {
+    fn gallery_set(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        ix: Option<usize>,
+        cx: &mut Context<Self>,
+    ) {
         if self.rt.has(id, "bind") {
             let v = ix.map_or(Value::Null, |i| Value::Num(i as f64));
             let _ = self.rt.write_bind(id, frame, v);
@@ -110,7 +121,12 @@ impl ViewPane {
         self.gallery_set(id, frame, None, cx);
     }
 
-    pub(crate) fn gallery_el(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) -> AnyElement {
+    pub(crate) fn gallery_el(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let shots = self.shots(id, frame);
         let label = self.name(id, frame).unwrap_or_default();
         self.note(id, frame, &format!("{label}: {} pictures", shots.len()));
@@ -162,9 +178,9 @@ impl ViewPane {
             grid = grid.accessibility_label(label);
         }
         let f = frame.clone();
-        grid.on_click(cx.listener(move |this, ix: &usize, _, cx| {
-            this.gallery_set(id, &f, Some(*ix), cx)
-        }))
+        grid.on_click(
+            cx.listener(move |this, ix: &usize, _, cx| this.gallery_set(id, &f, Some(*ix), cx)),
+        )
         .w_full()
         .into_any_element()
     }
@@ -178,7 +194,9 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let shots = self.shots(id, frame);
-        let ix = self.gallery_open(id, frame, cx)?.min(shots.len().checked_sub(1)?);
+        let ix = self
+            .gallery_open(id, frame, cx)?
+            .min(shots.len().checked_sub(1)?);
         let count = shots.len();
         let shot = &shots[ix];
         let t = style::tokens(cx);
@@ -228,23 +246,23 @@ impl ViewPane {
                     .child(format!("{} of {count}", ix + 1)),
             )
             .child(
-                button("gx", style::remove_icon(), "Close", false).small().on_click(
-                    cx.listener(move |this, _, window, cx| close(this, window, cx, &f1)),
-                ),
+                button("gx", style::remove_icon(), "Close", false)
+                    .small()
+                    .on_click(cx.listener(move |this, _, window, cx| close(this, window, cx, &f1))),
             );
         let body = h_flex()
             .flex_1()
             .min_h_0()
             .w_full()
             .gap_2()
-            .child(button("gp", prev, "Previous picture", ix == 0).on_click(cx.listener(
-                move |this, _, _, cx| step(this, -1, &f2, cx),
-            )))
+            .child(
+                button("gp", prev, "Previous picture", ix == 0)
+                    .on_click(cx.listener(move |this, _, _, cx| step(this, -1, &f2, cx))),
+            )
             .child(div().flex_1().min_w_0().h_full().child(picture))
             .child(
-                button("gn", next, "Next picture", ix + 1 >= count).on_click(cx.listener(
-                    move |this, _, _, cx| step(this, 1, &f3, cx),
-                )),
+                button("gn", next, "Next picture", ix + 1 >= count)
+                    .on_click(cx.listener(move |this, _, _, cx| step(this, 1, &f3, cx))),
             );
         let mut card = v_flex()
             .id(self.eid_as("gv", id, frame))

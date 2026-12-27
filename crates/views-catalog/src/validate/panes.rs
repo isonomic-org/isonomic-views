@@ -83,9 +83,13 @@ fn toggle(n: &Node, out: &mut Vec<Diagnostic>) {
     }
     if !n.has("icon") && !n.has("label") {
         out.push(
-            Diagnostic::new("missing-prop", Severity::Error, "<Toggle> needs label or icon")
-                .on(n)
-                .hint("label: Text of the button, or its name when it shows only its icon."),
+            Diagnostic::new(
+                "missing-prop",
+                Severity::Error,
+                "<Toggle> needs label or icon",
+            )
+            .on(n)
+            .hint("label: Text of the button, or its name when it shows only its icon."),
         );
     }
 }

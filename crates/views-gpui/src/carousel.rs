@@ -39,7 +39,11 @@ impl ViewPane {
         let count = slides.len();
         let key = self.key(id, frame);
         let looping = self.flag(id, "loop", frame);
-        let bound = self.bound_index(id, frame);
+        // The library's carousel needs a slide; a view still streaming may have none yet.
+        if count == 0 {
+            return div().into_any_element();
+        }
+        let bound = self.bound_index(id, frame).map(|ix| ix.min(count - 1));
         if !self.held.contains_key(&key) {
             let state = cx.new(|_| {
                 CarouselState::new(count)

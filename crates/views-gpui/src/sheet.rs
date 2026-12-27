@@ -89,11 +89,18 @@ impl ViewPane {
 
     /// Closing an open dialog: its value goes back to closed. A gallery's viewer has no
     /// picture open; anything else is false.
-    pub(crate) fn shut(&mut self, id: NodeId, frame: &views_runtime::Frame, cx: &mut Context<Self>) {
+    pub(crate) fn shut(
+        &mut self,
+        id: NodeId,
+        frame: &views_runtime::Frame,
+        cx: &mut Context<Self>,
+    ) {
         if self.rt.doc().node(id).is_some_and(|n| n.is("Gallery")) {
             self.gallery_shut(id, frame, cx);
         } else {
-            let _ = self.rt.write_bind(id, frame, views_expr::Value::Bool(false));
+            let _ = self
+                .rt
+                .write_bind(id, frame, views_expr::Value::Bool(false));
         }
     }
 }

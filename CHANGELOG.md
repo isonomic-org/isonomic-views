@@ -5,6 +5,11 @@ workspace shares one version.
 
 ## Unreleased
 
+- New components: `Sheet`, a panel from an edge of the pane; `Split` and `SplitPane`, two or
+  three panes with handles to drag or move with the keys; `Carousel`; `Gallery`, a grid of
+  pictures with a viewer; `Toggle` and `ToggleGroup` (`docs/spec/catalog-panes.md`). A `Sheet`
+  ends the form around it, as a `Dialog` does.
+- The schema's size budget counts it as compact JSON, as a host ships it.
 - `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
   from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
   carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path

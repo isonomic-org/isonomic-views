@@ -35,7 +35,12 @@ impl ViewPane {
         let mut out = Vec::new();
         for (ix, (id, frame)) in open.into_iter().enumerate() {
             // Over the window, the window draws a Dialog; the pane draws the rest itself.
-            let tag = self.rt.doc().node(id).map(|n| n.tag.clone()).unwrap_or_default();
+            let tag = self
+                .rt
+                .doc()
+                .node(id)
+                .map(|n| n.tag.clone())
+                .unwrap_or_default();
             if !self.contained() && tag == "Dialog" {
                 continue;
             }

@@ -53,7 +53,11 @@ pub(crate) fn shares(want: Option<&[f32]>, own: &[Option<f32>]) -> Vec<f32> {
         None => {
             let set: f32 = own.iter().flatten().map(|s| s.max(0.0)).sum();
             let free = own.iter().filter(|s| s.is_none()).count() as f32;
-            let rest = if free > 0.0 { (100.0 - set).max(0.0) / free } else { 0.0 };
+            let rest = if free > 0.0 {
+                (100.0 - set).max(0.0) / free
+            } else {
+                0.0
+            };
             own.iter().map(|s| s.map_or(rest, |s| s.max(0.0))).collect()
         }
     };
@@ -112,7 +116,9 @@ impl ViewPane {
         let bound: Option<Vec<f32>> = self.rt.has(id, "bind").then(|| {
             let v = self.rt.eval(id, "bind", frame);
             let l = v.as_list().unwrap_or(&[]);
-            l.iter().map(|s| s.as_num().unwrap_or(f64::NAN) as f32).collect()
+            l.iter()
+                .map(|s| s.as_num().unwrap_or(f64::NAN) as f32)
+                .collect()
         });
         let own: Vec<Option<f32>> = shown
             .iter()
@@ -129,7 +135,11 @@ impl ViewPane {
         self.note(
             id,
             frame,
-            &sizes.iter().map(|s| format!("{s:.0}")).collect::<Vec<_>>().join(" "),
+            &sizes
+                .iter()
+                .map(|s| format!("{s:.0}"))
+                .collect::<Vec<_>>()
+                .join(" "),
         );
         let t = style::tokens(cx);
         let mut row = if column { v_flex() } else { h_flex() }
@@ -183,7 +193,9 @@ impl ViewPane {
                 let s = s1.read(cx);
                 (s.drag, s.at.get())
             };
-            let (Some(i), Some(b)) = (drag, b) else { return };
+            let (Some(i), Some(b)) = (drag, b) else {
+                return;
+            };
             if !ev.dragging() {
                 s1.update(cx, |s, _| s.drag = None);
                 return;
@@ -247,7 +259,11 @@ impl ViewPane {
         .on_key_down(cx.listener(move |this, ev: &KeyDownEvent, _, cx| {
             let sizes = keys.read(cx).sizes.clone();
             let here: f32 = sizes[..=ix].iter().sum();
-            let step = if ev.keystroke.modifiers.shift { STEP * 10.0 } else { STEP };
+            let step = if ev.keystroke.modifiers.shift {
+                STEP * 10.0
+            } else {
+                STEP
+            };
             let to = match (ev.keystroke.key.as_str(), column) {
                 ("left", false) | ("up", true) => here - step,
                 ("right", false) | ("down", true) => here + step,
@@ -324,14 +340,19 @@ impl ViewPane {
         match state.read(cx).at.get() {
             Some(b) if column => f32::from(b.size.height),
             Some(b) => f32::from(b.size.width),
-            None if column => views_catalog::size_px(
-                &self.s(id, "height", frame).unwrap_or_else(|| "md".into()),
-            ),
+            None if column => {
+                views_catalog::size_px(&self.s(id, "height", frame).unwrap_or_else(|| "md".into()))
+            }
             None => self.width,
         }
     }
 
-    fn split_state(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) -> Entity<SplitState> {
+    fn split_state(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        cx: &mut Context<Self>,
+    ) -> Entity<SplitState> {
         let key = self.key(id, frame);
         if let Some(Held {
             slot: Slot::Part(Part::Split(s)),

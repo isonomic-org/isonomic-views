@@ -35,10 +35,19 @@ fn looks<T: Sizable + ToggleVariants>(t: T, size: Option<&str>, variant: Option<
 }
 
 impl ViewPane {
-    pub(crate) fn toggle_el(&mut self, id: NodeId, frame: &Frame, cx: &mut Context<Self>) -> AnyElement {
+    pub(crate) fn toggle_el(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let on = self.rt.eval(id, "bind", frame).truthy();
         let label = self.name(id, frame);
-        self.note(id, frame, &format!("{}: {on}", label.clone().unwrap_or_default()));
+        self.note(
+            id,
+            frame,
+            &format!("{}: {on}", label.clone().unwrap_or_default()),
+        );
         let icon = self.s(id, "icon", frame).and_then(|n| style::icon(&n));
         let icon_only = icon.is_some() && (self.flag(id, "iconOnly", frame) || label.is_none());
         let mut t = Toggle::new(self.eid(id, frame)).checked(on);
@@ -120,9 +129,9 @@ impl ViewPane {
         let g = g
             .flex_wrap()
             .disabled(self.flag(id, "disabled", frame))
-            .on_click(cx.listener(move |this, next: &Vec<bool>, _, cx| {
-                this.toggled(id, &f, next, cx)
-            }));
+            .on_click(
+                cx.listener(move |this, next: &Vec<bool>, _, cx| this.toggled(id, &f, next, cx)),
+            );
         g.into_any_element()
     }
 

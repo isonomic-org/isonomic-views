@@ -119,7 +119,12 @@ pub const CAROUSEL: Component = Component {
           previous and next buttons and a dot per slide. The arrow keys move once it has the \
           focus, and a swipe moves too. It never moves by itself.",
     props: &[
-        p("label", Text, "Name of the carousel, such as \"Featured plans\".").required(),
+        p(
+            "label",
+            Text,
+            "Name of the carousel, such as \"Featured plans\".",
+        )
+        .required(),
         p(
             "bind",
             Bind("number"),
@@ -135,7 +140,11 @@ pub const CAROUSEL: Component = Component {
             Bool,
             "Go from the last slide back to the first, and back. Default false.",
         ),
-        p("dots", Bool, "Show a dot per slide under them. Default true."),
+        p(
+            "dots",
+            Bool,
+            "Show a dot per slide under them. Default true.",
+        ),
         ON_CHANGE,
     ],
     example: "<Carousel label=\"Tips\"><Card>Search with /</Card><Card>Pin a thread</Card></Carousel>",
@@ -197,7 +206,11 @@ pub const TOGGLE: Component = Component {
           One with only an icon needs a label, which names it.",
     props: &[
         p("bind", Bind("boolean"), "Whether it is pressed."),
-        p("label", Text, "Text of the button, or its name when it shows only its icon."),
+        p(
+            "label",
+            Text,
+            "Text of the button, or its name when it shows only its icon.",
+        ),
         p("icon", Icon, "Icon of the button."),
         p(
             "iconOnly",
