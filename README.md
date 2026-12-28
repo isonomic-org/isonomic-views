@@ -18,6 +18,7 @@ Isonomic Chat.
 - Features: [FEATURES.md](FEATURES.md). Spec: [docs/spec.md](docs/spec.md).
 - Building, testing and sending a change: [CONTRIBUTING.md](CONTRIBUTING.md).
 - Chat runtime contract: [docs/artifact-contract.md](docs/artifact-contract.md).
+- Producing views from a model (tools, prompt, streamed calls): [docs/producing-views.md](docs/producing-views.md).
 - Embedding a view in an app: [docs/integration.md](docs/integration.md); a working app is
   [examples/host-demo](examples/host-demo). Changes: [CHANGELOG.md](CHANGELOG.md).
 
