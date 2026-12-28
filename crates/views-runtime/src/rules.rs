@@ -158,6 +158,12 @@ pub fn month_name(months: i64) -> String {
     format_date(from_civil(y, m, 1), "MMMM yyyy")
 }
 
+/// [`month_name`] by the reader's locale: "März 2027", "2027年3月".
+pub fn month_name_in(months: i64, loc: &views_expr::Locale) -> String {
+    let (y, m) = year_month(months);
+    loc.year_month(y, m)
+}
+
 impl Problem {
     /// The line shown under the field.
     pub fn text(&self) -> String {
@@ -269,13 +275,18 @@ impl Runtime {
     pub fn field_line(&self, id: NodeId, frame: &Frame) -> Option<String> {
         let problem = self.field_problem(id, frame)?;
         let own = self.eval(id, "messages", frame).field(problem.rule());
+        // The standard line of a required field is one of the engine's words.
+        let standard = || match problem {
+            Problem::Required => self.words().get("field.required").to_string(),
+            _ => problem.text(),
+        };
         Some(match own {
-            Value::Null => problem.text(),
+            Value::Null => standard(),
             v => {
                 let t = v.to_text();
                 let t = t.trim();
                 if t.is_empty() {
-                    problem.text()
+                    standard()
                 } else {
                     t.to_string()
                 }

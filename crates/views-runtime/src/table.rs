@@ -188,8 +188,13 @@ pub fn page(total: usize, size: usize, wanted: usize) -> Page {
 
 /// The text under a paged table: "11–20 of 42".
 pub fn page_text(p: &Page, total: usize) -> String {
+    page_text_in(p, total, "of")
+}
+
+/// [`page_text`] with the word for "of" in the reader's language.
+pub fn page_text_in(p: &Page, total: usize, of: &str) -> String {
     if total == 0 {
-        return "0 of 0".into();
+        return format!("0 {of} 0");
     }
-    format!("{}–{} of {total}", p.start + 1, p.end)
+    format!("{}–{} {of} {total}", p.start + 1, p.end)
 }

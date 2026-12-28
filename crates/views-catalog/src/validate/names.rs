@@ -11,7 +11,7 @@ use views_ir::{Diagnostic, Node, Severity};
 use super::scope::RESERVED;
 use crate::closest;
 
-const ROOTS: [&str; 5] = ["local", "saved", "shared", "data", "request"];
+const ROOTS: [&str; 6] = ["local", "saved", "shared", "data", "request", "host"];
 
 pub(super) fn names_in(
     n: &Node,

@@ -19,8 +19,8 @@ use ui::{
 
 use super::{base_text, fast_motion, set_base_text};
 
-/// The smallest and the largest text scale.
-pub const TEXT_SCALES: (f32, f32) = (0.5, 3.0);
+/// The smallest and the largest text scale, as the runtime holds a host's to.
+pub use views_runtime::TEXT_SCALES;
 
 thread_local! {
     static SCALE: Cell<f32> = const { Cell::new(1.0) };

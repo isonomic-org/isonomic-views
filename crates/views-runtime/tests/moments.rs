@@ -82,6 +82,12 @@ fn a_month_is_text_or_the_month_of_a_day() {
     assert_eq!(year_month(9999 * 12 + 11), (9999, 12));
     assert_eq!(month_name(march), "March 2027");
     assert_eq!(month_name(2026 * 12 + 11), "December 2026");
+    let in_ = |tag: &str| views_runtime::month_name_in(march, &views_expr::Locale::of(tag));
+    assert_eq!(in_("en"), "March 2027");
+    assert_eq!(in_("de"), "März 2027");
+    assert_eq!(in_("ru"), "март 2027 г.");
+    assert_eq!(in_("ja"), "2027年3月");
+    assert_eq!(in_("es"), "marzo de 2027");
 }
 
 #[test]

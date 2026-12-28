@@ -19,8 +19,6 @@ use views_runtime::{Frame, Inst};
 
 use crate::{ViewPane, pane::StateKey, style};
 
-/// The notice at the top of a pane whose frame was cut, and its element ID.
-pub(crate) const NOTICE: &str = "This view took too long to draw; part of it is hidden.";
 pub(crate) const NOTICE_ID: &str = "budget-notice";
 
 /// Measures render time against the per-frame budget. Tests inject a fake.
@@ -172,7 +170,7 @@ impl ViewPane {
         self.truncated.then(|| {
             (div().id(NOTICE_ID).px_2().py_1().text_xs())
                 .text_color(theme.warning)
-                .child(NOTICE)
+                .child(crate::reader::word("budget.cut"))
                 .test_support()
                 .into_any_element()
         })

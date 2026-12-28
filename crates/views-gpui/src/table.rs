@@ -123,11 +123,12 @@ impl ViewPane {
                 st.last = None;
             }
             let none = if rows.is_empty() {
-                "No rows."
+                "table.empty"
             } else {
-                "No rows match."
+                "table.no_match"
             };
-            let empty = self.s(id, "empty", frame).unwrap_or_else(|| none.into());
+            let empty = (self.s(id, "empty", frame))
+                .unwrap_or_else(|| crate::reader::word(none).to_string());
             self.note(id, frame, &empty);
             // A filter that hides every row says so with a search icon.
             let icon = if rows.is_empty() { "inbox" } else { "search" };
@@ -269,8 +270,7 @@ impl ViewPane {
                         )
                     }
                     None => {
-                        let text =
-                            views_runtime::cell_text(&views_runtime::cell(r, &c.key), &c.format);
+                        let text = c.text(r);
                         // Keyed on the row's frame (see `table_text_id`), so a selection
                         // follows the row.
                         d.truncate().child(self.text_el(id, &rf, j, text, cx))
@@ -353,7 +353,8 @@ impl ViewPane {
                 },
             ));
         }
-        let range = views_runtime::page_text(&page, order.len());
+        let of = crate::reader::word("table.of");
+        let range = views_runtime::page_text_in(&page, order.len(), &of);
         if size > 0 {
             let (back, forward) = style::step_icons();
             let step = |by: isize| {
@@ -384,7 +385,7 @@ impl ViewPane {
                                     .ghost()
                                     .small()
                                     .icon(back)
-                                    .accessibility_label("Previous page")
+                                    .accessibility_label(crate::reader::word("table.previous"))
                                     .disabled(page.page == 0)
                                     .on_click(earlier),
                             )
@@ -393,7 +394,7 @@ impl ViewPane {
                                     .ghost()
                                     .small()
                                     .icon(forward)
-                                    .accessibility_label("Next page")
+                                    .accessibility_label(crate::reader::word("table.next"))
                                     .disabled(page.page + 1 >= page.pages)
                                     .on_click(later),
                             ),

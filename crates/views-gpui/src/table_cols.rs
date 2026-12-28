@@ -18,6 +18,8 @@ pub(crate) struct Col {
     pub(crate) key: String,
     pub(crate) label: String,
     pub(crate) format: String,
+    /// The ISO 4217 code a `currency` column writes its money in.
+    pub(crate) currency: String,
     pub(crate) align: String,
     pub(crate) sortable: bool,
     /// The `Column` node whose children draw each cell.
@@ -56,6 +58,7 @@ impl ViewPane {
                     Col {
                         label: self.s(k, "label", frame).unwrap_or_else(|| key.clone()),
                         format: self.s(k, "format", frame).unwrap_or_default(),
+                        currency: self.s(k, "currency", frame).unwrap_or_else(usd),
                         align: self.s(k, "align", frame).unwrap_or_default(),
                         sortable: !key.is_empty()
                             && if self.rt.has(k, "sortable") {
@@ -74,6 +77,7 @@ impl ViewPane {
         let plain = |key: String| Col {
             label: key.clone(),
             format: String::new(),
+            currency: usd(),
             align: String::new(),
             sortable: all,
             cell: None,
@@ -97,6 +101,10 @@ impl ViewPane {
                                 label.to_text()
                             },
                             format: c.field("format").to_text(),
+                            currency: match c.field("currency") {
+                                Value::Str(s) if !s.trim().is_empty() => s.to_string(),
+                                _ => usd(),
+                            },
                             align: c.field("align").to_text(),
                             sortable: if own.is_null() { all } else { own.truthy() },
                             cell: None,
@@ -116,12 +124,25 @@ impl ViewPane {
     }
 }
 
+fn usd() -> String {
+    "USD".into()
+}
+
+impl Col {
+    /// What this column's cell of `row` shows, in the reader's locale.
+    pub(crate) fn text(&self, row: &Value) -> String {
+        let v = views_runtime::cell(row, &self.key);
+        let loc = crate::reader::locale();
+        views_runtime::cell_text_in(&v, &self.format, &self.currency, &loc)
+    }
+}
+
 /// The text a row shows in each column with a key: what the filter matches. A column that
 /// draws its own components is matched by its key's field, and not at all without a key.
 pub(crate) fn shown_texts(cols: &[Col], row: &Value) -> Vec<String> {
     cols.iter()
         .filter(|c| !c.key.is_empty())
-        .map(|c| views_runtime::cell_text(&views_runtime::cell(row, &c.key), &c.format))
+        .map(|c| c.text(row))
         .collect()
 }
 
@@ -142,7 +163,7 @@ impl ViewPane {
                             .iter()
                             .map(|&i| views_runtime::cell(&rows[i], &c.key))
                             .collect();
-                        t.text(&cells, &c.format)
+                        t.text_in(&cells, &c.format, &c.currency, &crate::reader::locale())
                     }
                     _ => String::new(),
                 })

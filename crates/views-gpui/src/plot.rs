@@ -13,8 +13,9 @@ use ui::{
     },
     fill, point, px, size,
 };
+use views_expr::Locale;
 use views_runtime::{
-    ChartData, Value, extent, format_or_text, span_extent, spans, tick_text, ticks,
+    ChartData, Value, extent, format_or_text_in, span_extent, spans, tick_text, ticks,
 };
 
 use crate::style;
@@ -63,6 +64,8 @@ pub(crate) struct Plot {
     /// How values and a scatter chart's x values show, by format name.
     pub(crate) format: Option<String>,
     pub(crate) x_format: Option<String>,
+    /// The pane's locale: the canvas paints after every pane has drawn, so it keeps its own.
+    pub(crate) locale: Locale,
 }
 
 pub(crate) fn plot(
@@ -114,13 +117,14 @@ pub(crate) fn plot(
         background: t.background,
         format: None,
         x_format: None,
+        locale: Locale::english(),
     }
 }
 
 /// A tick's text: through the chart's format when it has one.
-fn axis_text(v: f64, ticks: &[f64], format: Option<&str>) -> String {
+fn axis_text(v: f64, ticks: &[f64], format: Option<&str>, loc: &Locale) -> String {
     match format {
-        Some(f) => format_or_text(&Value::Num(v), Some(f)),
+        Some(f) => format_or_text_in(&Value::Num(v), Some(f), loc),
         None => tick_text(v, ticks),
     }
 }
@@ -146,7 +150,7 @@ impl Plot {
     ) -> Bounds<Pixels> {
         let font = px(TEXT_SIZE);
         let y_text: Vec<SharedString> = (self.y_ticks.iter())
-            .map(|v| axis_text(*v, &self.y_ticks, self.format.as_deref()).into())
+            .map(|v| axis_text(*v, &self.y_ticks, self.format.as_deref(), &self.locale).into())
             .collect();
         let widest = y_text
             .iter()
@@ -179,7 +183,7 @@ impl Plot {
         if dots {
             for v in &self.x_ticks {
                 let text: SharedString =
-                    axis_text(*v, &self.x_ticks, self.x_format.as_deref()).into();
+                    axis_text(*v, &self.x_ticks, self.x_format.as_deref(), &self.locale).into();
                 let half = measure_text_width(&text, font, window) / 2.;
                 let at = (left + x_of(*v)).clamp(left + half, left + (w - half).max(half));
                 labels.push(
@@ -407,7 +411,7 @@ impl Plot {
 
     /// The tooltip's title and rows (color, name, value) for `hit`.
     pub(crate) fn tip(&self, hit: &Hit) -> (String, Vec<(Hsla, String, String)>) {
-        let text = |v: f64, f: Option<&str>| format_or_text(&Value::Num(v), f);
+        let text = |v: f64, f: Option<&str>| format_or_text_in(&Value::Num(v), f, &self.locale);
         let fmt = self.format.as_deref();
         if self.mark == Mark::Dots {
             let Some(&(s, _)) = hit.dots.first() else {
@@ -442,3 +446,6 @@ impl Plot {
         self.series.get(s).map(|d| d.color).unwrap_or_default()
     }
 }
+
+#[cfg(test)]
+mod tests;

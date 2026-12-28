@@ -14,8 +14,11 @@ mod deps;
 mod equal;
 mod eval;
 mod format;
+mod formats;
 mod functions;
+mod instant;
 mod lexer;
+mod locale;
 mod numbers;
 mod parser;
 mod pattern;
@@ -38,11 +41,12 @@ pub use eval::{
 };
 pub use format::{compact, currency, grouped, percent};
 pub use functions::FUNCTIONS;
+pub use locale::{LOCALE, Locale, MISSING, Plural, minor_units};
 pub use parser::{BinOp, Expr, MAX_DEPTH, MAX_HEIGHT, UnOp, parse, parse_seq};
 pub use random::RANDOM;
 pub use rename::rename_free;
 pub use stdlib::is_email;
-pub use time::{CLOCK, clock_value, parse_clock, parse_stamp, stamp};
+pub use time::{CLOCK, clock_value, clock_value_in, parse_clock, parse_stamp, stamp};
 pub use value::{Value, fmt_num};
 
 /// A syntax error, with the byte offset where it was found.

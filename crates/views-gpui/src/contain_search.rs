@@ -24,9 +24,6 @@ use ui::{
 
 use crate::{ViewPane, contain_parts::UNSET, pane::StateKey, style};
 
-/// What the field says while it is empty, and the name it is read out by.
-const PLACEHOLDER: &str = "Search";
-
 /// The search field of the open list of `key`.
 pub(crate) struct Search {
     key: StateKey,
@@ -136,7 +133,8 @@ impl ViewPane {
             let query = field.read(cx).value().to_string();
             return (field, query);
         }
-        let field = cx.new(|cx| InputState::new(window, cx).placeholder(PLACEHOLDER));
+        let field =
+            cx.new(|cx| InputState::new(window, cx).placeholder(crate::reader::word("search")));
         let sub = cx.subscribe_in(&field, window, |this, _, ev: &InputEvent, _, cx| {
             if let InputEvent::Change = ev {
                 // The keys start again on the first option left.
@@ -166,7 +164,7 @@ impl ViewPane {
         v_flex()
             .gap_1()
             .pb_1()
-            .child(Input::new(field).accessibility_label(PLACEHOLDER))
+            .child(Input::new(field).accessibility_label(crate::reader::word("search")))
             .children(empty.map(|none| {
                 div()
                     .px_2()

@@ -16,7 +16,7 @@ use ui::{
     div,
 };
 use views_ir::NodeId;
-use views_runtime::{Frame, Trend, progress_value, ring_value, stat_delta, stat_text};
+use views_runtime::{Frame, Trend, progress_value, ring_value, stat_delta_in, stat_text_in};
 
 use crate::{ViewPane, style};
 
@@ -45,7 +45,7 @@ impl ViewPane {
                 self.text_el(id, frame, 0, label, cx)
             }
         };
-        let value = stat_text(&self.rt.eval(id, "value", frame));
+        let value = stat_text_in(&self.rt.eval(id, "value", frame), &self.rt.locale());
         // A value whose expression failed says so, rather than looking merely empty.
         let failed = self.rt.failed(id, "value");
         self.note(id, frame, &value);
@@ -71,10 +71,11 @@ impl ViewPane {
                     )
                     .child(self.text_el(id, frame, 1, value, cx)),
             );
-        let delta = stat_delta(
+        let delta = stat_delta_in(
             &self.rt.eval(id, "delta", frame),
             self.s(id, "deltaFormat", frame).as_deref(),
             self.s(id, "deltaTone", frame).as_deref(),
+            &self.rt.locale(),
         );
         if let Some(d) = delta {
             let color = d
@@ -115,11 +116,10 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let shown = self.rt.limits().max_list;
-        let text = format!(
-            "Showing the first {} of {}.",
-            views_expr::grouped(shown as f64, 0),
-            views_expr::grouped(all as f64, 0)
-        );
+        let loc = self.rt.locale();
+        let text = (self.rt.words().get("list.cut"))
+            .replace("{shown}", &loc.number(shown as f64, 0))
+            .replace("{all}", &loc.number(all as f64, 0));
         self.note(id, frame, &text);
         let theme = style::tokens(cx);
         div()

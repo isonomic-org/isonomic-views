@@ -159,6 +159,7 @@ impl Host for AppHost {
 | `slot(name)` | `<Slot>`: content the app draws (`ViewPane::set_slot_content`) |
 | `notify(text)`, `confirm(text)`, `dialog(title)` | overlays outside the view's box |
 | `time()` | `today()`, `now()` and `Timer`: `Some(Time::new(seconds, offset_minutes))`; none means they stay null and still |
+| `context()` | a `HostContext`: the reader's locale and zone name, the look, text scale and reduced motion, and the engine's words translated (`with_word`); read every frame, English and the app's own presentation by default ([spec/locale.md](spec/locale.md)) |
 | `contain_overlays()` | `false` lets the view's popups reach over the window; `true`, the default, keeps them in the pane (below) |
 
 Return `HostError::Denied` for what the app does not grant and `HostError::Failed` for what

@@ -46,17 +46,17 @@ fn numbers_that_are_not_numbers() {
     assert_eq!(ev("if(sqrt(-1), 'yes', 'no')"), Value::str("no"));
     assert_eq!(text("clamp(5, 0, pow(0, -1))"), "5");
     assert_eq!(text("clamp(pow(0, -1), 0, 10)"), "10");
-    assert_eq!(text("number(sqrt(-1))"), "NaN");
+    assert_eq!(text("number(sqrt(-1))"), "\u{2014}");
     assert_eq!(text("number(pow(0, -1), 2)"), "∞");
-    assert_eq!(text("compact(sqrt(-1))"), "NaN");
+    assert_eq!(text("compact(sqrt(-1))"), "\u{2014}");
     assert_eq!(text("duration(sqrt(-1))"), "0:00");
     assert_eq!(text("duration(pow(0, -1))"), "0:00");
     assert_eq!(text("duration(pow(10, 300))"), "99999:59:59");
-    assert_eq!(text("formatTime(sqrt(-1))"), "00:00");
+    assert_eq!(text("formatTime(sqrt(-1))"), "\u{2014}");
     assert_eq!(text("repeat('a', sqrt(-1))"), "");
     assert_eq!(text("repeat('a', pow(0, -1))"), "");
     assert_eq!(text("padStart('a', sqrt(-1), 'x')"), "a");
-    assert_eq!(text("plural(sqrt(-1), 'seat', 'seats')"), "NaN seats");
+    assert_eq!(text("plural(sqrt(-1), 'seat', 'seats')"), "\u{2014} seats");
     assert_eq!(text("len(range(2.5))"), "3");
     // Digits are held to 0..10 whatever is asked for.
     assert_eq!(text("round(2.5)"), "3");

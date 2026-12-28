@@ -54,12 +54,6 @@ impl Made {
     }
 }
 
-/// The row of a contained single choice that takes the choice away.
-const CLEAR: &str = "No choice";
-
-/// What the trigger says while nothing is chosen and the view gave no placeholder.
-const NO_CHOICE: &str = "Please select";
-
 /// Whether a stored value is this option. Text and numbers that read alike are the same,
 /// as in a `Select`; nothing stored is no option.
 fn same(option: &Value, stored: &Value) -> bool {
@@ -208,7 +202,7 @@ impl ViewPane {
         // Always named: without a placeholder the trigger would show nothing to press.
         e = e.placeholder(
             self.s(id, "placeholder", frame)
-                .unwrap_or_else(|| NO_CHOICE.to_string()),
+                .unwrap_or_else(|| crate::reader::word("choice.prompt").to_string()),
         );
         if let Some(label) = self.name(id, frame) {
             e = e.accessibility_label(label);
@@ -249,7 +243,7 @@ impl ViewPane {
         self.note(id, frame, &shown);
         let label = if shown.is_empty() {
             self.s(id, "placeholder", frame)
-                .unwrap_or_else(|| NO_CHOICE.to_string())
+                .unwrap_or_else(|| crate::reader::word("choice.prompt").to_string())
         } else {
             shown
         };
@@ -280,7 +274,7 @@ impl ViewPane {
         // options alone.
         if !multiple && !required && !want.is_empty() && query.trim().is_empty() {
             rows.push(Row {
-                label: CLEAR.to_string(),
+                label: crate::reader::word("choice.none").to_string(),
                 act: Some(Rc::new(
                     move |this: &mut ViewPane, cx: &mut Context<ViewPane>| {
                         this.combo_changed(id, &f, &[], cx)

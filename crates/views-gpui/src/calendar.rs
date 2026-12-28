@@ -17,9 +17,9 @@ use ui::{
     },
     div,
 };
-use views_expr::{Value, format_date, from_civil, month_text};
+use views_expr::{Locale, Value, from_civil, month_text};
 use views_ir::NodeId;
-use views_runtime::{Frame, day_of, month_name, month_of, year_month};
+use views_runtime::{Frame, day_of, month_name_in, month_of, year_month};
 
 use crate::{ViewPane, style};
 
@@ -63,8 +63,8 @@ pub(crate) fn by_day(events: &[Value]) -> BTreeMap<i64, Vec<(usize, Value)>> {
 }
 
 /// What a screen reader hears for a day: its full date and its events.
-pub(crate) fn spoken_day(day: i64, events: &[(usize, Value)]) -> String {
-    let date = format_date(day, "EEEE, MMMM d, yyyy");
+pub(crate) fn spoken_day(day: i64, events: &[(usize, Value)], loc: &Locale) -> String {
+    let date = loc.date(day, "full");
     match events.len() {
         0 => date,
         n => {
@@ -130,7 +130,7 @@ impl ViewPane {
             self.note(id, frame, "");
             return div().into_any_element();
         };
-        let title = month_name(month);
+        let title = month_name_in(month, &self.rt.locale());
         self.note(id, frame, &title);
         let monday = self.s(id, "weekStart", frame).as_deref() != Some("sunday");
         let days = grid_days(month, monday);
@@ -178,7 +178,7 @@ impl ViewPane {
                 .text_xs()
                 .text_center()
                 .text_color(theme.muted_foreground)
-                .child(format_date(d, "EEE"))
+                .child(self.rt.locale().date(d, "EEE"))
         }));
 
         let mut weeks = v_flex()
@@ -242,7 +242,7 @@ impl ViewPane {
             .id(self.eid_as(&format!("cald{day}_"), id, frame))
             .test_support()
             .role(ui::Role::GridCell)
-            .aria_label(spoken_day(day, events))
+            .aria_label(spoken_day(day, events, &self.rt.locale()))
             .flex_1()
             .min_w_0()
             .h(style::size(DAY_HEIGHT))

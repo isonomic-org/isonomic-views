@@ -40,13 +40,17 @@ struct Shown {
 
 impl Shown {
     fn of(src: &'static str) -> Self {
+        Self::hosted(src, FixtureHost::default().with_time(NOW, 0))
+    }
+
+    fn hosted(src: &'static str, host: FixtureHost) -> Self {
         let mut cx = HeadlessAppContext::with_platform(
             ui::platform::current_platform(true).text_system(),
             Arc::new(AllAssets),
             ui::platform::current_headless_renderer,
         );
         cx.update(ui::init);
-        let host = Rc::new(FixtureHost::default().with_time(NOW, 0));
+        let host = Rc::new(host);
         let (h, pane) = cx
             .update(|cx| {
                 cx.set_reduce_motion(true);
@@ -161,6 +165,22 @@ impl Shown {
         let button = self.part(nth, MonthPart::Opener).expect("button");
         button.label().unwrap_or_default().to_string()
     }
+}
+
+/// Given a German reader, when the picker shows a month and its grid, then the month is
+/// named in German, on the button and in the grid.
+fn the_months_are_named_in_the_readers_language() {
+    let ctx = views_runtime::HostContext::default().with_locale("de-DE");
+    let mut s = Shown::hosted(
+        SRC,
+        FixtureHost::default().with_time(NOW, 0).with_context(ctx),
+    );
+    assert!(s.says(0).contains("März 2027"), "{}", s.says(0));
+    s.press(0, MonthPart::Opener);
+    let march = s.part(0, MonthPart::Month(3)).expect("March");
+    assert_eq!(march.label(), Some("März 2027"));
+    let may = s.part(0, MonthPart::Month(5)).expect("May");
+    assert_eq!(may.label(), Some("Mai 2027"));
 }
 
 fn the_button_shows_the_bound_month() {
@@ -380,6 +400,10 @@ fn a_reset_puts_the_declared_months_back() {
 type Test = (&'static str, fn());
 
 const TESTS: &[Test] = &[
+    (
+        "the_months_are_named_in_the_readers_language",
+        the_months_are_named_in_the_readers_language,
+    ),
     (
         "the_button_shows_the_bound_month",
         the_button_shows_the_bound_month,

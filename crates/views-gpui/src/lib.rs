@@ -62,6 +62,7 @@ mod field;
 mod figures;
 #[doc(hidden)]
 pub mod fixtures;
+mod follow_host;
 mod follow_ups;
 mod form;
 mod gallery;
@@ -84,6 +85,7 @@ mod overlay;
 mod pane;
 mod parts;
 mod plot;
+mod reader;
 mod render;
 mod reveal;
 mod scroll_keys;
