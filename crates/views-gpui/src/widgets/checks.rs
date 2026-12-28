@@ -140,10 +140,7 @@ mod tests {
     fn bound_values_that_are_no_option_are_kept() {
         let opts = strs(&["a", "b"]);
         let chosen = Value::list(strs(&["x", "a"]));
-        assert_eq!(
-            texts(&toggled(&opts, &chosen, &opts[1])),
-            ["a", "b", "x"]
-        );
+        assert_eq!(texts(&toggled(&opts, &chosen, &opts[1])), ["a", "b", "x"]);
         assert_eq!(texts(&toggled(&opts, &chosen, &opts[0])), ["x"]);
     }
 
@@ -151,9 +148,18 @@ mod tests {
     fn options_with_one_value_tick_and_untick_together() {
         let opts = strs(&["a", "a"]);
         let held = Value::list(strs(&["a"]));
-        assert_eq!(texts(&toggled(&opts, &held, &opts[0])), Vec::<String>::new());
-        assert_eq!(texts(&toggled(&opts, &held, &opts[1])), Vec::<String>::new());
-        assert_eq!(texts(&toggled(&opts, &Value::list(vec![]), &opts[1])), ["a"]);
+        assert_eq!(
+            texts(&toggled(&opts, &held, &opts[0])),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            texts(&toggled(&opts, &held, &opts[1])),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            texts(&toggled(&opts, &Value::list(vec![]), &opts[1])),
+            ["a"]
+        );
         // The number 1 and the text "1" are one value.
         let mixed = vec![Value::Num(1.0), Value::Str("1".into())];
         let one = Value::list(vec![Value::Num(1.0)]);

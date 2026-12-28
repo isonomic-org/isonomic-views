@@ -384,7 +384,11 @@ fn two_written_options_with_one_value_are_a_duplicate_key() {
         r#"<ToggleGroup label="A" bind={local.s} options={["b", {label: "b"}]} />"#,
     ] {
         let c = codes(&view(body));
-        assert_eq!(c.iter().filter(|c| *c == "duplicate-key").count(), 1, "{body}: {c:?}");
+        assert_eq!(
+            c.iter().filter(|c| *c == "duplicate-key").count(),
+            1,
+            "{body}: {c:?}"
+        );
         assert!(check(&view(body)).ok, "{body}");
     }
     for body in [
@@ -392,7 +396,10 @@ fn two_written_options_with_one_value_are_a_duplicate_key() {
         r#"<Select label="A" bind={local.s} options={[{label: "X", value: "x"}, {label: "x", value: "y"}]} />"#,
         r#"<CheckboxGroup label="A" bind={local.l} options={[local.s, local.s]} />"#,
     ] {
-        assert!(!codes(&view(body)).contains(&"duplicate-key".into()), "{body}");
+        assert!(
+            !codes(&view(body)).contains(&"duplicate-key".into()),
+            "{body}"
+        );
     }
 }
 

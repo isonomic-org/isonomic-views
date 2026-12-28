@@ -179,7 +179,10 @@ fn a_group_in_an_open_submenu_stands_in_the_outer_group() {
     let (outer, inner) = (named("Outer"), named("Inner"));
     assert_eq!((outer.len(), inner.len()), (1, 1));
     let (o, i) = (outer[0].bounds(), inner[0].bounds());
-    assert!(o.top() <= i.top() && i.bottom() <= o.bottom(), "{o:?} {i:?}");
+    assert!(
+        o.top() <= i.top() && i.bottom() <= o.bottom(),
+        "{o:?} {i:?}"
+    );
     let rows = s.window(|window, _| {
         ui::base::test_support::snapshots(window)
             .into_iter()
@@ -187,7 +190,10 @@ fn a_group_in_an_open_submenu_stands_in_the_outer_group() {
             .map(|e| e.bounds())
             .collect::<Vec<_>>()
     });
-    assert!(rows.iter().any(|b| o.top() <= b.top() && b.bottom() <= o.bottom()));
+    assert!(
+        rows.iter()
+            .any(|b| o.top() <= b.top() && b.bottom() <= o.bottom())
+    );
 }
 
 const SPLIT: &str = r#"<View version="0.1" local={{ saved: "" }}>

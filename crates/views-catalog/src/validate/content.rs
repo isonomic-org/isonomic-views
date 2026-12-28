@@ -19,12 +19,7 @@ pub(crate) fn named(n: &Node) -> bool {
 
 /// The rules on one element; `fields`: the field-label rule too.
 pub(crate) fn check(doc: &Doc, n: &Node, fields: bool, out: &mut Vec<Diagnostic>) {
-    if n.tag == "Button"
-        && n.has("icon")
-        && !named(n)
-        && !has_text(doc, n)
-        && !in_tooltip(doc, n)
-    {
+    if n.tag == "Button" && n.has("icon") && !named(n) && !has_text(doc, n) && !in_tooltip(doc, n) {
         out.push(
             Diagnostic::new(
                 "icon-button-without-label",

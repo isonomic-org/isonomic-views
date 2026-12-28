@@ -34,8 +34,14 @@ fn codes(body: &str) -> Vec<String> {
 fn content_rules_warn() {
     for (body, code) in [
         (r#"<Button icon="plus" />"#, "icon-button-without-label"),
-        (r#"<Button icon="plus" label="" />"#, "icon-button-without-label"),
-        (r#"<Button icon="plus" label="  " />"#, "icon-button-without-label"),
+        (
+            r#"<Button icon="plus" label="" />"#,
+            "icon-button-without-label",
+        ),
+        (
+            r#"<Button icon="plus" label="  " />"#,
+            "icon-button-without-label",
+        ),
         (r#"<TextField bind={local.pw} />"#, "field-without-label"),
         (r#"<Checkbox bind={local.pw} />"#, "field-without-label"),
         (
@@ -109,7 +115,9 @@ fn an_icon_only_button_without_a_name_still_draws() {
         assert_eq!(d.severity, Severity::Warning);
         assert!(d.hint.as_deref().is_some_and(|h| h.contains("label=")));
     }
-    let named = check(&view(r#"<Toggle icon="text-bold" label="Bold" bind={local.b} />"#));
+    let named = check(&view(
+        r#"<Toggle icon="text-bold" label="Bold" bind={local.b} />"#,
+    ));
     assert!(named.diagnostics.is_empty(), "{:?}", named.diagnostics);
 }
 

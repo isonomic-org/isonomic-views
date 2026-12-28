@@ -55,8 +55,7 @@ pub(super) fn check_options(n: &Node, out: &mut Vec<Diagnostic>) {
     if !CHOICES.contains(&n.tag.as_str()) {
         return;
     }
-    let Some(Ok(Expr::List(opts))) = n.bindings.get("options").map(|s| views_expr::parse(s))
-    else {
+    let Some(Ok(Expr::List(opts))) = n.bindings.get("options").map(|s| views_expr::parse(s)) else {
         return;
     };
     let mut seen: Vec<String> = vec![];

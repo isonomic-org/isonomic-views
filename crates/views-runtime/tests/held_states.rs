@@ -140,7 +140,10 @@ fn a_list_in_a_disabled_group_is_not_reordered() {
     assert_eq!(local(&rt, "items"), ab);
     rt.set(&["local".into(), "off".into()], Value::Bool(false))
         .unwrap();
-    assert_eq!(rt.reorder(list, &f, &Value::str("a"), 0, 1), Ok(Some((0, 1))));
+    assert_eq!(
+        rt.reorder(list, &f, &Value::str("a"), 0, 1),
+        Ok(Some((0, 1)))
+    );
 }
 
 #[test]

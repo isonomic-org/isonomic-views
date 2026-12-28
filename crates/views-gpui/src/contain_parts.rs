@@ -296,8 +296,10 @@ impl ViewPane {
         } else {
             Role::ListBoxOption
         };
-        let groups: Vec<(Vec<usize>, String)> =
-            rows.iter().map(|r| (r.groups.clone(), r.label.clone())).collect();
+        let groups: Vec<(Vec<usize>, String)> = rows
+            .iter()
+            .map(|r| (r.groups.clone(), r.label.clone()))
+            .collect();
         let els: Vec<AnyElement> = rows
             .into_iter()
             .enumerate()
