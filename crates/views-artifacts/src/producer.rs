@@ -10,9 +10,10 @@ use serde_json::Value;
 
 use crate::input::InputError;
 use crate::prompt::{Guide, system_prompt};
-use crate::spec::{CREATE, UPDATE};
+use crate::spec::{UPDATE, max_input, tool_name};
 use crate::store::ArtifactStore;
-use crate::stream::{CallState, Preview, ToolStream, preview_edits};
+use crate::stream::{CallState, Cancel, Preview, ToolStream};
+use crate::strict::{Refused, parse};
 use crate::{ToolResult, ViewTools};
 
 /// What a model harness registers to let a model write views.
@@ -50,11 +51,6 @@ impl ViewProducer {
         &self.tools
     }
 
-    /// Whether `name` is one of the view tools.
-    pub fn owns(&self, name: &str) -> bool {
-        name == CREATE || name == UPDATE
-    }
-
     /// The tools to offer a model, as a JSON list of `{ name, description, input_schema }`.
     /// Rename `input_schema` if the provider calls it something else.
     pub fn tool_definitions(&self) -> Value {
@@ -72,16 +68,27 @@ impl ViewProducer {
         self.call(store, name, input).to_json().to_string()
     }
 
-    /// [`ViewProducer::handle`], with the result as a [`ToolResult`].
+    /// [`ViewProducer::handle`], with the result as a [`ToolResult`]. An input over the most
+    /// bytes a call may have, or an object that names a key twice, is `invalid_input`.
     pub fn call(&self, store: &mut dyn ArtifactStore, name: &str, input: &str) -> ToolResult {
+        let Some(tool) = tool_name(name) else {
+            return self.tools.call(store, name, &Value::Null);
+        };
+        let max = max_input(tool, self.tools.limits().max_source);
+        if input.len() > max {
+            return too_long(max);
+        }
         let value = if input.trim().is_empty() {
             Ok(Value::Object(Default::default()))
         } else {
-            serde_json::from_str::<Value>(input)
+            parse(input)
         };
         match value {
-            Ok(v) => self.tools.call(store, name, &v),
-            Err(e) => ToolResult::input(InputError::new(
+            Ok(v) => self.tools.call(store, tool, &v),
+            Err(Refused::Duplicate(field)) => {
+                ToolResult::input(InputError::new(field, "named twice; give each key once"))
+            }
+            Err(Refused::Syntax(e)) => ToolResult::input(InputError::new(
                 "",
                 format!("the input is not whole JSON ({e})"),
             )),
@@ -90,63 +97,65 @@ impl ViewProducer {
 
     /// Start a streamed call of `name`; `None` when it is not a view tool.
     pub fn begin(&self, name: &str) -> Option<ToolStream> {
-        let tool = match name {
-            CREATE => CREATE,
-            UPDATE => UPDATE,
-            _ => return None,
-        };
+        let tool = tool_name(name)?;
         Some(ToolStream::new(tool, self.tools.limits().max_source))
     }
 
     /// What to draw for `call` now. It never fails: a create shows its title and source so
     /// far; an update shows the newest stored version with the edits read so far applied, as
-    /// far as they apply. A finished call shows the version it stored, or what it showed
-    /// before when it stored nothing; a cancelled one shows nothing for a create and the
-    /// newest stored version for an update.
-    pub fn preview(&self, store: &dyn ArtifactStore, call: &ToolStream) -> Preview {
+    /// far as they apply. A finished call shows the version it stored. A call that stored
+    /// nothing (cancelled, or refused at finish) has `error` set and shows nothing for a
+    /// create and the newest stored version for an update.
+    pub fn preview(&self, store: &dyn ArtifactStore, call: &mut ToolStream) -> Preview {
+        let state = call.state();
+        let cut = call.cut();
+        let error = call.result().and_then(|r| r.error);
         let stored = call.result().and_then(|r| r.id.clone().zip(r.version));
         if let Some((id, version)) = stored.as_ref()
-            && call.state() == CallState::Finished
+            && state == CallState::Finished
+            && error.is_none()
             && let Some(s) = store.get(id, *version)
         {
             return Preview {
-                state: call.state(),
+                state,
                 id: Some(s.id),
                 version: Some(s.version),
                 title: s.title,
                 source: s.source,
+                cut,
+                error,
             };
         }
-        if call.tool() == CREATE {
-            if call.state() == CallState::Cancelled {
-                return Preview {
-                    state: call.state(),
-                    ..Preview::default()
-                };
+        let empty = Preview {
+            state,
+            cut,
+            error,
+            ..Preview::default()
+        };
+        if call.tool() != UPDATE {
+            if state != CallState::Streaming {
+                return empty;
             }
             return Preview {
-                state: call.state(),
                 title: call.title(),
                 source: call.source().to_string(),
-                ..Preview::default()
+                ..empty
             };
         }
         let Some(latest) = call.id().and_then(|id| store.latest(id)) else {
-            return Preview {
-                state: call.state(),
-                ..Preview::default()
-            };
+            return empty;
         };
-        let source = match call.state() {
-            CallState::Streaming => preview_edits(&latest.source, &call.edits()),
+        let (id, version, title) = (latest.id.clone(), latest.version, latest.title.clone());
+        let source = match state {
+            CallState::Streaming => call.edited(latest),
             _ => latest.source,
         };
         Preview {
-            state: call.state(),
-            id: Some(latest.id),
-            version: Some(latest.version),
-            title: latest.title,
+            id: Some(id),
+            version: Some(version),
+            title,
             source,
+            ..empty
         }
     }
 
@@ -157,17 +166,26 @@ impl ViewProducer {
         if let Some(r) = call.result() {
             return r.clone();
         }
-        let r = self.call(store, call.tool(), call.raw());
+        let r = if call.overflow {
+            too_long(max_input(call.tool(), self.tools.limits().max_source))
+        } else {
+            self.call(store, call.tool(), call.raw())
+        };
         call.state = CallState::Finished;
         call.result = Some(r.clone());
         r
     }
 
-    /// The call was stopped before it finished (the person stopped the reply, the stream
-    /// broke, the harness timed it out): nothing is stored, and the result for the model is
-    /// `error: "cancelled"`, naming the view and its unchanged version for an update whose id
-    /// is known. A call that already finished keeps its result.
-    pub fn cancel(&self, store: &dyn ArtifactStore, call: &mut ToolStream) -> ToolResult {
+    /// The call was stopped before it finished, for `why`: nothing is stored, and the result
+    /// for the model is `error: "cancelled"` with a message that says why, naming the view and
+    /// its unchanged version for an update whose id is known. A call that already finished
+    /// keeps its result.
+    pub fn cancel(
+        &self,
+        store: &dyn ArtifactStore,
+        call: &mut ToolStream,
+        why: Cancel,
+    ) -> ToolResult {
         if let Some(r) = call.result() {
             return r.clone();
         }
@@ -175,9 +193,16 @@ impl ViewProducer {
             .then(|| call.id().and_then(|id| store.latest(id)))
             .flatten()
             .map(|s| (s.id, s.version));
-        let r = ToolResult::cancelled(view);
+        let r = ToolResult::cancelled(view, why.message());
         call.state = CallState::Cancelled;
         call.result = Some(r.clone());
         r
     }
+}
+
+fn too_long(max: usize) -> ToolResult {
+    ToolResult::input(InputError::new(
+        "",
+        format!("the input is over {max} bytes"),
+    ))
 }

@@ -62,8 +62,9 @@ exact text that occurs once in the current source. Prefer several small edits to
 untouched parts keep what the person typed or chose.\n\
 - Every result has `ok`, the view's `id` and `version`, and `diagnostics`. When `ok` is false, \
 fix each error diagnostic with {UPDATE} before you go on. A result with `error` stored nothing; \
-its `message` says why. `cancelled` means the person stopped the call: do not write it again \
-unless they ask.\n\
+its `message` says why. With `cancelled` the call was stopped before it finished: when the \
+message says the person stopped it, do not write it again unless they ask; when it broke off \
+or took too long, write it again.\n\
 - Pressing something in a view can send you a message: declare `actions` on <View> and run \
 call(name, values) from a press.\n\n"
     )

@@ -106,15 +106,12 @@ impl ToolResult {
 
     /// The call was stopped before it finished; nothing was stored. An update names the view
     /// and its unchanged newest version when they are known.
-    pub(crate) fn cancelled(view: Option<(String, u64)>) -> ToolResult {
+    pub(crate) fn cancelled(view: Option<(String, u64)>, message: &str) -> ToolResult {
         let (id, version) = view.map_or((None, None), |(i, v)| (Some(i), Some(v)));
         ToolResult {
             id,
             version,
-            ..ToolResult::refused(
-                "cancelled",
-                "the call was stopped before it finished; nothing was stored".into(),
-            )
+            ..ToolResult::refused("cancelled", message.into())
         }
     }
 

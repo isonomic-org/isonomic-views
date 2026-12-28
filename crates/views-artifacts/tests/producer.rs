@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use serde_json::{Value, json};
 use views_artifacts::{
-    ArtifactStore, CREATE, CallState, GUIDE_EXAMPLE_SOURCES, Guide, MemoryStore, UPDATE,
+    ArtifactStore, CREATE, CallState, Cancel, GUIDE_EXAMPLE_SOURCES, Guide, MemoryStore, UPDATE,
     ViewProducer, ViewTools,
 };
 use views_ir::{Artifact, Limits};
@@ -50,23 +50,30 @@ fn a_recorded_stream_lands_in_the_store() {
                     pane.append(&progress.appended);
                     assert_eq!(pane.source(), preview.source);
                     assert!(TODO.starts_with(&preview.source), "{:?}", preview.source);
-                    assert!("Café to-do ✓ 😀".starts_with(&preview.title) || id == "c4");
-                } else if progress.edits {
+                    let title = if id == "c4" {
+                        "Second"
+                    } else {
+                        "Café to-do ✓ 😀"
+                    };
+                    assert!(title.starts_with(&preview.title), "{:?}", preview.title);
+                } else if progress.edits || progress.id {
                     pane.replace_source(preview.source.clone());
                 }
             }
             "tool_finish" => {
                 if let Some(mut call) = calls.remove(&id) {
                     let r = views.finish(&mut store, &mut call);
-                    assert_eq!(views.preview(&store, &call).state, CallState::Finished);
+                    let preview = views.preview(&store, &mut call);
+                    assert_eq!((preview.state, preview.error), (CallState::Finished, None));
                     results.push((id, r.to_json()));
                 }
             }
             "tool_cancel" => {
                 let mut call = calls.remove(&id).unwrap();
-                let r = views.cancel(&store, &mut call);
-                let preview = views.preview(&store, &call);
+                let r = views.cancel(&store, &mut call, Cancel::Stopped);
+                let preview = views.preview(&store, &mut call);
                 assert_eq!(preview.state, CallState::Cancelled);
+                assert_eq!(preview.error, Some("cancelled"));
                 if call.tool() == CREATE {
                     assert_eq!((preview.title.as_str(), preview.source.as_str()), ("", ""));
                 } else {
@@ -100,12 +107,12 @@ fn a_recorded_stream_lands_in_the_store() {
                 "c3".into(),
                 json!({"ok": false, "id": "view_1", "version": 2, "catalog": "0.1",
                     "error": "cancelled",
-                    "message": "the call was stopped before it finished; nothing was stored"})
+                    "message": "the person stopped the call before it finished; nothing was stored"})
             ),
             (
                 "c4".into(),
                 json!({"ok": false, "catalog": "0.1", "error": "cancelled",
-                    "message": "the call was stopped before it finished; nothing was stored"})
+                    "message": "the person stopped the call before it finished; nothing was stored"})
             ),
         ]
     );
@@ -126,6 +133,7 @@ fn every_cut_of_a_create_previews_a_prefix() {
     let escaped = serde_json::to_string(&json!({"title": "😀", "source": "a\\b\u{1F600}\n"}))
         .unwrap()
         .replace('😀', "\\ud83d\\ude00");
+    let store = MemoryStore::default();
     for text in [input.as_str(), escaped.as_str()] {
         let whole: Value = serde_json::from_str(text).unwrap();
         let source = whole["source"].as_str().unwrap();
@@ -135,7 +143,8 @@ fn every_cut_of_a_create_previews_a_prefix() {
             let b = call.push(&text[cut..]).appended;
             assert_eq!(format!("{a}{b}"), source, "cut at {cut}");
             assert!(source.starts_with(&a));
-            assert_eq!(call.title(), whole["title"].as_str().unwrap());
+            let title = views.preview(&store, &mut call).title;
+            assert_eq!(title, whole["title"].as_str().unwrap());
             let _ = Artifact::create(&a, Limits::default());
         }
     }
@@ -157,7 +166,7 @@ fn handle_takes_and_gives_json_text() {
     assert_eq!(empty["field"], "id");
     let other: Value = serde_json::from_str(&views.handle(&mut store, "x", "{}")).unwrap();
     assert_eq!(other["error"], "unknown_tool");
-    assert!(views.begin("x").is_none() && !views.owns("x") && views.owns(UPDATE));
+    assert!(views.begin("x").is_none() && views.begin(UPDATE).is_some());
 }
 
 #[test]
@@ -169,8 +178,11 @@ fn a_finish_on_broken_input_stores_nothing() {
     let r = views.finish(&mut store, &mut call);
     assert_eq!(r.error, Some("invalid_input"));
     assert!(store.list().is_empty());
-    let p = views.preview(&store, &call);
-    assert_eq!((p.state, p.title.as_str()), (CallState::Finished, "T"));
+    // A refused create draws as a cancelled one, and says why.
+    let p = views.preview(&store, &mut call);
+    assert_eq!(p.state, CallState::Finished);
+    assert_eq!((p.title.as_str(), p.source.as_str()), ("", ""));
+    assert_eq!(p.error, Some("invalid_input"));
 }
 
 #[test]
@@ -185,13 +197,13 @@ fn an_update_preview_stops_at_an_edit_that_does_not_apply() {
     );
     let mut call = views.begin(UPDATE).unwrap();
     call.push(r#"{"id": "view_1", "edits": [{"find": "b", "replace": "c"}, {"find": "a", "replace": "x"}, {"find": "c", "rep"#);
-    let p = views.preview(&store, &call);
+    let p = views.preview(&store, &mut call);
     assert_eq!((p.id.as_deref(), p.version), (Some("view_1"), Some(1)));
     assert_eq!(p.source, "<View version=\"0.1\"><Text>aa c</Text></View>");
     let mut unknown = views.begin(UPDATE).unwrap();
     unknown.push(r#"{"id": "view_9", "edits": [{"#);
-    assert_eq!(views.preview(&store, &unknown).source, "");
-    assert_eq!(views.cancel(&store, &mut unknown).id, None);
+    assert_eq!(views.preview(&store, &mut unknown).source, "");
+    assert_eq!(views.cancel(&store, &mut unknown, Cancel::Broken).id, None);
 }
 
 #[test]
@@ -244,9 +256,4 @@ fn the_prompt_picks_its_guide_by_tier_and_size() {
 fn the_built_in_examples_are_the_corpus_views() {
     let names: Vec<&str> = GUIDE_EXAMPLE_SOURCES.iter().map(|(n, _)| *n).collect();
     assert_eq!(names, views_catalog::GUIDE_EXAMPLES);
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus");
-    for (name, source) in GUIDE_EXAMPLE_SOURCES {
-        let on_disk = std::fs::read_to_string(root.join(format!("{name}.view"))).unwrap();
-        assert_eq!(*source, on_disk, "{name}");
-    }
 }

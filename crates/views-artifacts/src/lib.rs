@@ -11,7 +11,7 @@
 //!
 //! [`ViewProducer`] is the one entry point for whatever runs the model: the tool definitions,
 //! the prompt text, a JSON-in, JSON-out handler, and the same calls streamed for a live preview
-//! ([`ToolStream`]) that end finished or cancelled.
+//! ([`ToolStream`]) that end finished or cancelled ([`Cancel`]).
 //!
 //! The crate is headless: it holds no network, file or process access. A host keeps the
 //! versions wherever it likes by implementing [`ArtifactStore`]; [`MemoryStore`] keeps them
@@ -43,6 +43,7 @@ mod prompt;
 mod spec;
 mod store;
 mod stream;
+mod strict;
 mod tools;
 
 pub use forward::{
@@ -53,7 +54,7 @@ pub use producer::ViewProducer;
 pub use prompt::{GUIDE_EXAMPLE_SOURCES, Guide, system_prompt};
 pub use spec::{CREATE, ToolSpec, UPDATE, tool_specs};
 pub use store::{ArtifactStore, MemoryStore, StoreError, Stored, Summary};
-pub use stream::{CallState, Preview, Progress, ToolStream};
+pub use stream::{CallState, Cancel, Preview, Progress, ToolStream};
 pub use tools::{Caps, ToolResult, ViewTools};
 
 /// The media type of a view artifact. Its body is the view's markup source.
