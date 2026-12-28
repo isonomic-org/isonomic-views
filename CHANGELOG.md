@@ -9,8 +9,8 @@ workspace shares one version.
   group named by it; the keys pass over the heading.
 - Buttons: `variant="link"` (still a button for assistive technology), `label` as the
   accessible name of an icon-only button, `ButtonGroup` for related buttons in a named group,
-  and `SplitButton`, a `Button` with its `Menu` opened from a caret. An icon-only button with no
-  name is now an `icon-button-without-label` error, not a warning.
+  and `SplitButton`, a `Button` with its `Menu` opened from a caret. A blank `label` names nothing:
+  an icon-only `Button` or `Toggle` with one still gets the `icon-button-without-label` warning.
 - `CheckboxGroup` binds the list of the ticked options' values; a required one needs one
   ticked.
 - `Slider` takes `vertical`.

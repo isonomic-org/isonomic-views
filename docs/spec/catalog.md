@@ -90,8 +90,8 @@ when the timer starts.
 inside, and `labels` (above, beside, auto) for where the labels of the fields inside stand;
 every field takes `optional` beside `required`. `Button` takes `type`
 (button, submit, reset), `variant="link"` and `label`, its accessible name in place of its
-text: a button with only an icon and no `label`, no text and no `Tooltip` around it is an
-`icon-button-without-label` error. `ButtonGroup` (`label`, `disabled`) holds `Button`, `Menu`
+text: a button with only an icon and no `label` (a blank one counts as none), no text and no
+`Tooltip` around it gets the `icon-button-without-label` warning. `ButtonGroup` (`label`, `disabled`) holds `Button`, `Menu`
 and `SplitButton` children; `SplitButton` (`disabled`) holds one `Button` and then one `Menu`,
 anything else being an `invalid-child`. `CheckboxGroup` binds a list of the ticked options'
 values. A submit or reset button outside a `Form` is `misplaced` (a

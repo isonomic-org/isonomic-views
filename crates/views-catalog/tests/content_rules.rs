@@ -1,9 +1,8 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Content rules: warnings, so the view is still drawn, for a field with no label, a heading
-//! that skips a level and a password in shared state; and an error for a button with only an
-//! icon and no name.
+//! Content rules: warnings, so the view is still drawn, for a button with only an icon and no
+//! name, a field with no label, a heading that skips a level and a password in shared state.
 
 use views_catalog::{check, content_rules};
 use views_ir::{Doc, Limits, Severity};
@@ -34,6 +33,9 @@ fn codes(body: &str) -> Vec<String> {
 #[test]
 fn content_rules_warn() {
     for (body, code) in [
+        (r#"<Button icon="plus" />"#, "icon-button-without-label"),
+        (r#"<Button icon="plus" label="" />"#, "icon-button-without-label"),
+        (r#"<Button icon="plus" label="  " />"#, "icon-button-without-label"),
         (r#"<TextField bind={local.pw} />"#, "field-without-label"),
         (r#"<Checkbox bind={local.pw} />"#, "field-without-label"),
         (
@@ -88,13 +90,27 @@ fn headings_are_counted_through_if_and_for() {
 }
 
 #[test]
-fn an_icon_only_button_without_a_name_is_an_error() {
-    let r = check(&view(r#"<Button icon="plus" />"#));
-    assert!(!r.ok);
-    let d = &r.diagnostics[0];
-    assert_eq!(d.code, "icon-button-without-label");
-    assert_eq!(d.severity, Severity::Error);
-    assert!(d.hint.as_deref().is_some_and(|h| h.contains("label=")));
+fn an_icon_only_button_without_a_name_still_draws() {
+    // A warning, not an error: stored views with such a button must keep drawing.
+    for body in [
+        r#"<Button icon="plus" />"#,
+        r#"<Button icon="plus" label="" />"#,
+        r#"<Toggle icon="text-bold" bind={local.b} />"#,
+        r#"<Toggle icon="text-bold" label="" bind={local.b} />"#,
+        r#"<Toggle icon="text-bold" iconOnly label=" " bind={local.b} />"#,
+    ] {
+        let r = check(&view(body));
+        assert!(r.ok, "{body}: {:?}", r.diagnostics);
+        let d = r
+            .diagnostics
+            .iter()
+            .find(|d| d.code == "icon-button-without-label")
+            .unwrap_or_else(|| panic!("{body}: {:?}", r.diagnostics));
+        assert_eq!(d.severity, Severity::Warning);
+        assert!(d.hint.as_deref().is_some_and(|h| h.contains("label=")));
+    }
+    let named = check(&view(r#"<Toggle icon="text-bold" label="Bold" bind={local.b} />"#));
+    assert!(named.diagnostics.is_empty(), "{:?}", named.diagnostics);
 }
 
 #[test]
