@@ -70,7 +70,7 @@ pub use chart::{
 pub use chart_tidy::{MAX_SLICES, OTHER, Tidied, chart_is_empty, nearest, sizes_of, tidy};
 pub use clock::{MAX_TIMERS, MIN_TIMER_SECONDS, Time};
 pub use colors::{PALETTE, PICKER_COLORS, offered_colors, picked_color};
-pub use context::{HOST, HostContext, WORDS, Words, english_word};
+pub use context::{HOST, HostContext, TEXT_SCALES, WORDS, Words, english_word};
 pub use figures::{
     Delta, FORMATS, Trend, format_or_text, format_or_text_in, format_value, format_value_in,
     progress_text, progress_value, ring_value, series_color, stat_delta, stat_text,

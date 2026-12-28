@@ -62,7 +62,7 @@ impl ViewPane {
                 Effect::Copy { text } => {
                     cx.write_to_clipboard(ui::ClipboardItem::new_string(text));
                     self.outbox.push(Effect::Notify {
-                        text: crate::reader::word("copied").to_string(),
+                        text: self.rt.words().get("copied").to_string(),
                         tone: Tone::Success,
                     });
                 }

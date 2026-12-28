@@ -39,9 +39,10 @@ dark look, the text scale and reduced motion the context asks for, once per chan
 the frame, so the change shows in the next one; a field the context leaves open keeps what the
 app set. Each frame the pane tells the runtime how it shows the view (`Runtime::shown_as`), for
 the `host` scope, and draws its own words and the cells and values it formats in the reader's
-locale. The words and locale are kept for the thread while the frame is drawn, so two panes of
-one thread with hosts of different languages each draw in their own, and a picker one of them
-opened draws in the language of the pane drawn last.
+locale. What the pane draws as it renders reads its own words and locale; what is written
+later, a chart's axis and tooltip as the canvas paints and the note a copy shows after a press,
+keeps the pane's own, so two panes of one window with hosts of different languages each draw in
+their own. A picker one of them opened draws in the language of the pane drawn last.
 
 ## Text scale
 

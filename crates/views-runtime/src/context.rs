@@ -71,7 +71,21 @@ impl HostContext {
             .as_deref()
             .map_or_else(Locale::english, Locale::of)
     }
+
+    /// The context as the runtime keeps it: a text scale that is not a number is left
+    /// open, and any other is held to [`TEXT_SCALES`].
+    pub(crate) fn cleaned(mut self) -> Self {
+        let (lo, hi) = TEXT_SCALES;
+        self.text_scale = self
+            .text_scale
+            .filter(|s| s.is_finite())
+            .map(|s| s.clamp(lo, hi));
+        self
+    }
 }
+
+/// The lowest and highest text scale a view is shown at.
+pub const TEXT_SCALES: (f32, f32) = (0.5, 3.0);
 
 /// How the renderer shows the view now, for what the `host` scope says where the host's
 /// context leaves a field open.
@@ -182,7 +196,7 @@ impl Runtime {
     /// Ask the host for its context; when it changed, every formula that reads the locale,
     /// the zone or the `host` scope is worked out again.
     pub(crate) fn refresh_context(&self) {
-        let ctx = self.host.context();
+        let ctx = self.host.context().cleaned();
         if *self.more.context.borrow() == ctx {
             return;
         }

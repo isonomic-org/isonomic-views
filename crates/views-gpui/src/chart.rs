@@ -67,9 +67,7 @@ impl ViewPane {
             .filter(|f| FORMATS.contains(&f.as_str()));
         if x_format.is_some() && kind != "scatter" {
             data.labels = (rows.iter())
-                .map(|r| {
-                    format_or_text_in(&r.field(&x), x_format.as_deref(), &crate::reader::locale())
-                })
+                .map(|r| format_or_text_in(&r.field(&x), x_format.as_deref(), &self.rt.locale()))
                 .collect();
         }
         let tidied = views_runtime::tidy(&mut data, &rows, &kind);
@@ -166,9 +164,9 @@ impl ViewPane {
             _ => Mark::Bars,
         };
         let fmt = format.clone();
-        let value_text = move |v: f64| {
-            format_or_text_in(&Value::Num(v), fmt.as_deref(), &crate::reader::locale())
-        };
+        // The pane's own locale: a pie's labels may be written while it paints.
+        let loc = self.rt.locale();
+        let value_text = move |v: f64| format_or_text_in(&Value::Num(v), fmt.as_deref(), &loc);
         // A chart with no data shows the empty state; a sparkline or an xs chart is too
         // small for one and says so in a line.
         let chart = if empty && !spark && h >= views_catalog::size_px("sm") {
@@ -209,6 +207,7 @@ impl ViewPane {
             let mut plot = plot(data, colors, mark, stacked, &theme);
             plot.format = format;
             plot.x_format = x_format;
+            plot.locale = self.rt.locale();
             self.hovered_plot(id, frame, plot, cx)
         } else {
             single(

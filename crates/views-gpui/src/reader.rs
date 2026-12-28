@@ -3,7 +3,9 @@
 
 //! The reader's locale and the engine's own words in the reader's language, as the host's
 //! context gives them. The pane sets them at the start of each frame; the parts it draws,
-//! and the pickers it opens, read them from here.
+//! and the pickers it opens, read them from here while it renders. Only while it renders:
+//! another pane may render next, so what is written later (as a canvas paints, or from a
+//! click) takes the pane's own words and locale from its runtime instead.
 
 use std::cell::RefCell;
 

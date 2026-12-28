@@ -22,6 +22,12 @@ pub(crate) struct Newest {
 }
 
 impl ViewPane {
+    /// The text of the newest notification while it is shown. For tests and the report.
+    #[doc(hidden)]
+    pub fn newest_note(&self) -> Option<String> {
+        self.newest.note.as_ref().map(|(t, _, _)| t.clone())
+    }
+
     /// Note a notification about to be shown: its text as shown (with its count once it
     /// repeats) and the `seq` of the run it belongs to, which names it over the window.
     pub(crate) fn note_run(

@@ -12,7 +12,7 @@ Part of the formula language spec ([expressions.md](expressions.md)) and the run
 | `locale` | the reader's language tag, such as `de-CH` or `pt_BR.UTF-8` | English |
 | `time_zone` | the zone's name, such as `Europe/Paris`; the offset comes with `Host::time` | no name |
 | `dark` | shown dark rather than light | what the app shows |
-| `text_scale` | sizes times this (2.0 is 200 percent) | what the app shows |
+| `text_scale` | sizes times this (2.0 is 200 percent), held to 0.5–3; not a number is left open | what the app shows |
 | `reduce_motion` | transitions end at once | what the app shows |
 | `words` | the engine's own words in the reader's language, by key | English |
 

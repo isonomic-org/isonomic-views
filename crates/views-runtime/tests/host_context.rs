@@ -181,3 +181,25 @@ fn a_required_field_says_the_hosts_word() {
         "11–20 von 25"
     );
 }
+
+#[test]
+fn a_text_scale_that_is_not_a_number_is_left_open_and_others_are_held_in_range() {
+    let src = "<View><Text>{host.textScale}</Text></View>";
+    let host = Rc::new(
+        FixtureHost::default().with_context(HostContext::default().with_text_scale(f32::NAN)),
+    );
+    let rt = rt(src, host.clone());
+    frame(&rt);
+    let first = rt.context();
+    assert_eq!(first.text_scale, None);
+    frame(&rt);
+    // The same context each frame, so nothing that reads it is worked out again.
+    assert_eq!(rt.context(), first);
+    assert_eq!(texts(&rt), ["1"]);
+    host.set_context(HostContext::default().with_text_scale(5.0));
+    frame(&rt);
+    assert_eq!(texts(&rt), ["3"], "the scale actually shown");
+    host.set_context(HostContext::default().with_text_scale(f32::INFINITY));
+    frame(&rt);
+    assert_eq!(rt.context().text_scale, None);
+}
