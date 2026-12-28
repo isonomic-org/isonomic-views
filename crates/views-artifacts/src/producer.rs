@@ -146,15 +146,16 @@ impl ViewProducer {
             return empty;
         };
         let (id, version, title) = (latest.id.clone(), latest.version, latest.title.clone());
-        let source = match state {
-            CallState::Streaming => call.edited(latest),
-            _ => latest.source,
+        let (source, over) = match state {
+            CallState::Streaming => clip(call.edited(latest), self.tools.limits().max_source),
+            _ => (latest.source, false),
         };
         Preview {
             id: Some(id),
             version: Some(version),
             title,
             source,
+            cut: cut || over,
             ..empty
         }
     }
@@ -205,4 +206,17 @@ fn too_long(max: usize) -> ToolResult {
         "",
         format!("the input is over {max} bytes"),
     ))
+}
+
+/// `source` cut to at most `max` bytes on a character boundary, and whether it was cut.
+fn clip(mut source: String, max: usize) -> (String, bool) {
+    if source.len() <= max {
+        return (source, false);
+    }
+    let mut end = max;
+    while !source.is_char_boundary(end) {
+        end -= 1;
+    }
+    source.truncate(end);
+    (source, true)
 }

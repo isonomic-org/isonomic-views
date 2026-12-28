@@ -18,11 +18,12 @@ workspace shares one version.
   and answers `error: "cancelled"` with a message for the reason (`Cancel::Stopped`, `Broken`,
   `TimedOut`). A call refused at finish draws as a cancelled one, with `Preview::error`.
 - Tool input is read strictly: an object that names a key twice is `invalid_input` with the
-  key's path in `field`, so a preview never shows another value than the one stored. An input
+  key's path in `field` (at most 200 bytes), so a preview never shows another value than the one stored. An input
   over six bytes per byte of the source limit (twice for `view_update`) plus 64 KiB is
   `invalid_input`; a streamed call keeps at most that, keeps nothing after the closing brace,
   and reads deep nesting and long keys in bounded memory. Source past the limit sets
-  `Progress::cut` and `Preview::cut`.
+  `Progress::cut` and `Preview::cut`, and nothing of that text after the cut is shown; an
+  update preview longer than the source limit is cut there with `Preview::cut`.
 - `views_ir::apply_edits_prefix(source, edits)` applies edits as far as each matches exactly
   once, as `Artifact::apply_edits` matches them, and says how many applied.
 - Actions: `increment(path, by?)` counts a number up or down (null counts as 0),

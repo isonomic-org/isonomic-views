@@ -134,6 +134,13 @@ fn junk_after_the_input_is_refused_and_not_kept() {
     }
     let r = views.finish(&mut store, &mut call);
     assert_eq!(r.error, Some("invalid_input"));
+    // Only JSON whitespace may follow, as when the input comes whole.
+    let mut call = views.begin(CREATE).unwrap();
+    call.push(&format!("{input}\u{a0}"));
+    assert_eq!(
+        views.finish(&mut store, &mut call).error,
+        Some("invalid_input")
+    );
     assert_eq!(store.list().len(), 2);
 }
 
@@ -304,4 +311,72 @@ fn a_cancel_says_why() {
             .system_prompt(views_artifacts::Guide::Short)
             .contains("broke off")
     );
+}
+
+#[test]
+fn a_long_key_over_a_large_array_is_read_in_linear_time() {
+    // Writing out the path of every element would copy the megabyte key half a million
+    // times; the path is only written for the key named twice, and at most 200 bytes of it.
+    let (views, mut store) = with_view();
+    let key = "k".repeat(1 << 20);
+    let input = format!(r#"{{"{key}": [{}0], "{key}": 1}}"#, "0,".repeat(1 << 19));
+    let r = views.call(&mut store, UPDATE, &input);
+    assert_eq!(r.error, Some("invalid_input"));
+    let field = r.field.unwrap();
+    assert!(
+        field.len() <= 200 && key.starts_with(&field),
+        "{}",
+        field.len()
+    );
+    assert!(r.message.unwrap().len() < 1000);
+    let mut call = views.begin(UPDATE).unwrap();
+    for piece in input.as_bytes().chunks(1 << 16) {
+        assert!(!call.push(std::str::from_utf8(piece).unwrap()).cut);
+    }
+    let r = views.finish(&mut store, &mut call);
+    assert!(r.field.unwrap().len() <= 200);
+    // A duplicate deep down names its whole path while it is short.
+    let input =
+        r#"{"edits": [{"find": "b", "replace": "x"}, {"a": {"b": [1, {"c": 1, "c": 2}]}}]}"#;
+    let r = views.call(&mut store, UPDATE, input);
+    assert_eq!(r.field.as_deref(), Some("edits[1].a.b[1].c"));
+}
+
+#[test]
+fn a_text_cut_at_the_limit_takes_nothing_after_the_cut() {
+    let tools = ViewTools::new(Limits::default().with_max_source(64), Default::default());
+    let views = ViewProducer::new(tools);
+    let store = MemoryStore::default();
+    let mut call = views.begin(CREATE).unwrap();
+    call.push(&format!(r#"{{"title": "T", "source": "{}"#, "x".repeat(62)));
+    // Two bytes of room: the wide character is cut, and the text ends there.
+    let p = call.push("😀");
+    assert!(p.cut && p.appended.is_empty());
+    let p = call.push("ab");
+    assert!(p.appended.is_empty(), "{p:?}");
+    let shown = views.preview(&store, &mut call);
+    assert_eq!(shown.source, "x".repeat(62));
+}
+
+#[test]
+fn an_update_preview_past_the_source_limit_is_cut() {
+    let tools = ViewTools::new(Limits::default().with_max_source(128), Default::default());
+    let views = ViewProducer::new(tools);
+    let mut store = MemoryStore::default();
+    let made = views.call(
+        &mut store,
+        CREATE,
+        &json!({"title": "T", "source": VIEW}).to_string(),
+    );
+    assert!(made.ok);
+    let long = "y".repeat(100);
+    let input = format!(
+        r#"{{"id": "view_1", "edits": [{{"find": "b", "replace": "{long}"}}, {{"find": "c", "replace": "{long}"}}]}}"#
+    );
+    let mut call = views.begin(UPDATE).unwrap();
+    call.push(&input[..input.len() - 2]);
+    let p = views.preview(&store, &mut call);
+    assert!(p.cut && p.source.len() <= 128, "{}", p.source.len());
+    call.push(&input[input.len() - 2..]);
+    assert_eq!(views.finish(&mut store, &mut call).error, Some("too_large"));
 }

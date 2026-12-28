@@ -93,7 +93,9 @@ pub struct Preview {
     /// The source to draw. Any prefix draws; it is empty for a create that stored nothing.
     pub source: String,
     /// The input passed a limit (the source limit, or the most bytes an input may have): the
-    /// rest is not shown, and finishing refuses the call.
+    /// rest is not shown, and finishing refuses the call. Also set while an update's edits so
+    /// far make the source longer than the source limit: only its start is shown, and
+    /// finishing refuses the call unless later edits shorten it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub cut: bool,
     /// Why the call stored nothing, once finished or cancelled: the result's `error`, such as
@@ -106,6 +108,8 @@ pub struct Preview {
 struct Text {
     text: String,
     done: bool,
+    /// It passed the source limit: the rest of it is ignored, and it never becomes whole.
+    full: bool,
 }
 
 impl Text {
@@ -225,11 +229,14 @@ impl ToolStream {
         p
     }
 
-    /// Text after the outer value closed: whitespace is dropped; of anything else one
+    /// Text after the outer value closed: JSON whitespace (space, tab, CR, LF) is dropped; of anything else one
     /// character is kept, so finishing refuses it as JSON does.
     fn trailing(&mut self, rest: &str) {
         if !self.junk
-            && let Some(c) = rest.trim_start().chars().next()
+            && let Some(c) = rest
+                .trim_start_matches([' ', '\t', '\r', '\n'])
+                .chars()
+                .next()
         {
             self.junk = true;
             self.raw.push(' ');
@@ -270,13 +277,16 @@ impl ToolStream {
             _ => return,
         };
         match c {
-            None if text.done => {}
+            None if text.done || text.full => {}
             None => {
                 text.done = true;
                 p.id |= slot == Slot::Id && !text.text.is_empty();
             }
-            Some(_) if text.done => {}
-            Some(c) if text.text.len() + c.len_utf8() > self.max_source => self.mark_cut(p),
+            Some(_) if text.done || text.full => {}
+            Some(c) if text.text.len() + c.len_utf8() > self.max_source => {
+                text.full = true;
+                self.mark_cut(p);
+            }
             Some(c) => {
                 text.text.push(c);
                 match slot {

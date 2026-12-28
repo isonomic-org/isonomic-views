@@ -62,9 +62,12 @@ Use this instead of `handle` to give the reader a live preview.
   `error` once the call stored nothing. While streaming, `title` is the first line, cut at 120
   characters; finishing refuses a longer title or one with more lines.
 - Memory stays bounded whatever the model sends: the source and each edit are kept up to the
-  source limit (`cut` says when more came), the raw input up to six bytes per byte of it (twice
-  for an update) plus 64 KiB, and text after the input's closing brace is dropped. Each case is
-  refused at finish.
+  source limit (`cut` says when more came; a text cut there shows nothing after the cut), an
+  update preview whose edits make the source longer than the limit shows only its start, with
+  `cut` set, the raw input up to six bytes per byte of it (twice
+  for an update) plus 64 KiB, and text after the input's closing brace is dropped (only JSON
+  whitespace may follow it). Each case is refused at finish, the long update preview unless
+  later edits shorten it.
 - `finish` runs the call on everything received, as `handle` does. Input that never became
   whole JSON stores nothing and answers `invalid_input`. Calling `finish` or `cancel` again
   answers the same result and runs nothing; later deltas are ignored.

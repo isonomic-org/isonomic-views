@@ -20,12 +20,20 @@ pub(crate) enum Refused {
     Syntax(serde_json::Error),
 }
 
-/// Read `text` as one JSON value. Nesting is bounded by serde_json's own depth limit.
+/// The most bytes of a duplicate key's path given back; a longer path is cut there.
+const MAX_PATH: usize = 200;
+
+/// Read `text` as one JSON value. Nesting is bounded by serde_json's own depth limit. Linear:
+/// a path is only written out when a key is named twice.
 pub(crate) fn parse(text: &str) -> Result<Value, Refused> {
     let twice = RefCell::new(None);
     let mut de = serde_json::Deserializer::from_str(text);
+    let root = Path {
+        parent: None,
+        seg: Seg::Root,
+    };
     let read = Seed {
-        path: "",
+        path: &root,
         twice: &twice,
     }
     .deserialize(&mut de)
@@ -37,10 +45,62 @@ pub(crate) fn parse(text: &str) -> Result<Value, Refused> {
     }
 }
 
+/// Where a value sits, as a chain of borrowed steps back to the root.
+struct Path<'p> {
+    parent: Option<&'p Path<'p>>,
+    seg: Seg<'p>,
+}
+
+enum Seg<'p> {
+    Root,
+    Key(&'p str),
+    Index(usize),
+}
+
+impl Path<'_> {
+    /// The path as `edits[1].find`, at most [`MAX_PATH`] bytes (cut on a character boundary).
+    fn render(&self) -> String {
+        let mut segs = Vec::new();
+        let mut at = Some(self);
+        while let Some(p) = at {
+            segs.push(&p.seg);
+            at = p.parent;
+        }
+        let mut out = String::new();
+        for seg in segs.into_iter().rev() {
+            if out.len() >= MAX_PATH {
+                break;
+            }
+            match seg {
+                Seg::Root => {}
+                Seg::Key(k) if out.is_empty() => out.push_str(clip(k, MAX_PATH)),
+                Seg::Key(k) => {
+                    out.push('.');
+                    out.push_str(clip(k, MAX_PATH));
+                }
+                Seg::Index(n) => out.push_str(&format!("[{n}]")),
+            }
+        }
+        clip(&out, MAX_PATH).to_string()
+    }
+}
+
+/// At most `max` bytes of `s`, cut on a character boundary.
+fn clip(s: &str, max: usize) -> &str {
+    if s.len() <= max {
+        return s;
+    }
+    let mut end = max;
+    while !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    &s[..end]
+}
+
 /// One value at `path`; the first key named twice is written to `twice`.
 #[derive(Clone, Copy)]
 struct Seed<'a, 'p> {
-    path: &'p str,
+    path: &'p Path<'p>,
     twice: &'a RefCell<Option<String>>,
 }
 
@@ -90,7 +150,10 @@ impl<'de> Visitor<'de> for Seed<'_, '_> {
     fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Value, A::Error> {
         let mut items = Vec::new();
         loop {
-            let path = format!("{}[{}]", self.path, items.len());
+            let path = Path {
+                parent: Some(self.path),
+                seg: Seg::Index(items.len()),
+            };
             let seed = Seed {
                 path: &path,
                 twice: self.twice,
@@ -105,12 +168,12 @@ impl<'de> Visitor<'de> for Seed<'_, '_> {
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Value, A::Error> {
         let mut obj = Map::new();
         while let Some(key) = map.next_key::<String>()? {
-            let path = match self.path {
-                "" => key.clone(),
-                p => format!("{p}.{key}"),
+            let path = Path {
+                parent: Some(self.path),
+                seg: Seg::Key(&key),
             };
             if obj.contains_key(&key) {
-                *self.twice.borrow_mut() = Some(path);
+                *self.twice.borrow_mut() = Some(path.render());
                 return Err(de::Error::custom("a key named twice"));
             }
             let seed = Seed {
