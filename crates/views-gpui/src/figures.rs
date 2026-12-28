@@ -121,6 +121,17 @@ impl ViewPane {
             views_expr::grouped(all as f64, 0)
         );
         self.note(id, frame, &text);
+        self.cut_line(id, frame, text, cx)
+    }
+
+    /// A muted line under what `id` draws only part of, such as a chart of its first records.
+    pub(crate) fn cut_line(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+        text: String,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let theme = style::tokens(cx);
         div()
             .text_sm()

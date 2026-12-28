@@ -15,9 +15,7 @@ use ui::{
     },
     point, px, size,
 };
-use views_runtime::{
-    ChartData, Value, extent, format_or_text, span_extent, spans, tick_text, ticks,
-};
+use views_runtime::{ChartData, extent, num_text, share_of, span_extent, spans, tick_text, ticks};
 
 use crate::{chart_hover::Painted, style};
 
@@ -147,7 +145,7 @@ pub(crate) fn plot(
 /// A tick's text: through the chart's format when it has one.
 fn axis_text(v: f64, ticks: &[f64], format: Option<&str>) -> String {
     match format {
-        Some(f) => format_or_text(&Value::Num(v), Some(f)),
+        Some(f) => num_text(v, Some(f)),
         None => tick_text(v, ticks),
     }
 }
@@ -158,9 +156,7 @@ pub(crate) fn share(v: f64, ticks: &[f64]) -> f32 {
         [lo, .., hi] if hi > lo => (*lo, *hi),
         _ => return 0.5,
     };
-    // Halves first: a range from the lowest to the highest number still divides.
-    let at = (v / 2. - lo / 2.) / (hi / 2. - lo / 2.);
-    if at.is_finite() { at as f32 } else { 0.5 }
+    share_of(v, lo, hi).map_or(0.5, |at| at as f32)
 }
 
 /// Every k-th of `n` labels `widest` apart (with a gap) fits in bands `step` wide.
@@ -170,9 +166,12 @@ fn every(widest: f32, step: f32) -> usize {
 
 impl Plot {
     /// The category axis title, drawn above the plot when the categories run down the side,
-    /// else under it; the value axis title takes the other place.
+    /// else under it; the value axis title takes the other place. A heat map's values are
+    /// its colors, so its value title is by its scale, not here.
     fn titles(&self) -> (Option<&SharedString>, Option<&SharedString>) {
-        if self.across() {
+        if self.mark == Mark::Cells {
+            (self.x_title.as_ref(), None)
+        } else if self.across() {
             (self.x_title.as_ref(), self.y_title.as_ref())
         } else {
             (self.y_title.as_ref(), self.x_title.as_ref())

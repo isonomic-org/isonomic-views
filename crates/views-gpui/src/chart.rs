@@ -18,8 +18,8 @@ use ui::{
 };
 use views_ir::NodeId;
 use views_runtime::{
-    ChartData, FORMATS, Frame, MAX_CHART_RECORDS, Value, chart_point, chart_summary,
-    format_or_text, offered_colors,
+    ChartData, FORMATS, Frame, MAX_SPOKES, Tidied, Value, chart_point, chart_summary,
+    format_or_text, num_text, offered_colors,
 };
 
 use crate::{
@@ -37,15 +37,12 @@ impl ViewPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let theme = style::tokens(cx);
-        let rows: Vec<Value> = self
-            .rt
-            .eval(id, "data", frame)
-            .as_list()
-            .unwrap_or(&[])
-            .iter()
-            .take(MAX_CHART_RECORDS)
-            .cloned()
-            .collect();
+        // The host's cap on what a chart reads; what lies past it is counted, not read.
+        let cap = self.rt.limits().max_chart_records;
+        let list = self.rt.eval(id, "data", frame);
+        let list = list.as_list().unwrap_or(&[]);
+        let unread = list.len().saturating_sub(cap);
+        let rows: Vec<Value> = list.iter().take(cap).cloned().collect();
         let x = self.s(id, "x", frame).unwrap_or_default();
         let mut data = views_runtime::chart_data(&rows, &x, &self.rt.eval(id, "y", frame));
         let kind = self.s(id, "type", frame).unwrap_or_default();
@@ -66,14 +63,23 @@ impl ViewPane {
                 .collect();
         }
         let tidied = views_runtime::tidy(&mut data, &rows, &kind);
-        let problem = tidied.problem().map(|m| (m, DATA_HINT.to_string()));
+        let problem = data_problem(&tidied, unread, cap).map(|m| (m, DATA_HINT.to_string()));
         self.rt.checked_found(id, "data", frame, problem);
-        let records = data.labels.len();
-        let thinned = views_runtime::downsample(&mut data, &kind);
-        let one = matches!(kind.as_str(), "radial" | "funnel");
-        if one {
-            data.series.truncate(1);
+        let scatter = kind == "scatter";
+        if scatter {
+            views_runtime::order_by_x(&mut data);
         }
+        let stacked = self.flag(id, "stacked", frame) && matches!(kind.as_str(), "bar" | "area");
+        let horizontal = self.flag(id, "horizontal", frame) && kind == "bar";
+        // Every record read, and what is drawn of them: a long line thinned to its shape, a
+        // long list of categories cut to its first.
+        let records = data.labels.len();
+        let all = records + unread;
+        let full = (records > MAX_SPOKES).then(|| data.clone());
+        let sampled = views_runtime::downsample(&mut data, &kind, stacked);
+        let cut = views_runtime::cut(&mut data, &kind);
+        let shown = data.labels.len();
+        let one = matches!(kind.as_str(), "radial" | "funnel");
         let listed = if self.rt.has(id, "colors") {
             offered_colors(&self.rt.eval(id, "colors", frame))
         } else {
@@ -111,8 +117,6 @@ impl ViewPane {
         } else {
             several && !by_record
         };
-        let stacked = self.flag(id, "stacked", frame) && matches!(kind.as_str(), "bar" | "area");
-        let horizontal = self.flag(id, "horizontal", frame) && kind == "bar";
 
         let key = self.key(id, frame);
         let hidden = (self.charts.get(&key))
@@ -128,9 +132,9 @@ impl ViewPane {
                 .collect()
         };
         let empty = views_runtime::chart_is_empty(&data, &kind);
-        let mut note = format!("{} points", data.labels.len());
-        if thinned > 0 {
-            note.push_str(&format!(" of {records}"));
+        let mut note = format!("{shown} points");
+        if shown < all {
+            note.push_str(&format!(" of {all}"));
         }
         if several {
             note.push_str(&format!(", {} series", data.series.len()));
@@ -153,17 +157,42 @@ impl ViewPane {
             note = NO_DATA.into();
         }
         self.note(id, frame, &note);
-        // What assistive technology reads: the whole chart, hidden series and all.
-        let scatter = kind == "scatter";
+        // What assistive technology reads: the whole chart, every record read and hidden
+        // series and all; the table has the records drawn, and says how many are not.
         let (fmt, xfmt) = (format.as_deref(), x_format.as_deref());
-        let summary = if empty {
+        let whole = full.as_ref().unwrap_or(&data);
+        let summary = if views_runtime::chart_is_empty(whole, &kind) {
             NO_DATA.to_string()
         } else {
-            chart_summary(&data, &kind, horizontal, fmt, xfmt)
+            chart_summary(whole, &kind, horizontal, shown, fmt, xfmt)
         };
-        let table: Vec<String> = (0..data.labels.len())
+        let mut table: Vec<String> = (0..data.labels.len())
             .map(|i| chart_point(&data, i, scatter, fmt, xfmt))
             .collect();
+        if shown < all && !table.is_empty() {
+            table.push(format!(
+                "{} of the {all} records are not drawn",
+                all - shown
+            ));
+        }
+        // Under a chart that draws only some of its categories, or folds a pie's tail, a
+        // line that says so.
+        let pie = matches!(kind.as_str(), "pie" | "donut");
+        let cut_text = if (cut > 0 || unread > 0 && sampled == 0 && !pie) && !empty {
+            Some(format!(
+                "Showing the first {} of {}.",
+                views_expr::grouped(shown as f64, 0),
+                views_expr::grouped(all as f64, 0)
+            ))
+        } else if tidied.folded > 0 && !empty {
+            Some(format!(
+                "The last {} slices are folded into \"{}\".",
+                views_expr::grouped((tidied.folded) as f64, 0),
+                views_runtime::OTHER
+            ))
+        } else {
+            None
+        };
         let legend = legend && !empty;
         // What the reader hid in the legend is not drawn, and the axis fits what is left.
         let slice_colors: Vec<Hsla> = (0..data.labels.len())
@@ -184,7 +213,7 @@ impl ViewPane {
             _ => Mark::Bars,
         };
         let fmt = format.clone();
-        let value_text = move |v: f64| format_or_text(&Value::Num(v), fmt.as_deref());
+        let value_text = move |v: f64| num_text(v, fmt.as_deref());
         let kit_id = self.eid_as("kit", id, frame);
         let fade = |el: AnyElement, this: &Self| {
             if cx.reduce_motion() {
@@ -252,7 +281,8 @@ impl ViewPane {
             let scale = heat.then(|| {
                 let (lo, hi) = (plot.y_ticks[0], plot.y_ticks[1]);
                 let base = plot.color(0);
-                chart_kinds::heat_scale(value_text(lo), value_text(hi), base, &theme)
+                let title = plot.y_title.clone();
+                chart_kinds::heat_scale(title, value_text(lo), value_text(hi), base, &theme)
             });
             let canvas = self.hovered_plot(id, frame, plot, points, window, cx);
             match scale {
@@ -282,18 +312,32 @@ impl ViewPane {
             e = e.child(div().text_sm().font_weight(FontWeight::MEDIUM).child(l));
         }
         e = e.child(div().w_full().h(px(h)).child(chart));
+        if let Some(text) = cut_text {
+            e = e.child(self.cut_line(id, frame, text, cx));
+        }
         if legend && !keys.is_empty() {
             e = e.child(self.legend(id, frame, keys, &hidden, cx));
         }
         if !table.is_empty() {
-            e = e.child(self.chart_table(id, frame, &name, table));
+            let label = if shown < all {
+                format!("{name}: data, {shown} of {all} records")
+            } else {
+                format!("{name}: data")
+            };
+            e = e.child(self.chart_table(id, frame, label, table));
         }
         e.into_any_element()
     }
 
     /// The chart's records for assistive technology: a table of a row per record, each
     /// read as its label and values, drawn as nothing.
-    fn chart_table(&self, id: NodeId, frame: &Frame, name: &str, rows: Vec<String>) -> AnyElement {
+    fn chart_table(
+        &self,
+        id: NodeId,
+        frame: &Frame,
+        label: String,
+        rows: Vec<String>,
+    ) -> AnyElement {
         div()
             .id(self.eid_as("data", id, frame))
             .test_support()
@@ -301,7 +345,7 @@ impl ViewPane {
             .size_0()
             .overflow_hidden()
             .role(Role::Table)
-            .aria_label(format!("{name}: data"))
+            .aria_label(label)
             .aria_row_count(rows.len())
             .a11y_synthetic_children(move |b| {
                 for (i, text) in rows.into_iter().enumerate() {
@@ -323,6 +367,23 @@ const ALL_HIDDEN: &str = "Every series is hidden. Press one in the legend to sho
 /// The hint of the warning on records a chart cannot draw.
 const DATA_HINT: &str = "give each record a number in the y field (and in x, for a scatter \
                          chart); a pie, radar, radial or funnel chart takes no value below zero";
+
+/// The chart's `bad-value` warning: what tidying its records found, and the records past
+/// the host's `cap` it did not read.
+fn data_problem(tidied: &Tidied, unread: usize, cap: usize) -> Option<String> {
+    let past = (unread > 0).then(|| {
+        let s = if unread == 1 { "" } else { "s" };
+        format!(
+            "{} record{s} past the first {} not read",
+            views_expr::grouped(unread as f64, 0),
+            views_expr::grouped(cap as f64, 0)
+        )
+    });
+    match (tidied.problem(), past) {
+        (Some(a), Some(b)) => Some(format!("{a}; {b}")),
+        (a, b) => a.or(b),
+    }
+}
 
 /// `data` and its colors without what the reader hid: series, or a pie's slices.
 fn shown_only(

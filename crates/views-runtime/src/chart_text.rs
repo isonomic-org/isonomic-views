@@ -4,9 +4,7 @@
 //! A chart in words, for assistive technology: one sentence that sums it up, and a line per
 //! record, which is also what the keyboard reads out as it walks the points.
 
-use views_expr::Value;
-
-use crate::{ChartData, extent, format_or_text};
+use crate::{ChartData, extent, num_text};
 
 /// What a gap reads as.
 pub const NO_VALUE: &str = "no value";
@@ -29,20 +27,25 @@ pub fn chart_kind_name(kind: &str, horizontal: bool) -> &'static str {
     }
 }
 
-/// One sentence about `data`: its kind, how many records and series, and each series'
+/// One sentence about `data`, all the records read before any are thinned: its kind, how
+/// many records (and how many of them are `shown`, when fewer) and series, and each series'
 /// lowest and highest value with where they are, in `format`. A scatter chart gives its x
 /// range too.
 pub fn chart_summary(
     data: &ChartData,
     kind: &str,
     horizontal: bool,
+    shown: usize,
     format: Option<&str>,
     x_format: Option<&str>,
 ) -> String {
-    let text = |v: f64, f: Option<&str>| format_or_text(&Value::Num(v), f);
+    let text = num_text;
     let name = chart_kind_name(kind, horizontal);
     let n = data.labels.len();
     let mut out = format!("{name}, {n} {}", if n == 1 { "point" } else { "points" });
+    if shown < n {
+        out.push_str(&format!(", {shown} shown"));
+    }
     if data.series.len() > 1 {
         out.push_str(&format!(", {} series", data.series.len()));
     }
@@ -90,7 +93,7 @@ pub fn chart_summary(
 
 /// Record `i` in words: its label and each series' value there in `format` (a gap reads
 /// [`NO_VALUE`]); with one series, just the value. A scatter chart's record reads its x, y
-/// and size.
+/// and size, or its x and [`NO_VALUE`] when no series shown has a value there.
 pub fn chart_point(
     data: &ChartData,
     i: usize,
@@ -99,7 +102,7 @@ pub fn chart_point(
     x_format: Option<&str>,
 ) -> String {
     let text = |v: Option<f64>, f: Option<&str>| match v {
-        Some(v) => format_or_text(&Value::Num(v), f),
+        Some(v) => num_text(v, f),
         None => NO_VALUE.into(),
     };
     let value = |s: &crate::Series| text(s.values.get(i).copied().flatten(), format);
@@ -111,6 +114,9 @@ pub fn chart_point(
             .collect();
         if let Some(Some(z)) = data.sizes.get(i) {
             parts.push(format!("size {}", text(Some(*z), None)));
+        }
+        if parts.is_empty() {
+            return format!("x {x}: {NO_VALUE}");
         }
         return parts.join(", ");
     }

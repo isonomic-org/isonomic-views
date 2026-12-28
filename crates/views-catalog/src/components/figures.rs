@@ -159,7 +159,11 @@ pub const CHART: Component = Component {
             "Draw a bar chart's bars across, from the left, with the categories down the side.",
         ),
         p("xTitle", Text, "Title of the category or x axis."),
-        p("yTitle", Text, "Title of the value axis."),
+        p(
+            "yTitle",
+            Text,
+            "Title of the value axis; a heat map's is beside its color scale.",
+        ),
         p(
             "legend",
             Bool,

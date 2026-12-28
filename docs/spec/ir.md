@@ -142,7 +142,8 @@ limits read with their defaults. `Limits` is `#[non_exhaustive]`: a host starts 
 (`Limits::default().with_max_nodes(500).with_max_render_us(8_000)`).
 
 Every limit a host may tune is a field of `Limits`, read from there and never from a constant:
-besides the above, 3 notifications per action list (`max_notices`), 240 characters of a
+besides the above, 20,000 records read by one `Chart` (`max_chart_records`; a chart thins
+what it reads to what it can draw), 3 notifications per action list (`max_notices`), 240 characters of a
 notification or question (`max_notice_chars`) and 40 of a question's title or button
 (`max_label_chars`), 16 host requests waiting at once (`max_waiting`), 16 timers
 (`max_timers`), a shortest timer period of 100 ms (`min_timer_ms`, a floor: less reads as

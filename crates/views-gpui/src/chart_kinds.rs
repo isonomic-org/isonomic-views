@@ -24,7 +24,7 @@ use ui::{
     },
     div, point, px, relative,
 };
-use views_runtime::ChartData;
+use views_runtime::{ChartData, NO_VALUE};
 
 use crate::{plot::AREA_FILL, style};
 
@@ -99,20 +99,21 @@ pub(crate) fn radar(
 
 /// A radial chart of the first series: a ring per record from the outside in, each an arc
 /// as far round as its value is of the largest, over a faint track, with the record's
-/// label and value at its start.
+/// label and value at its start. A gap (or a ring hidden in the legend) is the track alone,
+/// read as no value.
 pub(crate) fn radial(
     data: &ChartData,
     colors: Vec<Hsla>,
     t: &style::Tokens,
     text: impl Fn(f64) -> String + 'static,
 ) -> AnyElement {
-    let values: Vec<f64> = (data.series.first())
-        .map(|s| s.values.iter().map(|v| v.unwrap_or(0.0)).collect())
+    let values: Vec<Option<f64>> = (data.series.first())
+        .map(|s| s.values.clone())
         .unwrap_or_default();
     let words: Vec<SharedString> = (data.labels.iter().zip(&values))
-        .map(|(l, v)| format!("{l} {}", text(*v)).into())
+        .map(|(l, v)| format!("{l} {}", value_or_gap(*v, &text)).into())
         .collect();
-    let top = values.iter().copied().fold(0.0, f64::max);
+    let top = values.iter().flatten().copied().fold(0.0, f64::max);
     let (track, ink) = (t.chart_grid, t.muted_foreground);
     canvas(
         |_, _, _| (),
@@ -134,10 +135,12 @@ pub(crate) fn radial(
                     .outer_radius(outer);
                 let full = ArcData::new(&(), i, 1., 0., RING_TURN);
                 ring.paint(&full, track, &bounds, window);
-                let share = if top > 0.0 { (v / top) as f32 } else { 0. };
-                let arc = ArcData::new(&(), i, share, 0., RING_TURN * share);
-                let color = colors.get(i).copied().unwrap_or_default();
-                ring.paint(&arc, color, &bounds, window);
+                if let Some(v) = v {
+                    let share = if top > 0.0 { (v / top) as f32 } else { 0. };
+                    let arc = ArcData::new(&(), i, share, 0., RING_TURN * share);
+                    let color = colors.get(i).copied().unwrap_or_default();
+                    ring.paint(&arc, color, &bounds, window);
+                }
                 if i % k == 0 {
                     // Left of where the ring starts, at twelve o'clock.
                     let y = mid_y - (outer - band * RING_BAND / 2.) - TEXT_HEIGHT / 2.;
@@ -153,7 +156,8 @@ pub(crate) fn radial(
 }
 
 /// A funnel of the first series: a centred bar per record, as wide as its value is of the
-/// largest, with its label, and its value and share of the first beside it.
+/// largest, with its label, and its value and share of the first record beside it. A gap
+/// has no bar and reads as no value; with no first value there are no shares.
 pub(crate) fn funnel(
     data: &ChartData,
     color: Hsla,
@@ -166,14 +170,11 @@ pub(crate) fn funnel(
         .map(|s| s.values.clone())
         .unwrap_or_default();
     let top = values.iter().flatten().copied().fold(0.0, f64::max);
-    let first = values.iter().flatten().copied().next().unwrap_or(0.0);
-    let rows = data.labels.iter().zip(&values).map(|(label, v)| {
-        let v = v.unwrap_or(0.0);
-        let share = if top > 0.0 { (v / top) as f32 } else { 0. };
-        let of_first = if first > 0.0 {
-            format!("{} ({:.0}%)", text(v), v / first * 100.0)
-        } else {
-            text(v)
+    let words = stage_words(&values, &text);
+    let rows = (data.labels.iter().zip(&values).zip(words)).map(|((label, v), of_first)| {
+        let share = match v {
+            Some(v) if top > 0.0 => (v / top) as f32,
+            _ => 0.,
         };
         h_flex()
             .flex_1()
@@ -206,9 +207,32 @@ pub(crate) fn funnel(
         .into_any_element()
 }
 
-/// The scale under a heat map: its lowest value, a swatch per step of its palette, and its
-/// highest value.
-pub(crate) fn heat_scale(lo: String, hi: String, base: Hsla, t: &style::Tokens) -> AnyElement {
+/// What a funnel says beside each stage: its value and its share of the first stage's, or
+/// [`NO_VALUE`] for a gap; no share when the first stage has no value above zero.
+fn stage_words(values: &[Option<f64>], text: &impl Fn(f64) -> String) -> Vec<String> {
+    let first = values.first().copied().flatten().unwrap_or(0.0);
+    (values.iter())
+        .map(|v| match v {
+            Some(v) if first > 0.0 => format!("{} ({:.0}%)", text(*v), v / first * 100.0),
+            _ => value_or_gap(*v, text),
+        })
+        .collect()
+}
+
+/// A value in words, or [`NO_VALUE`] for a gap.
+fn value_or_gap(v: Option<f64>, text: &impl Fn(f64) -> String) -> String {
+    v.map_or_else(|| NO_VALUE.to_string(), text)
+}
+
+/// The scale under a heat map: the value axis's title when it has one, its lowest value, a
+/// swatch per step of its palette, and its highest value.
+pub(crate) fn heat_scale(
+    title: Option<SharedString>,
+    lo: String,
+    hi: String,
+    base: Hsla,
+    t: &style::Tokens,
+) -> AnyElement {
     let steps = style::HEAT_STEPS;
     let swatches = (1..=steps).map(|k| {
         let c = style::sequential(t.background, base, k as f32 / steps as f32);
@@ -219,8 +243,33 @@ pub(crate) fn heat_scale(lo: String, hi: String, base: Hsla, t: &style::Tokens) 
         .items_center()
         .text_xs()
         .text_color(t.muted_foreground)
+        .children(title)
         .child(lo)
         .children(swatches)
         .child(hi)
         .into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn text(v: f64) -> String {
+        v.to_string()
+    }
+
+    #[test]
+    fn a_funnel_shares_the_first_stage_and_reads_gaps() {
+        let words = stage_words(&[Some(200.0), None, Some(50.0)], &text);
+        assert_eq!(words, ["200 (100%)", NO_VALUE, "50 (25%)"]);
+        // With no first value, no stage has a share; not the first value found later.
+        let words = stage_words(&[None, Some(300.0), Some(150.0)], &text);
+        assert_eq!(words, [NO_VALUE, "300", "150"]);
+    }
+
+    #[test]
+    fn a_gap_reads_as_no_value() {
+        assert_eq!(value_or_gap(None, &text), NO_VALUE);
+        assert_eq!(value_or_gap(Some(0.0), &text), "0");
+    }
 }

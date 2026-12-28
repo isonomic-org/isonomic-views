@@ -5,7 +5,7 @@
 //! keyboard is on, a dot on each series there, and the box of values beside them.
 
 use ui::{Hsla, Pixels, Point, Size};
-use views_runtime::{Value, format_or_text};
+use views_runtime::num_text;
 
 use crate::{
     plot::{Mark, Plot, share},
@@ -131,7 +131,7 @@ impl Plot {
 
     /// The tooltip's title and rows (color, name, value) for `hit`.
     pub(crate) fn tip(&self, hit: &Hit) -> (String, Vec<(Hsla, String, String)>) {
-        let text = |v: f64, f: Option<&str>| format_or_text(&Value::Num(v), f);
+        let text = num_text;
         let fmt = self.format.as_deref();
         if self.mark == Mark::Dots {
             let Some(&(s, _, _)) = hit.dots.first() else {

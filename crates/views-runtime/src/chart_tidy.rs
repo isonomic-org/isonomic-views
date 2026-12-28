@@ -81,8 +81,8 @@ const FROM_ZERO: &[&str] = &["pie", "donut", "radar", "radial", "funnel"];
 /// `rows` are the records `data` was read from, to tell a field no record has from one
 /// whose values are no numbers. A record stays while any series has a number there (and,
 /// for a scatter chart, its `x` is a number); in a chart that draws gaps ([`GAPPED`]), a
-/// record whose values are all null or missing stays too, as a gap. A pie keeps its first
-/// series and past [`MAX_SLICES`] the rest fold into one "Other" slice holding their sum; a
+/// record whose values are all null or missing stays too, as a gap. A pie, a radial and a
+/// funnel chart keep their first series (before any record is left out); a pie past [`MAX_SLICES`] the rest fold into one "Other" slice holding their sum; a
 /// pie, a radar, a radial or a funnel chart draws a value below zero as nothing.
 pub fn tidy(data: &mut ChartData, rows: &[Value], kind: &str) -> Tidied {
     let mut t = Tidied {
@@ -92,6 +92,12 @@ pub fn tidy(data: &mut ChartData, rows: &[Value], kind: &str) -> Tidied {
             .collect(),
         ..Tidied::default()
     };
+    // A chart of one series reads only its first, before records are kept or left out,
+    // so a record only another series has a number for is not drawn as nothing.
+    let round = matches!(kind, "pie" | "donut");
+    if round || matches!(kind, "radial" | "funnel") {
+        data.series.truncate(1);
+    }
     let n = data.labels.len();
     let scatter = kind == "scatter";
     let gapped = GAPPED.contains(&kind);
@@ -115,10 +121,6 @@ pub fn tidy(data: &mut ChartData, rows: &[Value], kind: &str) -> Tidied {
         t.skipped = 0;
     }
     retain(data, &keep);
-    let round = matches!(kind, "pie" | "donut");
-    if round {
-        data.series.truncate(1);
-    }
     if FROM_ZERO.contains(&kind) {
         t.slices = round;
         for v in data.series.iter_mut().flat_map(|s| s.values.iter_mut()) {
@@ -138,6 +140,29 @@ pub fn tidy(data: &mut ChartData, rows: &[Value], kind: &str) -> Tidied {
 
 fn has(row: &Value, key: &str) -> bool {
     matches!(row, Value::Map(m) if m.contains_key(key))
+}
+
+/// Put a scatter chart's records in order of their `x`, low to high (a record without one
+/// last), so the keyboard walks its dots from left to right. Records of the same `x` keep
+/// their order.
+pub fn order_by_x(data: &mut ChartData) {
+    let mut order: Vec<usize> = (0..data.labels.len()).collect();
+    let x = |i: usize| data.xs.get(i).copied().flatten();
+    order.sort_by(|a, b| match (x(*a), x(*b)) {
+        (Some(p), Some(q)) => p.total_cmp(&q),
+        (p, q) => p.is_none().cmp(&q.is_none()),
+    });
+    fn pick<T: Clone>(v: &mut Vec<T>, order: &[usize]) {
+        if v.len() == order.len() {
+            *v = order.iter().map(|i| v[*i].clone()).collect();
+        }
+    }
+    pick(&mut data.labels, &order);
+    pick(&mut data.xs, &order);
+    pick(&mut data.sizes, &order);
+    for s in &mut data.series {
+        pick(&mut s.values, &order);
+    }
 }
 
 /// Keep record `i` of every list in `data` where `keep[i]`.

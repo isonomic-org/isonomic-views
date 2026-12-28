@@ -8,10 +8,14 @@ workspace shares one version.
 - `Chart` kinds `radar`, `radial`, `heatmap` (a row per record, a column per series, cells in a
   sequential palette from the series color, with a scale) and `funnel`; `horizontal` bars;
   `xTitle` and `yTitle` axis titles.
-- Charts: a null or missing value in a bar, line, area or heat map chart is a gap in place
-  instead of a left-out record; long charts are downsampled (500 records, 2,000 scatter dots,
-  from up to 20,000 read) instead of cut; one series of bars, a line or an area now draws on the
-  canvas like several, with formatted axis ticks.
+- Charts: a null or missing value in a bar, line, area, heat map or sparkline chart is a gap in
+  place instead of a left-out record; long line, area and sparkline charts are downsampled per
+  series (500 records, keeping each series' extremes and gaps) and scatter charts to 2,000
+  dots, while bars, heat map rows, radar spokes, radial rings and funnel stages past their cap
+  draw their first records with a line that says so; one series of bars, a line or an area now
+  draws on the canvas like several, with formatted axis ticks.
+- `Limits::max_chart_records` (default 20,000): the records one `Chart` reads; the rest are
+  counted and named in a warning.
 - Charts draw in from the theme's plot motion (at once with reduced motion), take the keyboard
   (arrow keys walk the points, each read out), and are figures with a summary and a table of
   their records for assistive technology.

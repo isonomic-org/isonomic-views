@@ -133,14 +133,23 @@ fn records(n: usize, y: impl Fn(usize) -> f64) -> Value {
 }
 
 /// Given a line of five thousand records and a scatter chart of three thousand from the
-/// host, when drawn, then each draws a downsampled share and says how many it has of all.
+/// host, when drawn, then each draws a downsampled share and says how many it has of all;
+/// the line's summary describes every record, its lowest and highest, and its data table
+/// says how many records it holds of all.
 fn thousands_of_points_are_downsampled() {
     let src = view(
         r#"<Chart type="line" data={data.line} x="x" y="y" />
            <Chart type="scatter" data={data.dots} x="x" y="y" />"#,
     );
     let host = FixtureHost::default()
-        .with_data("line", records(5_000, |i| (i % 13) as f64))
+        .with_data(
+            "line",
+            records(5_000, |i| match i {
+                1_234 => -50.0,
+                3_210 => 900.0,
+                _ => (i % 13) as f64,
+            }),
+        )
         .with_data("dots", records(3_000, |i| ((i * 31) % 89) as f64));
     let host = Rc::new(host);
     let mut s = Shown::with(
@@ -152,8 +161,50 @@ fn thousands_of_points_are_downsampled() {
     assert!(shown.ends_with(" points of 5000"), "{shown}");
     let n: usize = shown.split(' ').next().unwrap_or("0").parse().unwrap_or(0);
     assert!((400..=520).contains(&n), "{shown}");
+    let (fig, data, _) = ids(&mut s, 0);
+    let summary = s
+        .snap(fig)
+        .and_then(|f| f.description().map(str::to_string));
+    let summary = summary.unwrap_or_default();
+    assert!(
+        summary.starts_with(&format!("Line chart, 5000 points, {n} shown.")),
+        "{summary}"
+    );
+    assert!(
+        summary.contains("lowest -50 (237), highest 900 (219)"),
+        "{summary}"
+    );
+    let data = s.snap(data).and_then(|d| d.label().map(str::to_string));
+    assert_eq!(
+        data.as_deref(),
+        Some(format!("Line chart: data, {n} of 5000 records").as_str())
+    );
     let shown = s.shown("Chart", 1).unwrap_or_default();
     assert!(shown.ends_with(" points of 3000"), "{shown}");
+}
+
+/// Given a scatter chart whose records are not in order of x, when the keyboard walks it,
+/// then it goes from the lowest x to the highest.
+fn a_scatter_chart_walks_by_x() {
+    let mut s = Shown::open(
+        &view(
+            r#"<Chart type="scatter" data={[{x: 3, y: 1}, {x: 1, y: 2}, {x: 2, y: 3}]} x="x" y="y" />"#,
+        ),
+        720.,
+        900.,
+    );
+    let (_, _, plot) = ids(&mut s, 0);
+    s.window(|w, cx| w.focus_next(cx));
+    let label = |s: &mut Shown| {
+        s.snap(plot.clone())
+            .and_then(|e| e.label().map(str::to_string))
+    };
+    s.press("right");
+    assert_eq!(label(&mut s).as_deref(), Some("y x 1, y 2"));
+    s.press("right");
+    assert_eq!(label(&mut s).as_deref(), Some("y x 2, y 3"));
+    s.press("right");
+    assert_eq!(label(&mut s).as_deref(), Some("y x 3, y 1"));
 }
 
 /// Given a radar of two axes, a radial chart, a heat map with nulls and a funnel, when drawn,
@@ -210,6 +261,7 @@ fn main() {
                 "thousands_of_points_are_downsampled",
                 thousands_of_points_are_downsampled,
             ),
+            ("a_scatter_chart_walks_by_x", a_scatter_chart_walks_by_x),
             (
                 "radar_radial_heat_map_and_funnel_draw_at_their_edges",
                 radar_radial_heat_map_and_funnel_draw_at_their_edges,

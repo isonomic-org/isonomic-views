@@ -178,3 +178,32 @@ fn the_nearest_value_agrees_with_a_scan() {
         assert_eq!(nearest(&xs, at), Some(scan), "at {at}");
     }
 }
+
+/// Given a radial or funnel chart of two series, when tidied, then only the first series is
+/// read, so a record only the second series has a number for is left out, not drawn as zero.
+#[test]
+fn radial_and_funnel_read_their_first_series_before_keeping_records() {
+    let row = |k: &str, a: Value, b: Value| {
+        Value::map(
+            [
+                ("k".to_string(), Value::str(k)),
+                ("a".to_string(), a),
+                ("b".to_string(), b),
+            ]
+            .into_iter()
+            .collect(),
+        )
+    };
+    let rows = vec![
+        row("p", Value::Num(3.0), Value::Num(1.0)),
+        row("q", Value::Null, Value::Num(2.0)),
+    ];
+    let y = Value::list(vec![Value::str("a"), Value::str("b")]);
+    for kind in ["radial", "funnel"] {
+        let mut d = chart_data(&rows, "k", &y);
+        let t = tidy(&mut d, &rows, kind);
+        assert_eq!(d.series.len(), 1, "{kind}");
+        assert_eq!(d.labels, ["p"], "{kind}");
+        assert_eq!(t.skipped, 1, "{kind}");
+    }
+}
