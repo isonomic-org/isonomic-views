@@ -37,6 +37,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "trailingIcon",
             "type",
             "variant",
+            "label",
         ],
     ),
     (
@@ -60,6 +61,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "readOnly",
             "required",
             "type",
+            "optional",
         ],
     ),
     (
@@ -83,6 +85,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "readOnly",
             "required",
             "rows",
+            "optional",
         ],
     ),
     (
@@ -106,6 +109,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "required",
             "step",
             "suffix",
+            "optional",
         ],
     ),
     (
@@ -121,6 +125,8 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "label",
             "onChange",
             "required",
+            "optional",
+            "readOnly",
         ],
     ),
     (
@@ -135,6 +141,8 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "label",
             "onChange",
             "required",
+            "optional",
+            "readOnly",
         ],
     ),
     (
@@ -152,6 +160,8 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "range",
             "showValue",
             "step",
+            "readOnly",
+            "vertical",
         ],
     ),
     (
@@ -169,6 +179,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "placeholder",
             "readOnly",
             "required",
+            "optional",
         ],
     ),
     (
@@ -184,6 +195,8 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "onChange",
             "options",
             "required",
+            "optional",
+            "readOnly",
         ],
     ),
     (
@@ -200,6 +213,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "placeholder",
             "readOnly",
             "required",
+            "optional",
         ],
     ),
     (
@@ -216,6 +230,8 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "onChange",
             "options",
             "required",
+            "optional",
+            "readOnly",
         ],
     ),
     (
@@ -231,6 +247,8 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "max",
             "onChange",
             "required",
+            "optional",
+            "readOnly",
         ],
     ),
 ];
@@ -355,4 +373,47 @@ fn a_pattern_is_a_name_from_a_fixed_list() {
     let bad = view("<Form><TextField bind={local.s} pattern=\"[0-9]+\" /></Form>");
     assert_eq!(codes(&bad), ["bad-value"]);
     assert!(has("TextArea", "pattern") && has("Checkbox", "messages"));
+}
+
+#[test]
+fn two_written_options_with_one_value_are_a_duplicate_key() {
+    for body in [
+        r#"<CheckboxGroup label="A" bind={local.l} options={["a", "a"]} />"#,
+        r#"<RadioGroup label="A" bind={local.s} options={[1, "1"]} />"#,
+        r#"<Select label="A" bind={local.s} options={[{label: "X", value: "x"}, {label: "Y", value: "x"}]} />"#,
+        r#"<ToggleGroup label="A" bind={local.s} options={["b", {label: "b"}]} />"#,
+    ] {
+        let c = codes(&view(body));
+        assert_eq!(
+            c.iter().filter(|c| *c == "duplicate-key").count(),
+            1,
+            "{body}: {c:?}"
+        );
+        assert!(check(&view(body)).ok, "{body}");
+    }
+    for body in [
+        r#"<CheckboxGroup label="A" bind={local.l} options={["a", "b"]} />"#,
+        r#"<Select label="A" bind={local.s} options={[{label: "X", value: "x"}, {label: "x", value: "y"}]} />"#,
+        r#"<CheckboxGroup label="A" bind={local.l} options={[local.s, local.s]} />"#,
+    ] {
+        assert!(
+            !codes(&view(body)).contains(&"duplicate-key".into()),
+            "{body}"
+        );
+    }
+}
+
+#[test]
+fn a_field_both_required_and_optional_is_warned() {
+    let c = codes(&view(
+        r#"<TextField label="A" bind={local.s} required optional />"#,
+    ));
+    assert_eq!(c, ["ignored-prop"]);
+    for body in [
+        r#"<TextField label="A" bind={local.s} required />"#,
+        r#"<TextField label="A" bind={local.s} required optional={false} />"#,
+        r#"<TextField label="A" bind={local.s} required={false} optional />"#,
+    ] {
+        assert!(codes(&view(body)).is_empty(), "{body}");
+    }
 }

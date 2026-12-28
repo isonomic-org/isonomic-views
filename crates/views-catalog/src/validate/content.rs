@@ -11,9 +11,15 @@ use views_ir::{Diagnostic, Doc, Kind, Node, Severity};
 
 use crate::component;
 
+/// Whether `label` names the element: a formula, or a literal that is not blank. A blank
+/// literal names nothing, so a screen reader still says just "button".
+pub(crate) fn named(n: &Node) -> bool {
+    n.binding("label").is_some() || n.prop("label").is_some_and(|l| !l.trim().is_empty())
+}
+
 /// The rules on one element; `fields`: the field-label rule too.
 pub(crate) fn check(doc: &Doc, n: &Node, fields: bool, out: &mut Vec<Diagnostic>) {
-    if n.tag == "Button" && n.has("icon") && !has_text(doc, n) && !in_tooltip(doc, n) {
+    if n.tag == "Button" && n.has("icon") && !named(n) && !has_text(doc, n) && !in_tooltip(doc, n) {
         out.push(
             Diagnostic::new(
                 "icon-button-without-label",
@@ -21,7 +27,7 @@ pub(crate) fn check(doc: &Doc, n: &Node, fields: bool, out: &mut Vec<Diagnostic>
                 "a button with only an icon has no name; a screen reader says just \"button\"",
             )
             .on(n)
-            .hint("put a word in the button, or wrap it in <Tooltip text=\"...\">"),
+            .hint("give it label=\"...\", put a word in it, or wrap it in <Tooltip text=\"...\">"),
         );
     }
     let labelled = component(&n.tag).and_then(|c| c.prop("label")).is_some();

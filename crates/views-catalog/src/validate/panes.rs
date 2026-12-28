@@ -69,8 +69,8 @@ fn panes(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
 }
 
 fn toggle(n: &Node, out: &mut Vec<Diagnostic>) {
-    let icon_only = n.has("iconOnly") || (n.has("icon") && !n.has("label"));
-    if icon_only && !n.has("label") {
+    let icon_only = n.has("iconOnly") || (n.has("icon") && !super::content::named(n));
+    if icon_only && !super::content::named(n) {
         out.push(
             Diagnostic::new(
                 "icon-button-without-label",

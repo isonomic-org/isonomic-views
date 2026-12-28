@@ -47,15 +47,39 @@ its prefix and suffix and no step buttons; arrow keys do not step it. A `Select`
 `DatePicker` or `TimePicker` with `readOnly` is a box shaped like the field holding what the
 control would show (the chosen labels joined by commas, the day or the time) as selectable
 text: Tab stops on it, a press does not open it, and nothing changes. The other inputs do not
-take `readOnly`. A disabled `NumberInput`, `Slider`, `Select`, `DatePicker` or `Rating` takes no press and no
+take `readOnly` the same way: a `MonthPicker` (the month), `TagInput` (the tags joined by
+commas), `ColorPicker` (the color's name), `CodeInput` (its digits, or a mark each when masked)
+and `FileInput` (the file names) are such a box too. A `Checkbox`, `Switch`, `CheckboxGroup`,
+`Slider`, `SegmentedControl`, `RadioGroup`, `Rating`, `Toggle` or `ToggleGroup` with
+`readOnly` is drawn as it is, not dimmed, and keeps its place in Tab order, but a press, a key
+or a drag changes nothing: the runtime refuses every write through its `bind` and does not
+run its `onChange` (`Runtime::read_only`). A form's reset still puts back its declared value.
+A read-only `Checkbox`, box of a `CheckboxGroup`, radio of a `RadioGroup` or segment of a
+`SegmentedControl` carries the accessible description "Read only"; the library gives a
+`Switch`, `Slider`, `Rating`, `Toggle` and `ToggleGroup` no description and no read-only
+state, so assistive technology is not told. A control is disabled by its own `disabled` or by a
+`Field`, `Form`, `ButtonGroup` or `SplitButton` around it that is disabled
+(`Runtime::disabled`), short of a `Dialog`, `Sheet` or `Popover` in between; a disabled field
+neither stops a submit nor gives the form a value, and a reorderable `For` inside a disabled
+group draws no grips and does not move. A
+disabled `NumberInput`, `Slider`, `Select`, `DatePicker` or `Rating` takes no press and no
 key: a step button, an arrow key or a typed digit changes nothing, a select or a calendar
 does not open, and `onChange` does not run. The value is still shown and follows the state.
 
 The pane draws the same frame around `TextField`, `TextArea`, `NumberInput`, `Select`,
 `Combobox`, `DatePicker`, `TimePicker`, `MonthPicker`, `TagInput`, `Slider`, `RadioGroup`,
 `Checkbox`, `Switch`, `SegmentedControl`, `Rating`, `ColorPicker`, `CodeInput` and `FileInput`:
-`description` under the control while there is no error, and an `error` that is not null,
-empty or blank in its place, so a field shows one line under it, not two. (The catalog gives
+the `label` with the mark when `required` or "(optional)" when `optional`, the `description`
+under the label while there is no error, and an `error` that is not null, empty or blank
+under the control in its place, so a field shows one line of help or error, not two. (A
+`Checkbox` or `Switch` has its label beside the box, so its help stands under it.) With
+`labels="beside"` on the `Form` or `Field` around it (not reaching into a `Dialog`, `Sheet` or
+`Popover`), the label and help stand in a column of
+fixed width to the left of the control; with `labels="auto"` they do so while the pane is `md`
+wide or wider and stand above it when narrower. The help, or the error, is the accessible
+description of a `TextField`, `TextArea` or `NumberInput`, and of the group a `Field`,
+`SegmentedControl`, `ColorPicker` or `CheckboxGroup` draws; the library's other controls take
+no description. The component library exposes no required state, so `required` is drawn only. (The catalog gives
 a `Slider` no `error`.) A `DatePicker`'s `placeholder` is drawn only while it holds no day and
 is never stored.
 
@@ -136,8 +160,9 @@ box that is indeterminate counts as off.
 
 ## Field
 
-`Field` draws its `label` (with the mark when `required`), its children top to bottom, and
-under them its help or, while it is not blank, its `error`, as a control's are drawn. The
+`Field` draws its `label` (with the mark when `required`, or "(optional)"), its help under the
+label, its children top to bottom, and under them, while it is not blank, its `error` in place
+of the help, as a control's are drawn. `disabled` on it disables every control inside. The
 children fill its width. The label is the accessible name of a group around the children;
 each control inside keeps its own name.
 
@@ -147,7 +172,22 @@ each control inside keeps its own name.
 missing end is the slider's own `min` or `max`, and ends that cross are shown in order. The
 value beside the track reads "20 – 60". `marks` draws points on the track, numbers or records
 `{value, label}`, at most 40, leaving out those outside `min` to `max`. `showValue={false}`
-leaves the value out beside the track, so the track takes the room.
+leaves the value out beside the track, so the track takes the room. `vertical` stands the
+track upright at a fixed height (`style::vertical_slider_height`), lowest value at the bottom,
+with the value under it; the arrow keys move it as they do a horizontal one. The library
+reports the value to assistive technology as a number only, with no text value, and its keys
+move only the last thumb of a range.
+
+## Checkbox group
+
+`CheckboxGroup` draws one library checkbox per option, top to bottom, each with its label and
+the option's `description` under it, in a group named by the `label`. The bound list holds the
+values of the ticked options in the order of the options: a press adds the option's value or
+takes it out and runs `onChange` with the new list. Options with the same value tick and
+untick together. Bound values that are no option (filtered out, renamed or put there by the
+host) are kept, after the options' values, and tick nothing. A bound value that is not a list
+ticks none, and the first press stores a list. Inside a `Form`, a required group needs an
+option ticked.
 
 ## File input
 

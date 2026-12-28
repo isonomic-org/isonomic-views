@@ -25,12 +25,16 @@ impl ViewPane {
         let Some(name) = self.name(id, frame) else {
             return el;
         };
-        div()
+        let group = div()
             .id(self.eid_as("name", id, frame))
             .test_support()
             .role(Role::Group)
-            .aria_label(name)
-            .child(el)
-            .into_any_element()
+            .aria_label(name);
+        // The help of the group, or its error, describes it.
+        let group = match self.described(id, frame) {
+            Some(d) => group.aria_description(d),
+            None => group,
+        };
+        group.child(el).into_any_element()
     }
 }

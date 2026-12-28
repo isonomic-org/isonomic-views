@@ -52,8 +52,8 @@ in the viewer, so actions can open and close it. A picture the host does not all
 `Toggle` is a button that stays pressed. `bind` is a true/false path; `label`, `icon` and
 `iconOnly` (the label becomes its accessible name and tooltip) set its face. `variant` (ghost,
 outline), `size` and `disabled` work as on `Button`; `onChange` runs with the new value. A
-`Toggle` with neither label nor icon is `missing-prop`, and an icon-only one without a label is
-`icon-button-without-label`.
+`Toggle` with neither label nor icon is `missing-prop`, and an icon-only one without a label (or with a
+blank one) gets the `icon-button-without-label` warning, as a `Button` does.
 
 `ToggleGroup` is a row of such buttons from `options`, as `SegmentedControl` takes them. One is
 pressed at a time; `multiple` lets several be pressed, and `bind` then holds a list. `required`

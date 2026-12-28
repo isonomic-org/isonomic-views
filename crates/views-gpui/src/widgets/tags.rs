@@ -30,7 +30,7 @@ use crate::{
 };
 
 /// The tags a bound value holds: the items of a list, as text.
-fn held(cur: &Value) -> Vec<String> {
+pub(super) fn held(cur: &Value) -> Vec<String> {
     cur.as_list()
         .unwrap_or(&[])
         .iter()

@@ -141,11 +141,11 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
                 .on(n),
             );
         }
-        // A menu's items may stand inside `If` and `For` in the menu.
+        // A menu's items may stand inside `If`, `For` and `MenuGroup` in the menu.
         let mut parent = n.parent.and_then(|p| doc.nodes.get(&p));
-        while let Some(p) =
-            parent.filter(|p| c.parent == Some("Menu") && matches!(&*p.tag, "If" | "Else" | "For"))
-        {
+        while let Some(p) = parent.filter(|p| {
+            c.parent == Some("Menu") && matches!(&*p.tag, "If" | "Else" | "For" | "MenuGroup")
+        }) {
             parent = p.parent.and_then(|p| doc.nodes.get(&p));
         }
         let parent_tag = parent.map(|p| p.tag.as_str());
@@ -216,6 +216,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         layout::check_grid(doc, n, &mut out);
         layout::check_ratio(n, &mut out);
         layout::check_tabs(doc, n, &mut out);
+        items::check_options(n, &mut out);
         form::check(doc, n, &mut out);
         content::check(doc, n, false, &mut out);
         limits::check(n, &mut out);
