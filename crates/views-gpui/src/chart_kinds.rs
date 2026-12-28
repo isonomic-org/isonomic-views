@@ -110,9 +110,7 @@ pub(crate) fn radial(
     let values: Vec<Option<f64>> = (data.series.first())
         .map(|s| s.values.clone())
         .unwrap_or_default();
-    let words: Vec<SharedString> = (data.labels.iter().zip(&values))
-        .map(|(l, v)| format!("{l} {}", value_or_gap(*v, &text)).into())
-        .collect();
+    let words = ring_words(&data.labels, &values, &text);
     let top = values.iter().flatten().copied().fold(0.0, f64::max);
     let (track, ink) = (t.chart_grid, t.muted_foreground);
     canvas(
@@ -219,6 +217,17 @@ fn stage_words(values: &[Option<f64>], text: &impl Fn(f64) -> String) -> Vec<Str
         .collect()
 }
 
+/// What a radial chart says at each ring's start: its label and value, or [`NO_VALUE`].
+fn ring_words(
+    labels: &[String],
+    values: &[Option<f64>],
+    text: &impl Fn(f64) -> String,
+) -> Vec<SharedString> {
+    (labels.iter().zip(values))
+        .map(|(l, v)| format!("{l} {}", value_or_gap(*v, text)).into())
+        .collect()
+}
+
 /// A value in words, or [`NO_VALUE`] for a gap.
 fn value_or_gap(v: Option<f64>, text: &impl Fn(f64) -> String) -> String {
     v.map_or_else(|| NO_VALUE.to_string(), text)
@@ -265,6 +274,33 @@ mod tests {
         // With no first value, no stage has a share; not the first value found later.
         let words = stage_words(&[None, Some(300.0), Some(150.0)], &text);
         assert_eq!(words, [NO_VALUE, "300", "150"]);
+    }
+
+    /// Through the records as the chart reads them: a funnel whose first stage is null
+    /// keeps that stage, reads it as no value, and gives no stage a share.
+    #[test]
+    fn a_null_first_stage_reaches_the_funnel() {
+        use views_runtime::Value;
+        let row = |k: &str, v: Value| {
+            Value::map(
+                [("k".to_string(), Value::str(k)), ("v".to_string(), v)]
+                    .into_iter()
+                    .collect(),
+            )
+        };
+        let rows = vec![
+            row("a", Value::Null),
+            row("b", Value::Num(300.0)),
+            row("c", Value::Num(150.0)),
+        ];
+        for kind in ["funnel", "radial"] {
+            let mut data = views_runtime::chart_data(&rows, "k", &Value::str("v"));
+            views_runtime::tidy(&mut data, &rows, kind);
+            let words = stage_words(&data.series[0].values, &text);
+            assert_eq!(words, [NO_VALUE, "300", "150"], "{kind}");
+            let rings = ring_words(&data.labels, &data.series[0].values, &text);
+            assert_eq!(rings[0].as_ref(), "a no value", "{kind}");
+        }
     }
 
     #[test]

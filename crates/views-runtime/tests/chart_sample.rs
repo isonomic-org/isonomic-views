@@ -164,6 +164,54 @@ fn each_series_keeps_its_own_extremes_and_gaps() {
     assert!(stacked.labels.len() <= MAX_POINTS + 20);
 }
 
+/// Given a line that flaps (a lone null, a spike just after) and then has a long outage,
+/// when downsampled, then the outage keeps a null in every bucket it covers and no two
+/// values kept on either side of a null are joined, for one series and for several.
+#[test]
+fn a_long_outage_after_a_flap_still_breaks_the_line() {
+    let y = |i: usize| match i {
+        2_010 => Value::Null,
+        2_013 => Value::Num(50.0),
+        2_016..=5_015 => Value::Null,
+        _ => Value::Num((i % 5) as f64),
+    };
+    let one = rows(10_000, y);
+    let several = two(10_000, y, |i| Value::Num((i % 3) as f64));
+    for (r, key) in [
+        (&one, Value::str("y")),
+        (
+            &several,
+            Value::list(vec![Value::str("a"), Value::str("b")]),
+        ),
+    ] {
+        let mut d = chart_data(r, "x", &key);
+        downsample(&mut d, "line", false);
+        let at: Vec<usize> = d.labels.iter().map(|l| l.parse().unwrap()).collect();
+        let first = &d.series[0].values;
+        let nulls = (at.iter().zip(first))
+            .filter(|(i, v)| (2_016..=5_015).contains(*i) && v.is_none())
+            .count();
+        assert!(nulls > 1, "the outage keeps a null per bucket: {nulls}");
+        // Between two values drawn next to each other, the record had no null.
+        let shown: Vec<usize> = (at.iter().zip(first))
+            .filter(|(_, v)| v.is_some())
+            .map(|(i, _)| *i)
+            .collect();
+        let kept_null = |a: usize, b: usize| {
+            (at.iter().zip(first)).any(|(i, v)| v.is_none() && (a..b).contains(i))
+        };
+        for w in shown.windows(2) {
+            let gap = (w[0]..w[1]).any(|i| matches!(y(i), Value::Null));
+            assert!(
+                !gap || kept_null(w[0], w[1]),
+                "{} to {} bridges a gap",
+                w[0],
+                w[1]
+            );
+        }
+    }
+}
+
 /// Given a sparkline of many records with a gap, when downsampled, then it keeps its gap.
 #[test]
 fn a_long_sparkline_is_thinned_and_keeps_its_gap() {

@@ -15,12 +15,17 @@ use views_runtime::{MemoryStore, Value};
 
 /// `n` records `{k, v}` in shared state, as `shared.items`.
 fn open(body: &str, n: usize, limits: Limits) -> Shown {
+    open_with(body, n, limits, |i| Value::Num((i + 1) as f64))
+}
+
+/// `n` records `{k, v}` with `v(i)` as their values, in shared state as `shared.items`.
+fn open_with(body: &str, n: usize, limits: Limits, v: impl Fn(usize) -> Value) -> Shown {
     let store = MemoryStore::handle();
     let rows = (0..n)
         .map(|i| {
             let m = [
                 ("k".to_string(), Value::str(format!("r{i}"))),
-                ("v".to_string(), Value::Num((i + 1) as f64)),
+                ("v".to_string(), v(i)),
             ];
             Value::map(m.into_iter().collect())
         })
@@ -90,6 +95,43 @@ fn a_folded_pie_says_so() {
         "{}",
         s.text()
     );
+    assert_eq!(s.note("Chart").as_deref(), Some("13 points of 20"));
+    // The "Other" slice draws the folded records: none is said to be not drawn.
+    assert!(!s.text().contains("not drawn"), "{}", s.text());
+}
+
+/// Given a funnel past its cap with records left out, when drawn, then the line under it
+/// counts every record given and does not call what it draws the first.
+fn a_cut_chart_with_records_left_out_counts_them() {
+    let body = r#"<Chart type="funnel" data={shared.items} x="k" y="v" />"#;
+    let mut s = open_with(body, 60, Limits::default(), |i| {
+        if i % 12 == 3 {
+            Value::str("n/a")
+        } else {
+            Value::Num((60 - i) as f64)
+        }
+    });
+    assert!(s.text().contains("Showing 50 of 60."), "{}", s.text());
+    assert_eq!(s.note("Chart").as_deref(), Some("50 points of 60"));
+}
+
+/// Given bars whose first 500 records are gaps and whose later ones have numbers, when
+/// drawn, then the chart is not "No data": it draws the first 500 and says so.
+fn a_cut_chart_of_leading_gaps_is_not_empty() {
+    let body = r#"<Chart type="bar" data={shared.items} x="k" y="v" />"#;
+    let mut s = open_with(body, 520, Limits::default(), |i| {
+        if i < 500 {
+            Value::Null
+        } else {
+            Value::Num(1.0)
+        }
+    });
+    assert!(
+        s.text().contains("Showing the first 500 of 520."),
+        "{}",
+        s.text()
+    );
+    assert_eq!(s.note("Chart").as_deref(), Some("500 points of 520"));
 }
 
 /// Given a host that lets a chart read 100 records, when a line and bars get 150, then each
@@ -143,6 +185,14 @@ fn main() {
             (
                 "the_host_cap_on_chart_records_is_kept_and_told",
                 the_host_cap_on_chart_records_is_kept_and_told,
+            ),
+            (
+                "a_cut_chart_with_records_left_out_counts_them",
+                a_cut_chart_with_records_left_out_counts_them,
+            ),
+            (
+                "a_cut_chart_of_leading_gaps_is_not_empty",
+                a_cut_chart_of_leading_gaps_is_not_empty,
             ),
             ("a_sparkline_breaks_at_a_gap", a_sparkline_breaks_at_a_gap),
         ],

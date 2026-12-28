@@ -176,8 +176,8 @@ fn a_pie_lists_its_slices_when_asked() {
 
 fn scatter_empty_and_broken_data_draw() {
     let mut s = Shown::of(SRC);
-    // A record whose x or y is no number is left out of a scatter chart.
-    assert_eq!(s.shown(6), "1 points");
+    // A record whose x or y is no number is left out of a scatter chart, and counted.
+    assert_eq!(s.shown(6), "1 points of 3");
     assert_eq!(s.shown(7), "No data");
     assert_eq!(s.keys(7), 0, "nothing to name");
     assert_eq!(s.shown(8), "No data", "entries without a key are no series");

@@ -71,10 +71,10 @@ impl ViewPane {
         }
         let stacked = self.flag(id, "stacked", frame) && matches!(kind.as_str(), "bar" | "area");
         let horizontal = self.flag(id, "horizontal", frame) && kind == "bar";
-        // Every record read, and what is drawn of them: a long line thinned to its shape, a
-        // long list of categories cut to its first.
+        // Every record given, and what is drawn of them: a long line thinned to its shape, a
+        // long list of categories cut to its first. Records left out or folded count too.
         let records = data.labels.len();
-        let all = records + unread;
+        let all = list.len();
         let full = (records > MAX_SPOKES).then(|| data.clone());
         let sampled = views_runtime::downsample(&mut data, &kind, stacked);
         let cut = views_runtime::cut(&mut data, &kind);
@@ -131,7 +131,9 @@ impl ViewPane {
                 .zip(data.series.iter().map(|s| s.label.clone()))
                 .collect()
         };
-        let empty = views_runtime::chart_is_empty(&data, &kind);
+        // Empty when nothing read has a number, not only what is drawn: the first categories
+        // kept can all be gaps.
+        let empty = views_runtime::chart_is_empty(full.as_ref().unwrap_or(&data), &kind);
         let mut note = format!("{shown} points");
         if shown < all {
             note.push_str(&format!(" of {all}"));
@@ -169,18 +171,26 @@ impl ViewPane {
         let mut table: Vec<String> = (0..data.labels.len())
             .map(|i| chart_point(&data, i, scatter, fmt, xfmt))
             .collect();
-        if shown < all && !table.is_empty() {
+        // A pie's "Other" slice draws the records folded into it.
+        let drawn = shown + tidied.folded.saturating_sub(1);
+        if drawn < all && !table.is_empty() {
             table.push(format!(
                 "{} of the {all} records are not drawn",
-                all - shown
+                all - drawn
             ));
         }
         // Under a chart that draws only some of its categories, or folds a pie's tail, a
         // line that says so.
         let pie = matches!(kind.as_str(), "pie" | "donut");
+        // They are the first records only when none before them was left out.
         let cut_text = if (cut > 0 || unread > 0 && sampled == 0 && !pie) && !empty {
             Some(format!(
-                "Showing the first {} of {}.",
+                "Showing {}{} of {}.",
+                if tidied.skipped == 0 {
+                    "the first "
+                } else {
+                    ""
+                },
                 views_expr::grouped(shown as f64, 0),
                 views_expr::grouped(all as f64, 0)
             ))

@@ -180,7 +180,7 @@ fn the_nearest_value_agrees_with_a_scan() {
 }
 
 /// Given a radial or funnel chart of two series, when tidied, then only the first series is
-/// read, so a record only the second series has a number for is left out, not drawn as zero.
+/// read, so a record only the second series has a number for is a gap, not drawn as zero.
 #[test]
 fn radial_and_funnel_read_their_first_series_before_keeping_records() {
     let row = |k: &str, a: Value, b: Value| {
@@ -203,7 +203,39 @@ fn radial_and_funnel_read_their_first_series_before_keeping_records() {
         let mut d = chart_data(&rows, "k", &y);
         let t = tidy(&mut d, &rows, kind);
         assert_eq!(d.series.len(), 1, "{kind}");
-        assert_eq!(d.labels, ["p"], "{kind}");
+        assert_eq!(d.labels, ["p", "q"], "{kind}");
+        assert_eq!(d.series[0].values, [Some(3.0), None], "{kind}");
+        assert_eq!(t.skipped, 0, "{kind}");
+    }
+}
+
+/// Given a funnel or radial chart whose first record is null, when tidied, then that record
+/// stays as a gap in its place, so the renderer reads it as no value; a value that is no
+/// number is still left out.
+#[test]
+fn a_funnel_or_radial_keeps_a_null_record_as_a_gap() {
+    let row = |k: &str, v: Value| {
+        Value::map(
+            [("k".to_string(), Value::str(k)), ("v".to_string(), v)]
+                .into_iter()
+                .collect(),
+        )
+    };
+    let rows = vec![
+        row("a", Value::Null),
+        row("b", Value::Num(300.0)),
+        row("c", Value::Num(150.0)),
+        row("d", Value::str("n/a")),
+    ];
+    for kind in ["funnel", "radial"] {
+        let mut d = chart_data(&rows, "k", &Value::str("v"));
+        let t = tidy(&mut d, &rows, kind);
+        assert_eq!(d.labels, ["a", "b", "c"], "{kind}");
+        assert_eq!(
+            d.series[0].values,
+            [None, Some(300.0), Some(150.0)],
+            "{kind}"
+        );
         assert_eq!(t.skipped, 1, "{kind}");
     }
 }

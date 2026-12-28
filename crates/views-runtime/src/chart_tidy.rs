@@ -71,8 +71,17 @@ pub fn sizes_of(rows: &[Value], field: &str) -> Vec<Option<f64>> {
 }
 
 /// The kinds of chart that draw a record whose values are all null or missing as a gap in
-/// its place: an empty band, a break in a line or an area, an empty cell.
-pub const GAPPED: &[&str] = &["bar", "line", "area", "heatmap", "sparkline"];
+/// its place: an empty band, a break in a line or an area, an empty cell, a ring's track
+/// alone, a funnel stage with no bar; each reads as no value.
+pub const GAPPED: &[&str] = &[
+    "bar",
+    "line",
+    "area",
+    "heatmap",
+    "sparkline",
+    "radial",
+    "funnel",
+];
 
 /// The kinds that measure from zero outward and draw a value below zero as nothing.
 const FROM_ZERO: &[&str] = &["pie", "donut", "radar", "radial", "funnel"];

@@ -28,10 +28,10 @@ pub const MAX_STAGES: usize = 50;
 
 /// Thin `data` to what a chart of `kind` draws apart, and return how many records were
 /// dropped. A line, area or sparkline chart of more than [`MAX_POINTS`] records keeps the
-/// first and the last; of each series, its lowest and highest value, the first null of a run
-/// of nulls (one per bucket) and, of each run of records between, the one that makes the largest triangle
-/// with its neighbours (largest-triangle-three-buckets), so each series' peaks, dips and gaps
-/// stay. Each series has an even share of the budget, at least [`MIN_SERIES_POINTS`]; a
+/// first and the last; of each series, its lowest and highest value, the first null in each
+/// bucket, a null wherever one lies between two values kept, and, of each bucket, the record
+/// that makes the largest triangle with its neighbours (largest-triangle-three-buckets), so
+/// each series' peaks, dips and gaps stay. Each series has an even share of the budget, at least [`MIN_SERIES_POINTS`]; a
 /// `stacked` chart thins by each record's total instead, the shape it draws on top. A scatter
 /// chart of more than [`MAX_DOTS`] keeps the first dot in each cell of a grid over its extent.
 /// Other kinds are not sampled: see [`cut`].
@@ -41,11 +41,17 @@ pub fn downsample(data: &mut ChartData, kind: &str, stacked: bool) -> usize {
         "line" | "area" | "sparkline" if n > MAX_POINTS => {
             let mut keep = vec![false; n];
             if stacked || data.series.len() <= 1 {
-                largest_triangles(&totals(data), MAX_POINTS, &mut keep);
+                let ys = totals(data);
+                largest_triangles(&ys, MAX_POINTS, &mut keep);
+                keep_breaks(&ys, &mut keep);
             } else {
                 let each = (MAX_POINTS / data.series.len()).max(MIN_SERIES_POINTS);
                 for s in &data.series {
                     largest_triangles(&s.values, each, &mut keep);
+                }
+                // After every series has picked, so no later pick splits a kept break off.
+                for s in &data.series {
+                    keep_breaks(&s.values, &mut keep);
                 }
             }
             keep
@@ -94,8 +100,8 @@ fn totals(data: &ChartData) -> Vec<Option<f64>> {
 }
 
 /// Mark in `keep` the records of `ys` to keep, about `budget` of them: the first and the
-/// last, the lowest and the highest, the first null of a run of nulls (one a bucket), and the
-/// record of each bucket between by largest-triangle-three-buckets.
+/// last, the lowest and the highest, the first null in each bucket, and the record of each
+/// bucket between by largest-triangle-three-buckets.
 fn largest_triangles(ys: &[Option<f64>], budget: usize, keep: &mut [bool]) {
     let n = ys.len().min(keep.len());
     if n == 0 {
@@ -106,7 +112,8 @@ fn largest_triangles(ys: &[Option<f64>], budget: usize, keep: &mut [bool]) {
     let runs = budget.saturating_sub(2).max(1);
     let mut lo: Option<(f64, usize)> = None;
     let mut hi: Option<(f64, usize)> = None;
-    // The bucket of the last gap kept: one gap a bucket is enough to break the line there.
+    // The bucket of the last gap kept: one gap a bucket is enough to break the line there,
+    // and every bucket a run of nulls covers keeps one.
     let mut gap_in = None;
     let bucket = |i: usize| i.saturating_sub(1) * runs / n.saturating_sub(2).max(1);
     for (i, y) in ys.iter().enumerate().take(n) {
@@ -119,8 +126,8 @@ fn largest_triangles(ys: &[Option<f64>], budget: usize, keep: &mut [bool]) {
                     hi = Some((*y, i));
                 }
             }
-            // A gap's first record stays, so the line breaks where it did.
-            None if (i == 0 || ys[i - 1].is_some()) && gap_in != Some(bucket(i)) => {
+            // A bucket's first null stays, so the line breaks where it did.
+            None if gap_in != Some(bucket(i)) => {
                 keep[i] = true;
                 gap_in = Some(bucket(i));
             }
@@ -158,6 +165,26 @@ fn largest_triangles(ys: &[Option<f64>], budget: usize, keep: &mut [bool]) {
         if let Some((_, i)) = best {
             keep[i] = true;
             prev = (i as f64, ys[i].unwrap_or(0.0));
+        }
+    }
+}
+
+/// Keep a null of `ys` wherever one lies between two of its values kept and no null between
+/// them is kept, so a line never bridges a gap: the first such null.
+fn keep_breaks(ys: &[Option<f64>], keep: &mut [bool]) {
+    // Whether the line is broken since the last value kept, and the first null not kept since.
+    let (mut broken, mut gap) = (true, None);
+    for (i, y) in ys.iter().enumerate().take(keep.len()) {
+        match (y, keep[i]) {
+            (None, true) => (broken, gap) = (true, None),
+            (None, false) if !broken && gap.is_none() => gap = Some(i),
+            (Some(_), true) => {
+                if let Some(g) = gap.take() {
+                    keep[g] = true;
+                }
+                broken = false;
+            }
+            _ => {}
         }
     }
 }

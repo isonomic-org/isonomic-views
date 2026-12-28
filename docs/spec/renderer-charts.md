@@ -45,9 +45,10 @@ once.
 
 ## Records at their edges
 
-In a bar, line, area, heat map or sparkline chart, a record whose values are all null or
-missing is a gap in its place: no bar, a break in a line or an area (a lone value between gaps
-is a dot; a sparkline breaks the same way), no cell. A pie, radial or funnel chart reads only
+In a bar, line, area, heat map, sparkline, radial or funnel chart, a record whose values are
+all null or missing is a gap in its place: no bar, a break in a line or an area (a lone value
+between gaps is a dot; a sparkline breaks the same way), no cell, a ring's track alone, a
+funnel stage with no bar; it reads as "no value". A pie, radial or funnel chart reads only
 its first series, before any record is left out. Any other record no series has a number for (for a scatter chart, also one
 whose `x` is no number) is left out; a pie keeps its first series and past twelve slices folds
 the rest into one "Other"; a pie, radar, radial or funnel chart draws a value below zero as
@@ -57,12 +58,14 @@ with "No data". A chart reads up to the host's `Limits::max_chart_records` recor
 default); the records past it are counted in the "N points of M" the chart reports and named
 in its `bad-value` warning ("50 records past the first 100 not read"). Past 500, a line, area
 or sparkline chart is downsampled to the records that keep each series' shape: the first and
-the last, each series' lowest and highest value, the first null of a run of nulls (one per
-bucket), and per bucket the record of largest-triangle-three-buckets over the series' values,
+the last, each series' lowest and highest value, the first null in each bucket, a null wherever
+one lies between two values kept (so no gap is bridged), and per bucket the record of largest-triangle-three-buckets over the series' values,
 each series with an even share of the 500 (at least 50); a stacked chart thins by each
 record's total, the shape it draws on top. Past 2,000 dots, a scatter chart keeps one record
 per cell of a grid sized so that all its series draw no more than 2,000 dots. Categories are
 never sampled: past 500 bars or heat map rows, 24 radar spokes or radial rings, or 50 funnel
-stages, a chart draws its first records and says under it "Showing the first N of M."; a pie
-past twelve slices says "The last K slices are folded into "Other"." The chart then reports
-"N points of M". Labels along an axis are thinned so none runs into the next.
+stages, a chart draws its first records and says under it "Showing the first N of M." (or
+"Showing N of M." when some records before them were left out); a pie past twelve slices says
+"The last K slices are folded into "Other"." The chart then reports "N points of M", M counting
+every record given, left out, folded or not read. A chart is "No data" only when no record
+read has a number, not when only the first records drawn are gaps. Labels along an axis are thinned so none runs into the next.
