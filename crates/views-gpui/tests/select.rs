@@ -29,8 +29,9 @@ const SRC: &str = r#"<View version="0.1" local={{ n: 0 }}>
   <Col class="select-none"><Text class="select-text">Copy me again</Text></Col>
 </View>"#;
 
-const ALL: &str = "Release notes\nSeats cost forty nine dollars, see the terms.\nlet x = 1;\n\
-                   Copy me again";
+/// A code block is copied with its own copy button: the library's code block draws its text
+/// outside the window's selection, so a drag across the view passes over it.
+const ALL: &str = "Release notes\nSeats cost forty nine dollars, see the terms.\nCopy me again";
 
 struct Shown {
     cx: HeadlessAppContext,

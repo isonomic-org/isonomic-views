@@ -434,6 +434,22 @@ pub fn remove_icon() -> IconName {
     IconName::Close
 }
 
+/// The icons on a code block's buttons: copy the code, and wrap its long lines.
+pub fn code_icons() -> (IconName, IconName) {
+    (IconName::Copy, IconName::TextWrap)
+}
+
+/// A code block longer than this many lines is folded to its first [`CODE_FOLD`] lines,
+/// behind a row that shows the rest.
+pub const CODE_LONG: usize = 500;
+/// The lines a folded code block shows.
+pub const CODE_FOLD: usize = 200;
+
+/// The tallest a long code block grows before it scrolls inside, at the text scale.
+pub fn code_max_height() -> Pixels {
+    size(160)
+}
+
 /// The mark at the end of a menu row that opens a submenu: an arrow pointing right, or down
 /// when the submenu is shown open below it.
 pub fn submenu_icon(open: bool) -> IconName {
@@ -481,13 +497,10 @@ pub fn caption_size(word: &str) -> Pixels {
     }
 }
 
-/// The text size of a formula, inline and on its own line.
+/// The text size of a formula, inline and on its own line, at the text scale.
 pub fn math_size(display: bool) -> Pixels {
-    if display {
-        px(UNIT * 5.)
-    } else {
-        px(UNIT * 4.)
-    }
+    let steps = if display { 5. } else { 4. };
+    px(UNIT * steps * presentation::scale())
 }
 
 /// The text size of a diagram node's label; the node is measured at the same size.
