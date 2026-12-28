@@ -417,7 +417,7 @@ pub const MARKDOWN: Component = Component {
     role: "document",
     children: Children::Text,
     parent: None,
-    doc: "Markdown text: headings, lists, emphasis, code, tables, links (the host opens them) and pictures by asset name, ![alt](name), which the host provides as for Image.",
+    doc: "Markdown text: headings, emphasis, lists, quotes, code blocks (drawn as Code), tables, links (the host opens them) and pictures by asset name, ![alt](name), which the host provides as for Image. HTML in it is shown as text.",
     props: &[],
     example: "<Markdown>**Bold** and a list:\n- one\n- two</Markdown>",
 };
@@ -428,9 +428,17 @@ pub const CODE: Component = Component {
     role: "code",
     children: Children::Text,
     parent: None,
-    doc: "A block of monospaced code. Its content is literal: braces and tags inside are text.",
-    props: &[p("lang", Text, "Language name, for display.")],
-    example: "<Code lang=\"rust\">fn main() {}</Code>",
+    doc: "A block of monospaced code, colored by its language, with a copy button (the host allows the copy) and a switch to wrap long lines; otherwise they scroll sideways. Its content is literal: braces and tags inside are text.",
+    props: &[
+        p(
+            "lang",
+            Text,
+            "Language name, such as rust, python or json; colors the code. Unknown or missing: plain text.",
+        ),
+        p("lineNumbers", Bool, "Number the lines."),
+        p("wrap", Bool, "Start with long lines wrapped."),
+    ],
+    example: "<Code lang=\"rust\" lineNumbers>fn main() {}</Code>",
 };
 
 pub const BADGE: Component = Component {

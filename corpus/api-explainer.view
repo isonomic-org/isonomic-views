@@ -4,7 +4,7 @@
     <Text tone="muted">Stream the source in; patches arrive as it grows.</Text>
     <Tabs bind={local.tab}>
       <Tab label="Rust" value="rust">
-        <Code lang="rust">let mut art = Artifact::create("", Limits::default());
+        <Code lang="rust" lineNumbers>let mut art = Artifact::create("", Limits::default());
 for chunk in stream {
     let patches = art.append(&chunk);
     pane.apply(patches);
@@ -14,5 +14,6 @@ for chunk in stream {
         <Code lang="json">{ "edits": [ { "find": "max={500}", "replace": "max={1000}" } ] }</Code>
       </Tab>
     </Tabs>
+    <Markdown>{"Patches are plain JSON:\n\n```json\n{ \"op\": \"append\", \"text\": \"<Text>Hi</Text>\" }\n```\n\nTags such as <b>this</b> stay text."}</Markdown>
   </Col>
 </View>

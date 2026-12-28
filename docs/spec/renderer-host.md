@@ -15,8 +15,8 @@ another button does nothing.
 
 ## Pictures in Markdown
 
-A picture in a `Markdown` body (`![alt](name)`, a reference picture `![alt][ref]` or an HTML `<img
-src alt>` in text an expression gives) is an asset name, asked of `Host::image` as an `Image asset`
+A picture in a `Markdown` body (`![alt](name)` or a reference picture `![alt][ref]`) is an asset
+name, asked of `Host::image` as an `Image asset`
 is (`Runtime::text_images`): once per name, a URL or a path is refused without reaching the host
 (`url-not-allowed`), and a refusal or failure is `host-denied`. The first refusal in a body is the
 node's warning, with "(and N more images)" when there are more; each instance of a body inside a
@@ -26,16 +26,12 @@ drawn (`keep_text_images`). A name is a URL or a path when it holds `://` or `\`
 `mailto:`, `http:`, `https:`, `ftp:`, `javascript:`, `about:` or `filesystem:`, in any case.
 
 The body is drawn exactly as written. It is read only to know which names to ask for, as the text
-view reads it: math on, text between two dollar signs that no math renderer claims read again as
-prose, and in raw HTML no picture inside a comment, a declaration, another tag, or the text of
-`<script>`, `<style>`, `<textarea>`, `<title>` and the like; character references in `src` decoded
-as HTML decodes them. A tag with no `src`, or one never closed, draws nothing. A granted picture is
-drawn from the host's bytes. The text view's image source is the pane's: a refused picture, bytes
-that are not a picture, and a picture the reading above does not follow (an `<img>` HTML moves out
-of `<svg>` markup) fail at once and are never loaded from an address. A refused picture is not
-loaded. One written in Markdown (`![alt](name)` or a reference image), refused or whose bytes are
-no picture, shows its alt text in muted type where the picture would be, read out as an image
-with that name: the pane claims it with a Markdown extension of the text view, since the text view
-has no fallback of its own for a picture that fails. One written as an HTML `<img>` tag draws
-nothing in its place. `shown` gives the
-body as written.
+view reads it: math on, and text between two dollar signs that no math renderer claims read again
+as prose. HTML in a body is shown as the text it is written as (`renderer-text.md`), so an
+`<img>` tag names no picture and nothing in it is asked for, drawn or loaded. A granted picture is
+drawn from the host's bytes. The text view's image source is the pane's: a refused picture and
+bytes that are not a picture fail at once and are never loaded from an address. A refused picture
+is not loaded; refused or whose bytes are no picture, it shows its alt text in muted type where
+the picture would be, read out as an image with that name: the pane claims it with a Markdown
+extension of the text view, since the text view has no fallback of its own for a picture that
+fails. `shown` gives the body as written.
