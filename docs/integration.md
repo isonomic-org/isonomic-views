@@ -343,3 +343,21 @@ cx.subscribe_in(&pane, window, |block, _pane, event, window, cx| {
 })
 .detach();
 ```
+
+## 11. Producing views from a model
+
+The app draws views; the code that runs the model writes them. That side uses the headless
+`views_artifacts::ViewProducer` and needs nothing from this crate: it registers
+`tool_definitions()`, adds `system_prompt(guide)` to the system prompt, runs each finished
+call with `handle(store, name, input_json)`, and for a live preview feeds a streamed call's
+argument fragments to `begin(name)`, `push(delta)`, then `finish` or `cancel`. The steps and
+the messages it sends here are in [producing-views.md](producing-views.md).
+
+The app's part, per tool call:
+
+- **Preview opened**: make a `ViewPane` from `""` (section 2).
+- **Preview changed**: `append(appended, cx)` for a new view; `set_source(source, cx)` for an
+  update (section 3). Every prefix draws and node ids stay stable.
+- **Stored**: read the version from the store, `set_source` it and `show` it on the
+  `ConversationHost`; the view now answers presses.
+- **Cancelled**: remove a new view's pane; set an updated view back to its stored version.

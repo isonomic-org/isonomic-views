@@ -5,6 +5,16 @@ workspace shares one version.
 
 ## Unreleased
 
+- Producing views from a model: `views_artifacts::ViewProducer` gives the tool definitions as
+  JSON, the system-prompt text with the long or short authoring guide for the tier
+  (`Guide::Full`, `Short`, `Fit(bytes)`; corpus examples built in as `GUIDE_EXAMPLE_SOURCES`),
+  and `handle(store, name, input_json)` from JSON text to the result's JSON text
+  (`docs/producing-views.md`).
+- Streamed tool input: `ViewProducer::begin` gives a `ToolStream` that takes a call's raw JSON
+  argument fragments cut anywhere (`push`), with the source text each one completed
+  (`Progress`), and `preview` draws the call so far: a new view's title and source, or an
+  update's edits applied to the stored version as far as they apply. `finish` runs the call;
+  `cancel` stores nothing and answers `error: "cancelled"` (`CallState`, `Preview`).
 - Actions: `increment(path, by?)` counts a number up or down (null counts as 0),
   `insertAt(path, index, item)` puts an item into a list before a position, and
   `if(cond, then, else?)` runs one action or a list of them in its place, so the actions after
