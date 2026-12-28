@@ -146,6 +146,9 @@ impl ViewPane {
             return dialog;
         };
         let frame = self.dialogs[ix].frame.clone();
+        // A window's dialogs are built after every pane has drawn: read them in this pane's
+        // own words and locale, not those of the pane drawn last.
+        crate::reader::set(self.rt.words(), self.rt.locale());
         // The content is built outside the pane's own frame: it gets its own record of the
         // state it used, and leaves the frame's flags as they were.
         let outer_seen = std::mem::take(&mut self.seen);

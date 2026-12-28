@@ -103,9 +103,10 @@ clock.
 
 ## Missing values
 
-Every format writes a missing value (null, and NaN for numbers) as an em dash: `number`,
-`currency`, `percent`, `compact`, `plural`, `formatDate`, `formatTime`, `formatDateTime` and
-`relativeTime`.
+Every format writes null as an em dash: `number`, `currency`, `percent`, `compact`,
+`plural`, `formatDate`, `formatTime`, `formatDateTime` and `relativeTime`. The ones that take
+a number write NaN as an em dash too; `formatDate` takes no number, so NaN is a type error
+there, as any other number is.
 
 ## The engine's words
 
@@ -119,7 +120,9 @@ view's own text, such as a table's `empty`, wins over them.
 A `Stat`'s value and change, a calendar's title, weekdays and the days it reads out, and a
 month picker's months follow the locale too. Not yet in the reader's language: a field's
 messages other than a required field's (`Use at least 3 characters.`, and the month in a
-month field's message), a calendar's step buttons and its count of a day's events.
+month field's message), a calendar's step buttons and its count of a day's events, a
+gallery's Previous picture and Next picture buttons and its `N of M` count, and a timeline's
+`Nothing has happened yet.` when it has no events.
 
 ## Accessibility
 

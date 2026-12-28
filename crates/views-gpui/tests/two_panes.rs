@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Two panes in one window, read in different languages: the note a copy shows, from a press
-//! after every pane has drawn, is in its own reader's language, not that of the pane drawn
-//! last. (A chart's axis, painted after every pane has drawn, is tested in `plot_tests.rs`.)
+//! after every pane has drawn, and the content of a dialog the window draws after every pane,
+//! are in their own reader's language, not that of the pane drawn last. (A chart's axis,
+//! painted after every pane has drawn, is tested in `plot_tests.rs`.)
 //!
 //! The UI platform must be created on the main thread, so this file has its own `main`.
 
@@ -13,8 +14,8 @@ use std::{rc::Rc, sync::Arc};
 
 use ui::{
     AnyWindowHandle, AppContext, Bounds, Context, Entity, HeadlessAppContext, IntoElement,
-    ParentElement, Render, Styled, Window, WindowBounds, WindowOptions, assets::AllAssets, div, px,
-    size, test::TestWindowExt,
+    ParentElement, Render, Styled, Window, WindowBounds, WindowOptions, assets::AllAssets,
+    base::TextSelection, div, point, px, size, test::TestWindowExt,
 };
 use views_gpui::{FrameClock, ViewPane};
 use views_ir::Limits;
@@ -22,6 +23,13 @@ use views_runtime::{FixtureHost, HostContext, MemoryStore};
 
 const SRC: &str = r#"<View version="0.1">
   <Button onClick={copy("x")}>Copy</Button>
+</View>"#;
+
+/// A dialog open at load, over the window, with a number in a table.
+const DIALOG: &str = r#"<View version="0.1" local={{ d: true }}>
+  <Dialog bind={local.d} title="Rows">
+    <Table rows={[{n: 1234.5}]} columns={[{key: "n", format: "number"}]} />
+  </Dialog>
 </View>"#;
 
 struct Two(Entity<ViewPane>, Entity<ViewPane>);
@@ -54,17 +62,18 @@ struct Shown {
     first: Entity<ViewPane>,
 }
 
-fn pane(ctx: HostContext, cx: &mut ui::App) -> Entity<ViewPane> {
+fn pane(src: &'static str, ctx: HostContext, cx: &mut ui::App) -> Entity<ViewPane> {
     let host = Rc::new(FixtureHost::default().with_context(ctx));
     cx.new(|_| {
-        let mut p = ViewPane::with_host(SRC, host, MemoryStore::handle(), Limits::default());
+        let mut p = ViewPane::with_host(src, host, MemoryStore::handle(), Limits::default());
         p.set_clock(Box::new(Stopped));
         p
     })
 }
 
 impl Shown {
-    fn new() -> Self {
+    /// A German pane showing `first`, drawn before an English one showing `SRC`.
+    fn new(first: &'static str) -> Self {
         let mut cx = HeadlessAppContext::with_platform(
             ui::platform::current_platform(true).text_system(),
             Arc::new(AllAssets),
@@ -77,8 +86,8 @@ impl Shown {
                 let de = HostContext::default()
                     .with_locale("de-DE")
                     .with_word("copied", "Kopiert");
-                let first = pane(de, cx);
-                let second = pane(HostContext::default().with_locale("en-US"), cx);
+                let first = pane(first, de, cx);
+                let second = pane(SRC, HostContext::default().with_locale("en-US"), cx);
                 let f = first.clone();
                 ui::open_window(
                     WindowOptions {
@@ -109,13 +118,24 @@ impl Shown {
             self.cx.run_until_parked();
         }
     }
+
+    /// The text a drag over the whole window selects.
+    fn text(&mut self) -> String {
+        self.cx
+            .update_window(self.h, |_, window, cx| {
+                window.drag(point(px(2.), px(2.)), point(px(716.), px(896.)), cx);
+                window.render_frame(cx);
+                TextSelection::selected_text(window, cx)
+            })
+            .expect("drag")
+    }
 }
 
 /// Given a German pane drawn before an English one, when the reader presses copy in the
 /// German one, then the note says
 /// it in German, though the English pane drew last.
 fn a_copy_says_so_in_its_own_panes_language() {
-    let mut s = Shown::new();
+    let mut s = Shown::new(SRC);
     let first = s.first.clone();
     s.cx.update(|cx| {
         first.update(cx, |p, cx| {
@@ -130,12 +150,30 @@ fn a_copy_says_so_in_its_own_panes_language() {
     assert_eq!(note.as_deref(), Some("Kopiert"));
 }
 
+/// Given a German pane with a dialog open over the window, drawn before an English pane,
+/// when the window draws the dialog after both panes, then the number in its table is
+/// written the German way, though the English pane drew last.
+fn a_dialog_over_the_window_is_in_its_own_panes_locale() {
+    let mut s = Shown::new(DIALOG);
+    let open = s.cx.update(|cx| s.first.read(cx).open_dialogs());
+    assert_eq!(open, 1);
+    let text = s.text();
+    assert!(text.contains("1.234,50"), "{text:?}");
+    assert!(!text.contains("1,234.50"), "{text:?}");
+}
+
 fn main() {
     runner::run(
         "two_panes",
-        &[(
-            "a_copy_says_so_in_its_own_panes_language",
-            a_copy_says_so_in_its_own_panes_language,
-        )],
+        &[
+            (
+                "a_copy_says_so_in_its_own_panes_language",
+                a_copy_says_so_in_its_own_panes_language,
+            ),
+            (
+                "a_dialog_over_the_window_is_in_its_own_panes_locale",
+                a_dialog_over_the_window_is_in_its_own_panes_locale,
+            ),
+        ],
     );
 }
