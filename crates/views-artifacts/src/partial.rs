@@ -7,6 +7,11 @@
 //! U+FFFD. It never fails; text that is not JSON is skipped. The finished input is decoded
 //! strictly by [`crate::CreateInput`] and [`crate::UpdateInput`], not here.
 
+/// Frames kept for real; deeper nesting is only counted. The slots sit at depths 1 and 3.
+const MAX_DEPTH: usize = 8;
+/// Most bytes of a key kept; a longer key matches no slot (the longest slot key has 7).
+const MAX_KEY: usize = 16;
+
 /// A string of a tool's input the scanner reports.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Slot {
@@ -61,10 +66,13 @@ fn key_at(f: &Frame) -> Option<&str> {
     }
 }
 
-/// A resumable scanner over one tool input.
+/// A resumable scanner over one tool input. Its memory is bounded whatever the input: at most
+/// [`MAX_DEPTH`] frames and keys of at most [`MAX_KEY`] bytes.
 #[derive(Clone, Debug)]
 pub(crate) struct Scanner {
     stack: Vec<Frame>,
+    /// Open objects and arrays deeper than [`MAX_DEPTH`].
+    extra: usize,
     lex: Lex,
     sink: Sink,
     key: String,
@@ -78,6 +86,7 @@ impl Default for Scanner {
     fn default() -> Scanner {
         Scanner {
             stack: Vec::new(),
+            extra: 0,
             lex: Lex::Between,
             sink: Sink::Skip,
             key: String::new(),
@@ -88,14 +97,21 @@ impl Default for Scanner {
 }
 
 impl Scanner {
-    /// Read the next piece of input.
-    pub(crate) fn feed(&mut self, text: &str, out: &mut impl FnMut(Event)) {
-        for c in text.chars() {
+    /// Whether the outer object or array closed: the rest of the input is not read.
+    pub(crate) fn closed(&self) -> bool {
+        self.closed
+    }
+
+    /// Read the next piece of input. Answers how many of its bytes were read: all of them,
+    /// unless the outer value closed in it.
+    pub(crate) fn feed(&mut self, text: &str, out: &mut impl FnMut(Event)) -> usize {
+        for (at, c) in text.char_indices() {
             if self.closed {
-                return;
+                return at;
             }
             self.step(c, out);
         }
+        text.len()
     }
 
     fn step(&mut self, c: char, out: &mut impl FnMut(Event)) {
@@ -146,6 +162,13 @@ impl Scanner {
                 self.key.clear();
                 self.lex = Lex::Str;
             }
+            '{' | '[' if self.extra > 0 || self.stack.len() >= MAX_DEPTH => {
+                if self.extra == 0 {
+                    self.mark_value();
+                }
+                self.extra += 1;
+            }
+            '}' | ']' if self.extra > 0 => self.extra -= 1,
             '{' | '[' => {
                 self.mark_value();
                 self.stack.push(if c == '{' {
@@ -157,10 +180,9 @@ impl Scanner {
                     Frame::Array { index: 0 }
                 });
             }
-            '}' | ']' => {
-                self.stack.pop();
-                self.closed = self.stack.is_empty();
-            }
+            // A stray closer before the outer value opened is skipped.
+            '}' | ']' => self.closed = self.stack.pop().is_some() && self.stack.is_empty(),
+            ',' if self.extra > 0 => {}
             ',' => match self.stack.last_mut() {
                 Some(Frame::Object { key, has_value }) => (*key, *has_value) = (None, false),
                 Some(Frame::Array { index }) => *index += 1,
@@ -181,6 +203,9 @@ impl Scanner {
 
     /// Where a string that starts now goes.
     fn string_sink(&mut self) -> Sink {
+        if self.extra > 0 {
+            return Sink::Skip;
+        }
         let Some(Frame::Object { key, has_value }) = self.stack.last() else {
             return Sink::Skip;
         };
@@ -253,7 +278,9 @@ impl Scanner {
 
     fn put(&mut self, c: char, out: &mut impl FnMut(Event)) {
         match self.sink {
-            Sink::Key => self.key.push(c),
+            Sink::Key if self.key.len() + c.len_utf8() <= MAX_KEY => self.key.push(c),
+            // Overlong: what is kept is longer than any slot key, so it matches none.
+            Sink::Key => {}
             Sink::Slot(s) => out(Event::Char(s, c)),
             Sink::Skip => {}
         }
@@ -261,74 +288,5 @@ impl Scanner {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn scan(pieces: &[&str]) -> Vec<(Slot, String, bool)> {
-        let mut s = Scanner::default();
-        let mut got: Vec<(Slot, String, bool)> = Vec::new();
-        for p in pieces {
-            s.feed(p, &mut |e| match e {
-                Event::Char(slot, c) => match got.iter_mut().find(|g| g.0 == slot) {
-                    Some(g) => g.1.push(c),
-                    None => got.push((slot, c.to_string(), false)),
-                },
-                Event::End(slot) => match got.iter_mut().find(|g| g.0 == slot) {
-                    Some(g) => g.2 = true,
-                    None => got.push((slot, String::new(), true)),
-                },
-            });
-        }
-        got
-    }
-
-    #[test]
-    fn any_split_gives_the_same_strings() {
-        let input = r#"{"title": "A \"q\" \u00e9", "x": {"source": "no"}, "source": "<V>\n\ud83d\ude00</V>"}"#;
-        let whole = scan(&[input]);
-        assert_eq!(
-            whole,
-            [
-                (Slot::Title, "A \"q\" é".to_string(), true),
-                (Slot::Source, "<V>\n😀</V>".to_string(), true),
-            ]
-        );
-        let chars: Vec<String> = input.chars().map(String::from).collect();
-        let refs: Vec<&str> = chars.iter().map(String::as_str).collect();
-        assert_eq!(scan(&refs), whole);
-    }
-
-    #[test]
-    fn edits_are_read_by_index() {
-        let input =
-            r#"{"id":"view_1","edits":[{"find":"a","replace":"b"},{"replace":"d","find":"c"}]}"#;
-        assert_eq!(
-            scan(&[input]),
-            [
-                (Slot::Id, "view_1".into(), true),
-                (Slot::Find(0), "a".into(), true),
-                (Slot::Replace(0), "b".into(), true),
-                (Slot::Replace(1), "d".into(), true),
-                (Slot::Find(1), "c".into(), true),
-            ]
-        );
-    }
-
-    #[test]
-    fn broken_input_never_fails() {
-        for junk in [
-            "",
-            "]]]}}}",
-            "\"source\": \"x\"",
-            r#"{"source": "\u12"#,
-            r#"{"source": "\ud800 lone"}"#,
-            r#"{"source" "x" "y"}"#,
-        ] {
-            let _ = scan(&[junk]);
-        }
-        assert_eq!(
-            scan(&[r#"{"source": "\ud800 x"}"#]),
-            [(Slot::Source, "\u{FFFD} x".into(), true)]
-        );
-    }
-}
+#[path = "partial_tests.rs"]
+mod tests;
