@@ -39,7 +39,7 @@ pub struct InputError {
 }
 
 impl InputError {
-    fn new(field: impl Into<String>, message: impl Into<String>) -> InputError {
+    pub(crate) fn new(field: impl Into<String>, message: impl Into<String>) -> InputError {
         InputError {
             field: field.into(),
             message: message.into(),

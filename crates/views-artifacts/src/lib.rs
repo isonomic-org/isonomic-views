@@ -9,6 +9,10 @@
 //! and version, the catalog version, and diagnostics a model can act on. The full contract is
 //! `docs/artifact-contract.md`.
 //!
+//! [`ViewProducer`] is the one entry point for whatever runs the model: the tool definitions,
+//! the prompt text, a JSON-in, JSON-out handler, and the same calls streamed for a live preview
+//! ([`ToolStream`]) that end finished or cancelled.
+//!
 //! The crate is headless: it holds no network, file or process access. A host keeps the
 //! versions wherever it likes by implementing [`ArtifactStore`]; [`MemoryStore`] keeps them
 //! in memory.
@@ -33,16 +37,23 @@
 
 mod forward;
 mod input;
+mod partial;
+mod producer;
+mod prompt;
 mod spec;
 mod store;
+mod stream;
 mod tools;
 
 pub use forward::{
     Conversation, ConversationHost, MAX_ACTION_TEXT, PRESSES, SentAction, SentMessage,
 };
 pub use input::{CreateInput, InputError, MAX_EDITS, MAX_ID, MAX_TITLE, UpdateInput};
+pub use producer::ViewProducer;
+pub use prompt::{GUIDE_EXAMPLE_SOURCES, Guide, system_prompt};
 pub use spec::{CREATE, ToolSpec, UPDATE, tool_specs};
 pub use store::{ArtifactStore, MemoryStore, StoreError, Stored, Summary};
+pub use stream::{CallState, Preview, Progress, ToolStream};
 pub use tools::{Caps, ToolResult, ViewTools};
 
 /// The media type of a view artifact. Its body is the view's markup source.
