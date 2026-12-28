@@ -117,6 +117,11 @@ workspace shares one version.
   `views_catalog::score` (`Brief`, `Score`, `Summary`, `PASS_RATE`) and tabled per catalog
   version by `cargo xtask writability`. A component without a brief fails the tests unless it
   is listed in `qa/writability/uncovered.txt`; a new component ships with a brief that passes.
+
+## 1.1.0 (2026-12-26)
+
+- The manifests in the `v1.1.0` tag (c4d99b7) still say version 1.0.0; they say 1.1.0 on main
+  after it.
 - `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
   from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
   carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path
