@@ -5,6 +5,22 @@ workspace shares one version.
 
 ## Unreleased
 
+- `Code` colors its code by its language from the theme's syntax colors (plain text when the
+  language is unknown), has a copy button that copies through the host like `copy(text)`
+  (`Runtime::copy_pressed`), a switch between wrapping long lines and scrolling them sideways,
+  and `lineNumbers` and `wrap`. Tabs are drawn to stops of four. A block longer than 500 lines
+  is folded to its first 200. It is a region named by its language.
+- `Markdown` draws its code blocks with the same renderer as `Code`, and shows HTML as the text
+  it is written as: no tag in it is drawn, run or asked of the host as a picture.
+- `List` takes `Item` children that hold any content, a nested `List` included, with a marker
+  for each level of nesting (•, ◦, ▪ and 1., a., i.), `start` and `reversed`. An `Item` takes
+  an `icon`, `trailing` text, a `badge` and `onClick`. Lists and their rows are lists and
+  list items for assistive technology, with each row's position and the list's size. `items`
+  is needed only without `Item` children.
+- `Math` sits inside a sentence (`<Text>… <Math tex="x^2" /> …</Text>`), wrapping with the
+  words around it at the size of their text, and every formula follows the text scale. New:
+  `INLINE_ATOMS`, `RunStyle::math` and `Runtime::math_words`.
+
 - Actions: `increment(path, by?)` counts a number up or down (null counts as 0),
   `insertAt(path, index, item)` puts an item into a list before a position, and
   `if(cond, then, else?)` runs one action or a list of them in its place, so the actions after
