@@ -105,6 +105,26 @@ fn plurals_follow_the_readers_rules() {
     let l = Locale::of("ru");
     assert_eq!(l.plural(3.0), Plural::Few);
     assert_eq!(l.plural_categories().last(), Some(&Plural::Other));
+    // A language without number and date data still has its own plural rule.
+    let ar = "plural(n, {zero: 'z', one: 'o', two: 't', few: 'f', many: 'm', other: 'x'})";
+    let ar_of = |n: i32| in_("ar", &ar.replace("plural(n", &format!("plural({n}")));
+    assert_eq!(
+        [0, 1, 2, 3, 10, 11, 99, 100, 103].map(ar_of),
+        [
+            "0 z", "1 o", "2 t", "3 f", "10 f", "11 m", "99 m", "100 x", "103 f"
+        ]
+    );
+    assert_eq!(Locale::of("ar-EG").tag(), "en");
+    // French, Spanish, Italian and Portuguese take `many` for whole millions.
+    let fr = "plural(1000000, {one: '# fichier', many: '# de fichiers', other: '# fichiers'})";
+    assert_eq!(in_("fr", fr), "1\u{202f}000\u{202f}000 de fichiers");
+    assert_eq!(
+        in_(
+            "it",
+            "plural(2, {one: 'file', many: 'di file', other: 'file'})"
+        ),
+        "2 file"
+    );
 }
 
 #[test]

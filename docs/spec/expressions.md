@@ -68,7 +68,9 @@ span moves and grows with the node (`crates/views-runtime/tests/formula_gone.rs`
 - Formats follow the reader's locale, which the host gives (English without one or for a
   language the engine has no data for): see [locale.md](locale.md). A missing number (null or
   NaN) is written as an em dash (—) by `number`, `currency`, `percent` and `compact`, never
-  `null` or `NaN`; `plural` writes the number the same way, with its `other` form.
+  `null` or `NaN`; `plural` writes the number the same way, with its `other` form, and
+  `formatDate`, `formatTime`, `formatDateTime` and `relativeTime` write a missing value as the
+  same dash.
 
 ## Standard functions
 

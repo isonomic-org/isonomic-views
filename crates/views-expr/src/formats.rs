@@ -93,15 +93,15 @@ pub(crate) fn call(ev: &mut Evaluator<'_>, n: &str, v: &[Value]) -> EvalResult {
         "plural" => plural(ev, &loc, v),
         "formatDate" => {
             if v[0].is_null() {
-                return Ok(Value::Null);
+                return shown(MISSING.into());
             }
             let day = day_of(n, &v[0])?;
             let pat = text(ev, v.get(1))?;
             shown(loc.date(day, pat.as_deref().unwrap_or("medium")))
         }
         "formatTime" => {
-            if v[0].is_null() {
-                return Ok(Value::Null);
+            if v[0].is_null() || v[0].as_num().is_some_and(f64::is_nan) {
+                return shown(MISSING.into());
             }
             let pat = text(ev, v.get(1))?.unwrap_or_else(|| "HH:mm".into());
             let pat = loc.time_style(&pat).map_or(pat, str::to_string);

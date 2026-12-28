@@ -80,6 +80,8 @@ pub(crate) struct Data {
 #[derive(Clone, Copy, Debug)]
 pub struct Locale {
     pub(crate) d: &'static Data,
+    /// The language's plural rule, which a language without data has too.
+    rule: plural::Rule,
 }
 
 impl Default for Locale {
@@ -90,21 +92,30 @@ impl Default for Locale {
 
 impl PartialEq for Locale {
     fn eq(&self, other: &Self) -> bool {
-        self.d.tag == other.d.tag
+        self.d.tag == other.d.tag && self.rule == other.rule
     }
 }
 
 impl Locale {
     /// English, as written in the United States: the fallback for every other tag.
     pub fn english() -> Locale {
-        Locale { d: &data_west::EN }
+        Locale {
+            d: &data_west::EN,
+            rule: data_west::EN.plural,
+        }
     }
 
     /// The locale of a language tag such as `de`, `pt-BR`, `zh-Hant-TW` or `fr_CA.UTF-8`.
     /// The region's own conventions win where the engine has them, then the language's;
     /// a language it has no data for is English.
     pub fn of(tag: &str) -> Locale {
-        Locale::find(tag).unwrap_or_else(Locale::english)
+        Locale::find(tag).unwrap_or_else(|| {
+            let lang = tag.trim().split(['-', '_', '.', '@']).next().unwrap_or("");
+            Locale {
+                rule: plural::Rule::of_language(&lang.to_ascii_lowercase()),
+                ..Locale::english()
+            }
+        })
     }
 
     /// The locale of `tag` when the engine has data for its language.
@@ -113,11 +124,18 @@ impl Locale {
         let tag = tag.trim().replace('_', "-").to_ascii_lowercase();
         let mut parts = tag.split('-');
         let lang = parts.next().filter(|l| !l.is_empty())?;
+        let rest: Vec<&str> = parts.collect();
         // The region is the first subtag of two letters or three digits; a script is skipped.
-        let region = parts.find(|p| {
+        let region = rest.iter().copied().find(|p| {
             (p.len() == 2 && p.bytes().all(|b| b.is_ascii_alphabetic()))
                 || (p.len() == 3 && p.bytes().all(|b| b.is_ascii_digit()))
         });
+        // Chinese in traditional characters has no data yet: written in English, not in the
+        // simplified characters.
+        let traditional = rest.contains(&"hant") || matches!(region, Some("tw" | "hk" | "mo"));
+        if lang == "zh" && traditional && !rest.contains(&"hans") {
+            return None;
+        }
         let full = region.map(|r| format!("{lang}-{r}"));
         let by = |t: &str| data::ALL.iter().find(|d| d.tag == t).copied();
         let alias = |t: &str| {
@@ -129,7 +147,7 @@ impl Locale {
         full.as_deref()
             .and_then(|f| by(f).or_else(|| alias(f)))
             .or_else(|| by(lang))
-            .map(|d| Locale { d })
+            .map(|d| Locale { d, rule: d.plural })
     }
 
     /// The tag of the data used, lower case: `de-ch`, or `en` for a tag without data.
@@ -144,17 +162,17 @@ impl Locale {
 
     /// The plural category of `n` as written in full (its shortest decimal text).
     pub fn plural(&self, n: f64) -> Plural {
-        self.d.plural.of(n, numbers::visible_decimals(n))
+        self.rule.of(n, numbers::visible_decimals(n))
     }
 
     /// The plural category of `n` written with `decimals` digits after the point.
     pub fn plural_with(&self, n: f64, decimals: usize) -> Plural {
-        self.d.plural.of(n, decimals)
+        self.rule.of(n, decimals)
     }
 
     /// The categories this language uses, `other` last.
     pub fn plural_categories(&self) -> &'static [Plural] {
-        self.d.plural.categories()
+        self.rule.categories()
     }
 
     /// `n` with group marks and `decimals` digits after the decimal mark. A number that is
@@ -254,6 +272,12 @@ mod tests {
         assert_eq!(Locale::of("de-DE").tag(), "de");
         assert_eq!(Locale::of("de_CH.UTF-8").tag(), "de-ch");
         assert_eq!(Locale::of("zh-Hans-CN").tag(), "zh");
+        assert_eq!(Locale::of("zh-Hant-TW").tag(), "en");
+        assert_eq!(Locale::of("zh-TW").tag(), "en");
+        assert_eq!(Locale::of("zh_HK").tag(), "en");
+        assert_eq!(Locale::of("zh-Hant").tag(), "en");
+        assert_eq!(Locale::of("zh-Hans-HK").tag(), "zh");
+        assert_eq!(Locale::of("zh-Hant-TW").plural(2.0), Plural::Other);
         assert_eq!(Locale::of("es-419").tag(), "es-mx");
         assert_eq!(Locale::of("xx").tag(), "en");
         assert_eq!(Locale::of("").tag(), "en");

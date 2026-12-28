@@ -227,7 +227,9 @@ impl Runtime {
 
     /// The tag formulas read for [`views_expr::LOCALE`].
     pub(crate) fn locale_value(&self) -> Value {
-        Value::str(self.locale().tag())
+        // The tag as given: a language without data still has its own plural rule.
+        let ctx = self.more.context.borrow();
+        Value::str(ctx.locale.as_deref().unwrap_or("en"))
     }
 
     /// The name of the reader's zone, if the host gives one.

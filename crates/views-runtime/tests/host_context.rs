@@ -203,3 +203,13 @@ fn a_text_scale_that_is_not_a_number_is_left_open_and_others_are_held_in_range()
     frame(&rt);
     assert_eq!(rt.context().text_scale, None);
 }
+
+#[test]
+fn a_language_without_data_keeps_its_plural_rule() {
+    let src = "<View><Text>{plural(3, {one: 'o', two: 't', few: 'f', other: 'x'})} {number(1234.5, 1)}</Text></View>";
+    let host =
+        Rc::new(FixtureHost::default().with_context(HostContext::default().with_locale("ar-EG")));
+    let rt = rt(src, host);
+    frame(&rt);
+    assert_eq!(texts(&rt), ["3 f 1,234.5"]);
+}

@@ -52,7 +52,7 @@ fn numbers_that_are_not_numbers() {
     assert_eq!(text("duration(sqrt(-1))"), "0:00");
     assert_eq!(text("duration(pow(0, -1))"), "0:00");
     assert_eq!(text("duration(pow(10, 300))"), "99999:59:59");
-    assert_eq!(text("formatTime(sqrt(-1))"), "00:00");
+    assert_eq!(text("formatTime(sqrt(-1))"), "\u{2014}");
     assert_eq!(text("repeat('a', sqrt(-1))"), "");
     assert_eq!(text("repeat('a', pow(0, -1))"), "");
     assert_eq!(text("padStart('a', sqrt(-1), 'x')"), "a");

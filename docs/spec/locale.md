@@ -37,7 +37,9 @@ parameter named `host` hides it and is warned about.
 `number`, `currency`, `percent`, `compact`, `formatDate`, `formatTime` styles,
 `formatDateTime`, `relativeTime` and `plural` write by the reader's locale; `views_expr::Locale`
 does the same for a caller. A tag finds the data of its region first (`de-CH`, `en-GB`,
-`es-419`), then of its language (`de`), else English; a script subtag is skipped. The data is
+`es-419`), then of its language (`de`), else English; a script subtag is skipped, except that
+Chinese in traditional characters (`zh-Hant`, `zh-TW`, `zh-HK`, `zh-MO`) is written in English
+until there is data for it, rather than in simplified characters. The data is
 built in, from the Unicode CLDR, for English (US, GB, IN, CA, AU), German (and CH, AT),
 French (and CA, CH), Spanish (and MX), Italian, Portuguese (BR and PT), Dutch, Swedish,
 Polish, Russian, Turkish, Japanese, Chinese, Korean and Hindi. Calendars other than the
@@ -48,14 +50,16 @@ Gregorian are out of scope; so is right-to-left layout of the formats.
   write `1234` but `12 345`) and its minus sign.
 - `currency(x, code, decimals?)` places the symbol and the minus as the locale does
   (`-$5.00`, `-5,00 €`, `€ -5,50`), uses the locale's own symbol for its home currency
-  (`kr`, `zł`, `R$`) and the code where it has none, apart from the number (`XYZ 3.00`).
-  Decimals come from the ISO 4217 code unless given.
+  (`kr`, `zł`, `R$`) and the code where it has none, apart from the number (`XYZ 3.00`), as it
+  was written (a `#` or `-` in it stays). A locale may write negative amounts its own way
+  (`CHF-5.00` in Swiss German). Decimals come from the ISO 4217 code unless given.
 - `percent` and `compact` take the locale's pattern and units (`25 %`, `%25`, `2,5 Mio.`,
-  `1.2万`); `compact(x, "long")` spells the unit out with the right plural form
-  (`2 Millionen`, `5 тысяч`).
+  `1.2万`, `1 अ॰`); `compact(x, "long")` spells the unit out with the right plural form
+  (`2 Millionen`, `5 тысяч`). A language with no short unit for thousands writes them whole,
+  four digits without a group mark (`1234` in German and Italian).
 - `formatDate(d, style)` takes `short`, `medium` (the default), `long` or `full`, in the
   locale's order and names; a pattern of tokens uses the locale's month and day names, and a
-  month next to a day takes the form a date writes (`14 марта`). Text in single quotes is kept
+  month next to a day, full or short, takes the form a date writes (`14 марта`, `14 мая`). Text in single quotes is kept
   as written; `''` is a quote, and one that is never closed is kept.
 - `formatTime(t, "short" | "medium")` is the locale's time of day (`1:00 PM`, `13:00`,
   `오후 1:00`); the default stays `HH:mm`, and `a` writes the locale's AM and PM.
@@ -66,8 +70,15 @@ Gregorian are out of scope; so is right-to-left layout of the formats.
 0 and 1 in French), else `many`. `plural(n, {one, few, many, other, zero, two, "=0"})`
 picks by the locale's CLDR rule; `other` stands in for a category the record lacks, an exact
 `"=n"` key wins and is the whole wording, and `#` in the text stands for the number, which is
-otherwise put in front. The number is written by the locale (`1,5 pliku`). Text is never read
-as markup.
+otherwise put in front. The number is written by the locale (`1,5 pliku`); a missing count
+(null or NaN) is an em dash with the `other` form. Text is never read as markup.
+
+French, Spanish, Italian and Portuguese put whole millions in `many` (`1 000 000 de
+fichiers`); a record without `many` falls to `other`. A language the engine has no number or
+date data for still picks by its own rule: Arabic has `zero`, `one`, `two`, `few` and `many`,
+Ukrainian and Belarusian follow Russian, and languages without plural forms (Thai, Vietnamese,
+Indonesian, Chinese in traditional characters) take `other`. A language the engine knows no
+rule for picks by English's.
 
 ## Date-times and zones
 
@@ -88,7 +99,13 @@ summer time is shown with today's offset.
 `now` under a second, then seconds, minutes, hours, days, weeks, months (30 days) and years
 (365 days), rounded toward zero (`3 minutes ago`, `in 2 days`, `vor 2 Tagen`, `5 минут назад`).
 A date counts whole days from the reader's today (`today`, `3 days ago`). It is null without a
-clock and an em dash for null.
+clock.
+
+## Missing values
+
+Every format writes a missing value (null, and NaN for numbers) as an em dash: `number`,
+`currency`, `percent`, `compact`, `plural`, `formatDate`, `formatTime`, `formatDateTime` and
+`relativeTime`.
 
 ## The engine's words
 

@@ -215,7 +215,6 @@ fn missing_input_gives_a_missing_result() {
         "merge(null, {a: 1})",
         "year(null)",
         "addDays(null, 1)",
-        "formatDate(null)",
         "duration(null)",
         "num(null)",
         "date(null)",
@@ -246,6 +245,9 @@ fn missing_input_gives_a_missing_result() {
     // A format shows a missing number as a dash.
     assert_eq!(text("currency(null)"), "\u{2014}");
     assert_eq!(text("compact(null)"), "\u{2014}");
+    assert_eq!(text("formatDate(null)"), "\u{2014}");
+    assert_eq!(text("formatTime(null)"), "\u{2014}");
+    assert_eq!(text("formatDateTime(null)"), "\u{2014}");
     assert_eq!(ev("map(null, x => x)"), Value::list(vec![]));
     assert_eq!(ev("filter(null, x => x)"), Value::list(vec![]));
     assert_eq!(ev("sortBy(null, x => x)"), Value::list(vec![]));
