@@ -88,13 +88,15 @@ when the timer starts.
 `Form` groups fields in a column and takes `onSubmit` (the fields' values are `event`),
 `onReset` and `resetShared`. `Form` and `Field` take `disabled`, which disables every control
 inside, and `labels` (above, beside, auto) for where the labels of the fields inside stand;
-every field takes `optional` beside `required`. `Button` takes `type`
+every field takes `optional` beside `required` (both at once is an `ignored-prop` warning,
+and the field counts as required). `Button` takes `type`
 (button, submit, reset), `variant="link"` and `label`, its accessible name in place of its
 text: a button with only an icon and no `label` (a blank one counts as none), no text and no
 `Tooltip` around it gets the `icon-button-without-label` warning. `ButtonGroup` (`label`, `disabled`) holds `Button`, `Menu`
 and `SplitButton` children; `SplitButton` (`disabled`) holds one `Button` and then one `Menu`,
 anything else being an `invalid-child`. `CheckboxGroup` binds a list of the ticked options'
-values. A submit or reset button outside a `Form` is `misplaced` (a
+values. Two written options of a `CheckboxGroup`, `RadioGroup`, `Select`, `ToggleGroup` or
+`SegmentedControl` with the same value are a `duplicate-key` warning. A submit or reset button outside a `Form` is `misplaced` (a
 warning), and so is a `Form` inside a `Form` (an error). A `Dialog`, `Popover` or `Menu`
 ends the form around it: a submit button in one is outside, and a `Form` in one is its own.
 What a submit checks is in

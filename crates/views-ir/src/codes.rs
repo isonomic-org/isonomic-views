@@ -51,7 +51,7 @@ pub const CODES: &[(&str, &str)] = &[
     ),
     (
         "duplicate-key",
-        "rows of a For repeat a key, or two tabs of one Tabs share a value",
+        "rows of a For repeat a key, or two tabs or two written options share a value",
     ),
     (
         "else-without-if",

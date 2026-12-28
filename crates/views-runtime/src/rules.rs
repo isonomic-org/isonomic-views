@@ -196,6 +196,20 @@ impl Problem {
     }
 }
 
+/// Whether the list `held` holds the value of one of `options` (texts, or records with a
+/// value, else a label), compared as the boxes compare them: equal, or written alike.
+fn ticks_an_option(held: &Value, options: &Value) -> bool {
+    let held = held.as_list().unwrap_or(&[]);
+    options.as_list().unwrap_or(&[]).iter().any(|o| {
+        let v = match o {
+            Value::Map(_) if o.field("value").is_null() => o.field("label"),
+            Value::Map(_) => o.field("value"),
+            other => other.clone(),
+        };
+        held.iter().any(|h| *h == v || h.to_text() == v.to_text())
+    })
+}
+
 /// Whether a field of this tag holds nothing with the value `v`.
 fn blank(tag: &str, v: &Value) -> bool {
     match (tag, v) {
@@ -283,6 +297,8 @@ impl Runtime {
             "Checkbox" if self.flag(id, "indeterminate", frame) => true,
             // A raw color, or a name it does not offer, is no color.
             "ColorPicker" => picked_color(&value, &self.eval(id, "colors", frame)).is_none(),
+            // Only a ticked option counts: a bound value that is no option ticks no box.
+            "CheckboxGroup" => !ticks_an_option(&value, &self.eval(id, "options", frame)),
             _ => blank(tag, &value),
         };
         if empty {

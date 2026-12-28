@@ -207,7 +207,7 @@ guide list all of them.
 | `define-param` | a template is used with an attribute that is not one of its parameters |
 | `define-recursive` | a template uses itself, directly or through another, so it is never expanded |
 | `duplicate-attribute` | an attribute set twice on one tag; the last one wins |
-| `duplicate-key` | rows of a For repeat a key, or two tabs of one Tabs share a value |
+| `duplicate-key` | rows of a For repeat a key, or two tabs or two written options share a value |
 | `else-without-if` | an <Else> that does not follow an <If> or an <Else when=...> |
 | `empty` | the view has no root element |
 | `empty-expression` | an empty { } in text |

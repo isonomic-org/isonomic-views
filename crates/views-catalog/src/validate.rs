@@ -216,6 +216,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
         layout::check_grid(doc, n, &mut out);
         layout::check_ratio(n, &mut out);
         layout::check_tabs(doc, n, &mut out);
+        items::check_options(n, &mut out);
         form::check(doc, n, &mut out);
         content::check(doc, n, false, &mut out);
         limits::check(n, &mut out);
