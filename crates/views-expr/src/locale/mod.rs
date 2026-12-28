@@ -56,6 +56,8 @@ pub(crate) struct Data {
     pub months_short: &'static str,
     /// The names as a date with a day writes them (`14 марта`), when they differ.
     pub months_of: Option<&'static str>,
+    /// The short names as a date with a day writes them (`14 мая`), when they differ.
+    pub months_short_of: Option<&'static str>,
     /// Seven names from Monday, separated by `|`.
     pub days: &'static str,
     pub days_short: &'static str,
@@ -262,6 +264,9 @@ mod tests {
             assert_eq!(d.months_short.split('|').count(), 12, "{}", d.tag);
             assert_eq!(d.days.split('|').count(), 7, "{}", d.tag);
             assert_eq!(d.days_short.split('|').count(), 7, "{}", d.tag);
+            if let Some(m) = d.months_short_of {
+                assert_eq!(m.split('|').count(), 12, "{}", d.tag);
+            }
             if let Some(m) = d.months_of {
                 assert_eq!(m.split('|').count(), 12, "{}", d.tag);
             }

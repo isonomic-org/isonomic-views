@@ -120,6 +120,20 @@ fn dates_take_the_readers_names_and_order() {
         "14 марта 2027 г."
     );
     assert_eq!(in_("ru", &format!("formatDate({d}, 'MMMM')")), "март");
+    // A short month next to a day takes the form a date writes, alone the standalone one.
+    assert_eq!(
+        in_("ru", &format!("formatDate({d}, 'medium')")),
+        "14 мар. 2027 г."
+    );
+    assert_eq!(
+        in_("ru", "formatDate(date(2027, 5, 14), 'medium')"),
+        "14 мая 2027 г."
+    );
+    assert_eq!(
+        in_("ru", "formatDate(date(2027, 5, 14), 'd MMM')"),
+        "14 мая"
+    );
+    assert_eq!(in_("ru", "formatDate(date(2027, 5, 14), 'MMM')"), "май");
     assert_eq!(
         in_("ja", &format!("formatDate({d}, 'long')")),
         "2027年3月14日"

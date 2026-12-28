@@ -111,9 +111,13 @@ pub(crate) fn render(loc: &Locale, pattern: &str, tokens: Tokens, f: &Fields<'_>
     let parts = pieces(pattern, tokens);
     // A month next to a day takes the form a date writes (`14 марта`).
     let with_day = parts.iter().any(|(t, s)| *t && (s == "d" || s == "dd"));
-    let months = match d.months_of {
-        Some(of) if with_day => of,
-        _ => d.months,
+    let (months, months_short) = if with_day {
+        (
+            d.months_of.unwrap_or(d.months),
+            d.months_short_of.unwrap_or(d.months_short),
+        )
+    } else {
+        (d.months, d.months_short)
     };
     let (y, m, day) = crate::date::to_civil(f.day);
     let mi = m as usize - 1;
@@ -130,7 +134,7 @@ pub(crate) fn render(loc: &Locale, pattern: &str, tokens: Tokens, f: &Fields<'_>
             "yyyy" => format!("{y:04}"),
             "yy" => format!("{:02}", y.rem_euclid(100)),
             "MMMM" => nth(months, mi).into(),
-            "MMM" => nth(d.months_short, mi).into(),
+            "MMM" => nth(months_short, mi).into(),
             "MM" => format!("{m:02}"),
             "M" => m.to_string(),
             "dd" => format!("{day:02}"),
