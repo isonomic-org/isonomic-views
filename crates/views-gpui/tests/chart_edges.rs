@@ -152,15 +152,22 @@ const MIXED: &str =
     r#"[{k: "a", v: 1}, {k: "b", v: null}, {k: "c", v: "x"}, {k: "d"}, {k: "e", v: 2}]"#;
 
 /// Given records whose `y` is null, text or missing beside two numbers, when the chart is
-/// drawn, then the two numbers are drawn and one warning on the chart counts the rest.
+/// drawn, then the numbers are drawn, the null and the missing one are gaps in their place,
+/// and one warning on the chart counts the text one, left out.
 fn records_without_a_number_are_left_out_with_one_warning() {
     let mut s = Shown::of(&format!(
-        r#"<Chart type="bar" data={{{MIXED}}} x="k" y="v" />"#
+        r#"<Chart type="bar" data={{{MIXED}}} x="k" y="v" />
+           <Chart type="pie" data={{{MIXED}}} x="k" y="v" />"#
     ));
-    assert_eq!(s.shown("Chart", 0), "2 points");
+    // Every record given is counted, the ones left out too.
+    assert_eq!(s.shown("Chart", 0), "4 points of 5");
+    assert_eq!(s.shown("Chart", 1), "2 points of 5");
     assert_eq!(
         s.warnings(),
-        ["data: 3 records without a number left out"],
+        [
+            "data: 1 record without a number left out",
+            "data: 3 records without a number left out"
+        ],
         "one warning per chart, not one per record"
     );
 }
@@ -180,7 +187,7 @@ fn a_pie_refuses_slices_below_zero_and_folds_its_tail() {
     assert_eq!(s.shown("Chart", 0), "3 points");
     assert_eq!(s.warnings(), ["data: 1 slice below zero drawn as nothing"]);
     let folded = s.shown("Chart", 1);
-    assert!(folded.starts_with("13 points: s1, s2"), "{folded}");
+    assert!(folded.starts_with("13 points of 30: s1, s2"), "{folded}");
     assert!(folded.ends_with("s12, Other"), "{folded}");
 }
 
@@ -208,7 +215,7 @@ fn a_scatter_chart_sizes_its_dots_and_shows_values_under_the_pointer() {
     let mut s = Shown::of(
         r#"<Chart type="scatter" data={[{a: 1, b: 2, c: 1}, {a: 5, b: 9, c: 40}, {a: "x", b: 3, c: 2}]} x="a" y="b" size="c" />"#,
     );
-    assert_eq!(s.shown("Chart", 0), "2 points");
+    assert_eq!(s.shown("Chart", 0), "2 points of 3");
     assert_eq!(s.warnings(), ["data: 1 record without a number left out"]);
     let (plot, tip) = s.plot_ids(0);
     let at = s.found(plot).expect("the plot");

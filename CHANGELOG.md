@@ -34,7 +34,19 @@ workspace shares one version.
   host's context asks for, from the next frame.
 - The engine's own words (empty states, page buttons, picker prompts, Close, OK, Cancel and the
   like) come from a table the host translates (`HostContext::with_word`, `WORDS`).
-
+- `Chart` kinds `radar`, `radial`, `heatmap` (a row per record, a column per series, cells in a
+  sequential palette from the series color, with a scale) and `funnel`; `horizontal` bars;
+  `xTitle` and `yTitle` axis titles.
+- Charts: a null or missing value is a gap in place (read as "no value"), not a left-out
+  record; long line, area and sparkline charts are downsampled per series (500 records,
+  keeping extremes and gaps) and scatter charts to 2,000 dots; bars, heat map rows, radar
+  spokes, radial rings and funnel stages past their cap draw their first records with a line
+  that says so; one series of bars, a line or an area draws on the canvas like several.
+- `Limits::max_chart_records` (default 20,000): the records one `Chart` reads; the rest are
+  counted and named in a warning.
+- Charts draw in from the theme's plot motion (at once with reduced motion), take the keyboard
+  (arrow keys walk the points, each read out), and are figures with a summary and a table of
+  their records for assistive technology, their numbers in the reader's locale.
 - Menus: `MenuGroup` gathers items of a `Menu` or `ContextMenu` under a heading; in a
   contained menu it is read as a group named by the heading, a group inside another stands
   inside it, and the keys pass over the heading.

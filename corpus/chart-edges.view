@@ -11,6 +11,11 @@
       <Chart type="scatter" label="Rent against salary, by city size" data={local.cities} x="salary" y="rent" size="people" height="sm" />
       <Chart type="pie" label="Sixteen shares, the tail folded" data={local.shares} x="name" y="share" legend height="sm" />
       <Chart type="bar" label="Nothing yet" data={[]} x="month" y="value" height="xs" />
+      <Chart type="line" label="A week with gaps" data={[{d: "Mon", v: 3}, {d: "Tue", v: null}, {d: "Wed", v: 5}, {d: "Thu", v: 4}, {d: "Fri"}, {d: "Sat", v: 2}]} x="d" y="v" xTitle="Day" yTitle="Visits" height="sm" />
+      <Chart type="radar" label="Two axes" data={[{k: "Speed", v: 3}, {k: "Range", v: 5}]} x="k" y="v" height="sm" />
+      <Chart type="heatmap" label="A grid with holes" data={[{r: "A", x: 1, y: null}, {r: "B", x: null, y: 4}, {r: "C", x: 2, y: 3}]} x="r" y={["x", "y"]} height="sm" />
+      <Chart type="funnel" label="Three steps, the last at zero" data={[{s: "Asked", n: 40}, {s: "Answered", n: 22}, {s: "Bought", n: 0}]} x="s" y="n" height="xs" />
+      <Chart type="radial" label="Rings" data={[{k: "A", v: 9}, {k: "B", v: 4}]} x="k" y="v" height="sm" />
       <Stat label="Open tickets" value={null} caption="Still loading" />
     </Grid>
   </Col>

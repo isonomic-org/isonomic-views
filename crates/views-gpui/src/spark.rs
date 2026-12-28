@@ -2,15 +2,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! A sparkline: each series as a thin line from its lowest to its highest value, with no
-//! axes, grid, labels or legend, small enough for a `Stat` or a table cell.
+//! axes, grid, labels or legend, small enough for a `Stat` or a table cell. A gap breaks the
+//! line; a lone value between gaps is a dot.
 
 use ui::{
     AnyElement, Bounds, Hsla, IntoElement, Pixels, Styled, Window, canvas,
-    component::plot::shape::Line,
+    component::plot::shape::Line, fill, point, px, size,
 };
-use views_runtime::{ChartData, extent};
+use views_runtime::{ChartData, extent, share_of};
 
-use crate::style;
+use crate::{plot_marks::runs, style};
 
 /// The series of `data` as lines in `colors`.
 pub(crate) fn sparkline(data: &ChartData, colors: Vec<Hsla>) -> AnyElement {
@@ -29,8 +30,7 @@ pub(crate) fn sparkline(data: &ChartData, colors: Vec<Hsla>) -> AnyElement {
 
 /// Where a value sits from the bottom (0) to the top (1); a flat line sits in the middle.
 fn height_of(v: f64, (lo, hi): (f64, f64)) -> f32 {
-    let at = (v / 2. - lo / 2.) / (hi / 2. - lo / 2.);
-    if at.is_finite() { at as f32 } else { 0.5 }
+    share_of(v, lo, hi).map_or(0.5, |at| at as f32)
 }
 
 fn paint(
@@ -55,15 +55,26 @@ fn paint(
                 w / 2.
             }
         };
-        let points: Vec<(f32, f32)> = (values.iter().enumerate())
-            .filter_map(|(i, v)| Some((x(i), pad + h * (1. - height_of((*v)?, range)))))
-            .collect();
-        Line::new()
-            .data(points)
-            .x(|p| Some(p.0))
-            .y(|p| Some(p.1))
-            .stroke(*color)
-            .stroke_width(style::sparkline_stroke())
-            .paint(&bounds, window);
+        for run in runs(values) {
+            let points: Vec<(f32, f32)> = (run.iter())
+                .map(|(i, v)| (x(*i), pad + h * (1. - height_of(*v, range))))
+                .collect();
+            if let [(x, y)] = points.as_slice() {
+                let r = pad;
+                let b = Bounds::new(
+                    bounds.origin + point(px(x - r), px(y - r)),
+                    size(px(r * 2.), px(r * 2.)),
+                );
+                window.paint_quad(fill(b, *color).corner_radii(px(r)));
+                continue;
+            }
+            Line::new()
+                .data(points)
+                .x(|p| Some(p.0))
+                .y(|p| Some(p.1))
+                .stroke(*color)
+                .stroke_width(style::sparkline_stroke())
+                .paint(&bounds, window);
+        }
     }
 }

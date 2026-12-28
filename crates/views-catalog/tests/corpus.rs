@@ -133,6 +133,10 @@ fn the_corpus_covers_the_catalog_scopes_and_actions() {
         "donut",
         "scatter",
         "sparkline",
+        "radar",
+        "radial",
+        "heatmap",
+        "funnel",
     ] {
         assert!(tags.contains(&format!("Chart:{t}")), "chart type {t}");
     }

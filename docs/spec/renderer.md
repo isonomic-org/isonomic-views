@@ -186,8 +186,8 @@ from nodes and edges: [renderer-drawing.md](renderer-drawing.md); math:
 [renderer-math.md](renderer-math.md). A sparkline is a
 canvas line per series with no axes. `format` and `xFormat` go through the runtime's
 `format_value`. `ProgressRing` is the library's progress circle with the node's children in
-its middle. Charts have their appear
-animation off. `Kbd` key caps are drawn from
+its middle. Charts draw in from the theme's plot motion, at once while motion is reduced (see
+[renderer-charts.md](renderer-charts.md)). `Kbd` key caps are drawn from
 theme tokens because the library's `Kbd` only accepts keys known at compile time.
 
 ## Tokens and icons

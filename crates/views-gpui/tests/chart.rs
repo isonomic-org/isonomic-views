@@ -4,7 +4,7 @@
 //! Headless UI tests for `Chart`: several series get a legend that names them, and one
 //! series none unless asked; `stacked` counts for bars and areas only; a pie or donut lists
 //! its slices when asked; scatter, empty and broken data draw without a fault; a chart is
-//! whole in its first frame, with no appear animation, even when motion is not reduced.
+//! drawn in from the theme's motion, and whole in its first frame while motion is reduced.
 //!
 //! Like `live.rs`, this file has its own `main`: the UI platform must be created on the main
 //! thread.
@@ -176,50 +176,50 @@ fn a_pie_lists_its_slices_when_asked() {
 
 fn scatter_empty_and_broken_data_draw() {
     let mut s = Shown::of(SRC);
-    // A record whose x or y is no number is left out of a scatter chart.
-    assert_eq!(s.shown(6), "1 points");
+    // A record whose x or y is no number is left out of a scatter chart, and counted.
+    assert_eq!(s.shown(6), "1 points of 3");
     assert_eq!(s.shown(7), "No data");
     assert_eq!(s.keys(7), 0, "nothing to name");
     assert_eq!(s.shown(8), "No data", "entries without a key are no series");
 }
 
-/// Given each chart the library draws (bars, a line, an area, a pie, a donut) with motion
-/// not reduced, when its first frame is drawn, then it is the same picture as with reduced
-/// motion, where nothing ever animates: the data does not draw in, it is whole at once.
-fn a_chart_is_whole_in_its_first_frame() {
-    for chart in [
-        r#"<Chart type="bar" data={local.months} x="month" y="web" />"#,
-        r#"<Chart type="line" data={local.months} x="month" y="web" />"#,
-        r#"<Chart type="area" data={local.months} x="month" y="web" />"#,
-        r#"<Chart type="pie" data={local.months} x="month" y="web" />"#,
-        r#"<Chart type="donut" data={local.months} x="month" y="web" />"#,
-    ] {
-        let src: &'static str = format!(
-            r#"<View version="0.1" local={{{{ months: [{{month: "Jan", web: 4}}, {{month: "Feb", web: 7}}, {{month: "Mar", web: 2}}] }}}}>{chart}</View>"#
-        )
-        .leak();
+const DRAWN_IN: &[&str] = &["bar", "line", "area", "pie", "donut", "radar", "heatmap"];
+
+fn months(kind: &str) -> &'static str {
+    format!(
+        r#"<View version="0.1" local={{{{ months: [{{month: "Jan", web: 4}}, {{month: "Feb", web: 7}}, {{month: "Mar", web: 2}}] }}}}><Chart type="{kind}" data={{local.months}} x="month" y="web" /></View>"#
+    )
+    .leak()
+}
+
+/// Given each kind of chart with motion not reduced, when its first frame is drawn, then it
+/// is not yet the picture it settles to: the data draws in from the theme's motion; once the
+/// motion has run, it is the same picture as with reduced motion, where it is whole at once.
+fn a_chart_draws_in_unless_motion_is_reduced() {
+    for kind in DRAWN_IN {
+        let src = months(kind);
         let (mut moving, mut still) = (Shown::open(src, false), Shown::open(src, true));
         moving.frame();
         still.frame();
-        assert_eq!(moving.picture(), still.picture(), "{chart}");
+        let whole = still.picture();
+        assert_ne!(moving.picture(), whole, "{kind} draws in");
+        moving.cx.advance_clock(std::time::Duration::from_secs(2));
+        moving.settle();
+        assert_eq!(moving.picture(), whole, "{kind} settles");
     }
 }
 
-/// Given the same charts with motion not reduced, when each first frame is drawn, then no
-/// chart asks for a next frame: nothing is left to draw in.
-fn a_chart_asks_for_no_frame_to_appear() {
-    for kind in ["bar", "line", "area", "pie", "donut"] {
-        let src: &'static str = format!(
-            r#"<View version="0.1" local={{{{ months: [{{month: "Jan", web: 4}}, {{month: "Feb", web: 7}}] }}}}><Chart type="{kind}" data={{local.months}} x="month" y="web" /></View>"#
-        )
-        .leak();
-        let mut s = Shown::open(src, false);
-        for _ in 0..2 {
+/// Given the same charts with motion reduced, when each first frame is drawn, then no chart
+/// asks for a next frame: nothing is left to draw in. With motion, each asks for one.
+fn a_still_chart_asks_for_no_frame() {
+    for kind in DRAWN_IN {
+        for reduce in [true, false] {
+            let mut s = Shown::open(months(kind), reduce);
             s.frame();
             let asked =
                 s.cx.update_window(s.h, |_, window, cx| window.simulate_next_frame(cx))
                     .expect("window");
-            assert_eq!(asked, 0, "{kind}");
+            assert_eq!(asked == 0, reduce, "{kind}, reduced motion {reduce}");
         }
     }
 }
@@ -243,12 +243,12 @@ const TESTS: &[(&str, fn())] = &[
         scatter_empty_and_broken_data_draw,
     ),
     (
-        "a_chart_asks_for_no_frame_to_appear",
-        a_chart_asks_for_no_frame_to_appear,
+        "a_still_chart_asks_for_no_frame",
+        a_still_chart_asks_for_no_frame,
     ),
     (
-        "a_chart_is_whole_in_its_first_frame",
-        a_chart_is_whole_in_its_first_frame,
+        "a_chart_draws_in_unless_motion_is_reduced",
+        a_chart_draws_in_unless_motion_is_reduced,
     ),
 ];
 

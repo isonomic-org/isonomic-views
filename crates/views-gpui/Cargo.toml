@@ -366,6 +366,14 @@ name = "chart_edges"
 harness = false
 
 [[test]]
+name = "chart_kinds"
+harness = false
+
+[[test]]
+name = "chart_caps"
+harness = false
+
+[[test]]
 name = "theme_switch"
 harness = false
 

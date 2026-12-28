@@ -27,6 +27,8 @@ pub struct Tidied {
     pub folded: usize,
     /// The series fields no record has.
     pub missing: Vec<String>,
+    /// Whether the values below zero were a pie's slices, for the warning's words.
+    pub slices: bool,
 }
 
 impl Tidied {
@@ -47,8 +49,9 @@ impl Tidied {
         }
         if self.below_zero > 0 {
             let s = if self.below_zero == 1 { "" } else { "s" };
+            let what = if self.slices { "slice" } else { "value" };
             parts.push(format!(
-                "{} slice{s} below zero drawn as nothing",
+                "{} {what}{s} below zero drawn as nothing",
                 self.below_zero
             ));
         }
@@ -67,12 +70,29 @@ pub fn sizes_of(rows: &[Value], field: &str) -> Vec<Option<f64>> {
         .collect()
 }
 
+/// The kinds of chart that draw a record whose values are all null or missing as a gap in
+/// its place: an empty band, a break in a line or an area, an empty cell, a ring's track
+/// alone, a funnel stage with no bar; each reads as no value.
+pub const GAPPED: &[&str] = &[
+    "bar",
+    "line",
+    "area",
+    "heatmap",
+    "sparkline",
+    "radial",
+    "funnel",
+];
+
+/// The kinds that measure from zero outward and draw a value below zero as nothing.
+const FROM_ZERO: &[&str] = &["pie", "donut", "radar", "radial", "funnel"];
+
 /// Leave out of `data` what a chart of `kind` cannot draw, and say what was left out.
 /// `rows` are the records `data` was read from, to tell a field no record has from one
 /// whose values are no numbers. A record stays while any series has a number there (and,
-/// for a scatter chart, its `x` is a number). A pie keeps its first series; a slice below
-/// zero is drawn as nothing, and past [`MAX_SLICES`] the rest fold into one "Other" slice
-/// holding their sum.
+/// for a scatter chart, its `x` is a number); in a chart that draws gaps ([`GAPPED`]), a
+/// record whose values are all null or missing stays too, as a gap. A pie, a radial and a
+/// funnel chart keep their first series (before any record is left out); a pie past [`MAX_SLICES`] the rest fold into one "Other" slice holding their sum; a
+/// pie, a radar, a radial or a funnel chart draws a value below zero as nothing.
 pub fn tidy(data: &mut ChartData, rows: &[Value], kind: &str) -> Tidied {
     let mut t = Tidied {
         missing: (data.series.iter())
@@ -81,15 +101,27 @@ pub fn tidy(data: &mut ChartData, rows: &[Value], kind: &str) -> Tidied {
             .collect(),
         ..Tidied::default()
     };
+    // A chart of one series reads only its first, before records are kept or left out,
+    // so a record only another series has a number for is not drawn as nothing.
+    let round = matches!(kind, "pie" | "donut");
+    if round || matches!(kind, "radial" | "funnel") {
+        data.series.truncate(1);
+    }
     let n = data.labels.len();
     let scatter = kind == "scatter";
+    let gapped = GAPPED.contains(&kind);
     let keep: Vec<bool> = (0..n)
         .map(|i| {
             let any = data
                 .series
                 .iter()
                 .any(|s| s.values.get(i).copied().flatten().is_some());
-            any && (!scatter || data.xs.get(i).copied().flatten().is_some())
+            let blank = || {
+                let row = rows.get(i).unwrap_or(&Value::Null);
+                (data.series.iter()).all(|s| row.field(&s.key).is_null())
+            };
+            (any || (gapped && blank()))
+                && (!scatter || data.xs.get(i).copied().flatten().is_some())
         })
         .collect();
     t.skipped = keep.iter().filter(|k| !**k).count();
@@ -98,16 +130,18 @@ pub fn tidy(data: &mut ChartData, rows: &[Value], kind: &str) -> Tidied {
         t.skipped = 0;
     }
     retain(data, &keep);
-    if matches!(kind, "pie" | "donut") {
-        data.series.truncate(1);
-        if let Some(s) = data.series.first_mut() {
-            for v in s.values.iter_mut().flatten() {
-                if *v < 0.0 {
-                    t.below_zero += 1;
-                    *v = 0.0;
-                }
+    if FROM_ZERO.contains(&kind) {
+        t.slices = round;
+        for v in data.series.iter_mut().flat_map(|s| s.values.iter_mut()) {
+            if let Some(x) = v
+                && *x < 0.0
+            {
+                t.below_zero += 1;
+                *x = 0.0;
             }
         }
+    }
+    if round {
         t.folded = fold(data);
     }
     t
@@ -117,8 +151,31 @@ fn has(row: &Value, key: &str) -> bool {
     matches!(row, Value::Map(m) if m.contains_key(key))
 }
 
+/// Put a scatter chart's records in order of their `x`, low to high (a record without one
+/// last), so the keyboard walks its dots from left to right. Records of the same `x` keep
+/// their order.
+pub fn order_by_x(data: &mut ChartData) {
+    let mut order: Vec<usize> = (0..data.labels.len()).collect();
+    let x = |i: usize| data.xs.get(i).copied().flatten();
+    order.sort_by(|a, b| match (x(*a), x(*b)) {
+        (Some(p), Some(q)) => p.total_cmp(&q),
+        (p, q) => p.is_none().cmp(&q.is_none()),
+    });
+    fn pick<T: Clone>(v: &mut Vec<T>, order: &[usize]) {
+        if v.len() == order.len() {
+            *v = order.iter().map(|i| v[*i].clone()).collect();
+        }
+    }
+    pick(&mut data.labels, &order);
+    pick(&mut data.xs, &order);
+    pick(&mut data.sizes, &order);
+    for s in &mut data.series {
+        pick(&mut s.values, &order);
+    }
+}
+
 /// Keep record `i` of every list in `data` where `keep[i]`.
-fn retain(data: &mut ChartData, keep: &[bool]) {
+pub(crate) fn retain(data: &mut ChartData, keep: &[bool]) {
     fn sift<T>(v: &mut Vec<T>, keep: &[bool]) {
         let mut i = 0;
         v.retain(|_| {
@@ -153,9 +210,11 @@ fn fold(data: &mut ChartData) -> usize {
     n - MAX_SLICES
 }
 
-/// Whether there is nothing to draw: no record, or a pie whose slices add up to nothing.
+/// Whether there is nothing to draw: no record, no number at all (only gaps), or a pie
+/// whose slices add up to nothing.
 pub fn chart_is_empty(data: &ChartData, kind: &str) -> bool {
-    if data.labels.is_empty() || data.series.is_empty() {
+    let none = || (data.series.iter()).all(|s| s.values.iter().all(Option::is_none));
+    if data.labels.is_empty() || data.series.is_empty() || none() {
         return true;
     }
     matches!(kind, "pie" | "donut") && (data.series[0].values.iter().flatten()).sum::<f64>() <= 0.0

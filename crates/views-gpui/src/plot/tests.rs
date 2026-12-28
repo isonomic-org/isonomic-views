@@ -10,9 +10,10 @@ fn german_plot() -> Plot {
     Plot {
         mark: Mark::Lines,
         stacked: false,
+        horizontal: false,
         labels: vec!["a".into(), "b".into()],
         xs: vec![None, None],
-        series: vec![Drawn {
+        series: vec![Series {
             label: "v".into(),
             color: Hsla::default(),
             values: vec![Some(1500.0), Some(2500.0)],
@@ -27,6 +28,11 @@ fn german_plot() -> Plot {
         background: Hsla::default(),
         format: Some("number".into()),
         x_format: None,
+        x_title: None,
+        y_title: None,
+        appear: 1.,
+        id: None,
+        painted: Painted::default(),
         locale: Locale::of("de-DE"),
     }
 }
@@ -40,10 +46,10 @@ fn the_axis_and_the_tooltip_keep_the_panes_locale() {
         axis_text(2000.0, &plot.y_ticks, plot.format.as_deref(), &plot.locale),
         "2.000"
     );
-    let hit = Hit {
+    let hit = crate::plot_hit::Hit {
         index: 1,
-        x: 0.0,
-        dots: vec![(0, 0.0)],
+        cross: Some(0.0),
+        dots: vec![(0, 0.0, 0.0)],
     };
     let (title, rows) = plot.tip(&hit);
     assert_eq!(title, "b");
