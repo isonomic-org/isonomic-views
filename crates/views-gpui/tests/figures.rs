@@ -114,16 +114,16 @@ impl Shown {
     }
 }
 
+/// The null sale is a gap in its place, not a record left out: no warning.
 fn only_the_missing_sales_are_reported() {
     let mut s = Shown::of(SRC);
-    let left_out = "bad-value: data: 1 record without a number left out";
-    assert_eq!(s.codes(), [left_out, left_out]);
+    assert_eq!(s.codes(), Vec::<String>::new());
 }
 
 fn a_sparkline_draws_inside_a_stat() {
     let mut s = Shown::of(SRC);
     assert_eq!(s.shown("Stat", 0), "$25,400.00");
-    assert_eq!(s.shown("Chart", 0), "3 points");
+    assert_eq!(s.shown("Chart", 0), "4 points", "the null sale is a gap");
 }
 
 fn a_null_stat_shows_a_dash() {
@@ -148,7 +148,7 @@ fn a_ring_clamps_and_draws_what_it_holds() {
 
 fn formats_and_colors_draw() {
     let mut s = Shown::of(SRC);
-    assert_eq!(s.shown("Chart", 1), "3 points");
+    assert_eq!(s.shown("Chart", 1), "4 points");
     assert_eq!(s.shown("Chart", 2), "4 points, 2 series: sales, cost");
     assert_eq!(
         s.shown("Chart", 3),
