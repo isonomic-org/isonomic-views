@@ -58,6 +58,9 @@ pub(crate) struct SelState {
     pub links: HashMap<LinkAt, FocusHandle>,
     /// The focus of each link range of the paragraph being drawn, for its text to take.
     pub next_links: Vec<(std::ops::Range<usize>, FocusHandle)>,
+    /// What is copied in place of each range of the paragraph being drawn (a formula's
+    /// room), for its text to take.
+    pub next_swaps: Vec<(std::ops::Range<usize>, SharedString)>,
 }
 
 impl SelState {

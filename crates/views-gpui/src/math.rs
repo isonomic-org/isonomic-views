@@ -114,7 +114,6 @@ pub(crate) struct InSentence {
     pub at: std::ops::Range<usize>,
     pub laid: MathBox,
     pub words: String,
-    pub node: NodeId,
 }
 
 /// The space that keeps a formula's room in a sentence: it does not break, so the formula
@@ -136,9 +135,16 @@ impl ViewPane {
         formula
     }
 
-    /// The formula of `id` laid out for a sentence, and the joined spaces that keep its room.
-    /// Widths are measured in em, so the room fits the formula at any text size.
-    pub(crate) fn in_sentence(&self, id: NodeId, frame: &Frame, cx: &App) -> (MathBox, String) {
+    /// The formula of `id` laid out for a sentence, and the joined spaces that keep its room,
+    /// measured in the run's font (the theme's monospace one when `mono`). Widths are measured
+    /// in em, so the room fits the formula at any text size.
+    pub(crate) fn in_sentence(
+        &self,
+        id: NodeId,
+        frame: &Frame,
+        mono: bool,
+        cx: &App,
+    ) -> (MathBox, String) {
         let t = style::tokens(cx);
         let formula = self.formula(id, frame);
         let ts = cx.text_system();
@@ -163,7 +169,17 @@ impl ViewPane {
             text.chars().map(|c| advance(c, italic, bold)).sum()
         };
         let laid = layout_math(&formula.atoms, false, &mut measure);
-        let space = advance(ROOM_MARK, false, false).max(0.05);
+        let space = match mono {
+            true => (ts.advance(
+                ts.resolve_font(&ui::font(t.mono_font_family.clone())),
+                em,
+                ROOM_MARK,
+            ))
+            .map(|s| s.width.as_f32() as f64 / em.as_f32() as f64)
+            .unwrap_or(0.5),
+            false => advance(ROOM_MARK, false, false),
+        }
+        .max(0.05);
         let wide = laid.w + 2.0 * ROOM as f64;
         let n = (wide / space).ceil().max(1.0) as usize;
         (laid, ROOM_MARK.to_string().repeat(n))
@@ -171,28 +187,19 @@ impl ViewPane {
 }
 
 /// `body`, a paragraph laid out as `layout`, with its formulas painted over the room it
-/// keeps for them, at the size of the text there, and named for assistive technology.
+/// keeps for them, at the size of the text there. For assistive technology the paragraph is
+/// read from `said`, its plain text with each formula in words in its place, under the
+/// element ID given there, so the room is never read and each formula is read where it is.
 pub(crate) fn with_formulas(
     body: AnyElement,
     layout: ui::TextLayout,
     formulas: Vec<InSentence>,
     color: Hsla,
+    said: (ui::ElementId, String),
 ) -> AnyElement {
     if formulas.is_empty() {
         return body;
     }
-    let names: Vec<_> = (formulas.iter())
-        .map(|f| {
-            div()
-                .id(ui::ElementId::Name(format!("math-{}", f.node).into()))
-                .test_support()
-                .absolute()
-                .top_0()
-                .left_0()
-                .role(Role::Math)
-                .aria_label(f.words.clone())
-        })
-        .collect();
     let art = canvas(
         |_, _, _| {},
         move |_, _, window, cx| {
@@ -224,9 +231,12 @@ pub(crate) fn with_formulas(
     .left_0()
     .size_full();
     div()
+        .id(said.0)
+        .test_support()
+        .role(Role::Paragraph)
+        .aria_label(said.1)
         .relative()
         .child(body)
-        .children(names)
         .child(art)
         .into_any_element()
 }

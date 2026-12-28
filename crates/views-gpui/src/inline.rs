@@ -80,9 +80,14 @@ impl ViewPane {
         let (shared, styled, links) = self.styled_runs(id, frame, &runs, own, links, cx);
         let layout = styled.layout().clone();
         let ink = style::tokens(cx).foreground;
+        // A formula's room copies as the formula's words.
+        self.sel.next_swaps = (formulas.iter())
+            .map(|f| (f.at.clone(), f.words.clone().into()))
+            .collect();
+        let said = (self.eid_as("said", id, frame), text.clone());
         if links.is_empty() {
             let el = self.styled_el(id, frame, 0, shared, styled, vec![], cx);
-            return (text, math::with_formulas(el, layout, formulas, ink));
+            return (text, math::with_formulas(el, layout, formulas, ink, said));
         }
         let ranges = links.iter().map(|l| l.0.clone()).collect();
         let key = self.key(id, frame);
@@ -91,7 +96,7 @@ impl ViewPane {
             .collect();
         let body = self.styled_el(id, frame, 0, shared, styled, ranges, cx);
         let body = self.linked(id, frame, body, layout.clone(), links, cx);
-        (text, math::with_formulas(body, layout, formulas, ink))
+        (text, math::with_formulas(body, layout, formulas, ink, said))
     }
 
     /// The runs with each formula's spoken words replaced by the room it keeps in the
@@ -106,13 +111,12 @@ impl ViewPane {
         let mut at = 0;
         for r in &mut runs {
             if let Some(node) = r.style.math {
-                let (laid, room) = self.in_sentence(node, frame, cx);
+                let (laid, room) = self.in_sentence(node, frame, r.style.mono, cx);
                 let words = std::mem::replace(&mut r.text, room);
                 formulas.push(math::InSentence {
                     at: at..at + r.text.len(),
                     laid,
                     words,
-                    node,
                 });
             }
             at += r.text.len();

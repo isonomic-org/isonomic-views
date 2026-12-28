@@ -36,6 +36,7 @@ pub(crate) struct Selectable {
     record: Option<(PaintedTexts, Option<CellAt>)>,
     link_focus: Vec<(Range<usize>, FocusHandle)>,
     ring: (Hsla, Pixels),
+    swaps: Vec<(Range<usize>, SharedString)>,
 }
 
 /// Told after each paint whether the text was cut to fit.
@@ -55,7 +56,15 @@ impl Selectable {
             record: None,
             link_focus: Vec::new(),
             ring: (Hsla::default(), Pixels::ZERO),
+            swaps: Vec::new(),
         }
+    }
+
+    /// Ranges of the text that copy as other words: the room a formula keeps copies as the
+    /// formula's words.
+    pub fn swaps(mut self, swaps: Vec<(Range<usize>, SharedString)>) -> Self {
+        self.swaps = swaps;
+        self
     }
 
     pub fn color(mut self, color: Hsla) -> Self {
@@ -108,6 +117,8 @@ impl Selectable {
 /// What a piece of text keeps between frames.
 struct Kept {
     handle: TextSelectionHandle,
+    /// Whether the text ever copied through [`swapped`]: once it has, it always does.
+    swapped: bool,
     // A drag changes the selection without a frame of its own.
     _refresh: Subscription,
 }
@@ -121,7 +132,7 @@ impl IntoElement for Selectable {
 }
 
 impl Element for Selectable {
-    type RequestLayoutState = Option<TextSelectionHandle>;
+    type RequestLayoutState = Option<(TextSelectionHandle, bool)>;
     type PrepaintState = Hitbox;
 
     fn id(&self) -> Option<ElementId> {
@@ -141,7 +152,7 @@ impl Element for Selectable {
     ) -> (LayoutId, Self::RequestLayoutState) {
         let handle = gid.filter(|_| self.selectable).map(|gid| {
             window.with_element_state(gid, |kept: Option<Kept>, window| {
-                let kept = kept.unwrap_or_else(|| {
+                let mut kept = kept.unwrap_or_else(|| {
                     let handle = TextSelectionHandle::new(self.text.to_string(), cx);
                     let refresh = handle.refresh_window_on_change(window, cx);
                     if let Some(focus) = self.focus.clone() {
@@ -149,10 +160,12 @@ impl Element for Selectable {
                     }
                     Kept {
                         handle,
+                        swapped: false,
                         _refresh: refresh,
                     }
                 });
-                (kept.handle.clone(), kept)
+                kept.swapped |= !self.swaps.is_empty();
+                ((kept.handle.clone(), kept.swapped), kept)
             })
         });
         let (layout, ()) = self.styled.request_layout(gid, iid, window, cx);
@@ -192,7 +205,7 @@ impl Element for Selectable {
             on_cut(laid != self.text, cx);
         }
         let ringed = self.paint_ring(&layout, bounds, window);
-        if let Some(handle) = handle {
+        if let Some((handle, swapped)) = handle {
             // Numbered by where it paints, like the library's own text, so a selection runs
             // through both in the order they are read.
             let reg = TextSelectionRegistration::new(hitbox.clone(), bounds)
@@ -210,13 +223,17 @@ impl Element for Selectable {
             } else {
                 shown.ranges().iter().flatten().cloned().collect()
             };
+            if *swapped {
+                let copied = self::swapped(&laid, &ranges, &self.swaps);
+                handle.copy_with(move |_| copied.clone(), cx);
+            }
             for range in &ranges {
                 for quad in quads(&layout, range, bounds) {
                     window.paint_quad(fill(quad, self.color));
                 }
             }
             if let Some((to, cell)) = &self.record {
-                let selected = ranges.iter().filter_map(|r| laid.get(r.clone())).collect();
+                let selected = self::swapped(&laid, &ranges, &self.swaps);
                 to.borrow_mut().push(Painted {
                     handle: handle.clone(),
                     text: laid.clone(),
@@ -264,6 +281,25 @@ impl Selectable {
         }
         true
     }
+}
+
+/// The selected `ranges` of `text` as they copy: where a range covers part of a swapped
+/// range, that range's words are copied once in its place.
+fn swapped(text: &str, ranges: &[Range<usize>], swaps: &[(Range<usize>, SharedString)]) -> String {
+    let mut out = String::new();
+    for r in ranges {
+        let mut at = r.start;
+        for (s, words) in swaps
+            .iter()
+            .filter(|(s, _)| s.start < r.end && s.end > r.start)
+        {
+            out.push_str(text.get(at..s.start.max(at)).unwrap_or_default());
+            out.push_str(words);
+            at = at.max(s.end);
+        }
+        out.push_str(text.get(at..r.end.max(at)).unwrap_or_default());
+    }
+    out
 }
 
 /// The boxes that cover a range of laid-out text: one for each line it touches.
@@ -343,6 +379,7 @@ impl ViewPane {
     ) -> AnyElement {
         let on_cut = self.watch_cut.take();
         let link_focus = std::mem::take(&mut self.sel.next_links);
+        let swaps = std::mem::take(&mut self.sel.next_swaps);
         if text.is_empty() || (self.no_select && on_cut.is_none() && links.is_empty()) {
             return styled.into_any_element();
         }
@@ -356,6 +393,32 @@ impl ViewPane {
             .focus(self.focus.clone())
             .selectable(!self.no_select)
             .on_cut(on_cut)
+            .swaps(swaps)
             .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_swapped_range_copies_as_its_words() {
+        let text = "Energy is \u{a0}\u{a0}\u{a0} here.";
+        let room = 10..16;
+        let swaps = vec![(room, SharedString::from("E equals m c squared"))];
+        let one = |r: Range<usize>| vec![r];
+        let all = 0..text.len();
+        assert_eq!(
+            swapped(text, &[all], &swaps),
+            "Energy is E equals m c squared here."
+        );
+        // Part of the room selected copies the words once; text beside it as it is.
+        assert_eq!(
+            swapped(text, &one(7..12), &swaps),
+            "is E equals m c squared"
+        );
+        assert_eq!(swapped(text, &one(0..6), &swaps), "Energy");
+        assert_eq!(swapped(text, &one(0..6), &[]), "Energy");
     }
 }
