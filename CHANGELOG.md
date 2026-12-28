@@ -15,7 +15,13 @@ workspace shares one version.
   takes `currency` for a currency column (default USD).
 - A missing number (null or NaN) is an em dash in `number`, `currency`, `percent`, `compact`
   and `plural`, and in a table's number, currency and percent columns, never `NaN`; before,
-  the functions gave null and a cell was blank.
+  the functions gave null and a cell was blank. `formatDate`, `formatTime`, `formatDateTime`
+  and `relativeTime` write a missing value as the same dash.
+- Plural rules for languages without number and date data (Arabic's `zero`, `two`, `few` and
+  `many`, and others), and `many` for whole millions in French, Spanish, Italian and
+  Portuguese. Chinese in traditional characters is written in English until it has data.
+- A `Stat`'s value and change, a calendar's title and day names, a month picker's months and
+  the line under a cut list follow the reader's locale; the line is the new word `list.cut`.
 - `plural(n, {one, few, many, other, "=0"})` picks by the locale's plural rules, with `#` for
   the number; `plural(n, one, many)` keeps working and follows the locale's `one`.
 - `formatDate` and `formatTime` take the styles `short`, `medium`, `long` and `full`, and text
@@ -164,6 +170,29 @@ workspace shares one version.
   `ef4cf32`. An app that patches the library to its own checkout patches the new address; if
   any of its crates still names the former address, it patches that one too, with the same
   path (`docs/integration.md`).
+
+### Changed
+
+What a view written in English shows differently, with no locale from the host:
+
+- `plural` writes the count with group marks: `plural(1234, "seat", "seats")` was
+  `1234 seats` and is `1,234 seats`. A negative count picks by its size, so `plural(-1, …)`
+  is `-1 seat` (was `-1 seats`). A missing count is `— seats` (was `0 seats`).
+- `currency` writes common symbols for more codes: `CNY` `CN¥5.00` (was `CNY 5.00`), `KRW`
+  `₩5`, `BRL` `R$5.00`, `MXN` `MX$5.00`, `HKD` `HK$5.00`, `NZD` `NZ$5.00`, `TWD` `NT$5.00`,
+  `ILS` `₪5.00`, `VND` `₫5` and `PHP` `₱5.00` (each was the code, a space and two decimals).
+- `currency` takes its decimals from the ISO 4217 code: none for `ISK`, `CLP`, `KRW`, `VND`
+  and the other codes without a minor unit (`ISK 5`), three for `BHD`, `IQD`, `JOD`, `KWD`,
+  `LYD`, `OMR` and `TND` (`KWD 5.000`), four for `CLF` and `UYW`; every other code keeps two.
+- `compact` groups the digits past 1000T: `compact(1.2345678e17)` was `123456.8T` and is
+  `123,456.8T`.
+- A `formatDate` or `formatTime` pattern that is exactly `short`, `medium`, `long` or `full`
+  is that style (`formatDate(d, "long")` is `March 14, 2027`; it was the letters as written),
+  and text in single quotes is written without the quotes (`'at'` is `at`, `''` a quote).
+- `formatDate(null)` and `formatTime(null)` are `—` (were null, which shows nothing), and
+  `formatTime` of NaN is `—` (was `00:00`).
+- A `Stat` whose value or change is a number writes it with group marks: a value of `100000`
+  shows `100,000` (was `100000`), a change of `1234` shows `+1,234` (was `+1234`).
 
 ## 1.0.0 (2026-12-13)
 

@@ -144,7 +144,11 @@ back unchanged.
 "long")` spells the unit out as it is read aloud (`1.2 thousand`), the plain spoken form for a
 label. Every format writes an infinite number as `∞` with its sign: `compact` gives `-∞`,
 `currency` `-$∞`. `currency` takes its decimals from the ISO 4217 code: `¥5`, `$5.00`,
-`KWD 5.000`, `CLF 5.0000`; a code it does not know has two.
+`KWD 5.000`, `CLF 5.0000`; a code it does not know has two. It writes the symbol readers know
+for common codes (`$`, `€`, `£`, `¥`, `₹`, `CA$`, `A$`, `CN¥`, `₩`, `R$`, `MX$`, `HK$`,
+`NZ$`, `NT$`, `₪`, `₫`, `₱`) and any other code as written, apart from the number
+(`CHF 5.00`, `XYZ 3.00`). `plural` writes its count with group marks (`1,234 seats`) and picks
+by the count's size, so `plural(-1, "seat", "seats")` is `-1 seat`.
 `num(text)` reads digits with an optional sign, point, exponent and thousands commas; other
 text, including `NaN`, `inf` and a number too large to hold, is null.
 
