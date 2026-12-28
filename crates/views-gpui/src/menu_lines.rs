@@ -33,6 +33,10 @@ pub(crate) enum Line {
     Rule,
 }
 
+/// The tags that are lines of a menu, not content: in a `ContextMenu` every other child is
+/// the content its menu opens on.
+pub(crate) const MENU_PARTS: [&str; 5] = ["MenuItem", "MenuRadio", "MenuGroup", "Divider", "Menu"];
+
 /// One item of a menu: a `MenuItem`, or one choice of a `MenuRadio`.
 #[derive(Clone)]
 pub(crate) struct Item {

@@ -50,8 +50,9 @@ pub(crate) struct Row {
     pub level: u8,
     /// The heading of a group of menu rows, not a row that can be chosen.
     pub heading: bool,
-    /// The group the row stands in: the index of the group's heading row.
-    pub group: Option<usize>,
+    /// The groups the row stands in, the outermost first: the index of each group's heading
+    /// row.
+    pub groups: Vec<usize>,
 }
 
 /// The row the keys start on: unset until the list is drawn.
@@ -295,8 +296,8 @@ impl ViewPane {
         } else {
             Role::ListBoxOption
         };
-        let groups: Vec<(Option<usize>, String)> =
-            rows.iter().map(|r| (r.group, r.label.clone())).collect();
+        let groups: Vec<(Vec<usize>, String)> =
+            rows.iter().map(|r| (r.groups.clone(), r.label.clone())).collect();
         let els: Vec<AnyElement> = rows
             .into_iter()
             .enumerate()
@@ -441,44 +442,58 @@ impl ViewPane {
 }
 
 /// `els`, the rows of a list, with the rows of each menu group inside one element that is a
-/// group named by its heading. `groups` gives, for each row, its group (the index of its
-/// heading row) and its label.
+/// group named by its heading; a group inside another stands inside its element. `groups`
+/// gives, for each row, its groups (the indexes of their heading rows, the outermost first)
+/// and its label.
 fn grouped(
     key: &StateKey,
-    groups: Vec<(Option<usize>, String)>,
+    groups: Vec<(Vec<usize>, String)>,
     els: Vec<AnyElement>,
 ) -> Vec<AnyElement> {
+    let group_el = |g: usize, kids: Vec<AnyElement>| {
+        let name = groups.get(g).map(|(_, l)| l.clone()).unwrap_or_default();
+        v_flex()
+            .id(ui::ElementId::Name(
+                format!("contained-group-{key:?}-{g}").into(),
+            ))
+            .test_support()
+            .role(Role::Group)
+            .aria_label(name)
+            .children(kids)
+            .into_any_element()
+    };
+    // The groups open now, the outermost first, each with the elements gathered in it.
+    let mut open: Vec<(usize, Vec<AnyElement>)> = Vec::new();
     let mut out = Vec::new();
-    let mut open: Option<(usize, Vec<AnyElement>)> = None;
-    let close = |open: Option<(usize, Vec<AnyElement>)>, out: &mut Vec<AnyElement>| {
-        if let Some((g, kids)) = open {
-            let name = groups.get(g).map(|(_, l)| l.clone()).unwrap_or_default();
-            out.push(
-                v_flex()
-                    .id(ui::ElementId::Name(
-                        format!("contained-group-{key:?}-{g}").into(),
-                    ))
-                    .test_support()
-                    .role(Role::Group)
-                    .aria_label(name)
-                    .children(kids)
-                    .into_any_element(),
-            );
+    let close = |open: &mut Vec<(usize, Vec<AnyElement>)>, out: &mut Vec<AnyElement>| {
+        if let Some((g, kids)) = open.pop() {
+            let el = group_el(g, kids);
+            match open.last_mut() {
+                Some((_, outer)) => outer.push(el),
+                None => out.push(el),
+            }
         }
     };
-    for ((g, _), el) in groups.iter().zip(els) {
-        match (g, open.as_mut()) {
-            (Some(g), Some((at, kids))) if at == g => kids.push(el),
-            (Some(g), _) => {
-                close(open.take(), &mut out);
-                open = Some((*g, vec![el]));
-            }
-            (None, _) => {
-                close(open.take(), &mut out);
-                out.push(el);
-            }
+    for ((path, _), el) in groups.iter().zip(els) {
+        // Close the groups this row is not in, then open the ones it is newly in.
+        let same = open
+            .iter()
+            .zip(path)
+            .take_while(|((g, _), p)| g == *p)
+            .count();
+        while open.len() > same {
+            close(&mut open, &mut out);
+        }
+        for g in &path[same..] {
+            open.push((*g, Vec::new()));
+        }
+        match open.last_mut() {
+            Some((_, kids)) => kids.push(el),
+            None => out.push(el),
         }
     }
-    close(open, &mut out);
+    while !open.is_empty() {
+        close(&mut open, &mut out);
+    }
     out
 }

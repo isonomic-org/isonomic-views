@@ -70,8 +70,10 @@ impl ViewPane {
                     });
                     subs.push((None, parent.clone()));
                     self.menu_rows(lines, (level, parent.clone()), rows, subs);
+                    // Inner groups put their own index in first, so each row's list goes from
+                    // the outermost group in.
                     for r in &mut rows[from..] {
-                        r.group.get_or_insert(gid);
+                        r.groups.insert(0, gid);
                     }
                 }
                 Line::Item(it) => {
@@ -292,12 +294,8 @@ impl ViewPane {
         self.kid_ids(id)
             .into_iter()
             .filter(|k| {
-                doc.node(*k).is_some_and(|n| {
-                    !matches!(
-                        n.tag.as_str(),
-                        "MenuItem" | "MenuRadio" | "Divider" | "Menu"
-                    )
-                })
+                doc.node(*k)
+                    .is_some_and(|n| !crate::menu_lines::MENU_PARTS.contains(&n.tag.as_str()))
             })
             .collect()
     }

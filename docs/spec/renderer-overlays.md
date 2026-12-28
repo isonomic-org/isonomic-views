@@ -67,8 +67,9 @@ and hands them to the library's dropdown menu: icon, check mark, disabled, the k
 draws its `label` as a heading over its items: over the window, the library's label line,
 which reads as an item that cannot be chosen; in a contained menu, a muted heading row, where
 the heading and its rows are one group named by the label and the keys and a typed letter pass
-over the heading. A group with no items to show
-draws no heading. A submenu is
+over the heading; a group in an open submenu inside another group stands inside that group.
+In a `ContextMenu` a `MenuGroup` is part of the menu, never of the content it opens on. A
+group with no items to show draws no heading. A submenu is
 a row that opens its items beside it on a press or Right; over the window Left gives the keys
 back to the outer menu. A contained menu opens a submenu in place, under its row and
 indented, since the pane may have no room beside it (`contain_menu.rs`): Right, Enter or a
