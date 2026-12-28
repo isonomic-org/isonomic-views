@@ -78,9 +78,8 @@ impl ViewPane {
             "Calendar" => self.calendar_el(id, frame, cx),
             "Board" => self.board_el(id, frame, window, cx),
             "List" => {
-                let written = self.list_items(id);
-                if !written.is_empty() {
-                    return self.item_list(id, &written, frame, window, cx);
+                if self.writes_items(id) {
+                    return self.item_list(id, frame, window, cx);
                 }
                 let items = self.rt.eval(id, "items", frame);
                 let items = items.as_list().unwrap_or(&[]);
@@ -98,7 +97,7 @@ impl ViewPane {
                     false => vec![],
                 };
                 let count = items.len().min(max);
-                let marks = self.list_marks(id, frame, count, window);
+                let marks = self.list_marks(id, frame, (count, items.len()), window);
                 let mut list = v_flex()
                     .id(self.eid(id, frame))
                     .test_support()
@@ -138,7 +137,8 @@ impl ViewPane {
                         .then(|| Tag::secondary().small().child(badge).into_any_element());
                     let parts = (mark, body.into_any_element(), trail.into_iter().collect());
                     let eid = self.eid_as(&format!("row{i}-"), id, frame);
-                    let row = self.list_row(eid, &marks, (i, count), parts, cx);
+                    let content = Self::list_content(parts).into_any_element();
+                    let row = self.list_row(eid, &marks, (i, items.len()), content, cx);
                     list = list.child(row.test_support());
                 }
                 if items.len() > max {

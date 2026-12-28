@@ -33,7 +33,7 @@ pub const ITEM: Component = Component {
     role: "listitem",
     children: Children::Any,
     parent: Some("List"),
-    doc: "One item of a List, written out: its text and inline tags, then any blocks, such as a nested List.",
+    doc: "One item of a List, written out: its text and inline tags, then any blocks, such as a nested List. Items may be made by If, Else and For inside the List.",
     props: &[
         p(
             "icon",

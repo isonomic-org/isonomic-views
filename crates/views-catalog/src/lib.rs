@@ -44,6 +44,7 @@ pub use tier::{
 pub use tokens::{BREAKPOINTS, PALETTE, SIZES, SPACING, TONES, size_px};
 pub use validate::{
     HEADING_LEVELS, MAX_LINES, MAX_MENU_DEPTH, clamp_lines, heading_level, is_mark_color,
+    writes_items,
 };
 pub use view_actions::{
     ACTION_KINDS, MAX_ACTION_LABEL, MAX_ACTION_NAME, MAX_ACTION_VALUES, MAX_ACTIONS, ViewAction,

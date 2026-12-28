@@ -10,15 +10,14 @@
 //! with its position and the size of the list; a nested list is inside its item.
 
 use ui::{
-    AnyElement, Context, Div, ElementId, InteractiveElement, IntoElement, KeyDownEvent,
-    ParentElement, Pixels, Role, Stateful, StatefulInteractiveElement, Styled, TestSupportExt,
-    Window,
+    AnyElement, Context, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
+    Role, Stateful, StatefulInteractiveElement, Styled, TestSupportExt, Window,
     component::{Icon, Sizable, h_flex, tag::Tag, v_flex},
     div,
 };
 use views_expr::Value;
 use views_ir::{Kind, NodeId};
-use views_runtime::Frame;
+use views_runtime::{Chain, Frame};
 
 use crate::{ViewPane, style};
 
@@ -123,19 +122,22 @@ impl ViewPane {
         depth
     }
 
-    /// The marks of list `id` with `count` items.
+    /// The marks of list `id` that shows `count` of its `total` items: a list cut at the
+    /// list limit numbers its rows as the whole list does, counting down from the whole when
+    /// reversed.
     pub(crate) fn list_marks(
         &mut self,
         id: NodeId,
         frame: &Frame,
-        count: usize,
+        (count, total): (usize, usize),
         window: &mut Window,
     ) -> Marks {
         let ordered = self.flag(id, "ordered", frame);
         let start = self.rt.eval(id, "start", frame).as_num().map(|n| n as i64);
         let reversed = self.flag(id, "reversed", frame);
         let depth = self.list_depth(id);
-        let numbers = numbers(start, reversed, count);
+        let mut numbers = numbers(start, reversed, total.max(count));
+        numbers.truncate(count);
         let mut m = Marks {
             ordered,
             depth,
@@ -143,11 +145,12 @@ impl ViewPane {
             gutter: None,
         };
         if ordered {
+            // Letters and numerals are not all one width: the gutter fits the widest drawn.
             let widest = (0..count)
-                .map(|i| m.text(i))
-                .max_by_key(|t| t.chars().count())
+                .map(|i| style::text_width(&m.text(i), window))
+                .max()
                 .unwrap_or_default();
-            m.gutter = Some(style::text_width(&widest, window));
+            m.gutter = Some(widest);
         }
         m
     }
@@ -188,28 +191,37 @@ impl ViewPane {
         mark.into_any_element()
     }
 
-    /// One row of a list: marker, body and what trails it, named for assistive technology
-    /// with its position and the list's size.
+    /// What a row of a list holds: marker, body and what trails it.
+    pub(crate) fn list_content(parts: (AnyElement, AnyElement, Vec<AnyElement>)) -> Div {
+        let (mark, body, trail) = parts;
+        h_flex()
+            .flex_1()
+            .min_w_0()
+            .gap_3()
+            .items_start()
+            .child(mark)
+            .child(body)
+            .children(trail)
+    }
+
+    /// One row of a list holding `content`, named for assistive technology with its position
+    /// and the list's size.
     pub(crate) fn list_row(
         &self,
         eid: ElementId,
         marks: &Marks,
         at: (usize, usize),
-        parts: (AnyElement, AnyElement, Vec<AnyElement>),
+        content: AnyElement,
         cx: &Context<Self>,
     ) -> Stateful<Div> {
         let theme = style::tokens(cx);
-        let (mark, body, trail) = parts;
         let row = h_flex()
             .id(eid)
-            .gap_3()
             .items_start()
             .role(Role::ListItem)
             .aria_position_in_set(at.0 + 1)
             .aria_size_of_set(at.1)
-            .child(mark)
-            .child(body)
-            .children(trail);
+            .child(content);
         if marks.depth == 0 {
             row.py_2().border_b_1().border_color(theme.border)
         } else {
@@ -217,31 +229,37 @@ impl ViewPane {
         }
     }
 
-    /// A list written as `Item` children.
+    /// A list written as `Item` children, each drawn in its own frame.
     pub(crate) fn item_list(
         &mut self,
         id: NodeId,
-        items: &[NodeId],
         frame: &Frame,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let (items, total) = self.list_items(id, frame);
+        if items.is_empty() {
+            let empty = (self.s(id, "empty", frame)).unwrap_or_else(|| "Nothing here yet.".into());
+            self.note(id, frame, &empty);
+            return self.auto_empty(id, frame, empty, "list", cx);
+        }
         let max = self.rt.limits().max_list;
         let count = items.len().min(max);
-        let marks = self.list_marks(id, frame, count, window);
+        let total = total.max(items.len());
+        let marks = self.list_marks(id, frame, (count, total), window);
         let mut list = v_flex()
             .id(self.eid(id, frame))
             .test_support()
             .w_full()
             .role(Role::List);
         let mut said = Vec::new();
-        for (i, &item) in items.iter().take(max).enumerate() {
-            let icon = self.s(item, "icon", frame);
+        for (i, (item, f)) in items.iter().take(max).enumerate() {
+            let (item, f) = (*item, f);
+            let icon = self.s(item, "icon", f);
             let mark = self.list_mark(&marks, i, icon.as_deref(), window, cx);
-            let (text, body) = self.item_body(item, frame, window, cx);
-            said.push(text);
+            let (text, body) = self.item_body(item, f, window, cx);
             let mut trail = Vec::new();
-            if let Some(t) = self.s(item, "trailing", frame).filter(|t| !t.is_empty()) {
+            if let Some(t) = self.s(item, "trailing", f).filter(|t| !t.is_empty()) {
                 trail.push(
                     div()
                         .flex_none()
@@ -251,20 +269,19 @@ impl ViewPane {
                         .into_any_element(),
                 );
             }
-            if let Some(b) = self.s(item, "badge", frame).filter(|b| !b.is_empty()) {
+            if let Some(b) = self.s(item, "badge", f).filter(|b| !b.is_empty()) {
                 trail.push(Tag::secondary().small().child(b).into_any_element());
             }
-            let eid = self.eid_as("row", item, frame);
-            let row = self.list_row(eid, &marks, (i, count), (mark, body, trail), cx);
-            list = list.child(self.pressable_item(item, frame, row, cx));
+            let content = Self::list_content((mark, body, trail));
+            let content = self.pressable_item(item, f, &text, content, cx);
+            said.push(text);
+            let eid = self.eid_as("row", item, f);
+            let row = self.list_row(eid, &marks, (i, total), content, cx);
+            list = list.child(row.test_support());
         }
         self.note(id, frame, &said.join("\n"));
-        if items.len() > max {
-            list = list.child(
-                div()
-                    .pt_2()
-                    .child(self.cut_note(id, frame, items.len(), cx)),
-            );
+        if total > max {
+            list = list.child(div().pt_2().child(self.cut_note(id, frame, total, cx)));
         }
         list.into_any_element()
     }
@@ -302,55 +319,104 @@ impl ViewPane {
         (text, body.into_any_element())
     }
 
-    /// A row that runs the item's `onClick` when pressed, by pointer or by Enter or Space
-    /// once it has the keyboard focus.
+    /// The content of a row that runs the item's `onClick` when pressed, by pointer or by
+    /// Enter or Space once it has the keyboard focus: a button inside the list item, named by
+    /// the item's text, with a ring when it has the focus. A press runs this item's actions
+    /// only, not those of an item it is nested in.
     fn pressable_item(
         &mut self,
         item: NodeId,
         frame: &Frame,
-        row: Stateful<Div>,
+        text: &str,
+        content: Div,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         if !self.rt.has(item, "onClick") {
-            return row.test_support().into_any_element();
+            return content.into_any_element();
         }
         let t = style::tokens(cx);
         let focus = self.stop_focus(self.key(item, frame), cx).tab_stop(true);
-        let (fk, f) = (frame.clone(), frame.clone());
-        row.cursor_pointer()
+        let f = frame.clone();
+        content
+            .id(self.eid_as("press", item, frame))
+            .role(Role::Button)
+            .aria_label(text.to_string())
+            .rounded(t.radius)
+            .border_2()
+            .border_color(t.clear)
+            .cursor_pointer()
+            .test_support()
             .track_focus(&focus)
             .hover(|s| s.bg(t.muted))
             .focus(|s| s.border_color(t.ring))
-            .on_key_down(cx.listener(move |this, ev: &KeyDownEvent, _, cx| {
-                let m = ev.keystroke.modifiers;
-                if !(m.control || m.alt || m.platform || m.shift)
-                    && matches!(ev.keystroke.key.as_str(), "enter" | "space")
-                {
-                    cx.stop_propagation();
-                    this.fire(item, "onClick", &fk, Value::Null, cx);
-                }
+            // Enter and Space on the focused button arrive as a click, once.
+            .on_click(cx.listener(move |this, _, _, cx| {
+                cx.stop_propagation();
+                this.fire(item, "onClick", &f, Value::Null, cx);
             }))
-            .on_click(
-                cx.listener(move |this, _, _, cx| this.fire(item, "onClick", &f, Value::Null, cx)),
-            )
-            .test_support()
             .into_any_element()
     }
 
-    /// The `Item` children of list `id`, when it is written with them.
-    pub(crate) fn list_items(&self, id: NodeId) -> Vec<NodeId> {
+    /// The `Item`s of list `id` in `frame`, each with the frame it is drawn in: those written
+    /// in it and those its `If`, `Else` and `For` make. Also how many the list holds in all,
+    /// which is more when a `For` is cut at the list limit (one item to each of its rows).
+    pub(crate) fn list_items(
+        &mut self,
+        id: NodeId,
+        frame: &Frame,
+    ) -> (Vec<(NodeId, Frame)>, usize) {
+        let kids = (self.rt.doc().node(id))
+            .map(|n| n.children.clone())
+            .unwrap_or_default();
+        let mut out = Vec::new();
+        let mut total = 0;
+        self.items_into(&kids, frame, &mut out, &mut total);
+        (out, total)
+    }
+
+    fn items_into(
+        &mut self,
+        ids: &[NodeId],
+        frame: &Frame,
+        out: &mut Vec<(NodeId, Frame)>,
+        total: &mut usize,
+    ) {
+        let mut chain = Chain::default();
+        for &k in ids {
+            let Some(n) = self.rt.doc().node(k) else {
+                continue;
+            };
+            let (kids, tag) = (n.children.clone(), n.tag.clone());
+            if let Some(shown) = self.rt.branch(k, frame, &mut chain) {
+                if shown {
+                    self.items_into(&kids, frame, out, total);
+                }
+                continue;
+            }
+            match (n.kind, tag.as_str()) {
+                (Kind::Element, "For") => {
+                    let (frames, cut) = self.rt.for_items(k, frame);
+                    for f in &frames {
+                        self.items_into(&kids, f, out, total);
+                    }
+                    *total += cut.map_or(0, |all| all.saturating_sub(frames.len()));
+                }
+                (Kind::Element, "Item") => {
+                    out.push((k, frame.clone()));
+                    *total += 1;
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// Whether list `id` is written with `Item`s, directly or inside `If`, `Else` and `For`.
+    pub(crate) fn writes_items(&self, id: NodeId) -> bool {
         let doc = self.rt.doc();
         doc.node(id)
-            .map(|n| {
-                (n.children.iter())
-                    .copied()
-                    .filter(|k| doc.node(*k).is_some_and(|k| k.is("Item")))
-                    .collect()
-            })
-            .unwrap_or_default()
+            .is_some_and(|n| views_catalog::writes_items(doc, n))
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -383,5 +449,14 @@ mod tests {
         assert_eq!(numbers(Some(98), false, 3), [98, 99, 100]);
         assert_eq!(numbers(Some(10), true, 3), [10, 9, 8]);
         assert!(numbers(Some(5), false, 0).is_empty());
+    }
+
+    #[test]
+    fn a_cut_reversed_list_counts_down_from_its_whole_length() {
+        // 1,200 items shown 1,000 at a time: the first row is 1200, the last shown 201.
+        let mut shown = numbers(None, true, 1200);
+        shown.truncate(1000);
+        assert_eq!(shown.first(), Some(&1200));
+        assert_eq!(shown.last(), Some(&201));
     }
 }

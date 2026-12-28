@@ -27,6 +27,7 @@ mod scope;
 mod timer;
 
 pub use clamp::{HEADING_LEVELS, MAX_LINES, heading_level, lines as clamp_lines};
+pub use items::writes_items;
 pub use menu::MAX_MENU_DEPTH;
 
 use names::names_in;
@@ -141,11 +142,10 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
                 .on(n),
             );
         }
-        // A menu's items may stand inside `If` and `For` in the menu.
+        // A menu's items, and a list's, may stand inside `If` and `For` in it.
         let mut parent = n.parent.and_then(|p| doc.nodes.get(&p));
-        while let Some(p) =
-            parent.filter(|p| c.parent == Some("Menu") && matches!(&*p.tag, "If" | "Else" | "For"))
-        {
+        let through = matches!(c.parent, Some("Menu" | "List"));
+        while let Some(p) = parent.filter(|p| through && matches!(&*p.tag, "If" | "Else" | "For")) {
             parent = p.parent.and_then(|p| doc.nodes.get(&p));
         }
         let parent_tag = parent.map(|p| p.tag.as_str());
@@ -323,6 +323,11 @@ fn check_inline(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
 }
 
 fn check_children(doc: &Doc, n: &Node, c: &Component, out: &mut Vec<Diagnostic>) {
+    // A list written with `Item`s takes them through `If`, `Else` and `For`; what stands
+    // beside them is reported with the items (`items.rs`).
+    if c.tag == "List" && items::writes_items(doc, n) {
+        return;
+    }
     for k in n.children.iter().filter_map(|k| doc.nodes.get(k)) {
         // A part made for this component, such as a `List`'s `Item`, is always its child.
         let part =
