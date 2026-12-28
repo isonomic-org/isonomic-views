@@ -448,5 +448,4 @@ impl Plot {
 }
 
 #[cfg(test)]
-#[path = "plot_tests.rs"]
 mod tests;
