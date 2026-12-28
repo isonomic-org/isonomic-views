@@ -30,7 +30,7 @@ cell. Sorting and the filter read cells the same way.
   hint to use `range(n)`, `keys(r)` or `values(r)`. A literal that is not a list, `rows="x"`, is
   also a `bad-value` from the validator.
 - A row that is not a record (a number, a text, null, a list) is drawn as a row of blank
-  cells, so the row count stays true; it sorts last in every column and the filter never
+  cells (an em dash in a number, currency or percent column), so the row count stays true; it sorts last in every column and the filter never
   keeps it.
 - A row that lacks a column's field, or a path through it, is a blank cell; in a `number`,
   `currency` or `percent` column it is an em dash (—), as null is.
