@@ -211,9 +211,15 @@ fn relative(ev: &Evaluator<'_>, loc: &Locale, v: &[Value]) -> EvalResult {
 /// text stands for the number; an exact `=n` key wins over the category and is the whole
 /// wording, and `other` stands in for a category it lacks.
 fn plural(ev: &Evaluator<'_>, loc: &Locale, v: &[Value]) -> EvalResult {
-    let k = v[0].as_num().unwrap_or(0.0);
-    let num = loc.number_full(k);
-    let cat = loc.plural(k);
+    // A missing count (null or NaN) is a dash with the `other` form; any other value that is
+    // not a number counts as 0.
+    let k = match &v[0] {
+        Value::Null => None,
+        Value::Num(n) if n.is_nan() => None,
+        other => Some(other.as_num().unwrap_or(0.0)),
+    };
+    let num = k.map_or_else(|| MISSING.to_string(), |k| loc.number_full(k));
+    let cat = k.map_or(crate::Plural::Other, |k| loc.plural(k));
     if v.len() == 3 {
         let word = text(ev, Some(&v[if cat.name() == "one" { 1 } else { 2 }]))?;
         return Ok(Value::str(format!("{num} {}", word.unwrap_or_default())));
@@ -221,12 +227,11 @@ fn plural(ev: &Evaluator<'_>, loc: &Locale, v: &[Value]) -> EvalResult {
     let Value::Map(forms) = &v[1] else {
         return Err(type_err("plural", &v[1]));
     };
-    let exact = format!("={}", crate::value::fmt_num(k));
-    if let Some(form) = forms.get(&exact).filter(|f| !f.is_null()) {
+    let exact = k.and_then(|k| forms.get(&format!("={}", crate::value::fmt_num(k))));
+    if let Some(form) = exact.filter(|f| !f.is_null()) {
         // An exact form is the whole wording: `no seats`.
-        return Ok(Value::str(
-            crate::bounded::text(ev, form)?.replace('#', &num),
-        ));
+        let form = crate::bounded::text(ev, form)?;
+        return fill(ev, &form, &num).map(Value::str);
     }
     let chosen = [cat.name(), "other"]
         .iter()
@@ -236,8 +241,17 @@ fn plural(ev: &Evaluator<'_>, loc: &Locale, v: &[Value]) -> EvalResult {
     };
     let form = crate::bounded::text(ev, form)?;
     Ok(Value::str(if form.contains('#') {
-        form.replace('#', &num)
+        fill(ev, &form, &num)?
     } else {
         format!("{num} {form}")
     }))
+}
+
+/// `form` with each `#` replaced by `num`, refused before it is built when it would pass the
+/// text limit.
+fn fill(ev: &Evaluator<'_>, form: &str, num: &str) -> Result<String, EvalError> {
+    let marks = form.matches('#').count();
+    let len = form.len() - marks + marks.saturating_mul(num.len());
+    crate::bounded::keep(ev, len, form.len().max(num.len()))?;
+    Ok(form.replace('#', num))
 }

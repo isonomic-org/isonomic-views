@@ -237,7 +237,12 @@ fn missing_input_gives_a_missing_result() {
     assert_eq!(ev("coalesce(null, null, 3, 4)"), Value::Num(3.0));
     assert_eq!(ev("coalesce(null)"), Value::Null);
     assert_eq!(ev("coalesce()"), Value::Null);
-    assert_eq!(text("plural(null, 'seat', 'seats')"), "0 seats");
+    // A missing count is a dash with the `other` form, as the number formats write it.
+    assert_eq!(text("plural(null, 'seat', 'seats')"), "\u{2014} seats");
+    assert_eq!(
+        text("plural(null, {one: '# seat', other: '# seats', '=0': 'no seats'})"),
+        "\u{2014} seats"
+    );
     // A format shows a missing number as a dash.
     assert_eq!(text("currency(null)"), "\u{2014}");
     assert_eq!(text("compact(null)"), "\u{2014}");
