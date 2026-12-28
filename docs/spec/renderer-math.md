@@ -16,9 +16,10 @@ piece of the sentence (`INLINE_ATOMS`): `Runtime::runs` gives it one run of its 
 marked `RunStyle::math`. The renderer replaces that run with joined spaces that do not break,
 as many as the formula is wide in em, so the formula wraps with the words around it, and paints
 the formula over them at the size of the text on that line, centred on the line. The sentence's
-plain text, as the pane reports it, reads the formula in words. Each formula in a sentence is
-an element with the math role named by its spoken form. A `display` formula inside a sentence
-is drawn inline.
+plain text, as the pane reports it, reads the formula in words. For assistive technology the
+sentence is a paragraph named by that plain text, so each formula is read in words where it
+stands and the spaces it keeps are never read. Selecting across a formula and copying gives its
+words in its place. A `display` formula inside a sentence is drawn inline.
 
 ## What is read
 

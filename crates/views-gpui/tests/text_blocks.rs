@@ -215,17 +215,18 @@ fn a_list_needs_items_or_written_items() {
     assert!(check_codes(outside).contains(&"misplaced".into()));
 }
 
-/// Given a formula inside a sentence, when drawn, then it is valid, read out in words with
-/// the math role, and the sentence reads it in its place.
+/// Given a formula inside a sentence, when drawn, then it is valid, and the sentence is read
+/// with the formula in words in its place.
 fn a_formula_sits_inside_a_sentence() {
     let src = r#"<View version="0.1"><Text>Energy is <Math tex="E = mc^2" /> here.</Text></View>"#;
     assert!(check_codes(src).is_empty(), "{:?}", check_codes(src));
     let mut s = Shown::open(src, 720., 300.);
     let words = "E equals m c squared";
+    let said = format!("Energy is {words} here.");
     assert!(
-        roles(&mut s, words).contains(&Some(Role::Math)),
+        roles(&mut s, &said).contains(&Some(Role::Paragraph)),
         "{:?}",
-        roles(&mut s, words)
+        roles(&mut s, &said)
     );
     assert_eq!(
         s.shown("Text", 0).as_deref(),

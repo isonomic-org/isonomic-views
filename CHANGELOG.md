@@ -11,15 +11,22 @@ workspace shares one version.
   and `lineNumbers` and `wrap`. Tabs are drawn to stops of four. A block longer than 500 lines
   is folded to its first 200. It is a region named by its language.
 - `Markdown` draws its code blocks with the same renderer as `Code`, and shows HTML as the text
-  it is written as: no tag in it is drawn, run or asked of the host as a picture.
+  it is written as: no tag in it is drawn, run or asked of the host as a picture. A block of
+  HTML is shown whole, Markdown inside it included, and a body whose tags can't be told apart
+  from its text is shown as plain text.
 - `List` takes `Item` children that hold any content, a nested `List` included, with a marker
   for each level of nesting (•, ◦, ▪ and 1., a., i.), `start` and `reversed`. An `Item` takes
   an `icon`, `trailing` text, a `badge` and `onClick`. Lists and their rows are lists and
   list items for assistive technology, with each row's position and the list's size. `items`
-  is needed only without `Item` children.
+  is needed only without `Item` children. `Item`s may be made by `If`, `Else` and `For` in the
+  list. A pressable item is a button named by its text with a visible focus ring, and a press
+  runs only its own actions. A list cut at the list limit keeps the numbers and size of the
+  whole list. New: `writes_items`.
 - `Math` sits inside a sentence (`<Text>… <Math tex="x^2" /> …</Text>`), wrapping with the
-  words around it at the size of their text, and every formula follows the text scale. New:
-  `INLINE_ATOMS`, `RunStyle::math` and `Runtime::math_words`.
+  words around it at the size of their text, and every formula follows the text scale. The
+  sentence is read, and copies, with the formula in words in its place. New: `INLINE_ATOMS`,
+  `RunStyle::math` and `Runtime::math_words`. `Runtime::copy_pressed` takes the frame of the
+  instance pressed.
 
 - Actions: `increment(path, by?)` counts a number up or down (null counts as 0),
   `insertAt(path, index, item)` puts an item into a list before a position, and

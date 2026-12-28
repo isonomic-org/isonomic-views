@@ -439,3 +439,7 @@ harness = false
 [[test]]
 name = "text_blocks"
 harness = false
+
+[[test]]
+name = "text_blocks_edges"
+harness = false
