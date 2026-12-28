@@ -228,7 +228,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
             timer::check_watch(doc, n, &mut out);
         }
         if c.tag == "List" {
-            items::check(n, &mut out);
+            items::check(doc, n, &mut out);
         }
         if c.tag == "For" {
             loops::check(doc, n, &mut out);
@@ -306,7 +306,7 @@ fn check_inline(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
         && matches!(c.children, Children::Any)
         && !matches!(
             c.tag,
-            "If" | "Else" | "For" | "Tab" | "Section" | "Tooltip" | "Column"
+            "If" | "Else" | "For" | "Tab" | "Section" | "Tooltip" | "Column" | "Item"
         )
         && !(c.tag == "Callout" && inline::all_inline(doc, parent))
     {
@@ -324,13 +324,17 @@ fn check_inline(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
 
 fn check_children(doc: &Doc, n: &Node, c: &Component, out: &mut Vec<Diagnostic>) {
     for k in n.children.iter().filter_map(|k| doc.nodes.get(k)) {
+        // A part made for this component, such as a `List`'s `Item`, is always its child.
+        let part =
+            k.kind == Kind::Element && component(&k.tag).is_some_and(|kc| kc.parent == Some(c.tag));
         let bad = match c.children {
+            _ if part => None,
             Children::None => Some(format!("<{}> takes no children", c.tag)),
             Children::Text if k.kind == Kind::Element => Some(format!(
                 "<{}> takes only text; <{}> is ignored",
                 c.tag, k.tag
             )),
-            Children::Inline if k.kind == Kind::Element && !inline::is_inline(&k.tag) => {
+            Children::Inline if k.kind == Kind::Element && !inline::in_sentence(&k.tag) => {
                 Some(format!(
                     "<{}> takes only text and inline tags; <{}> is ignored",
                     c.tag, k.tag

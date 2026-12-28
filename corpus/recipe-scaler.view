@@ -3,4 +3,16 @@
     <NumberInput bind={local.servings} min={1} max={24} label="Servings" />
     <List items={map([{q: 200, u: "g", what: "flour"}, {q: 2, u: "", what: "eggs"}, {q: 300, u: "ml", what: "milk"}, {q: 1, u: "tbsp", what: "sugar"}], i => {title: text(round(i.q * local.servings / 4, 1)) + (i.u == "" ? "" : " " + i.u) + " " + i.what})} />
   </Card>
+  <Card title="Method">
+    <List ordered>
+      <Item>Whisk the flour and the sugar.</Item>
+      <Item>Add the wet ingredients:
+        <List>
+          <Item>the eggs first,</Item>
+          <Item>then the milk, a little at a time.</Item>
+        </List>
+      </Item>
+      <Item icon="time" trailing="2 min a side">Cook each pancake on a hot pan.</Item>
+    </List>
+  </Card>
 </View>
