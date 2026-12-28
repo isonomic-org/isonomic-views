@@ -30,17 +30,27 @@ fn of_role(s: &mut Shown, role: Role) -> Vec<ElementSnapshot> {
     all
 }
 
-/// Where the part `part` ("field-label", "field-help" or "field-mark") of the first field
-/// was drawn.
-fn part_at(s: &mut Shown, part: &str) -> Bounds<Pixels> {
-    let id = ui::ElementId::Name(part.to_string().into());
+/// Where the parts `part` ("field-label", "field-help" or "field-mark") of the field `tag`
+/// number `nth` were drawn: one each, keyed to that field's node.
+fn parts_at(s: &mut Shown, part: &str, tag: &str, nth: usize) -> Vec<Bounds<Pixels>> {
+    let prefix = format!("{part}{}-", s.node(tag, nth));
     s.window(|window, _| {
         ui::base::test_support::snapshots(window)
             .into_iter()
-            .find(|e| e.visible() && e.path().last() == Some(&id))
+            .filter(|e| {
+                e.visible()
+                    && matches!(e.path().last(), Some(ui::ElementId::Name(n)) if n.starts_with(&prefix))
+            })
             .map(|e| e.bounds())
+            .collect()
     })
-    .unwrap_or_else(|| panic!("no {part} drawn"))
+}
+
+/// Where the one part `part` of the field `tag` number `nth` was drawn.
+fn part_at(s: &mut Shown, part: &str, tag: &str, nth: usize) -> Bounds<Pixels> {
+    let all = parts_at(s, part, tag, nth);
+    assert_eq!(all.len(), 1, "{part} of {tag} {nth}: {all:?}");
+    all[0]
 }
 
 /// Given a checkbox group bound to a list, when boxes are pressed, then the list holds the
@@ -94,13 +104,31 @@ fn read_only_controls_keep_their_values() {
         "b: true, w: false, s: \"a\", days: [\"a\"], n: 0",
         r#"<Checkbox bind={local.b} label="Box" readOnly onChange={set(local.n, 1)} />
            <Switch bind={local.w} label="Switch" readOnly onChange={set(local.n, 2)} />
-           <CheckboxGroup bind={local.days} label="Days" readOnly options={["a", "b"]} onChange={set(local.n, 3)} />"#,
+           <CheckboxGroup bind={local.days} label="Days" readOnly options={["a", "b"]} onChange={set(local.n, 3)} />
+           <RadioGroup bind={local.s} label="Pick" readOnly options={["a", "b"]} />
+           <SegmentedControl bind={local.s} label="Seg" readOnly options={["a", "b"]} />
+           <Checkbox bind={local.b} label="Free" />"#,
     );
     let mut s = Shown::of(src);
     assert!(s.codes().is_empty(), "{:?}", s.codes());
+    // Assistive technology hears that each box, radio and segment is read-only; an editable
+    // box carries no such words.
+    let read_only = |e: &ElementSnapshot| e.description() == Some("Read only");
+    let boxes = of_role(&mut s, Role::CheckBox);
+    assert_eq!(boxes.len(), 4);
+    assert_eq!(boxes.iter().filter(|b| read_only(b)).count(), 3);
+    assert!(
+        boxes
+            .iter()
+            .any(|b| b.label() == Some("Free") && b.description().is_none())
+    );
+    let radios = of_role(&mut s, Role::RadioButton);
+    assert!(!radios.is_empty() && radios.iter().all(read_only));
+    let tabs = of_role(&mut s, Role::Tab);
+    assert!(!tabs.is_empty() && tabs.iter().all(read_only));
     s.press("Checkbox", 0);
     s.press("Switch", 0);
-    for b in of_role(&mut s, Role::CheckBox) {
+    for b in boxes.iter().filter(|b| read_only(b)) {
         s.press_at(b.bounds().center());
     }
     assert_eq!(s.local("b"), Value::Bool(true));
@@ -170,17 +198,35 @@ fn help_stands_under_the_label_and_labels_may_stand_beside() {
     let mut s = Shown::of(body(""));
     assert!(s.codes().is_empty(), "{:?}", s.codes());
     let (label, help) = (
-        part_at(&mut s, "field-label"),
-        part_at(&mut s, "field-help"),
+        part_at(&mut s, "field-label", "Select", 0),
+        part_at(&mut s, "field-help", "Select", 0),
     );
     let control = of_role(&mut s, Role::ComboBox)[0].bounds();
     assert!(label.bottom() <= help.top() && help.bottom() <= control.top());
-    let mark = part_at(&mut s, "field-mark");
+    let mark = part_at(&mut s, "field-mark", "Select", 0);
     assert!(mark.left() > label.left() && mark.top() < help.top());
     let mut s = Shown::of(body(" labels=\"beside\""));
-    let label = part_at(&mut s, "field-label");
+    let label = part_at(&mut s, "field-label", "Select", 0);
     let control = of_role(&mut s, Role::ComboBox)[0].bounds();
     assert!(label.right() <= control.left(), "{label:?} {control:?}");
+}
+
+/// Given two fields with labels, help and marks in one form, then each draws its own label,
+/// help and mark, keyed to its own node.
+fn each_field_keys_its_parts_to_its_node() {
+    let src = view(
+        "a: \"\", b: \"\"",
+        r#"<Form><TextField bind={local.a} label="A" description="First." optional /><TextField bind={local.b} label="B" description="Second." optional /></Form>"#,
+    );
+    let mut s = Shown::of(src);
+    assert!(s.codes().is_empty(), "{:?}", s.codes());
+    for part in ["field-label", "field-help", "field-mark"] {
+        let (a, b) = (
+            part_at(&mut s, part, "TextField", 0),
+            part_at(&mut s, part, "TextField", 1),
+        );
+        assert!(a.bottom() <= b.top(), "{part}: {a:?} {b:?}");
+    }
 }
 
 /// Given a vertical slider, then it stands taller than wide; given a read-only one, when
@@ -228,6 +274,10 @@ fn main() {
             (
                 "help_stands_under_the_label_and_labels_may_stand_beside",
                 help_stands_under_the_label_and_labels_may_stand_beside,
+            ),
+            (
+                "each_field_keys_its_parts_to_its_node",
+                each_field_keys_its_parts_to_its_node,
             ),
             (
                 "a_vertical_slider_stands_upright_and_a_read_only_one_stays",

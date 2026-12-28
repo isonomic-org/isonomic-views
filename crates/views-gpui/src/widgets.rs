@@ -5,7 +5,8 @@
 //! in on every render and user changes flow out through `write_bind`.
 
 use ui::{
-    AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, Window,
+    AnyElement, Context, IntoElement, ParentElement, SharedString, StatefulInteractiveElement,
+    Styled, Window,
     base::ElementExt,
     component::{
         Disableable,
@@ -176,6 +177,9 @@ impl ViewPane {
                     if let Some(name) = name {
                         e = e.accessibility_label(name);
                     }
+                    if let Some(d) = self.read_only_note(id, frame) {
+                        e = e.aria_description(d);
+                    }
                     e.into_any_element()
                 } else {
                     let mut e = Switch::new(self.eid(id, frame))
@@ -203,6 +207,7 @@ impl ViewPane {
                 let sel = values.iter().position(|v| choice::same_choice(v, &cur));
                 // A disabled control draws every segment dimmed and takes no press or key.
                 let disabled = self.flag(id, "disabled", frame);
+                let read_only = self.read_only_note(id, frame);
                 let f = frame.clone();
                 let mut bar = TabBar::new(self.eid(id, frame)).segmented();
                 if let Some(i) = sel {
@@ -212,7 +217,11 @@ impl ViewPane {
                     .children(
                         labels
                             .into_iter()
-                            .map(|l| Tab::new().label(l).disabled(disabled)),
+                            .map(|l| Tab::new().label(l).disabled(disabled))
+                            .map(|t| match read_only {
+                                Some(d) => t.aria_description(d),
+                                None => t,
+                            }),
                     )
                     .on_click(cx.listener(move |this, ix: &usize, _, cx| {
                         let (_, values) = options(&this.rt.eval(id, "options", &f));

@@ -81,11 +81,15 @@ impl ViewPane {
     }
 
     /// Where the label of field `id` stands, from the `labels` of the nearest `Field` or
-    /// `Form` that holds it (or of the `Field` itself): true for beside the control.
+    /// `Form` that holds it (or of the `Field` itself): true for beside the control. A
+    /// `Dialog`, `Sheet` or `Popover` between them ends the search, as it ends the form.
     fn label_beside(&self, id: NodeId, frame: &Frame) -> bool {
         let doc = self.rt.doc();
         let mut at = Some(id);
         while let Some(n) = at.and_then(|i| doc.node(i)) {
+            if views_runtime::OWN_SCOPE.contains(&n.tag.as_str()) {
+                return false;
+            }
             if (n.is("Field") || n.is("Form")) && self.rt.has(n.id, "labels") {
                 return match self.s(n.id, "labels", frame).as_deref() {
                     Some("beside") => true,
@@ -139,7 +143,7 @@ impl ViewPane {
         let mark = || div().text_sm().text_color(t.danger).child(MARK);
         let optional_mark = || {
             div()
-                .id(ui::ElementId::Name("field-mark".into()))
+                .id(self.eid_as("field-mark", id, frame))
                 .test_support()
                 .text_sm()
                 .text_color(t.muted_foreground)
@@ -165,7 +169,7 @@ impl ViewPane {
         let mut head = v_flex().gap_1();
         if label.is_some() || ((note.required || optional) && !beside) {
             let mut line = div()
-                .id(ui::ElementId::Name("field-label".into()))
+                .id(self.eid_as("field-label", id, frame))
                 .test_support()
                 .flex()
                 .gap_1()
@@ -188,7 +192,7 @@ impl ViewPane {
             .filter(|_| note.error.is_none())
             .map(|d| {
                 div()
-                    .id(ui::ElementId::Name("field-help".into()))
+                    .id(self.eid_as("field-help", id, frame))
                     .test_support()
                     .text_sm()
                     .text_color(t.muted_foreground)

@@ -6,7 +6,7 @@
 
 use ui::{
     AnyElement, Axis, Context, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
-    Styled, TestSupportExt,
+    StatefulInteractiveElement, Styled, TestSupportExt,
     component::{
         radio::{Radio, RadioGroup},
         rating::Rating,
@@ -55,10 +55,14 @@ impl ViewPane {
             _ => Axis::Vertical,
         };
         let muted = crate::style::tokens(cx).muted_foreground;
+        let read_only = self.read_only_note(id, frame);
         let radios = labels.into_iter().enumerate().map(|(i, l)| {
             // The group scopes each radio's ID under its own and numbers them by index; the
             // help sits under its radio, so `help` is unique within the group.
-            let r = Radio::new(ui::ElementId::from(i)).label(l);
+            let mut r = Radio::new(ui::ElementId::from(i)).label(l);
+            if let Some(d) = read_only {
+                r = r.aria_description(d);
+            }
             match helps.get(i).cloned().flatten() {
                 Some(h) => r.child(
                     div()
