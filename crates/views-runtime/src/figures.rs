@@ -77,11 +77,18 @@ pub fn format_or_text_in(v: &Value, format: Option<&str>, loc: &Locale) -> Strin
         .unwrap_or_else(|| v.to_text())
 }
 
-/// What a `Stat` shows for its value: a dash for null or empty text, else the value's text.
+/// What a `Stat` shows for its value: a dash for null or empty text, else the value's text,
+/// a number with group marks.
 pub fn stat_text(value: &Value) -> String {
+    stat_text_in(value, &Locale::english())
+}
+
+/// [`stat_text`] by the reader's locale.
+pub fn stat_text_in(value: &Value, loc: &Locale) -> String {
     match value {
         Value::Null => "\u{2013}".into(),
         Value::Str(s) if s.trim().is_empty() => "\u{2013}".into(),
+        Value::Num(n) => loc.number_full(*n),
         other => other.to_text(),
     }
 }
@@ -130,11 +137,24 @@ pub struct Delta {
 /// starts with a minus and up when it starts with a plus. A given `tone` wins. `None` when
 /// there is no change to show.
 pub fn stat_delta(delta: &Value, format: Option<&str>, tone: Option<&str>) -> Option<Delta> {
+    stat_delta_in(delta, format, tone, &Locale::english())
+}
+
+/// [`stat_delta`] by the reader's locale.
+pub fn stat_delta_in(
+    delta: &Value,
+    format: Option<&str>,
+    tone: Option<&str>,
+    loc: &Locale,
+) -> Option<Delta> {
     let (text, trend) = match delta {
         Value::Null => return None,
         Value::Num(n) if !n.is_finite() => return None,
         Value::Num(n) => {
-            let text = format_or_text(delta, format);
+            let text = match format {
+                Some(_) => format_or_text_in(delta, format, loc),
+                None => loc.number_full(*n),
+            };
             match n.partial_cmp(&0.0) {
                 Some(std::cmp::Ordering::Greater) => (format!("+{text}"), Trend::Up),
                 Some(std::cmp::Ordering::Less) => (text, Trend::Down),

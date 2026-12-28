@@ -119,6 +119,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("table.previous", "Previous page"),
     ("table.next", "Next page"),
     ("table.of", "of"),
+    ("list.cut", "Showing the first {shown} of {all}."),
     ("close", "Close"),
     ("dismiss", "Dismiss"),
     ("search", "Search"),

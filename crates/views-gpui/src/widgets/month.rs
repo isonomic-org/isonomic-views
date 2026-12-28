@@ -17,16 +17,11 @@ use ui::{
     },
     div,
 };
-use views_expr::{Value, month_text, to_civil};
+use views_expr::{Value, from_civil, month_text, to_civil};
 use views_ir::NodeId;
-use views_runtime::{Frame, month_name, month_of, year_month};
+use views_runtime::{Frame, month_name_in, month_of, year_month};
 
 use crate::{ViewPane, style};
-
-/// The months of a year as the grid names them.
-const NAMES: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
 
 /// The years a month can be written in.
 const YEARS: std::ops::RangeInclusive<i64> = 1..=9999;
@@ -96,7 +91,7 @@ impl ViewPane {
         });
         self.note(id, frame, stored.as_deref().unwrap_or_default());
         let label = match cur {
-            Some(m) => month_name(m),
+            Some(m) => month_name_in(m, &self.rt.locale()),
             None => self
                 .s(id, "placeholder", frame)
                 .unwrap_or_else(|| crate::reader::word("pick.month").to_string()),
@@ -244,15 +239,20 @@ impl ViewPane {
                     .on_click(on(MonthPart::Later)),
             );
         let mut grid = v_flex().gap_1();
-        for (row, names) in NAMES.chunks(PER_ROW).enumerate() {
+        // The months as the reader's language names them, alone (not next to a day).
+        let loc = self.rt.locale();
+        let names: Vec<String> = (1..=12)
+            .map(|m| loc.date(from_civil(2000, m, 1), "MMM"))
+            .collect();
+        for (row, names) in names.chunks(PER_ROW).enumerate() {
             let mut line = h_flex().gap_1();
             for (col, name) in names.iter().enumerate() {
                 let m = (row * PER_ROW + col) as u32 + 1;
                 let at = year * 12 + i64::from(m) - 1;
                 let mut b = Button::new(part(self, MonthPart::Month(m)))
                     .small()
-                    .label(*name)
-                    .accessibility_label(month_name(at))
+                    .label(name.clone())
+                    .accessibility_label(month_name_in(at, &loc))
                     .disabled(!inside(at))
                     .on_click(on(MonthPart::Month(m)));
                 b = if cur == Some(at) {

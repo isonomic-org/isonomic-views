@@ -68,6 +68,8 @@ pub(crate) struct Data {
     pub dates: [&'static str; 4],
     /// A day of a month without the year: `Mar 14`.
     pub month_day: &'static str,
+    /// A month of a year, as a calendar's title writes it: `March 2027`.
+    pub year_month: &'static str,
     /// Time patterns: without and with seconds.
     pub times: [&'static str; 2],
     /// Between the date and the time of a date-time.
@@ -217,6 +219,12 @@ impl Locale {
     /// A day of the month without its year, as a chart's axis writes it: `Mar 14`.
     pub fn month_day(&self, day: i64) -> String {
         self.date(day, self.d.month_day)
+    }
+
+    /// The month `m` (1 to 12) of year `y`, as a calendar's title writes it: `March 2027`,
+    /// `2027年3月`.
+    pub fn year_month(&self, y: i64, m: u32) -> String {
+        self.date(crate::date::from_civil(y, m, 1), self.d.year_month)
     }
 
     /// The pattern of a date style, if `name` is one.

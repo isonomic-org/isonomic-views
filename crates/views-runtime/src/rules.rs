@@ -158,6 +158,12 @@ pub fn month_name(months: i64) -> String {
     format_date(from_civil(y, m, 1), "MMMM yyyy")
 }
 
+/// [`month_name`] by the reader's locale: "März 2027", "2027年3月".
+pub fn month_name_in(months: i64, loc: &views_expr::Locale) -> String {
+    let (y, m) = year_month(months);
+    loc.year_month(y, m)
+}
+
 impl Problem {
     /// The line shown under the field.
     pub fn text(&self) -> String {

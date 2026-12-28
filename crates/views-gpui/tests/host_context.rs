@@ -110,6 +110,29 @@ fn the_look_the_host_asks_for_is_shown_and_read() {
     assert_eq!(s.lines(), ["light fr"]);
 }
 
+/// Given a German reader, when a Stat shows a number and a list is cut at the list limit,
+/// then the numbers take German marks and the line under the list says the host's word.
+fn stats_and_a_cut_list_follow_the_readers_locale() {
+    let ctx = HostContext::default()
+        .with_locale("de-DE")
+        .with_word("list.cut", "Die ersten {shown} von {all}.");
+    let src = r#"<View version="0.1"><Stat label="Summe" value={1234.5} />
+<For each={data.rows} as="i"><Text>{i}</Text></For></View>"#;
+    let rows = Value::list((0..2500).map(|i| Value::Num(f64::from(i))).collect());
+    let mut s = Shown::open(
+        src,
+        std::rc::Rc::new(
+            FixtureHost::default()
+                .with_context(ctx)
+                .with_data("rows", rows),
+        ),
+        Limits::default().with_max_list(1000),
+        900.0,
+    );
+    assert_eq!(s.shown("Stat", 0), "1.234,5");
+    assert_eq!(s.shown("For", 0), "Die ersten 1.000 von 2.500.");
+}
+
 fn main() {
     runner::run(
         "host_context",
@@ -121,6 +144,10 @@ fn main() {
             (
                 "table_cells_follow_the_readers_locale_and_currency",
                 table_cells_follow_the_readers_locale_and_currency,
+            ),
+            (
+                "stats_and_a_cut_list_follow_the_readers_locale",
+                stats_and_a_cut_list_follow_the_readers_locale,
             ),
             (
                 "the_look_the_host_asks_for_is_shown_and_read",

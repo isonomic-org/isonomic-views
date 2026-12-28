@@ -98,6 +98,7 @@ pub(crate) const RU: Data = Data {
         "EEEE, d MMMM yyyy 'г'.",
     ],
     month_day: "d MMM",
+    year_month: "MMMM yyyy 'г'.",
     times: ["HH:mm", "HH:mm:ss"],
     relative: Words {
         past: "{} назад",
@@ -177,6 +178,7 @@ pub(crate) const JA: Data = Data {
         "yyyy年M月d日EEEE",
     ],
     month_day: "M月d日",
+    year_month: "yyyy年M月",
     times: ["H:mm", "H:mm:ss"],
     at: " ",
     relative: Words {
@@ -208,6 +210,7 @@ pub(crate) const ZH: Data = Data {
         "yyyy年M月d日EEEE",
     ],
     month_day: "M月d日",
+    year_month: "yyyy年M月",
     times: ["HH:mm", "HH:mm:ss"],
     at: " ",
     relative: Words {
@@ -238,6 +241,7 @@ pub(crate) const KO: Data = Data {
         "yyyy년 M월 d일 EEEE",
     ],
     month_day: "MMM d일",
+    year_month: "yyyy년 M월",
     times: ["a h:mm", "a h:mm:ss"],
     at: " ",
     relative: Words {

@@ -41,6 +41,7 @@ pub(crate) const EN: Data = Data {
         "EEEE, MMMM d, yyyy",
     ],
     month_day: "MMM d",
+    year_month: "MMMM yyyy",
     times: ["h:mm a", "h:mm:ss a"],
     at: ", ",
     relative: Words {
@@ -277,6 +278,7 @@ pub(crate) const ES: Data = Data {
         "EEEE, d 'de' MMMM 'de' yyyy",
     ],
     month_day: "d MMM",
+    year_month: "MMMM 'de' yyyy",
     times: ["H:mm", "H:mm:ss"],
     relative: Words {
         past: "hace {}",
@@ -383,6 +385,7 @@ pub(crate) const PT: Data = Data {
         "EEEE, d 'de' MMMM 'de' yyyy",
     ],
     month_day: "d 'de' MMM",
+    year_month: "MMMM 'de' yyyy",
     times: ["HH:mm", "HH:mm:ss"],
     relative: Words {
         past: "há {}",

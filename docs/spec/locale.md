@@ -111,9 +111,15 @@ Every format writes a missing value (null, and NaN for numbers) as an em dash: `
 
 The renderer's own words (the empty states of a table and a chart, page buttons, the pickers'
 prompts, Close, Dismiss, Search, Clear, OK and Cancel of a question, the notice of a view cut
-short) come from `HostContext::words` by the keys in `views_runtime::WORDS`, each with its
-English text; a key the host leaves out or blank is English. A view's own text, such as a
-table's `empty`, wins over them.
+short, the line under a list cut at the list limit) come from `HostContext::words` by the keys
+in `views_runtime::WORDS`, each with its English text; a key the host leaves out or blank is
+English. `list.cut` holds `{shown}` and `{all}`, which are written as numbers of the locale. A
+view's own text, such as a table's `empty`, wins over them.
+
+A `Stat`'s value and change, a calendar's title, weekdays and the days it reads out, and a
+month picker's months follow the locale too. Not yet in the reader's language: a field's
+messages other than a required field's (`Use at least 3 characters.`, and the month in a
+month field's message), a calendar's step buttons and its count of a day's events.
 
 ## Accessibility
 
