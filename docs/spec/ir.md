@@ -166,6 +166,9 @@ the limit: the rest of the stream is dropped (counted by `dropped()`), later chu
 patches, and the map says `limit-source` as a build of the whole stream would.
 `apply_edits` after a cut edits the text that was kept and keeps the cut, its `limit-source`
 now running from the new end of the source; `replace_source` ends the cut.
+`apply_edits_prefix(source, edits)` matches edits as `apply_edits` does but applies them only
+as far as each matches once, answering the text and how many applied: a live preview of
+edits that are still arriving.
 
 ## Diagnostics
 

@@ -5,6 +5,27 @@ workspace shares one version.
 
 ## Unreleased
 
+- Producing views from a model: `views_artifacts::ViewProducer` gives the tool definitions as
+  JSON, the system-prompt text with the long or short authoring guide for the tier
+  (`Guide::Full`, `Short`, `Fit(bytes)`; corpus examples built in as `GUIDE_EXAMPLE_SOURCES`),
+  and `handle(store, name, input_json)` from JSON text to the result's JSON text
+  (`docs/producing-views.md`).
+- Streamed tool input: `ViewProducer::begin` gives a `ToolStream` that takes a call's raw JSON
+  argument fragments cut anywhere (`push`), with the source text each one completed
+  (`Progress`), and `preview` draws the call so far: a new view's title and source, or an
+  update's edits applied to the stored version as far as they apply (`Progress::id` says when
+  an update's view is known). `finish` runs the call; `cancel(store, call, why)` stores nothing
+  and answers `error: "cancelled"` with a message for the reason (`Cancel::Stopped`, `Broken`,
+  `TimedOut`). A call refused at finish draws as a cancelled one, with `Preview::error`.
+- Tool input is read strictly: an object that names a key twice is `invalid_input` with the
+  key's path in `field` (at most 200 bytes), so a preview never shows another value than the one stored. An input
+  over six bytes per byte of the source limit (twice for `view_update`) plus 64 KiB is
+  `invalid_input`; a streamed call keeps at most that, keeps nothing after the closing brace,
+  and reads deep nesting and long keys in bounded memory. Source past the limit sets
+  `Progress::cut` and `Preview::cut`, and nothing of that text after the cut is shown; an
+  update preview longer than the source limit is cut there with `Preview::cut`.
+- `views_ir::apply_edits_prefix(source, edits)` applies edits as far as each matches exactly
+  once, as `Artifact::apply_edits` matches them, and says how many applied.
 - Actions: `increment(path, by?)` counts a number up or down (null counts as 0),
   `insertAt(path, index, item)` puts an item into a list before a position, and
   `if(cond, then, else?)` runs one action or a list of them in its place, so the actions after
