@@ -83,7 +83,7 @@ pub const CODES: &[(&str, &str)] = &[
     ),
     (
         "icon-button-without-label",
-        "a button that shows only an icon and has no name; add a word or a Tooltip",
+        "a button that shows only an icon and has no name; give it a label, a word or a Tooltip",
     ),
     (
         "ignored-prop",

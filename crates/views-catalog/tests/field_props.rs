@@ -37,6 +37,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "trailingIcon",
             "type",
             "variant",
+            "label",
         ],
     ),
     (
@@ -60,6 +61,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "readOnly",
             "required",
             "type",
+            "optional",
         ],
     ),
     (
@@ -83,6 +85,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "readOnly",
             "required",
             "rows",
+            "optional",
         ],
     ),
     (
@@ -106,6 +109,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "required",
             "step",
             "suffix",
+            "optional",
         ],
     ),
     (
@@ -121,6 +125,8 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "label",
             "onChange",
             "required",
+            "optional",
+            "readOnly",
         ],
     ),
     (
@@ -135,6 +141,8 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "label",
             "onChange",
             "required",
+            "optional",
+            "readOnly",
         ],
     ),
     (
@@ -152,6 +160,8 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "range",
             "showValue",
             "step",
+            "readOnly",
+            "vertical",
         ],
     ),
     (
@@ -169,6 +179,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "placeholder",
             "readOnly",
             "required",
+            "optional",
         ],
     ),
     (
@@ -184,6 +195,8 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "onChange",
             "options",
             "required",
+            "optional",
+            "readOnly",
         ],
     ),
     (
@@ -200,6 +213,7 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "placeholder",
             "readOnly",
             "required",
+            "optional",
         ],
     ),
     (
@@ -216,6 +230,8 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "onChange",
             "options",
             "required",
+            "optional",
+            "readOnly",
         ],
     ),
     (
@@ -231,6 +247,8 @@ const PROPS: &[(&str, &str, &[&str])] = &[
             "max",
             "onChange",
             "required",
+            "optional",
+            "readOnly",
         ],
     ),
 ];

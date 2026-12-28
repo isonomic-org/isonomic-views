@@ -214,8 +214,7 @@ pub const SLIDER: Component = Component {
         p(
             "vertical",
             Bool,
-            "Stand the track upright, lowest value at the bottom, at a fixed height, with the \
-             value under it; Up and Right raise it.",
+            "Stand the track upright, the value under it.",
         ),
         DISABLED,
         READ_ONLY,

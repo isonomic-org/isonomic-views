@@ -48,9 +48,7 @@ pub const CHECKBOX_GROUP: Component = Component {
     role: "group",
     children: Children::None,
     parent: None,
-    doc: "Pick any number of a few options, each a checkbox with its label: the bound list \
-          holds the values of the ticked ones, in the order of the options. A bound value that \
-          is not a list ticks none, and the first press stores a list.",
+    doc: "Tick any of a few options; the bound list holds the ticked values.",
     props: &[
         p(
             "bind",
@@ -68,7 +66,7 @@ pub const CHECKBOX_GROUP: Component = Component {
         p(
             "required",
             Bool,
-            "At least one must be ticked before a Form submits; a mark follows the label.",
+            "A Form needs one ticked; a mark follows the label.",
         ),
         OPTIONAL,
         ERROR,

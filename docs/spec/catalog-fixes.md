@@ -47,11 +47,11 @@ view streams the parser already closes what is open and holds back what is cut o
 
 ## Content rules
 
-Warnings, so the view is still drawn; each says what a screen reader would read without the
-fix:
+Each says what a screen reader would read without the fix. The first is an error; the others
+are warnings, so the view is still drawn:
 
-- `icon-button-without-label`: a `Button` with an `icon` and no text or formula inside it, not
-  inside a `Tooltip` (whose text names it).
+- `icon-button-without-label`: a `Button` with an `icon`, no `label` and no text or formula
+  inside it, not inside a `Tooltip` (whose text names it).
 - `heading-skip`: a heading more than one level below the heading before it, in document order
   through `If` and `For`. A level from a formula is not known, so the next heading is not
   compared with it; the first heading may have any level.

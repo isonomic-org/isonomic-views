@@ -187,8 +187,7 @@ pub const MENU_GROUP: Component = Component {
         "For",
     ]),
     parent: Some("Menu"),
-    doc: "Items of a Menu or ContextMenu gathered under a heading: the label is drawn above \
-          them, cannot be chosen, and names the group for assistive technology.",
+    doc: "Items of a menu under a heading.",
     props: &[p("label", Text, "The heading of the group.").required()],
     example: "<MenuGroup label=\"Sort by\"><MenuRadio bind={local.sort} options={[\"Name\", \"Date\"]} /></MenuGroup>",
 };

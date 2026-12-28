@@ -13,13 +13,12 @@ pub const BUTTON: Component = Component {
     role: "button",
     children: Children::Styled,
     parent: None,
-    doc: "A button. Its text is the label. A button with only an icon needs `label`, or a \
-          Tooltip around it, to have a name.",
+    doc: "A button. Its text is the label.",
     props: &[
         p(
             "variant",
             Enum(&["primary", "secondary", "outline", "ghost", "danger", "link"]),
-            "Look (default secondary); link draws it as a link but it stays a button.",
+            "Look (default secondary).",
         ),
         p("size", SIZE3, "Size."),
         p("icon", Icon, "Leading icon."),
@@ -31,8 +30,7 @@ pub const BUTTON: Component = Component {
         p(
             "label",
             Text,
-            "The name assistive technology reads, in place of the text: required for a \
-             button with only an icon.",
+            "Name read out in place of the text; needed with only an icon.",
         ),
         p(
             "loading",
@@ -59,8 +57,7 @@ pub const BUTTON_GROUP: Component = Component {
     role: "group",
     children: Children::Only(&["Button", "Menu", "SplitButton", "If", "Else", "For"]),
     parent: None,
-    doc: "Related buttons side by side, read as one group named by its label. Each button \
-          keeps its own action; a Menu or SplitButton in it stands with the buttons.",
+    doc: "Related buttons side by side, read as one group named by its label.",
     props: &[LABEL, DISABLED],
     example: "<ButtonGroup label=\"Text style\"><Button icon=\"text-bold\" label=\"Bold\" onClick={toggle(local.bold)} /><Button icon=\"text-italic\" label=\"Italic\" onClick={toggle(local.italic)} /></ButtonGroup>",
 };
@@ -71,9 +68,8 @@ pub const SPLIT_BUTTON: Component = Component {
     role: "group",
     children: Children::Only(&["Button", "Menu"]),
     parent: None,
-    doc: "A button with a menu of related actions attached: one Button, the main action, then \
-          one Menu, opened from a caret beside the button. The Menu's label names the caret \
-          and is not drawn. A variant or size on the Button is the caret's too.",
+    doc: "One Button, the main action, then one Menu of related actions, opened from a \
+          caret named by the Menu's label.",
     props: &[DISABLED],
-    example: "<SplitButton><Button variant=\"primary\" onClick={call(\"save\")}>Save</Button><Menu label=\"More ways to save\"><MenuItem label=\"Save as draft\" onClick={call(\"draft\")} /></Menu></SplitButton>",
+    example: "<SplitButton><Button onClick={call(\"save\")}>Save</Button><Menu label=\"More\"><MenuItem label=\"Draft\" onClick={call(\"draft\")} /></Menu></SplitButton>",
 };

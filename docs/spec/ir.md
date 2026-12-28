@@ -218,7 +218,7 @@ guide list all of them.
 | `gate-component` | a component that approves, permits or confirms for a person; no view may draw a gate |
 | `heading-skip` | a heading more than one level below the heading before it |
 | `host-denied` | the host refused or failed a request for data, an image, a slot or a call |
-| `icon-button-without-label` | a button that shows only an icon and has no name; add a word or a Tooltip |
+| `icon-button-without-label` | a button that shows only an icon and has no name; give it a label, a word or a Tooltip |
 | `ignored-prop` | a prop or class word with no effect, as a child or another prop takes its place; it is ignored |
 | `invalid-child` | a child its parent does not accept |
 | `limit` | more of something than the runtime allows, such as timers; the rest does not run |

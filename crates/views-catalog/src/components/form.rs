@@ -6,16 +6,11 @@
 use super::layout_text::{DESCRIPTION, ERROR, LABEL, ON_ERROR, ON_SUCCESS, OPTIONAL, REQUIRED, p};
 use crate::{Category as C, Children, Component, Prop, Type::*};
 
-const GROUP_DISABLED: Prop = p(
-    "disabled",
-    Bool,
-    "Disables every control inside, whatever their own disabled says.",
-);
+const GROUP_DISABLED: Prop = p("disabled", Bool, "Disables every control inside.");
 const LABELS: Prop = p(
     "labels",
     Enum(&["above", "beside", "auto"]),
-    "Where the labels of the fields inside stand: above the control (default), beside it, \
-     or auto, beside it while the pane is md wide or wider and above it when narrower.",
+    "Field labels above (default), beside, or auto: beside from md width.",
 );
 
 pub const FORM: Component = Component {

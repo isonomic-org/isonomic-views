@@ -5,6 +5,25 @@ workspace shares one version.
 
 ## Unreleased
 
+- Menus: `MenuGroup` gathers items of a `Menu` or `ContextMenu` under a heading, read as a
+  group named by it; the keys pass over the heading.
+- Buttons: `variant="link"` (still a button for assistive technology), `label` as the
+  accessible name of an icon-only button, `ButtonGroup` for related buttons in a named group,
+  and `SplitButton`, a `Button` with its `Menu` opened from a caret. An icon-only button with no
+  name is now an `icon-button-without-label` error, not a warning.
+- `CheckboxGroup` binds the list of the ticked options' values; a required one needs one
+  ticked.
+- `Slider` takes `vertical`.
+- Fields: the help stands under the label, `optional` draws a mark, and `labels` on a `Form` or
+  `Field` puts the labels beside the controls, always or from the `md` width. The help or the
+  error describes a text or number field and a named group for assistive technology.
+- `readOnly` on `Checkbox`, `Switch`, `Slider`, `SegmentedControl`, `RadioGroup`, `Rating`,
+  `Toggle`, `ToggleGroup`, `MonthPicker`, `TagInput`, `ColorPicker`, `CodeInput`, `FileInput`
+  and `CheckboxGroup`: the runtime refuses writes through the bind of a read-only control and
+  runs no `onChange` (`Runtime::read_only`); the pickers show their value as selectable text.
+- `disabled` on `Field`, `Form`, `ButtonGroup` and `SplitButton` disables every control inside
+  (`Runtime::disabled`).
+
 - Actions: `increment(path, by?)` counts a number up or down (null counts as 0),
   `insertAt(path, index, item)` puts an item into a list before a position, and
   `if(cond, then, else?)` runs one action or a list of them in its place, so the actions after
