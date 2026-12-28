@@ -84,12 +84,13 @@ pub fn file_name(name: &str) -> String {
 impl Runtime {
     /// The copy button of a code block in node `id` (a `Code`, or a code block in a
     /// `Markdown` body) was pressed: `text` is put on the clipboard through the host exactly as
-    /// the action `copy(text)` in an `onClick` would, with the same effects and warnings.
-    pub fn copy_pressed(&self, id: views_ir::NodeId, text: &str) -> Vec<Effect> {
+    /// the action `copy(text)` in an `onClick` would, with the same effects and warnings, in
+    /// the instance `frame` of the node that was pressed.
+    pub fn copy_pressed(&self, id: views_ir::NodeId, frame: &Frame, text: &str) -> Vec<Effect> {
         let _by = self.started(false);
         let _act = self.acting(Some("onClick"));
         let call = Expr::Call("copy".into(), vec![Expr::Lit(Value::Str(text.into()))]);
-        self.run_list(id, "onClick", &Frame::root(), &Value::Null, &[call])
+        self.run_list(id, "onClick", frame, &Value::Null, &[call])
     }
 
     /// Whether the list now running was started by a press of the reader.

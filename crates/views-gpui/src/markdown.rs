@@ -9,9 +9,10 @@
 //! is drawn exactly as written; the text view gets the pictures it draws from the pane, which
 //! hands it only bytes the host gave, so a refused picture is not loaded and nothing in a body
 //! is ever fetched. A refused picture written in Markdown shows its alt text, in muted type,
-//! where the picture would be. HTML in a body is never read as markup: each tag, block or
-//! inline, is shown as the text it is written as, so no `<img>`, `<script>` or other element in
-//! it is drawn or run. Every code block is drawn by the same renderer as `Code`
+//! where the picture would be. HTML in a body is never read as markup: a block of HTML is shown
+//! whole as the text it is written as, and so is each tag inside a sentence, so no `<img>`,
+//! `<script>` or other element in it is drawn or run. When a tag can't be told apart from the
+//! text around it, the whole body is shown as plain text. Every code block is drawn by the same renderer as `Code`
 //! (`code_block.rs`). While the body streams in it is drawn settled
 //! ([`settle`](views_runtime::markdown::settle)).
 
@@ -39,9 +40,10 @@ use views_runtime::Frame;
 pub(crate) use scan::Picture;
 use scan::{html_as_text, pictures};
 
-/// A Markdown body as last read: the body, the body as the text view reads it (its HTML made
-/// text) and the pictures that names.
-pub(crate) type ReadBody = (String, SharedString, Arc<[Picture]>);
+/// A Markdown body as last read: the body; the body as the text view reads it (its HTML made
+/// text), or `None` when it is shown as plain text; the pictures that names; and where each
+/// of its code blocks starts.
+pub(crate) type ReadBody = (String, Option<SharedString>, Arc<[Picture]>, Arc<[usize]>);
 
 use crate::{
     ViewPane,
@@ -153,14 +155,26 @@ impl ViewPane {
         let complete = self.rt.doc().node(id).is_none_or(|n| n.complete);
         let t = views_runtime::markdown::settle(&self.rt.text_raw(id, frame), complete);
         let key = self.key(id, frame);
-        let (view_src, pics) = match self.markdown.get(&key) {
-            Some((src, view, pics)) if *src == t => (view.clone(), pics.clone()),
-            _ => {
-                let view: SharedString = html_as_text(&t).into();
-                let pics: Arc<[Picture]> = pictures(&view).into();
-                (self.markdown).insert(key, (t.clone(), view.clone(), pics.clone()));
-                (view, pics)
+        let (view_src, pics, fence_at) = match self.markdown.get(&key) {
+            Some((src, view, pics, fences)) if *src == t => {
+                (view.clone(), pics.clone(), fences.clone())
             }
+            _ => {
+                let view: Option<SharedString> = html_as_text(&t).map(Into::into);
+                let (pics, fences) = view.as_deref().map(pictures).unwrap_or_default();
+                let (pics, fences): (Arc<[Picture]>, Arc<[usize]>) = (pics.into(), fences.into());
+                let read = (t.clone(), view.clone(), pics.clone(), fences.clone());
+                self.markdown.insert(key, read);
+                (view, pics, fences)
+            }
+        };
+        // HTML the escaping could not settle: the whole body is shown as the text it is.
+        let Some(view_src) = view_src else {
+            self.note(id, frame, &t);
+            let el = self.text_el(id, frame, 0, t, cx);
+            return self
+                .classed(div().w_full().child(el), class, cx)
+                .into_any_element();
         };
         let names: Vec<String> = pics.iter().map(|p| p.name.clone()).collect();
         let granted: Vec<_> = self
@@ -188,6 +202,7 @@ impl ViewPane {
         starts.hash(&mut revision);
         let pane = cx.entity().downgrade();
         let fences = self.eid_as("fence", id, frame);
+        let f = frame.clone();
         let extensions = MarkdownExtensions::default()
             .plugin(Refused {
                 at: Arc::new(held_back),
@@ -204,12 +219,17 @@ impl ViewPane {
             .code_fence_renderer(move |fence, window, cx| {
                 let spec = CodeSpec {
                     code: fence.code.clone(),
-                    lang: fence.lang.as_ref().map(|l| l.to_string()),
+                    lang: fence.lang.as_ref().map(|l| l.trim().to_string()),
                     numbers: false,
                     wrap: false,
                 };
-                let eid = ElementId::NamedInteger(fences.to_string().into(), fence.offset as u64);
-                code_block(eid, spec, copier(pane.clone(), id), window, cx)
+                // Keyed by its place among the body's code blocks, so an edit above it keeps
+                // the reader's choices with it.
+                let nth = fence_at
+                    .binary_search(&fence.offset)
+                    .unwrap_or(fence.offset);
+                let eid = ElementId::NamedInteger(fences.to_string().into(), nth as u64);
+                code_block(eid, spec, copier(pane.clone(), id, f.clone()), window, cx)
             })
             .parser_revision(revision.finish());
         let pane = cx.entity().downgrade();

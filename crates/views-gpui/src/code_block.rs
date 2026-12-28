@@ -92,6 +92,11 @@ fn wrap_words(wrap: bool) -> &'static str {
 #[derive(Default)]
 struct Wrapped(Option<bool>);
 
+/// The code as last drawn, kept with its element so a frame that changes nothing does not
+/// copy or count it again: the code as given, as drawn, and its number of lines.
+#[derive(Default)]
+struct Drawn(SharedString, SharedString, usize);
+
 /// A block of code, drawn the same way wherever it is: in a `Code`, or in a Markdown body.
 pub(crate) fn code_block(
     eid: ElementId,
@@ -100,10 +105,19 @@ pub(crate) fn code_block(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let lang = spec.lang.clone().filter(|l| !l.trim().is_empty());
+    let lang = (spec.lang.as_deref())
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(str::to_string);
     let name = code_name(lang.as_deref());
-    let body = shown(&spec.code);
-    let lines = body.lines().count();
+    let drawn = window.use_keyed_state((eid.clone(), "drawn"), cx, |_, _| Drawn::default());
+    if drawn.read(cx).0 != spec.code || drawn.read(cx).1.is_empty() {
+        let body: SharedString = shown(&spec.code).into();
+        let lines = body.lines().count();
+        let code = spec.code.clone();
+        drawn.update(cx, |d, _| *d = Drawn(code, body, lines));
+    }
+    let (body, lines) = (drawn.read(cx).1.clone(), drawn.read(cx).2);
     let choice = window.use_keyed_state((eid.clone(), "wrap"), cx, |_, _| Wrapped::default());
     let wrap = choice.read(cx).0.unwrap_or(spec.wrap);
     let mut block = CodeBlock::new((eid.clone(), "block"), body)
@@ -129,8 +143,10 @@ pub(crate) fn code_block(
                 .small()
                 .icon(wrap_icon)
                 .selected(wrap)
+                .toggled(wrap)
                 .accessibility_label(wrap_words(wrap))
                 .on_click(move |_, _, cx| {
+                    cx.stop_propagation();
                     choice.update(cx, |c, cx| {
                         c.0 = Some(!wrap);
                         cx.notify();
@@ -161,12 +177,12 @@ pub(crate) fn code_block(
         .into_any_element()
 }
 
-/// What the copy button of a code block in node `id` does: ask the runtime, which asks the
-/// host.
-pub(crate) fn copier(pane: WeakEntity<ViewPane>, id: NodeId) -> CopyFn {
+/// What the copy button of a code block in instance `frame` of node `id` does: ask the
+/// runtime, which asks the host.
+pub(crate) fn copier(pane: WeakEntity<ViewPane>, id: NodeId, frame: Frame) -> CopyFn {
     Rc::new(move |text, _, cx| {
         let _ = pane.update(cx, |pane, cx| {
-            let effects = pane.rt.copy_pressed(id, &text);
+            let effects = pane.rt.copy_pressed(id, &frame, &text);
             pane.took(effects, cx);
             cx.notify();
         });
@@ -191,7 +207,7 @@ impl ViewPane {
             numbers: self.flag(id, "lineNumbers", frame),
             wrap: self.flag(id, "wrap", frame),
         };
-        let copy = copier(cx.entity().downgrade(), id);
+        let copy = copier(cx.entity().downgrade(), id, frame.clone());
         let el = code_block(self.eid(id, frame), spec, copy, window, cx);
         self.classed(div().w_full().child(el), class, cx)
             .into_any_element()
