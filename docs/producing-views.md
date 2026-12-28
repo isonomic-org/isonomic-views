@@ -43,9 +43,9 @@ Use this instead of `handle` to give the reader a live preview.
 | Provider event | Call | Then |
 | --- | --- | --- |
 | a tool call starts, with its name | `views.begin(name)` | `None`: not a view tool, run it as usual. `Some(call)`: keep `call` by the call's id and open a preview in the chat app. |
-| a piece of the call's JSON input | `call.push(delta)` | a `Progress`: for `view_create`, send `progress.appended` to the preview to append; when `progress.title` or `progress.edits` is set, send `views.preview(&store, &call)` (title, or source to set). |
-| the call's input is complete | `views.finish(&mut store, &mut call)` | a `ToolResult`: `to_json()` goes to the model; `id` and `version` go to the chat app. |
-| the reply was stopped, the stream broke or the call timed out | `views.cancel(&store, &mut call)` | a `ToolResult` with `error: "cancelled"`: it goes to the model if the conversation goes on; tell the chat app the call was cancelled. |
+| a piece of the call's JSON input | `call.push(delta)` | a `Progress`: for `view_create`, send `progress.appended` to the preview to append; when `progress.title`, `progress.id` or `progress.edits` is set, send `views.preview(&store, &mut call)` (title, the view to preview on, or source to set); when `progress.cut` is set, tell the app the preview stops there. |
+| the call's input is complete | `views.finish(&mut store, &mut call)` | a `ToolResult`: `to_json()` goes to the model; `id` and `version` go to the chat app, or, when it stored nothing, the call was refused. |
+| the person stopped the reply, the stream broke or the call timed out | `views.cancel(&store, &mut call, why)`, `why` being `Cancel::Stopped`, `Broken` or `TimedOut` | a `ToolResult` with `error: "cancelled"` and a message that says why: it goes to the model if the conversation goes on (after a break or a timeout it may write the call again); tell the chat app the call was cancelled. |
 
 - Deltas are the provider's raw argument fragments, in order, cut anywhere (inside an escape
   or a character pair too). `push` never fails: a fragment that is not yet valid JSON shows
@@ -53,11 +53,18 @@ Use this instead of `handle` to give the reader a live preview.
 - `progress.appended` only ever grows the source, so the chat app passes it to
   `ViewPane::append` (or `Artifact::append`). Every prefix draws; node ids stay stable.
 - An update's preview is the newest stored version with the edits read so far applied in
-  order, the replacement being written included, stopping before an edit that does not apply
-  yet. The chat app passes `preview.source` to `ViewPane::set_source`; untouched nodes keep
-  their state.
-- `views.preview(&store, &call)` is the whole picture at any time: `state` (`streaming`,
-  `finished`, `cancelled`), `id` and `version` when known, `title`, `source`.
+  order, the replacement being written included once it has begun, stopping before an edit
+  that does not apply yet. Each whole edit is applied once, so a preview per delta costs one
+  pass over the source. The chat app passes `preview.source` to the view's own
+  `ViewPane::set_source`; untouched nodes keep their state.
+- `views.preview(&store, &mut call)` is the whole picture at any time: `state` (`streaming`,
+  `finished`, `cancelled`), `id` and `version` when known, `title`, `source`, `cut`, and
+  `error` once the call stored nothing. While streaming, `title` is the first line, cut at 120
+  characters; finishing refuses a longer title or one with more lines.
+- Memory stays bounded whatever the model sends: the source and each edit are kept up to the
+  source limit (`cut` says when more came), the raw input up to six bytes per byte of it (twice
+  for an update) plus 64 KiB, and text after the input's closing brace is dropped. Each case is
+  refused at finish.
 - `finish` runs the call on everything received, as `handle` does. Input that never became
   whole JSON stores nothing and answers `invalid_input`. Calling `finish` or `cancel` again
   answers the same result and runs nothing; later deltas are ignored.
@@ -67,19 +74,28 @@ Use this instead of `handle` to give the reader a live preview.
 A cancelled call stores nothing. A `view_create` preview goes away (`preview.source` is
 empty). A `view_update` preview goes back to the newest stored version, which is unchanged;
 its result names the view and that version. The model's result is
-`{ "ok": false, "error": "cancelled", "message": … }`.
+`{ "ok": false, "error": "cancelled", "message": … }`; the message says whether the person
+stopped it or it broke off or timed out.
+
+A call that finishes but stores nothing (`invalid_input`, such as a key named twice or a
+source over the limit, `too_many_views`, `conflict`, an edit that does not apply, …) is drawn
+the same way: `preview.error` names the reason, a create's source is empty and an update shows
+its newest stored version. The model gets the error and can try again.
 
 ## What the chat app needs to hear
 
 One message per event, in order, tagged with the tool call's id:
 
-1. **Preview opened**: the tool name, and for an update the view's id once `preview.id` is set.
+1. **Preview opened**: the tool name, and for an update the view's id once `preview.id` is set
+   (`progress.id`).
 2. **Preview changed**: `appended` text (create) or the whole `preview.source` (update), and
-   the `title` when it changed.
+   the `title` when it changed; `cut` once the input passed a limit.
 3. **Stored**: the result's `id` and `version`. The app reads that version from the store, draws
    it with `ConversationHost::show` and `set_source`, and drops the preview.
 4. **Cancelled**: the app removes a create's preview and shows an update's view at its stored
    version.
+5. **Refused**: the call finished and stored nothing (`preview.error`). The app does what it
+   does for Cancelled; the model gets the error.
 
 Store and chat app may live in different processes: then the stored version travels with
 message 3 (`store.get(id, version)` gives title and source).

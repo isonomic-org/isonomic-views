@@ -355,9 +355,14 @@ the messages it sends here are in [producing-views.md](producing-views.md).
 
 The app's part, per tool call:
 
-- **Preview opened**: make a `ViewPane` from `""` (section 2).
-- **Preview changed**: `append(appended, cx)` for a new view; `set_source(source, cx)` for an
-  update (section 3). Every prefix draws and node ids stay stable.
+- **Preview opened**: for a new view, make a `ViewPane` from `""` (section 2). For an update,
+  preview on the view's existing pane once its id is known, so the person's local and shared
+  values stay.
+- **Preview changed**: `append(appended, cx)` for a new view; `set_source(source, cx)` on the
+  view's pane for an update (section 3). Every prefix draws and node ids stay stable. An
+  update's preview can add new state fields to the live pane (artifact-contract.md,
+  `view_update`); a cancel or refusal does not take them away.
 - **Stored**: read the version from the store, `set_source` it and `show` it on the
   `ConversationHost`; the view now answers presses.
-- **Cancelled**: remove a new view's pane; set an updated view back to its stored version.
+- **Cancelled** or **Refused** (finished, stored nothing): remove a new view's pane; set an
+  updated view back to its stored version.
