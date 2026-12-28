@@ -6,7 +6,9 @@
 use std::collections::BTreeSet;
 
 use serde_json::Value;
-use views_catalog::{COMPONENTS, Children, INLINE_TAGS, Type, UNIVERSAL, check, json_schema};
+use views_catalog::{
+    COMPONENTS, Children, INLINE_ATOMS, INLINE_TAGS, Type, UNIVERSAL, check, json_schema,
+};
 use views_ir::Severity;
 
 /// A view that trips most checks at once, with text outside the ASCII range.
@@ -292,7 +294,9 @@ fn the_schema_is_closed_and_follows_each_prop() {
             .map(|v| v["$ref"].as_str().unwrap().replace("#/$defs/", ""))
             .collect()
     };
-    let mut inline: Vec<String> = INLINE_TAGS.iter().map(|t| t.to_string()).collect();
+    let mut inline: Vec<String> = (INLINE_TAGS.iter().chain(INLINE_ATOMS))
+        .map(|t| t.to_string())
+        .collect();
     inline.extend(["text".to_string(), "expr".to_string()]);
     assert_eq!(names("inline"), inline);
     let child = names("child");

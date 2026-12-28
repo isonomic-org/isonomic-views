@@ -17,7 +17,7 @@ use views_expr::Value;
 use views_ir::NodeId;
 use views_runtime::{Frame, Run, RunStyle};
 
-use crate::{ViewPane, pane::StateKey, style};
+use crate::{ViewPane, math, pane::StateKey, style};
 
 /// A link inside one rendered paragraph: the paragraph's instance and the `Link` node.
 pub(crate) type LinkAt = (StateKey, NodeId);
@@ -76,19 +76,48 @@ impl ViewPane {
             let plain = self.text_el(id, frame, 0, text.clone(), cx);
             return (text, plain);
         }
+        let (runs, formulas) = self.formulas_in(frame, runs, cx);
         let (shared, styled, links) = self.styled_runs(id, frame, &runs, own, links, cx);
+        let layout = styled.layout().clone();
+        let ink = style::tokens(cx).foreground;
         if links.is_empty() {
             let el = self.styled_el(id, frame, 0, shared, styled, vec![], cx);
-            return (text, el);
+            return (text, math::with_formulas(el, layout, formulas, ink));
         }
-        let layout = styled.layout().clone();
         let ranges = links.iter().map(|l| l.0.clone()).collect();
         let key = self.key(id, frame);
         self.sel.next_links = (links.iter())
             .map(|(r, l)| (r.clone(), self.link_focus(&key, *l, cx)))
             .collect();
         let body = self.styled_el(id, frame, 0, shared, styled, ranges, cx);
-        (text, self.linked(id, frame, body, layout, links, cx))
+        let body = self.linked(id, frame, body, layout.clone(), links, cx);
+        (text, math::with_formulas(body, layout, formulas, ink))
+    }
+
+    /// The runs with each formula's spoken words replaced by the room it keeps in the
+    /// paragraph, and the formulas placed there.
+    fn formulas_in(
+        &self,
+        frame: &Frame,
+        mut runs: Vec<Run>,
+        cx: &Context<Self>,
+    ) -> (Vec<Run>, Vec<math::InSentence>) {
+        let mut formulas = Vec::new();
+        let mut at = 0;
+        for r in &mut runs {
+            if let Some(node) = r.style.math {
+                let (laid, room) = self.in_sentence(node, frame, cx);
+                let words = std::mem::replace(&mut r.text, room);
+                formulas.push(math::InSentence {
+                    at: at..at + r.text.len(),
+                    laid,
+                    words,
+                    node,
+                });
+            }
+            at += r.text.len();
+        }
+        (runs, formulas)
     }
 
     /// The plain text of a control's label, such as a button's or a badge's, which is also

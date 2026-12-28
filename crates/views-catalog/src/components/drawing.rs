@@ -291,7 +291,8 @@ pub const MATH: Component = Component {
           \\frac, \\sqrt, \\left( and \\right), \\text, \\mathbf, accents such as \\hat and \
           \\vec, Greek letters, relations, arrows, large operators such as \\sum and \\int, \
           functions such as \\sin, and spaces. A command outside it is drawn as written with \
-          a warning. Write the TeX in a string, with the backslashes as they are.",
+          a warning. Write the TeX in a string, with the backslashes as they are. Inside a \
+          Text (or another sentence) it sits in the line at the text's size.",
     props: &[
         p("tex", Text, "The formula, like \"x^2 + \\frac{1}{2}\".").required(),
         p(

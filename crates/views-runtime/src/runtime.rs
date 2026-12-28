@@ -34,7 +34,7 @@ mod watch;
 pub use fit::cut_text;
 pub use frame::Frame;
 use frame::Var;
-pub use runs::{INLINE_TAGS, Run, RunStyle};
+pub use runs::{INLINE_ATOMS, INLINE_TAGS, Run, RunStyle};
 
 /// Identifies one rendered instance of a node: empty outside `For`, one entry per
 /// enclosing `For` item otherwise.

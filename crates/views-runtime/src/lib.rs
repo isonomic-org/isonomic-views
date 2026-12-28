@@ -98,7 +98,7 @@ pub use rules::{
     CODE_LENGTH, MAX_CODE_LENGTH, Problem, REQUIRED_TEXT, code_digits, code_length, day_of,
     format_time, moment_of, month_name, month_of, parse_time, span_of, year_month,
 };
-pub use runtime::{Frame, INLINE_TAGS, Inst, Run, RunStyle, Runtime, cut_text};
+pub use runtime::{Frame, INLINE_ATOMS, INLINE_TAGS, Inst, Run, RunStyle, Runtime, cut_text};
 pub use saved::{MAX_SAVED_BYTES, SAVE_AFTER};
 pub use slot::SlotRequest;
 pub use store::{MemoryStore, SharedHandle, SharedStore};

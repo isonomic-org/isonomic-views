@@ -19,6 +19,9 @@ pub const INLINE_TAGS: &[&str] = &[
     "Cite",
 ];
 
+/// Tags that stand in a sentence as one piece, with no text of their own inside: a formula.
+pub const INLINE_ATOMS: &[&str] = &["Math"];
+
 /// How a run of text is drawn. More styles may be added.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
@@ -30,6 +33,9 @@ pub struct RunStyle {
     pub mono: bool,
     /// The innermost `Link` node the run is inside.
     pub link: Option<NodeId>,
+    /// The `Math` node the run stands for: its text is the formula's spoken form, and the
+    /// renderer typesets the formula in its place.
+    pub math: Option<NodeId>,
 }
 
 impl RunStyle {
@@ -149,6 +155,19 @@ impl Runtime {
                     };
                     push(out, &mark, RunStyle { link, ..style });
                 }
+                // A formula in the sentence: one run of its spoken form, which the renderer
+                // typesets in place.
+                Kind::Element if cn.tag == "Math" => {
+                    let words = self.math_words(*c, frame);
+                    push(
+                        out,
+                        &words,
+                        RunStyle {
+                            math: Some(*c),
+                            ..style
+                        },
+                    );
+                }
                 Kind::Element
                     if depth < self.limits.max_inline_depth
                         && INLINE_TAGS.contains(&cn.tag.as_str()) =>
@@ -163,6 +182,16 @@ impl Runtime {
 }
 
 impl Runtime {
+    /// What a `Math` node reads as: its `label`, or the spoken form of its formula.
+    pub fn math_words(&self, id: NodeId, frame: &Frame) -> String {
+        let label = self.eval(id, "label", frame).to_text();
+        if !label.trim().is_empty() {
+            return label;
+        }
+        let tex = self.eval(id, "tex", frame).to_text();
+        crate::math::spoken(&crate::math::parse_tex(&tex).atoms)
+    }
+
     /// The view's `Sources`: the first in reading order.
     pub fn sources_node(&self) -> Option<NodeId> {
         let doc = &self.doc;

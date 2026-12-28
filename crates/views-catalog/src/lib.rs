@@ -247,6 +247,10 @@ impl Component {
 /// Tags that style part of a sentence: allowed inside `Children::Inline` components.
 pub const INLINE_TAGS: &[&str] = views_runtime::INLINE_TAGS;
 
+/// Tags that stand in a sentence as one piece, such as a formula: allowed inside
+/// `Children::Inline` components too, and on their own.
+pub const INLINE_ATOMS: &[&str] = views_runtime::INLINE_ATOMS;
+
 /// The inline tags that only style text: allowed inside `Children::Styled` components.
 pub const STYLE_TAGS: &[&str] = &["Strong", "Em", "Underline", "Strike", "Mono"];
 
