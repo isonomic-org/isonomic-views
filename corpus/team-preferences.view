@@ -41,9 +41,16 @@
     </Tabs>
     <Row justify="end" class="gap-2">
       <Menu label="Alerts" variant="ghost" align="end">
-        <MenuRadio bind={local.alerts} options={["All", "Mentions", "None"]} />
+        <MenuGroup label="Send alerts for">
+          <MenuRadio bind={local.alerts} options={["All", "Mentions", "None"]} />
+        </MenuGroup>
       </Menu>
-      <Button variant="primary" onClick={set(local.saved, local.saved + 1); notify("Preferences saved", "success")}>Save</Button>
+      <SplitButton>
+        <Button variant="primary" onClick={set(local.saved, local.saved + 1); notify("Preferences saved", "success")}>Save</Button>
+        <Menu label="More ways to save" align="end">
+          <MenuItem label="Save and notify the team" onClick={set(local.saved, local.saved + 1); notify("Preferences saved and shared", "success")} />
+        </Menu>
+      </SplitButton>
     </Row>
   </Card>
 </View>

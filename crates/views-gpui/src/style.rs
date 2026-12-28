@@ -305,6 +305,16 @@ pub fn slider_value_width() -> Pixels {
     px(UNIT * 10.)
 }
 
+/// The width of a field's label when it stands beside the control: forty spacing steps.
+pub fn label_width() -> Pixels {
+    size(40)
+}
+
+/// The height of a vertical `Slider`'s track: forty spacing steps.
+pub fn vertical_slider_height() -> Pixels {
+    size(40)
+}
+
 /// The radius that makes any box fully round.
 pub fn round() -> Pixels {
     px(9999.)

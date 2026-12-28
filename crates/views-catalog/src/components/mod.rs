@@ -4,6 +4,7 @@
 //! The catalog table. Version 0.1.
 
 mod agent;
+mod buttons;
 mod choice;
 mod content;
 mod control;
@@ -25,6 +26,7 @@ mod table;
 use crate::Component;
 use agent::*;
 pub use agent::{CONFIDENCE, STEP_STATES};
+use buttons::*;
 use choice::*;
 use content::*;
 use control::*;
@@ -94,14 +96,18 @@ pub static COMPONENTS: &[Component] = &[
     FORM,
     FIELD,
     BUTTON,
+    BUTTON_GROUP,
+    SPLIT_BUTTON,
     MENU,
     MENU_ITEM,
     MENU_RADIO,
+    MENU_GROUP,
     CONTEXT_MENU,
     TEXT_FIELD,
     TEXT_AREA,
     NUMBER_INPUT,
     CHECKBOX,
+    CHECKBOX_GROUP,
     SWITCH,
     SLIDER,
     SELECT,

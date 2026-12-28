@@ -95,3 +95,18 @@ fn update_spec(max_source: usize) -> ToolSpec {
         }),
     }
 }
+
+/// The view tool named `name`, if it is one.
+pub(crate) fn tool_name(name: &str) -> Option<&'static str> {
+    [CREATE, UPDATE].into_iter().find(|t| *t == name)
+}
+
+/// Most bytes of a tool's JSON input: six (a character escaped as `\uXXXX`) per byte of each
+/// source-sized string the tool takes (one for a create, two for an update's edits together),
+/// and 64 KiB for the rest.
+pub(crate) fn max_input(tool: &str, max_source: usize) -> usize {
+    let strings = if tool == CREATE { 1 } else { 2 };
+    max_source
+        .saturating_mul(6 * strings)
+        .saturating_add(64 * 1024)
+}

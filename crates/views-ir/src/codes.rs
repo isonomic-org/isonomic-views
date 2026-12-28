@@ -51,7 +51,7 @@ pub const CODES: &[(&str, &str)] = &[
     ),
     (
         "duplicate-key",
-        "rows of a For repeat a key, or two tabs of one Tabs share a value",
+        "rows of a For repeat a key, or two tabs or two written options share a value",
     ),
     (
         "else-without-if",
@@ -83,7 +83,7 @@ pub const CODES: &[(&str, &str)] = &[
     ),
     (
         "icon-button-without-label",
-        "a button that shows only an icon and has no name; add a word or a Tooltip",
+        "a button that shows only an icon and has no name; give it a label, a word or a Tooltip",
     ),
     (
         "ignored-prop",

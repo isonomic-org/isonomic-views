@@ -320,6 +320,21 @@ impl Artifact {
     }
 }
 
+/// `edits` applied to `source` in order, as far as they apply: each must match exactly once in
+/// the text as it stands (overlapping matches count, as in [`Artifact::apply_edits`]); the
+/// first edit with an empty `find`, no match or several matches stops it. Answers the text and
+/// how many edits applied. A live preview of an update whose edits are still arriving uses it.
+pub fn apply_edits_prefix(source: &str, edits: &[Edit]) -> (String, usize) {
+    let mut text = source.to_string();
+    for (applied, e) in edits.iter().enumerate() {
+        if occurrences(&text, &e.find) != 1 {
+            return (text, applied);
+        }
+        text = text.replacen(e.find.as_str(), &e.replace, 1);
+    }
+    (text, edits.len())
+}
+
 /// Places `find` occurs in `text`, overlapping ones included: "aa" occurs twice in "aaa".
 /// Linear in both lengths. Bytes suffice: a match of valid UTF-8 in valid UTF-8 always starts
 /// on a character boundary.

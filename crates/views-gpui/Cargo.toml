@@ -86,6 +86,14 @@ name = "menu_more"
 harness = false
 
 [[test]]
+name = "button_groups"
+harness = false
+
+[[test]]
+name = "read_only_groups"
+harness = false
+
+[[test]]
 name = "overlay_props"
 harness = false
 

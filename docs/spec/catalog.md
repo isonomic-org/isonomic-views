@@ -86,8 +86,17 @@ is a `bad-value` warning that it runs every 0.1 seconds. A period read from stat
 when the timer starts.
 
 `Form` groups fields in a column and takes `onSubmit` (the fields' values are `event`),
-`onReset` and `resetShared`. `Button` takes `type`
-(button, submit, reset). A submit or reset button outside a `Form` is `misplaced` (a
+`onReset` and `resetShared`. `Form` and `Field` take `disabled`, which disables every control
+inside, and `labels` (above, beside, auto) for where the labels of the fields inside stand;
+every field takes `optional` beside `required` (both at once is an `ignored-prop` warning,
+and the field counts as required). `Button` takes `type`
+(button, submit, reset), `variant="link"` and `label`, its accessible name in place of its
+text: a button with only an icon and no `label` (a blank one counts as none), no text and no
+`Tooltip` around it gets the `icon-button-without-label` warning. `ButtonGroup` (`label`, `disabled`) holds `Button`, `Menu`
+and `SplitButton` children; `SplitButton` (`disabled`) holds one `Button` and then one `Menu`,
+anything else being an `invalid-child`. `CheckboxGroup` binds a list of the ticked options'
+values. Two written options of a `CheckboxGroup`, `RadioGroup`, `Select`, `ToggleGroup` or
+`SegmentedControl` with the same value are a `duplicate-key` warning. A submit or reset button outside a `Form` is `misplaced` (a
 warning), and so is a `Form` inside a `Form` (an error). A `Dialog`, `Popover` or `Menu`
 ends the form around it: a submit button in one is outside, and a `Form` in one is its own.
 What a submit checks is in
@@ -115,15 +124,16 @@ no `confirm` before it is a `bad-action`.
 `Menu` is a button (`label`, `icon`, `variant`, `size`, `disabled`, `align`) that opens a
 menu. Its children are `MenuItem` (`label`, `icon`, `tone` default or danger, `checked`,
 `disabled`, `shortcut`, `onClick`), `MenuRadio`, `Divider` and `Menu`, directly or inside `If`,
-`Else` and `For`; anything else is an `invalid-child`, and a `MenuItem` or `MenuRadio` anywhere
-else is `misplaced`. A `Menu` inside a menu is a submenu: a row with its `label` (and `icon`)
+`Else` and `For`, and `MenuGroup` (`label`, required), which gathers items, radios, dividers
+and submenus under a heading; anything else is an `invalid-child`, and a `MenuItem`,
+`MenuRadio` or `MenuGroup` anywhere else is `misplaced`. A `Menu` inside a menu is a submenu: a row with its `label` (and `icon`)
 that opens its own items. A submenu stands at most three menus deep (`MAX_MENU_DEPTH`); a fourth
 level is an `invalid-child`. `shortcut` is a key hint written as `onKey` keys are (`ctrl+s`,
 `meta+shift+z`); one that names no key is a `bad-value`. It is a hint only: the key is bound
 with `onKey`. `MenuRadio` (`bind`, `options`, `disabled`, `onChange`) is one item per option,
 the bound one checked; choosing one writes its value and runs `onChange` when the value
-changed. `ContextMenu` holds content and a menu: its `MenuItem`, `MenuRadio`, `Menu` and
-`Divider` children (directly, or inside `If`, `Else` and `For`) are the menu, every other child is
+changed. `ContextMenu` holds content and a menu: its `MenuItem`, `MenuRadio`, `MenuGroup`,
+`Menu` and `Divider` children (directly, or inside `If`, `Else` and `For`) are the menu, every other child is
 the content, and the menu opens on a right press on the content. It counts as one menu level. `Popover` is the same button
 opening a panel of any content, with a `width` (sm, md, lg) and an optional `bind` (a
 true/false state path) to open and close it from actions. A `Popover` or a `Dialog` inside

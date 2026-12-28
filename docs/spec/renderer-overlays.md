@@ -63,7 +63,13 @@ asks the host.
 A `Menu` reads its items when the button is drawn, expanding `If` and `For` (`menu_lines.rs`),
 and hands them to the library's dropdown menu: icon, check mark, disabled, the key hint of
 `shortcut` in the platform's symbols at the row's end, and the destructive look for
-`tone="danger"`. A `MenuRadio` gives one item per option, the bound one checked. A submenu is
+`tone="danger"`. A `MenuRadio` gives one item per option, the bound one checked. A `MenuGroup`
+draws its `label` as a heading over its items: over the window, the library's label line,
+which reads as an item that cannot be chosen; in a contained menu, a muted heading row, where
+the heading and its rows are one group named by the label and the keys and a typed letter pass
+over the heading; a group in an open submenu inside another group stands inside that group.
+In a `ContextMenu` a `MenuGroup` is part of the menu, never of the content it opens on. A
+group with no items to show draws no heading. A submenu is
 a row that opens its items beside it on a press or Right; over the window Left gives the keys
 back to the outer menu. A contained menu opens a submenu in place, under its row and
 indented, since the pane may have no room beside it (`contain_menu.rs`): Right, Enter or a
@@ -108,3 +114,15 @@ handle while the node lives. A drag or a key moves only the two panes beside the
 each at its `min` or more, as far as the two have room. `carousel.rs` draws the library's carousel and keeps its position
 while the node lives; `bind`, when set, wins each frame. `toggle.rs` draws the library's toggle
 and toggle group, pressed as the bound value says.
+
+## Button groups
+
+A `ButtonGroup` draws its children in a row that wraps, a small gap apart, as one group named
+by its `label` (`buttons.rs`); each keeps its own action, and a `disabled` group disables them
+all. A `SplitButton` draws its `Button` and then its `Menu` side by side with a hairline between
+them, as a group named by the button: the menu's opener shows only a caret, in the button's
+look and size, and is named by the menu's `label`; it opens the menu as any `Menu` does. The
+component library joins the two halves of its own split button only around its own dropdown,
+so the pane's halves keep their own corners. `variant="link"` draws a button as a link, but
+assistive technology still reads a button; a button's `label` is its accessible name in place
+of its text.

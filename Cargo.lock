@@ -7429,7 +7429,7 @@ dependencies = [
 
 [[package]]
 name = "ui"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "isonomic-ui",
  "isonomic-ui-extra",
@@ -7635,7 +7635,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "views-artifacts"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -7647,7 +7647,7 @@ dependencies = [
 
 [[package]]
 name = "views-catalog"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -7658,14 +7658,14 @@ dependencies = [
 
 [[package]]
 name = "views-expr"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "views-gpui"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "chrono",
  "html5ever",
@@ -7681,7 +7681,7 @@ dependencies = [
 
 [[package]]
 name = "views-host-demo"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "ui",
  "views-gpui",
@@ -7689,7 +7689,7 @@ dependencies = [
 
 [[package]]
 name = "views-ir"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -7699,11 +7699,11 @@ dependencies = [
 
 [[package]]
 name = "views-markup"
-version = "1.0.0"
+version = "1.1.0"
 
 [[package]]
 name = "views-playground"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "ui",
  "views-gpui",
@@ -7713,7 +7713,7 @@ dependencies = [
 
 [[package]]
 name = "views-runtime"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde_json",
  "views-expr",
@@ -8952,7 +8952,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde_json",
  "sha2 0.10.9",

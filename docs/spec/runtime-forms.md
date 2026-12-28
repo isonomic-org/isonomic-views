@@ -4,8 +4,8 @@ Part of the runtime spec ([runtime.md](runtime.md)), kept on its own page for si
 
 `form.rs` and `rules.rs`. The fields of a `Form` are the `TextField`, `TextArea`,
 `NumberInput`, `Select`, `Combobox`, `DatePicker`, `TimePicker`, `MonthPicker`, `TagInput`,
-`RadioGroup`, `SegmentedControl`, `Rating`, `Slider`,
-`Checkbox` and `Switch` nodes, and each `Field` (only its `error` counts), it shows now: `If`, `Else` and `For` are followed, and a
+`RadioGroup`, `SegmentedControl`, `Rating`, `Slider`, `CodeInput`, `ColorPicker`,
+`FileInput`, `Checkbox`, `Switch` and `CheckboxGroup` nodes (`FORM_FIELDS`), and each `Field` (only its `error` counts), it shows now: `If`, `Else` and `For` are followed, and a
 `Form`, `Dialog`, `Popover` or `Menu` inside it is not entered: each of those is a surface
 or a group of its own, and the renderer and the validator draw the same line.
 A field in a `Tab` that is not selected or in a closed `Section` still belongs to its form: which
@@ -16,7 +16,7 @@ tab or section is open is the renderer's state, and a form checks all of its ste
 
 | Rule | Broken when | Line |
 | --- | --- | --- |
-| `required` | the value is null, blank text or an empty list; a `Checkbox` or `Switch` that is off; a `Rating` of 0 | This field is required. |
+| `required` | the value is null, blank text or an empty list; a `Checkbox` or `Switch` that is off; a `Rating` of 0; a `CheckboxGroup` whose list holds no option's value | This field is required. |
 | `minLength` on `TextField`, `TextArea` | fewer characters | Use at least N characters. |
 | `maxLength` on `TextField`, `TextArea` | more characters | Use at most N characters. |
 | `min` on `NumberInput` | a smaller number | Enter N or more. |
@@ -60,8 +60,12 @@ for that rule in its `messages` record, keyed by the prop that sets the rule (`r
 `length` for every rule of a `CodeInput`, `pattern`), or else the standard line. Words that
 are null or blank give the standard line. Only the line changes: the rule is the same.
 
-`Runtime::submit(form, frame)` runs `onSubmit` unless a field that is not disabled stops
-it: one that breaks a rule, or one whose `error` is not blank. `event` in it is
+A field is disabled by its own `disabled` or by a `Field` or `Form` around it that is
+disabled (`Runtime::disabled`), short of a `Dialog`, `Sheet` or `Popover` in between, whose
+content stands on its own.
+
+`Runtime::submit(form, frame)` runs `onSubmit` unless the form is disabled or a field that
+is not disabled stops it: one that breaks a rule, or one whose `error` is not blank. `event` in it is
 `Runtime::form_values`: a record of each field's value that is not disabled, under the last
 part of the path it is bound to (`local.email` gives `email`, `row.qty` gives `qty`); when
 two fields end in the same name the first in document order keeps it. A bind path that ends
@@ -69,14 +73,15 @@ in a list index (`local.tags.0`) gives that index as text (`"0"`) for its key. W
 request that the form's `onSubmit` started waits for its answer (`form_pending`), a submit
 does nothing. A request that is never answered keeps the form pending until it stops
 waiting another way: `cancel(name)`, the host timeout, a newer request of the same name, or
-the form leaving the view.
+the form leaving the view. A disabled form neither submits nor resets.
 `form_first_problem` names the first field in document order that stops a submit. A stopped form is remembered
 (`form_stopped`) until a submit goes through or the form is reset; while it is, the
 renderer shows each field's broken rule. `Runtime::reset` sets every field bound to `local`
 state to the value the view declared at that path, forgets the stop and runs `onReset`;
 with `resetShared` on the form it also sets every field bound to `shared` state to the
 value the view declared, each a write the store may refuse. Without it shared state is
-left alone. A
+left alone. A read-only or disabled field is reset too: the reset is the one write that
+reaches a read-only control. A
 key the declared state or a declared list row lacks resets to null; a field of a list row
 the view did not declare (one added later) is left as it is. A form of more than 500 fields
 (`Limits::max_form_fields`) is never submitted: the try stops it like a field would, and

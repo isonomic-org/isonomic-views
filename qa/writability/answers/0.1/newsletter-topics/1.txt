@@ -1,0 +1,7 @@
+<View version="0.1" local={{ email: "", topics: [] }}>
+  <Form onSubmit={call("subscribe", event)}>
+    <TextField bind={local.email} label="Email" type="email" required />
+    <CheckboxGroup bind={local.topics} label="Topics" description="Pick at least one." required options={["Product news", "Guides", "Events"]} />
+    <Button type="submit" variant="primary">Subscribe</Button>
+  </Form>
+</View>

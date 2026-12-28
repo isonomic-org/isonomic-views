@@ -60,7 +60,7 @@ pub struct ToolResult {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub diagnostics: Vec<Diagnostic>,
     /// Why nothing was stored: `invalid_input`, `unknown_tool`, `unknown_artifact`,
-    /// `too_many_views`, `too_many_versions`, `conflict`, `unavailable`, or an edit's
+    /// `too_many_views`, `too_many_versions`, `conflict`, `unavailable`, `cancelled`, or an edit's
     /// `not_found`, `ambiguous`, `empty`, `too_large`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<&'static str>,
@@ -104,7 +104,18 @@ impl ToolResult {
         }
     }
 
-    fn input(e: InputError) -> ToolResult {
+    /// The call was stopped before it finished; nothing was stored. An update names the view
+    /// and its unchanged newest version when they are known.
+    pub(crate) fn cancelled(view: Option<(String, u64)>, message: &str) -> ToolResult {
+        let (id, version) = view.map_or((None, None), |(i, v)| (Some(i), Some(v)));
+        ToolResult {
+            id,
+            version,
+            ..ToolResult::refused("cancelled", message.into())
+        }
+    }
+
+    pub(crate) fn input(e: InputError) -> ToolResult {
         let message = e.to_string();
         ToolResult {
             field: Some(e.field),

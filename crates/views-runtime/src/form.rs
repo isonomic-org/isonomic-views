@@ -19,7 +19,7 @@ use views_ir::{Kind, NodeId};
 use crate::{Chain, Effect, Frame, Inst, Runtime};
 
 /// The components a form checks and resets.
-pub const FORM_FIELDS: [&str; 18] = [
+pub const FORM_FIELDS: &[&str] = &[
     "TextField",
     "TextArea",
     "NumberInput",
@@ -37,6 +37,7 @@ pub const FORM_FIELDS: [&str; 18] = [
     "Rating",
     "Slider",
     "Checkbox",
+    "CheckboxGroup",
     "Switch",
 ];
 
@@ -209,10 +210,10 @@ impl Runtime {
     /// ([`Runtime::form_values`]) as `event`, unless a field stops it or it has more than
     /// [`MAX_FORM_FIELDS`] fields. Returns no effects when it was stopped;
     /// [`Runtime::form_stopped`] then says so, and [`Runtime::form_note`] gives the reason
-    /// when it was not a field. While the form is pending ([`Runtime::form_pending`]) a
-    /// submit does nothing.
+    /// when it was not a field. While the form is pending ([`Runtime::form_pending`]), or
+    /// disabled, a submit does nothing.
     pub fn submit(&self, form: NodeId, frame: &Frame) -> Vec<Effect> {
-        if self.form_pending(form, frame) {
+        if self.form_pending(form, frame) || self.disabled(form, frame) {
             return vec![];
         }
         let key = (form, frame.inst.clone());
@@ -237,7 +238,11 @@ impl Runtime {
     /// list row the view did not declare (one added later) keeps what it holds. A field
     /// bound to `shared` state keeps what it holds unless the form has `resetShared`; then
     /// it goes back to what the view declared, a write the store may refuse like any other.
+    /// A read-only or disabled field is reset too. A disabled form does nothing.
     pub fn reset(&self, form: NodeId, frame: &Frame) -> Vec<Effect> {
+        if self.disabled(form, frame) {
+            return vec![];
+        }
         let shared = self.flag(form, "resetShared", frame);
         for (id, f) in self.form_fields(form, frame) {
             let Some(path) = self.bound_path(id, &f) else {
