@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The lines of a menu, read from the view when its button is drawn: items, dividers, the
-//! choices of a `MenuRadio` and submenus (a `Menu` inside a menu), with `If`, `Else` and `For`
-//! expanded in place. Both ways a menu is drawn read them: the library's popup menu over the
+//! choices of a `MenuRadio`, groups under a heading (`MenuGroup`) and submenus (a `Menu`
+//! inside a menu), with `If`, `Else` and `For` expanded in place. Both ways a menu is drawn read them: the library's popup menu over the
 //! window (here), and the pane's own list when the pane contains its popups
 //! (`contain_menu.rs`).
 
@@ -28,8 +28,14 @@ pub(crate) enum Line {
     Item(Item),
     /// A `Menu` inside a menu: a row that opens its own lines.
     Sub(Sub),
+    /// A `MenuGroup`: its heading, then its lines.
+    Group(String, Vec<Line>),
     Rule,
 }
+
+/// The tags that are lines of a menu, not content: in a `ContextMenu` every other child is
+/// the content its menu opens on.
+pub(crate) const MENU_PARTS: [&str; 5] = ["MenuItem", "MenuRadio", "MenuGroup", "Divider", "Menu"];
 
 /// One item of a menu: a `MenuItem`, or one choice of a `MenuRadio`.
 #[derive(Clone)]
@@ -122,6 +128,15 @@ impl ViewPane {
                     }));
                 }
                 "MenuRadio" => self.radio_lines(id, frame, out),
+                "MenuGroup" => {
+                    let label = self.s(id, "label", frame).unwrap_or_default();
+                    self.note(id, frame, &label);
+                    let lines = self.lines(&kids, frame, depth);
+                    // A group with no items draws no heading either.
+                    if !lines.is_empty() {
+                        out.push(Line::Group(label, lines));
+                    }
+                }
                 "Menu" if depth < views_catalog::MAX_MENU_DEPTH => {
                     let label = self.s(id, "label", frame).unwrap_or_default();
                     self.note(id, frame, &label);
@@ -204,6 +219,9 @@ pub(crate) fn fill(
     for line in lines {
         match line {
             Line::Rule => menu = menu.separator(),
+            Line::Group(label, lines) => {
+                menu = fill(menu.label(label.clone()), lines, pane, window, cx);
+            }
             Line::Item(it) => {
                 let mut item = PopupMenuItem::new(it.label.clone())
                     .checked(it.checked)

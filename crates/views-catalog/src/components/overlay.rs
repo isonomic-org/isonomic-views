@@ -97,6 +97,7 @@ pub const MENU: Component = Component {
     children: Children::Only(&[
         "MenuItem",
         "MenuRadio",
+        "MenuGroup",
         "Menu",
         "Divider",
         "If",
@@ -105,8 +106,8 @@ pub const MENU: Component = Component {
     ]),
     parent: None,
     doc: "A button that opens a menu of actions. Choosing an item runs its actions and \
-          closes the menu. A Divider between items draws a line. A Menu inside a Menu is a \
-          submenu: a row with its label that opens its own items (at most 3 menus deep).",
+          closes the menu. A Divider between items draws a line; a MenuGroup gathers items \
+          under a heading. A Menu inside a Menu is a submenu: a row with its label that opens its own items (at most 3 menus deep).",
     props: &[
         p("label", Text, "Text of the button.").required(),
         p("icon", Icon, "Leading icon of the button."),
@@ -172,6 +173,25 @@ pub const MENU_RADIO: Component = Component {
     example: "<MenuRadio bind={local.sort} options={[\"Name\", \"Date\", \"Size\"]} />",
 };
 
+pub const MENU_GROUP: Component = Component {
+    tag: "MenuGroup",
+    category: C::Input,
+    role: "group",
+    children: Children::Only(&[
+        "MenuItem",
+        "MenuRadio",
+        "Menu",
+        "Divider",
+        "If",
+        "Else",
+        "For",
+    ]),
+    parent: Some("Menu"),
+    doc: "Items of a menu under a heading.",
+    props: &[p("label", Text, "The heading of the group.").required()],
+    example: "<MenuGroup label=\"Sort by\"><MenuRadio bind={local.sort} options={[\"Name\", \"Date\"]} /></MenuGroup>",
+};
+
 pub const CONTEXT_MENU: Component = Component {
     tag: "ContextMenu",
     category: C::Input,
@@ -179,8 +199,8 @@ pub const CONTEXT_MENU: Component = Component {
     children: Children::Any,
     parent: None,
     doc: "Content with a menu that opens at the pointer when the reader presses it with the \
-          right button. Its MenuItem, MenuRadio, Menu (a submenu) and Divider children are \
-          the menu; every other child is the content. The menu has no visible button, so \
+          right button. Its MenuItem, MenuRadio, MenuGroup, Menu (a submenu) and Divider \
+          children are the menu; every other child is the content. The menu has no visible button, so \
           offer the same actions another way too.",
     props: &[],
     example: "<ContextMenu><Text>Report.pdf</Text><MenuItem label=\"Rename\" onClick={set(local.renaming, true)} /><MenuItem label=\"Delete\" tone=\"danger\" onClick={call(\"delete\")} /></ContextMenu>",

@@ -4,7 +4,8 @@
 //! Choice inputs beyond the first ten: a radio group, a star rating and a combobox.
 
 use super::layout_text::{
-    DESCRIPTION, DISABLED, ERROR, LABEL, MESSAGES, ON_CHANGE, PLACEHOLDER, READ_ONLY, REQUIRED, p,
+    DESCRIPTION, DISABLED, ERROR, LABEL, MESSAGES, ON_CHANGE, OPTIONAL, PLACEHOLDER, READ_ONLY,
+    REQUIRED, p,
 };
 use crate::{Category as C, Children, Component, Type::*};
 
@@ -26,6 +27,7 @@ pub const RADIO_GROUP: Component = Component {
         LABEL,
         DESCRIPTION,
         REQUIRED,
+        OPTIONAL,
         ERROR,
         MESSAGES,
         p(
@@ -34,9 +36,46 @@ pub const RADIO_GROUP: Component = Component {
             "Stack the radios (default vertical) or set them in a row.",
         ),
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
     ],
     example: "<RadioGroup bind={local.plan} label=\"Plan\" options={[{label: \"Monthly\", value: \"m\", description: \"Cancel any time.\"}, {label: \"Yearly\", value: \"y\"}]} />",
+};
+
+pub const CHECKBOX_GROUP: Component = Component {
+    tag: "CheckboxGroup",
+    category: C::Input,
+    role: "group",
+    children: Children::None,
+    parent: None,
+    doc: "Tick any of a few options; the bound list holds the ticked values.",
+    props: &[
+        p(
+            "bind",
+            Bind("list"),
+            "Where the list of ticked values is stored.",
+        ),
+        p(
+            "options",
+            List,
+            "Texts, or records {label, value, description}.",
+        )
+        .required(),
+        LABEL,
+        DESCRIPTION,
+        p(
+            "required",
+            Bool,
+            "A Form needs one ticked; a mark follows the label.",
+        ),
+        OPTIONAL,
+        ERROR,
+        MESSAGES,
+        DISABLED,
+        READ_ONLY,
+        ON_CHANGE,
+    ],
+    example: "<CheckboxGroup bind={local.days} label=\"Days\" options={[\"Mon\", \"Tue\", \"Wed\"]} />",
 };
 
 pub const RATING: Component = Component {
@@ -52,9 +91,11 @@ pub const RATING: Component = Component {
         LABEL,
         DESCRIPTION,
         REQUIRED,
+        OPTIONAL,
         ERROR,
         MESSAGES,
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
     ],
     example: "<Rating bind={local.stars} label=\"How was it?\" />",
@@ -82,6 +123,7 @@ pub const COMBOBOX: Component = Component {
         LABEL,
         DESCRIPTION,
         REQUIRED,
+        OPTIONAL,
         ERROR,
         MESSAGES,
         PLACEHOLDER,

@@ -81,7 +81,8 @@ impl ViewPane {
         let kids = n.children.clone();
         let (frames, cut) = self.rt.for_items(id, frame);
         self.rows.note(id, frame, &frames);
-        let reorder = self.flag(id, "reorder", frame);
+        // A list in a disabled `Field` or `Form` is not reordered: it draws no grips.
+        let reorder = self.flag(id, "reorder", frame) && !self.flag(id, "disabled", frame);
         // A row or a stack lays its children out itself: a box around each would move them.
         let first = kids
             .iter()

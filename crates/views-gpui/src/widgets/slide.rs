@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! `Slider`: one number in a range, or with `range` a first and a last number, each on the
-//! grid of `step`; marks on the track, and the value beside it unless `showValue` is false.
+//! grid of `step`; marks on the track, and the value beside it (under it when `vertical`)
+//! unless `showValue` is false.
 
 use ui::{
     AnyElement, AppContext, Context, IntoElement, ParentElement, Styled, Window,
@@ -140,23 +141,34 @@ impl ViewPane {
         if let Some(name) = self.name(id, frame) {
             slider = slider.accessibility_label(name);
         }
-        let row = ui::component::h_flex().w_full().gap_3().child(
-            div()
-                .flex_1()
-                .child(slider.disabled(self.flag(id, "disabled", frame))),
-        );
+        let vertical = self.flag(id, "vertical", frame);
+        let slider = slider.disabled(self.flag(id, "disabled", frame));
+        // A vertical slider stands at a fixed height, its value under the track.
+        let (row, track) = if vertical {
+            let track = div()
+                .h(crate::style::vertical_slider_height())
+                .child(slider.vertical().h_full());
+            (ui::component::v_flex().items_center().gap_2(), track)
+        } else {
+            (
+                ui::component::h_flex().w_full().gap_3(),
+                div().flex_1().child(slider),
+            )
+        };
+        let row = row.child(track);
         // The value beside the track, unless the view says not to show it.
         if matches!(self.rt.eval(id, "showValue", frame), Value::Bool(false)) {
             return row.into_any_element();
         }
-        row.child(
-            div()
-                .min_w(crate::style::slider_value_width())
-                .text_sm()
-                .text_right()
-                .text_color(crate::style::tokens(cx).muted_foreground)
-                .child(text),
-        )
-        .into_any_element()
+        let value = div()
+            .text_sm()
+            .text_color(crate::style::tokens(cx).muted_foreground)
+            .child(text);
+        let value = if vertical {
+            value
+        } else {
+            value.min_w(crate::style::slider_value_width()).text_right()
+        };
+        row.child(value).into_any_element()
     }
 }

@@ -9,7 +9,9 @@ use std::collections::BTreeSet;
 
 use common::{Rng, assert_well_formed, by_prop, edit, ids_by_label, labelled, lim, shape, state};
 
-use views_ir::{Artifact, Doc, Edit, EditError, Kind, Node, NodeId, Patch, apply};
+use views_ir::{
+    Artifact, Doc, Edit, EditError, Kind, Node, NodeId, Patch, apply, apply_edits_prefix,
+};
 
 #[test]
 fn every_edit_error_leaves_the_artifact_untouched() {
@@ -396,4 +398,28 @@ fn edit_errors_serialize_as_the_contract_describes() {
     let e: Edit =
         serde_json::from_str(r#"{ "find": "max={500}", "replace": "max={1000}" }"#).unwrap();
     assert_eq!(e, edit("max={500}", "max={1000}"));
+}
+
+#[test]
+fn a_prefix_of_edits_applies_as_far_as_each_matches_once() {
+    let e = |f: &str, r: &str| Edit::new(f, r);
+    let src = "aa b c";
+    assert_eq!(apply_edits_prefix(src, &[]), (src.to_string(), 0));
+    assert_eq!(
+        apply_edits_prefix(src, &[e("b", "x"), e("c", "y")]),
+        ("aa x y".to_string(), 2)
+    );
+    // Stops at an edit that matches twice (overlapping too), nowhere, or finds nothing.
+    for stop in [e("a", "z"), e("q", "z"), e("", "z")] {
+        assert_eq!(
+            apply_edits_prefix(src, &[e("b", "x"), stop, e("c", "y")]),
+            ("aa x c".to_string(), 1)
+        );
+    }
+    assert_eq!(apply_edits_prefix("aaa", &[e("aa", "b")]).1, 0);
+    assert_eq!(apply_edits_prefix("", &[e("", "b")]), (String::new(), 0));
+    // The same matching as apply_edits.
+    let mut a = Artifact::create(src, lim());
+    a.apply_edits(&[e("b", "x"), e("c", "y")]).unwrap();
+    assert_eq!(a.source(), "aa x y");
 }

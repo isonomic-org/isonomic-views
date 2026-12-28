@@ -45,7 +45,8 @@ impl Runtime {
     /// Asks the host; an answer that came at once is stored and `onChange` runs.
     pub fn pick_files(&self, id: NodeId, frame: &Frame, dropped: &[String]) -> Vec<Effect> {
         if !self.doc.nodes.get(&id).is_some_and(|n| n.is("FileInput"))
-            || self.eval(id, "disabled", frame).truthy()
+            || self.disabled(id, frame)
+            || self.read_only(id, frame)
         {
             return vec![];
         }

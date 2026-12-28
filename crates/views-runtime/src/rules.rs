@@ -202,10 +202,26 @@ impl Problem {
     }
 }
 
+/// Whether the list `held` holds the value of one of `options` (texts, or records with a
+/// value, else a label), compared as the boxes compare them: equal, or written alike.
+fn ticks_an_option(held: &Value, options: &Value) -> bool {
+    let held = held.as_list().unwrap_or(&[]);
+    options.as_list().unwrap_or(&[]).iter().any(|o| {
+        let v = match o {
+            Value::Map(_) if o.field("value").is_null() => o.field("label"),
+            Value::Map(_) => o.field("value"),
+            other => other.clone(),
+        };
+        held.iter().any(|h| *h == v || h.to_text() == v.to_text())
+    })
+}
+
 /// Whether a field of this tag holds nothing with the value `v`.
 fn blank(tag: &str, v: &Value) -> bool {
     match (tag, v) {
         (_, Value::Null) => true,
+        // A group of boxes holds the list of the ticked values; anything else ticks none.
+        ("CheckboxGroup", v) => v.as_list().is_none_or(<[Value]>::is_empty),
         // Text that is no time of day.
         ("TimePicker", v) => v.as_str().and_then(parse_time).is_none(),
         ("MonthPicker", v) => month_of(v).is_none(),
@@ -223,6 +239,9 @@ fn blank(tag: &str, v: &Value) -> bool {
 
 impl Runtime {
     pub(crate) fn flag(&self, id: NodeId, prop: &str, frame: &Frame) -> bool {
+        if prop == "disabled" {
+            return self.disabled(id, frame);
+        }
         match self.eval(id, prop, frame) {
             Value::Str(s) => &*s == "true",
             v => v.truthy(),
@@ -289,6 +308,8 @@ impl Runtime {
             "Checkbox" if self.flag(id, "indeterminate", frame) => true,
             // A raw color, or a name it does not offer, is no color.
             "ColorPicker" => picked_color(&value, &self.eval(id, "colors", frame)).is_none(),
+            // Only a ticked option counts: a bound value that is no option ticks no box.
+            "CheckboxGroup" => !ticks_an_option(&value, &self.eval(id, "options", frame)),
             _ => blank(tag, &value),
         };
         if empty {

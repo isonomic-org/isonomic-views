@@ -24,7 +24,7 @@ use crate::{
 
 /// What a code shows in the report and in tests: its digits, or one mark for each when it
 /// is masked.
-fn shown(digits: &str, masked: bool) -> String {
+pub(super) fn shown(digits: &str, masked: bool) -> String {
     if masked {
         "•".repeat(digits.chars().count())
     } else {

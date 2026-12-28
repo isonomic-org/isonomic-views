@@ -1,0 +1,29 @@
+Here is the toolbar:
+
+```view
+<View version="0.1" local={{ order: "Newest" }}>
+  <Row class="items-center gap-2">
+    <Heading>Files</Heading>
+    <Spacer />
+    <ButtonGroup label="File actions">
+      <Menu label="Sort" variant="outline" align="end">
+        <MenuGroup label="Order">
+          <MenuRadio bind={local.order} options={["Newest", "Oldest", "Name"]} />
+        </MenuGroup>
+        <Divider />
+        <MenuGroup label="Show">
+          <MenuItem label="Folders first" onClick={notify("Folders first")} />
+        </MenuGroup>
+      </Menu>
+      <SplitButton>
+        <Button variant="primary" onClick={call("upload")}>Upload</Button>
+        <Menu label="Other ways to add a file" align="end">
+          <MenuItem label="Upload a folder" onClick={call("uploadFolder")} />
+          <MenuItem label="Create an empty file" onClick={call("create")} />
+        </Menu>
+      </SplitButton>
+      <Button icon="refresh-cw" label="Refresh" variant="ghost" onClick={call("refresh")} />
+    </ButtonGroup>
+  </Row>
+</View>
+```

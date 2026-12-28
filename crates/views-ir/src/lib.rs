@@ -24,7 +24,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-pub use artifact::{Artifact, Edit, EditError, ReparseCounts};
+pub use artifact::{Artifact, Edit, EditError, ReparseCounts, apply_edits_prefix};
 pub use build::fingerprint;
 pub use cap::{MAX_PER_CODE, cap};
 pub use codes::{CODES, code_meaning, is_code};

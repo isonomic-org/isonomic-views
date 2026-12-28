@@ -1,0 +1,12 @@
+```view
+<View version="0.1" local={{ email: "", picked: ["guides"], sent: false }}>
+  <Card title="Newsletter">
+    <Form onSubmit={call("subscribe", {email: local.email, topics: local.picked}); set(local.sent, true)}>
+      <TextField bind={local.email} label="Your email" type="email" required />
+      <CheckboxGroup bind={local.picked} label="What should we send?" required messages={{required: "Choose a topic."}} options={[{label: "Release notes", value: "releases"}, {label: "Guides", value: "guides", description: "One a week."}, {label: "Meetups", value: "meetups"}]} />
+      <Button type="submit" variant="primary">Sign up</Button>
+    </Form>
+    <If when={local.sent}><Callout tone="success">You are signed up.</Callout></If>
+  </Card>
+</View>
+```

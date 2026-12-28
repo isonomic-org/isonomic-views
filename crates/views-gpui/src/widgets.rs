@@ -5,11 +5,12 @@
 //! in on every render and user changes flow out through `write_bind`.
 
 use ui::{
-    AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, Window,
+    AnyElement, Context, IntoElement, ParentElement, SharedString, StatefulInteractiveElement,
+    Styled, Window,
     base::ElementExt,
     component::{
-        Disableable, Sizable,
-        button::{Button, ButtonVariants},
+        Disableable,
+        button::Button,
         checkbox::Checkbox,
         link::Link,
         searchable_list::SearchableVec,
@@ -24,6 +25,7 @@ use views_expr::Value;
 use views_ir::{Node, NodeId};
 use views_runtime::Frame;
 
+mod checks;
 mod choice;
 mod code;
 mod color;
@@ -148,6 +150,9 @@ impl ViewPane {
                 self.read_only_el(id, frame, tag, cx)
             }
             "Button" => self.button(id, frame, cx),
+            "ButtonGroup" => self.button_row(id, frame, false, window, cx),
+            "SplitButton" => self.button_row(id, frame, true, window, cx),
+            "CheckboxGroup" => self.check_group_el(id, frame, cx),
             "Link" => self.link(id, frame, cx),
             "TextField" | "TextArea" => self.text_input(id, frame, n.tag == "TextArea", window, cx),
             "NumberInput" => self.number_input(id, frame, window, cx),
@@ -171,6 +176,9 @@ impl ViewPane {
                         .on_click(on);
                     if let Some(name) = name {
                         e = e.accessibility_label(name);
+                    }
+                    if let Some(d) = self.read_only_note(id, frame) {
+                        e = e.aria_description(d);
                     }
                     e.into_any_element()
                 } else {
@@ -199,6 +207,7 @@ impl ViewPane {
                 let sel = values.iter().position(|v| choice::same_choice(v, &cur));
                 // A disabled control draws every segment dimmed and takes no press or key.
                 let disabled = self.flag(id, "disabled", frame);
+                let read_only = self.read_only_note(id, frame);
                 let f = frame.clone();
                 let mut bar = TabBar::new(self.eid(id, frame)).segmented();
                 if let Some(i) = sel {
@@ -208,7 +217,11 @@ impl ViewPane {
                     .children(
                         labels
                             .into_iter()
-                            .map(|l| Tab::new().label(l).disabled(disabled)),
+                            .map(|l| Tab::new().label(l).disabled(disabled))
+                            .map(|t| match read_only {
+                                Some(d) => t.aria_description(d),
+                                None => t,
+                            }),
                     )
                     .on_click(cx.listener(move |this, ix: &usize, _, cx| {
                         let (_, values) = options(&this.rt.eval(id, "options", &f));
@@ -258,6 +271,7 @@ impl ViewPane {
                 | "TagInput"
                 | "Slider"
                 | "RadioGroup"
+                | "CheckboxGroup"
                 | "Field"
         );
         // These keep their natural width but still take a label, help or error around them.
@@ -321,21 +335,18 @@ impl ViewPane {
                 .accessibility_label(label),
             None => b.label(label),
         };
-        let mut b = b
+        let b = b
             .loading(pending)
             .disabled(pending || self.flag(id, "disabled", frame));
-        b = match self.s(id, "variant", frame).as_deref() {
-            Some("primary") => b.primary(),
-            Some("danger") => b.danger(),
-            Some("ghost") => b.ghost(),
-            Some("outline") => b.outline(),
-            _ => b,
-        };
-        b = match self.s(id, "size", frame).as_deref() {
-            Some("sm") => b.small(),
-            Some("lg") => b.large(),
-            _ => b,
-        };
+        let mut b = crate::buttons::looks(
+            b,
+            self.s(id, "variant", frame).as_deref(),
+            self.s(id, "size", frame).as_deref(),
+        );
+        // A label names the button in place of its text: an icon-only button needs one.
+        if let Some(name) = self.name(id, frame) {
+            b = b.accessibility_label(name);
+        }
         if let Some(icon) = self.s(id, "icon", frame).and_then(|n| style::icon(&n)) {
             b = b.icon(icon);
         }

@@ -35,6 +35,52 @@ workspace shares one version.
 - The engine's own words (empty states, page buttons, picker prompts, Close, OK, Cancel and the
   like) come from a table the host translates (`HostContext::with_word`, `WORDS`).
 
+- Menus: `MenuGroup` gathers items of a `Menu` or `ContextMenu` under a heading; in a
+  contained menu it is read as a group named by the heading, a group inside another stands
+  inside it, and the keys pass over the heading.
+- Buttons: `variant="link"` (still a button for assistive technology), `label` as the
+  accessible name of an icon-only button, `ButtonGroup` for related buttons in a named group,
+  and `SplitButton`, a `Button` with its `Menu` opened from a caret. A blank `label` names nothing:
+  an icon-only `Button` or `Toggle` with one still gets the `icon-button-without-label` warning.
+- `CheckboxGroup` binds the list of the ticked options' values; a press changes only its own
+  value and keeps bound values that are no option; a required one needs an option ticked.
+- Two written options with one value on a `CheckboxGroup`, `RadioGroup`, `Select`,
+  `ToggleGroup` or `SegmentedControl` are a `duplicate-key` warning; a field both `required`
+  and `optional` is an `ignored-prop` warning.
+- `Slider` takes `vertical`.
+- Fields: the help stands under the label, `optional` draws a mark, and `labels` on a `Form` or
+  `Field` puts the labels beside the controls, always or from the `md` width. The help or the
+  error describes a text or number field and a named group for assistive technology.
+- `readOnly` on `Checkbox`, `Switch`, `Slider`, `SegmentedControl`, `RadioGroup`, `Rating`,
+  `Toggle`, `ToggleGroup`, `MonthPicker`, `TagInput`, `ColorPicker`, `CodeInput`, `FileInput`
+  and `CheckboxGroup`: the runtime refuses writes through the bind of a read-only control and
+  runs no `onChange` (`Runtime::read_only`); the pickers show their value as selectable text.
+  A read-only `Checkbox`, `CheckboxGroup` box, `RadioGroup` radio and `SegmentedControl`
+  segment carries the description "Read only" for assistive technology.
+- `disabled` on `Field`, `Form`, `ButtonGroup` and `SplitButton` disables every control inside
+  (`Runtime::disabled`), up to a `Dialog`, `Sheet` or `Popover`, and stops a reorderable list
+  inside from moving; a disabled `Form` neither submits nor resets.
+- Producing views from a model: `views_artifacts::ViewProducer` gives the tool definitions as
+  JSON, the system-prompt text with the long or short authoring guide for the tier
+  (`Guide::Full`, `Short`, `Fit(bytes)`; corpus examples built in as `GUIDE_EXAMPLE_SOURCES`),
+  and `handle(store, name, input_json)` from JSON text to the result's JSON text
+  (`docs/producing-views.md`).
+- Streamed tool input: `ViewProducer::begin` gives a `ToolStream` that takes a call's raw JSON
+  argument fragments cut anywhere (`push`), with the source text each one completed
+  (`Progress`), and `preview` draws the call so far: a new view's title and source, or an
+  update's edits applied to the stored version as far as they apply (`Progress::id` says when
+  an update's view is known). `finish` runs the call; `cancel(store, call, why)` stores nothing
+  and answers `error: "cancelled"` with a message for the reason (`Cancel::Stopped`, `Broken`,
+  `TimedOut`). A call refused at finish draws as a cancelled one, with `Preview::error`.
+- Tool input is read strictly: an object that names a key twice is `invalid_input` with the
+  key's path in `field` (at most 200 bytes), so a preview never shows another value than the one stored. An input
+  over six bytes per byte of the source limit (twice for `view_update`) plus 64 KiB is
+  `invalid_input`; a streamed call keeps at most that, keeps nothing after the closing brace,
+  and reads deep nesting and long keys in bounded memory. Source past the limit sets
+  `Progress::cut` and `Preview::cut`, and nothing of that text after the cut is shown; an
+  update preview longer than the source limit is cut there with `Preview::cut`.
+- `views_ir::apply_edits_prefix(source, edits)` applies edits as far as each matches exactly
+  once, as `Artifact::apply_edits` matches them, and says how many applied.
 - Actions: `increment(path, by?)` counts a number up or down (null counts as 0),
   `insertAt(path, index, item)` puts an item into a list before a position, and
   `if(cond, then, else?)` runs one action or a list of them in its place, so the actions after
@@ -147,29 +193,6 @@ workspace shares one version.
   `views_catalog::score` (`Brief`, `Score`, `Summary`, `PASS_RATE`) and tabled per catalog
   version by `cargo xtask writability`. A component without a brief fails the tests unless it
   is listed in `qa/writability/uncovered.txt`; a new component ships with a brief that passes.
-- `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
-  from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
-  carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path
-  form when it builds the library from its own checkout (`docs/integration.md`). Without it the
-  app still builds, with right-to-left paragraphs wrapped in drawn order.
-- The catalog's conversation tier (`docs/spec/catalog-tiers.md`): `StepTrail`,
-  `RecommendationCard` and `ResultCarousel` for views written in a conversation, drawn with the
-  library's extra components (`ui::extra`). No tier admits a gate. New: `Tier`, `Host::tier`,
-  `FixtureHost::in_tier`, `admits`, `added`, `GATES`, `is_gate`, `check_in`, `validate_in`,
-  `validate_complete_in`, `validate_artifact_in`, `authoring_guide_in`, `tier_guide`, and the
-  codes `gate-component`, `outside-tier` and `view-action`.
-- View actions: `actions` on `<View>`, `view_actions` and `ViewAction`; `ConversationHost`,
-  `Conversation` and `SentAction` in `views-artifacts` forward a declared action from a press of
-  the reader. `Request::act` and `Act` carry the reader's act. `ViewTools` checks views in the
-  conversation tier (`with_tier` for another).
-- `ui` takes the library at `831eac8` and `isonomic-ui-extra` from the same commit; an app that
-  patches the library to its own checkout patches `isonomic-ui-extra` too.
-
-- `ui` names the component library by its new address,
-  `https://github.com/isonomic-org/isonomic-ui-kit` (the crate is still `isonomic-ui`), at
-  `ef4cf32`. An app that patches the library to its own checkout patches the new address; if
-  any of its crates still names the former address, it patches that one too, with the same
-  path (`docs/integration.md`).
 
 ### Changed
 
@@ -193,6 +216,34 @@ What a view written in English shows differently, with no locale from the host:
   `formatTime` of NaN is `—` (was `00:00`).
 - A `Stat` whose value or change is a number writes it with group marks: a value of `100000`
   shows `100,000` (was `100000`), a change of `1234` shows `+1,234` (was `+1234`).
+
+## 1.1.0 (2026-12-26)
+
+- The manifests in the `v1.1.0` tag (c4d99b7) still say version 1.0.0; they say 1.1.0 on main
+  after it.
+- `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
+  from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
+  carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path
+  form when it builds the library from its own checkout (`docs/integration.md`). Without it the
+  app still builds, with right-to-left paragraphs wrapped in drawn order.
+- The catalog's conversation tier (`docs/spec/catalog-tiers.md`): `StepTrail`,
+  `RecommendationCard` and `ResultCarousel` for views written in a conversation, drawn with the
+  library's extra components (`ui::extra`). No tier admits a gate. New: `Tier`, `Host::tier`,
+  `FixtureHost::in_tier`, `admits`, `added`, `GATES`, `is_gate`, `check_in`, `validate_in`,
+  `validate_complete_in`, `validate_artifact_in`, `authoring_guide_in`, `tier_guide`, and the
+  codes `gate-component`, `outside-tier` and `view-action`.
+- View actions: `actions` on `<View>`, `view_actions` and `ViewAction`; `ConversationHost`,
+  `Conversation` and `SentAction` in `views-artifacts` forward a declared action from a press of
+  the reader. `Request::act` and `Act` carry the reader's act. `ViewTools` checks views in the
+  conversation tier (`with_tier` for another).
+- `ui` takes the library at `831eac8` and `isonomic-ui-extra` from the same commit; an app that
+  patches the library to its own checkout patches `isonomic-ui-extra` too.
+
+- `ui` names the component library by its new address,
+  `https://github.com/isonomic-org/isonomic-ui-kit` (the crate is still `isonomic-ui`), at
+  `ef4cf32`. An app that patches the library to its own checkout patches the new address; if
+  any of its crates still names the former address, it patches that one too, with the same
+  path (`docs/integration.md`).
 
 ## 1.0.0 (2026-12-13)
 

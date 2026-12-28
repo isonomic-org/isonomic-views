@@ -344,3 +344,26 @@ cx.subscribe_in(&pane, window, |block, _pane, event, window, cx| {
 })
 .detach();
 ```
+
+## 11. Producing views from a model
+
+The app draws views; the code that runs the model writes them. That side uses the headless
+`views_artifacts::ViewProducer` and needs nothing from this crate: it registers
+`tool_definitions()`, adds `system_prompt(guide)` to the system prompt, runs each finished
+call with `handle(store, name, input_json)`, and for a live preview feeds a streamed call's
+argument fragments to `begin(name)`, `push(delta)`, then `finish` or `cancel`. The steps and
+the messages it sends here are in [producing-views.md](producing-views.md).
+
+The app's part, per tool call:
+
+- **Preview opened**: for a new view, make a `ViewPane` from `""` (section 2). For an update,
+  preview on the view's existing pane once its id is known, so the person's local and shared
+  values stay.
+- **Preview changed**: `append(appended, cx)` for a new view; `set_source(source, cx)` on the
+  view's pane for an update (section 3). Every prefix draws and node ids stay stable. An
+  update's preview can add new state fields to the live pane (artifact-contract.md,
+  `view_update`); a cancel or refusal does not take them away.
+- **Stored**: read the version from the store, `set_source` it and `show` it on the
+  `ConversationHost`; the view now answers presses.
+- **Cancelled** or **Refused** (finished, stored nothing): remove a new view's pane; set an
+  updated view back to its stored version.
