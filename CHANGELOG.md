@@ -5,14 +5,18 @@ workspace shares one version.
 
 ## Unreleased
 
-- Menus: `MenuGroup` gathers items of a `Menu` or `ContextMenu` under a heading, read as a
-  group named by it; the keys pass over the heading.
+- Menus: `MenuGroup` gathers items of a `Menu` or `ContextMenu` under a heading; in a
+  contained menu it is read as a group named by the heading, a group inside another stands
+  inside it, and the keys pass over the heading.
 - Buttons: `variant="link"` (still a button for assistive technology), `label` as the
   accessible name of an icon-only button, `ButtonGroup` for related buttons in a named group,
   and `SplitButton`, a `Button` with its `Menu` opened from a caret. A blank `label` names nothing:
   an icon-only `Button` or `Toggle` with one still gets the `icon-button-without-label` warning.
-- `CheckboxGroup` binds the list of the ticked options' values; a required one needs one
-  ticked.
+- `CheckboxGroup` binds the list of the ticked options' values; a press changes only its own
+  value and keeps bound values that are no option; a required one needs an option ticked.
+- Two written options with one value on a `CheckboxGroup`, `RadioGroup`, `Select`,
+  `ToggleGroup` or `SegmentedControl` are a `duplicate-key` warning; a field both `required`
+  and `optional` is an `ignored-prop` warning.
 - `Slider` takes `vertical`.
 - Fields: the help stands under the label, `optional` draws a mark, and `labels` on a `Form` or
   `Field` puts the labels beside the controls, always or from the `md` width. The help or the
@@ -21,8 +25,11 @@ workspace shares one version.
   `Toggle`, `ToggleGroup`, `MonthPicker`, `TagInput`, `ColorPicker`, `CodeInput`, `FileInput`
   and `CheckboxGroup`: the runtime refuses writes through the bind of a read-only control and
   runs no `onChange` (`Runtime::read_only`); the pickers show their value as selectable text.
+  A read-only `Checkbox`, `CheckboxGroup` box, `RadioGroup` radio and `SegmentedControl`
+  segment carries the description "Read only" for assistive technology.
 - `disabled` on `Field`, `Form`, `ButtonGroup` and `SplitButton` disables every control inside
-  (`Runtime::disabled`).
+  (`Runtime::disabled`), up to a `Dialog`, `Sheet` or `Popover`, and stops a reorderable list
+  inside from moving; a disabled `Form` neither submits nor resets.
 
 - Actions: `increment(path, by?)` counts a number up or down (null counts as 0),
   `insertAt(path, index, item)` puts an item into a list before a position, and

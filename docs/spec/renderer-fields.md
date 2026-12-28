@@ -53,9 +53,15 @@ and `FileInput` (the file names) are such a box too. A `Checkbox`, `Switch`, `Ch
 `Slider`, `SegmentedControl`, `RadioGroup`, `Rating`, `Toggle` or `ToggleGroup` with
 `readOnly` is drawn as it is, not dimmed, and keeps its place in Tab order, but a press, a key
 or a drag changes nothing: the runtime refuses every write through its `bind` and does not
-run its `onChange` (`Runtime::read_only`). A control is disabled by its own `disabled` or by a
+run its `onChange` (`Runtime::read_only`). A form's reset still puts back its declared value.
+A read-only `Checkbox`, box of a `CheckboxGroup`, radio of a `RadioGroup` or segment of a
+`SegmentedControl` carries the accessible description "Read only"; the library gives a
+`Switch`, `Slider`, `Rating`, `Toggle` and `ToggleGroup` no description and no read-only
+state, so assistive technology is not told. A control is disabled by its own `disabled` or by a
 `Field`, `Form`, `ButtonGroup` or `SplitButton` around it that is disabled
-(`Runtime::disabled`); a disabled field neither stops a submit nor gives the form a value. A
+(`Runtime::disabled`), short of a `Dialog`, `Sheet` or `Popover` in between; a disabled field
+neither stops a submit nor gives the form a value, and a reorderable `For` inside a disabled
+group draws no grips and does not move. A
 disabled `NumberInput`, `Slider`, `Select`, `DatePicker` or `Rating` takes no press and no
 key: a step button, an arrow key or a typed digit changes nothing, a select or a calendar
 does not open, and `onChange` does not run. The value is still shown and follows the state.
@@ -67,7 +73,8 @@ the `label` with the mark when `required` or "(optional)" when `optional`, the `
 under the label while there is no error, and an `error` that is not null, empty or blank
 under the control in its place, so a field shows one line of help or error, not two. (A
 `Checkbox` or `Switch` has its label beside the box, so its help stands under it.) With
-`labels="beside"` on the `Form` or `Field` around it, the label and help stand in a column of
+`labels="beside"` on the `Form` or `Field` around it (not reaching into a `Dialog`, `Sheet` or
+`Popover`), the label and help stand in a column of
 fixed width to the left of the control; with `labels="auto"` they do so while the pane is `md`
 wide or wider and stand above it when narrower. The help, or the error, is the accessible
 description of a `TextField`, `TextArea` or `NumberInput`, and of the group a `Field`,
@@ -176,8 +183,11 @@ move only the last thumb of a range.
 `CheckboxGroup` draws one library checkbox per option, top to bottom, each with its label and
 the option's `description` under it, in a group named by the `label`. The bound list holds the
 values of the ticked options in the order of the options: a press adds the option's value or
-takes it out and runs `onChange` with the new list. A bound value that is not a list ticks
-none, and the first press stores a list. Inside a `Form`, a required group needs one ticked.
+takes it out and runs `onChange` with the new list. Options with the same value tick and
+untick together. Bound values that are no option (filtered out, renamed or put there by the
+host) are kept, after the options' values, and tick nothing. A bound value that is not a list
+ticks none, and the first press stores a list. Inside a `Form`, a required group needs an
+option ticked.
 
 ## File input
 
