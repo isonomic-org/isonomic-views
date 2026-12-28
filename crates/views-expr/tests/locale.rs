@@ -35,6 +35,12 @@ fn numbers_follow_the_readers_locale() {
     assert_eq!(in_("de", "percent(0.256, 1)"), "25,6\u{a0}%");
     assert_eq!(in_("tr", "percent(0.25)"), "%25");
     assert_eq!(in_("de", "compact(2500000)"), "2,5\u{a0}Mio.");
+    // German keeps thousands whole in the short form and spells them out in the long one.
+    assert_eq!(in_("de", "compact(1234)"), "1234");
+    assert_eq!(in_("de", "compact(1234, 'long')"), "1,2 Tausend");
+    assert_eq!(in_("hi", "compact(1000000000)"), "1\u{a0}अ॰");
+    assert_eq!(in_("hi", "compact(100000000000)"), "1\u{a0}ख॰");
+    assert_eq!(in_("hi", "compact(1000000000, 'long')"), "1 अरब");
     assert_eq!(in_("ja", "compact(123456789)"), "1.2億");
     assert_eq!(in_("en", "compact(1234, 'long')"), "1.2 thousand");
     assert_eq!(in_("fr", "compact(3000000, 'long')"), "3 millions");

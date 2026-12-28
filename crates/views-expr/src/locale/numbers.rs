@@ -104,6 +104,8 @@ pub(crate) fn compact(loc: &Locale, n: f64, long: bool) -> String {
     let decimals = usize::from(v.fract() != 0.0);
     let shown = number(loc, v, 0, decimals);
     match i {
+        // As a compact number writes them, four digits are never grouped.
+        None if v.abs() < 10_000.0 => shown.replace(loc.d.group, ""),
         None => shown,
         Some(i) => {
             let unit = loc.d.plural.pick(units[i].1, v, decimals);
@@ -146,7 +148,9 @@ mod tests {
         assert_eq!(Locale::of("ru").compact_long(5_000.0), "5 тысяч");
         assert_eq!(en.compact(999_999.0), "1M");
         assert_eq!(en.compact(12.34), "12.3");
-        assert_eq!(Locale::of("it").compact(1234.0), "1.234");
+        assert_eq!(Locale::of("it").compact(1234.0), "1234");
+        assert_eq!(Locale::of("it").compact(12_345.0), "12.345");
+        assert_eq!(Locale::of("de").compact(-1234.0), "-1234");
         assert_eq!(visible_decimals(1.25), 2);
         assert_eq!(visible_decimals(3.0), 0);
         assert_eq!(visible_decimals(0.1 + 0.2), 1);

@@ -78,15 +78,29 @@ pub(crate) fn currency(loc: &Locale, n: f64, code: &str, decimals: Option<usize>
         .find(|(c, _)| *c == code)
         .map_or(code.as_str(), |(_, s)| s);
     let (body, zero) = numbers::body(loc, n.abs(), 0, decimals);
-    let pattern = loc.d.currency;
-    // A symbol of letters next to the number is kept apart from it.
+    let negative = n < 0.0 && !zero;
+    // `positive;negative` where a negative amount has a pattern of its own.
+    let pattern = match loc.d.currency.split_once(';') {
+        Some((_, neg)) if negative => neg,
+        Some((pos, _)) => pos,
+        None => loc.d.currency,
+    };
+    // A symbol of letters next to the number is kept apart from it; a minus between them
+    // keeps them apart already.
     let wordy = |c: Option<char>| c.is_some_and(char::is_alphabetic);
     let (sym_at, num_at) = (pattern.find('¤'), pattern.find('#'));
+    let apart = |between: &str| {
+        if negative {
+            between.is_empty()
+        } else {
+            between.trim_matches('-').is_empty()
+        }
+    };
     let touching = match (sym_at, num_at) {
         (Some(s), Some(h)) if s < h => {
-            pattern[s + '¤'.len_utf8()..h].trim_matches('-').is_empty() && wordy(sym.chars().last())
+            apart(&pattern[s + '¤'.len_utf8()..h]) && wordy(sym.chars().last())
         }
-        (Some(s), Some(h)) => pattern[h + 1..s].is_empty() && wordy(sym.chars().next()),
+        (Some(s), Some(h)) => apart(&pattern[h + 1..s]) && wordy(sym.chars().next()),
         _ => false,
     };
     let sym = match (touching, sym_at < num_at) {
@@ -94,12 +108,18 @@ pub(crate) fn currency(loc: &Locale, n: f64, code: &str, decimals: Option<usize>
         (true, false) => format!("{}{sym}", loc.d.space),
         _ => sym.to_string(),
     };
-    let minus = if n < 0.0 && !zero { loc.d.minus } else { "" };
-    pattern
-        .replace('-', "\u{0}")
-        .replace('¤', &sym)
-        .replace('#', &body)
-        .replace('\u{0}', minus)
+    let minus = if negative { loc.d.minus } else { "" };
+    // Piece by piece, so a `#` or a `-` in the symbol is written as it is.
+    let mut out = String::new();
+    for c in pattern.chars() {
+        match c {
+            '-' => out.push_str(minus),
+            '¤' => out.push_str(&sym),
+            '#' => out.push_str(&body),
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -123,6 +143,14 @@ mod tests {
         assert_eq!(de.currency(3.0, "XYZ", None), "3,00\u{a0}XYZ");
         assert_eq!(Locale::of("nl").currency(-5.5, "EUR", None), "€\u{a0}-5,50");
         assert_eq!(Locale::of("ja").currency(1234.0, "JPY", None), "￥1,234");
+        let ch = Locale::of("de-CH");
+        assert_eq!(ch.currency(5.0, "CHF", None), "CHF\u{a0}5.00");
+        assert_eq!(ch.currency(-5.0, "CHF", None), "CHF-5.00");
+        assert_eq!(ch.currency(-5.0, "EUR", None), "€-5.00");
+        assert_eq!(ch.currency(-0.001, "CHF", None), "CHF\u{a0}0.00");
+        // A code that is not one is written as it is, whatever it holds.
+        assert_eq!(en.currency(5.0, "A#B", None), "A#B 5.00");
+        assert_eq!(en.currency(-5.0, "-¤", None), "--¤5.00");
         assert_eq!(Locale::of("sv").currency(5.0, "SEK", None), "5,00\u{a0}kr");
         assert_eq!(Locale::of("en-CA").currency(5.0, "CAD", None), "$5.00");
         assert_eq!(Locale::of("en-CA").currency(5.0, "USD", None), "US$5.00");

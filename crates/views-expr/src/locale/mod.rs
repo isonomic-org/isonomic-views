@@ -40,7 +40,8 @@ pub(crate) struct Data {
     pub indian: bool,
     /// `#` is the number: `#%`, `# %` or `%#`.
     pub percent: &'static str,
-    /// `¤` is the symbol, `#` the number and `-` where a minus goes.
+    /// `¤` is the symbol, `#` the number and `-` where a minus goes; `positive;negative`
+    /// when a negative amount is written another way.
     pub currency: &'static str,
     /// What stands between a symbol made of letters and the number next to it.
     pub space: &'static str,

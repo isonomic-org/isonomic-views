@@ -116,12 +116,7 @@ pub(crate) const DE: Data = Data {
     percent: "#\u{a0}%",
     currency: "-#\u{a0}¤",
     space: NB,
-    compact: &[
-        (3, "\u{a0}Tsd."),
-        (6, "\u{a0}Mio."),
-        (9, "\u{a0}Mrd."),
-        (12, "\u{a0}Bio."),
-    ],
+    compact: &[(6, "\u{a0}Mio."), (9, "\u{a0}Mrd."), (12, "\u{a0}Bio.")],
     compact_long: &[
         (3, " Tausend"),
         (6, " Million| Millionen"),
@@ -163,7 +158,7 @@ pub(crate) const DE_CH: Data = Data {
     decimal: ".",
     group: "’",
     percent: "#%",
-    currency: "¤\u{a0}-#",
+    currency: "¤\u{a0}#;¤-#",
     ..DE
 };
 
