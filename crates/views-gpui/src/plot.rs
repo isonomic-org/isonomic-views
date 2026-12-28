@@ -15,6 +15,7 @@ use ui::{
     },
     point, px, size,
 };
+use views_expr::Locale;
 use views_runtime::{ChartData, extent, num_text, share_of, span_extent, spans, tick_text, ticks};
 
 use crate::{chart_hover::Painted, style};
@@ -73,6 +74,8 @@ pub(crate) struct Plot {
     /// The element the plot keeps its appear under, and where its last paint drew.
     pub(crate) id: Option<ElementId>,
     pub(crate) painted: Painted,
+    /// The pane's locale: the canvas paints after every pane has drawn, so it keeps its own.
+    pub(crate) locale: Locale,
 }
 
 pub(crate) fn plot(
@@ -139,13 +142,14 @@ pub(crate) fn plot(
         appear: 1.,
         id: None,
         painted: Painted::default(),
+        locale: Locale::english(),
     }
 }
 
 /// A tick's text: through the chart's format when it has one.
-fn axis_text(v: f64, ticks: &[f64], format: Option<&str>) -> String {
+fn axis_text(v: f64, ticks: &[f64], format: Option<&str>, loc: &Locale) -> String {
     match format {
-        Some(f) => num_text(v, Some(f)),
+        Some(f) => num_text(v, Some(f), loc),
         None => tick_text(v, ticks),
     }
 }
@@ -203,7 +207,7 @@ impl Plot {
             0.
         };
         let value_text: Vec<SharedString> = (self.y_ticks.iter())
-            .map(|v| axis_text(*v, &self.y_ticks, self.format.as_deref()).into())
+            .map(|v| axis_text(*v, &self.y_ticks, self.format.as_deref(), &self.locale).into())
             .collect();
         // Down the side: the value ticks, or across, the records' labels.
         let side: Vec<SharedString> = if self.across() {
@@ -273,7 +277,7 @@ impl Plot {
                 let x_of = |v: f64| w * share(v, &self.x_ticks);
                 grid = grid.x(self.x_ticks.iter().map(|t| px(x_of(*t))));
                 for v in &self.x_ticks {
-                    let text = axis_text(*v, &self.x_ticks, self.x_format.as_deref());
+                    let text = axis_text(*v, &self.x_ticks, self.x_format.as_deref(), &self.locale);
                     below(&mut labels, text.into(), x_of(*v), window);
                 }
             } else {
@@ -338,3 +342,6 @@ impl IntoElement for Plot {
         PlotElement::new(self)
     }
 }
+
+#[cfg(test)]
+mod tests;

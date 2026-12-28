@@ -21,6 +21,8 @@ fn no_function_returns_text_longer_than_max_text() {
         "formatDate(date('2026-09-01'), repeat('MMMM', 16384))",
         "formatTime(0, repeat('HH', 40000))",
         "plural(2, 'a', repeat('a', 65536))",
+        "plural(pow(10, 300), {other: repeat('#', 16384)})",
+        "plural(1234567, {'=1234567': repeat('#', 16384), other: '#'})",
         "currency(1, repeat('a', 65536))",
         "text({a: repeat('a', 65536)})",
         "padStart(map(range(1000), i => repeat('a', 100)), 0)",

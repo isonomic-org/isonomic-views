@@ -4,6 +4,8 @@
 //! A chart in words, for assistive technology: one sentence that sums it up, and a line per
 //! record, which is also what the keyboard reads out as it walks the points.
 
+use views_expr::Locale;
+
 use crate::{ChartData, extent, num_text};
 
 /// What a gap reads as.
@@ -30,7 +32,7 @@ pub fn chart_kind_name(kind: &str, horizontal: bool) -> &'static str {
 /// One sentence about `data`, all the records read before any are thinned: its kind, how
 /// many records (and how many of them are `shown`, when fewer) and series, and each series'
 /// lowest and highest value with where they are, in `format`. A scatter chart gives its x
-/// range too.
+/// range too. Numbers are written by `loc`.
 pub fn chart_summary(
     data: &ChartData,
     kind: &str,
@@ -38,8 +40,9 @@ pub fn chart_summary(
     shown: usize,
     format: Option<&str>,
     x_format: Option<&str>,
+    loc: &Locale,
 ) -> String {
-    let text = num_text;
+    let text = |v: f64, f: Option<&str>| num_text(v, f, loc);
     let name = chart_kind_name(kind, horizontal);
     let n = data.labels.len();
     let mut out = format!("{name}, {n} {}", if n == 1 { "point" } else { "points" });
@@ -93,16 +96,18 @@ pub fn chart_summary(
 
 /// Record `i` in words: its label and each series' value there in `format` (a gap reads
 /// [`NO_VALUE`]); with one series, just the value. A scatter chart's record reads its x, y
-/// and size, or its x and [`NO_VALUE`] when no series shown has a value there.
+/// and size, or its x and [`NO_VALUE`] when no series shown has a value there. Numbers are
+/// written by `loc`.
 pub fn chart_point(
     data: &ChartData,
     i: usize,
     scatter: bool,
     format: Option<&str>,
     x_format: Option<&str>,
+    loc: &Locale,
 ) -> String {
     let text = |v: Option<f64>, f: Option<&str>| match v {
-        Some(v) => num_text(v, f),
+        Some(v) => num_text(v, f, loc),
         None => NO_VALUE.into(),
     };
     let value = |s: &crate::Series| text(s.values.get(i).copied().flatten(), format);

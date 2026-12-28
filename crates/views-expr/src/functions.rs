@@ -109,8 +109,8 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
     ("text", "text(x)", "Any value as text."),
     (
         "plural",
-        "plural(n, one, many)",
-        "\"1 seat\" / \"3 seats\" style wording.",
+        "plural(n, one, many) or plural(n, {one, few, many, other, \"=0\"})",
+        "\"1 seat\" / \"3 seats\" by the reader's plural rules; in a record `#` in the text stands for the number, `=n` matches exactly and `other` is the fallback.",
     ),
     // lists
     ("map", "map(list, x => ...)", "Transform each item."),
@@ -186,7 +186,7 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
     (
         "formatTime",
         "formatTime(t, pattern?)",
-        "Time of day of now() style seconds, or of text like \"09:30\" or \"2027-03-14T09:30\"; tokens HH H hh h mm ss a (default \"HH:mm\").",
+        "Time of day of now() style seconds, or of text like \"09:30\" or \"2027-03-14T09:30\"; tokens HH H hh h mm ss a, or the reader's own style short or medium (default \"HH:mm\").",
     ),
     (
         "duration",
@@ -210,18 +210,40 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
         "The list in a random order, drawn when an action runs.",
     ),
     // formatting and logic
-    ("number", "number(x, decimals?)", "1,234.5 style number."),
+    (
+        "number",
+        "number(x, decimals?)",
+        "1,234.5 style number in the reader's locale; null shows as \u{2014}.",
+    ),
     (
         "currency",
         "currency(x, code?, decimals?)",
-        "$1,234.00 style money (default USD).",
+        "$1,234.00 style money for an ISO 4217 code (default USD), with its own decimals (\u{a5}5, KWD 1.500) unless given; null shows as \u{2014}.",
     ),
-    ("percent", "percent(fraction, decimals?)", "0.25 → 25%."),
-    ("compact", "compact(x)", "1200 → 1.2K."),
+    (
+        "percent",
+        "percent(fraction, decimals?)",
+        "0.25 \u{2192} 25%.",
+    ),
+    (
+        "compact",
+        "compact(x, \"long\"?)",
+        "1200 \u{2192} 1.2K; with \"long\" the unit is spelt out as it is read: 1.2 thousand.",
+    ),
     (
         "formatDate",
         "formatDate(d, pattern?)",
-        "Pattern tokens yyyy MMMM MMM MM dd d EEEE EEE (default \"MMM d, yyyy\").",
+        "A style (short, medium, long, full) or tokens yyyy yy MMMM MMM MM M dd d EEEE EEE, 'quoted text' literal (default medium: \"Mar 14, 2027\" in English).",
+    ),
+    (
+        "formatDateTime",
+        "formatDateTime(t, pattern?)",
+        "A moment in the reader's zone: now() style seconds or text like \"2027-03-14T09:30Z\"; a style or date and time tokens plus z (GMT+1), zzzz (zone name), xxx (+01:00). Text from another zone names the reader's.",
+    ),
+    (
+        "relativeTime",
+        "relativeTime(t)",
+        "How long from now by the host's clock, in the largest whole unit: \"3 minutes ago\", \"in 2 days\"; a date counts days from today.",
     ),
     ("if", "if(cond, a, b)", "a when cond is true, else b."),
     (

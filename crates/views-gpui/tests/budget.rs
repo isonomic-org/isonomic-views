@@ -176,7 +176,7 @@ fn orders(n: usize) -> Rc<dyn Host> {
 fn a_long_list_says_it_is_cut_and_its_sum_is_worked_out() {
     let src = r#"<View version="0.1"><Stat label="Open value" value={sum(data.orders, o => o.total)} /><For each={data.orders} as="o"><Text>{o.id}</Text></For></View>"#;
     let mut s = open_with(src.to_string(), Limits::default(), orders(10_000));
-    assert_eq!(s.shown("Stat", 0).as_deref(), Some("100000"));
+    assert_eq!(s.shown("Stat", 0).as_deref(), Some("100,000"));
     assert_eq!(
         s.shown("For", 0).as_deref(),
         Some("Showing the first 500 of 10,000.")

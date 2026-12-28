@@ -470,7 +470,7 @@ impl Runtime {
                 })
             }
             "confirm" => {
-                let ask = Ask::from_value(&val(0)?, &self.limits);
+                let ask = Ask::from_value(&val(0)?, &self.limits, &self.words());
                 if ask.text.is_empty() && ask.title.is_empty() {
                     return Err("there is nothing to ask".into());
                 }

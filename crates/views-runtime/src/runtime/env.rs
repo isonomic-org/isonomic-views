@@ -17,7 +17,11 @@ impl Scope for Env<'_> {
     fn lookup(&self, name: &str) -> Option<Value> {
         // Only the host gives the time: a loop variable cannot stand in for the clock.
         if name == expr::CLOCK {
-            return self.rt.clock.borrow().value();
+            let zone = self.rt.zone_name();
+            return self.rt.clock.borrow().value(zone.as_deref());
+        }
+        if name == expr::LOCALE {
+            return Some(self.rt.locale_value());
         }
         // A number is drawn only while an action runs, never for what the view shows.
         if name == expr::RANDOM {
@@ -36,6 +40,7 @@ impl Scope for Env<'_> {
             "data" => Some(Value::map(self.rt.data.borrow().clone())),
             "request" => Some(self.rt.requests.borrow().value()),
             "event" => self.event.cloned(),
+            crate::HOST => Some(self.rt.host_value()),
             crate::form_scope::FORM => self.rt.form_scope(self.frame),
             _ => None,
         }

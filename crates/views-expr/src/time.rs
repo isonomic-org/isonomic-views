@@ -23,6 +23,16 @@ pub fn clock_value(seconds: f64, offset_minutes: i32) -> Value {
     Value::map(m)
 }
 
+/// [`clock_value`] with the name of the reader's zone, as the host gives it (`Europe/Paris`),
+/// which `formatDateTime` writes for the `zzzz` token.
+pub fn clock_value_in(seconds: f64, offset_minutes: i32, zone: Option<&str>) -> Value {
+    let mut v = clock_value(seconds, offset_minutes);
+    if let (Some(z), Value::Map(m)) = (zone, &mut v) {
+        std::sync::Arc::make_mut(m).insert("zone".to_string(), Value::str(z));
+    }
+    v
+}
+
 /// `(seconds, offset in seconds)` of a clock value; nothing when there is no clock.
 pub(crate) fn read(clock: Option<Value>) -> Option<(f64, f64)> {
     let c = clock?;
@@ -39,39 +49,6 @@ pub(crate) fn read(clock: Option<Value>) -> Option<(f64, f64)> {
 /// The reader's calendar day at `seconds`, as days since 1970-01-01.
 pub(crate) fn day(seconds: f64, offset: f64) -> i64 {
     ((seconds + offset) / DAY).floor() as i64
-}
-
-/// Format the time of day at `seconds` (shifted by `offset` seconds) with the tokens HH, H,
-/// hh, h, mm, ss and a (AM or PM). Other text is literal.
-pub(crate) fn format(seconds: f64, offset: f64, pattern: &str) -> String {
-    let s = (seconds + offset).rem_euclid(DAY).floor() as u32;
-    let (h, m, sec) = (s / 3600, s / 60 % 60, s % 60);
-    let h12 = if h % 12 == 0 { 12 } else { h % 12 };
-    let mut out = String::new();
-    let mut rest = pattern;
-    while !rest.is_empty() {
-        let (tok, text): (usize, String) = if rest.starts_with("HH") {
-            (2, format!("{h:02}"))
-        } else if rest.starts_with('H') {
-            (1, h.to_string())
-        } else if rest.starts_with("hh") {
-            (2, format!("{h12:02}"))
-        } else if rest.starts_with('h') {
-            (1, h12.to_string())
-        } else if rest.starts_with("mm") {
-            (2, format!("{m:02}"))
-        } else if rest.starts_with("ss") {
-            (2, format!("{sec:02}"))
-        } else if rest.starts_with('a') {
-            (1, if h < 12 { "AM" } else { "PM" }.into())
-        } else {
-            let ch = rest.chars().next().unwrap_or(' ');
-            (ch.len_utf8(), ch.to_string())
-        };
-        out.push_str(&text);
-        rest = &rest[tok..];
-    }
-    out
 }
 
 /// Two digits at most, all digits, no more than `most`.
@@ -170,10 +147,6 @@ mod tests {
 
     #[test]
     fn times_and_lengths_are_formatted() {
-        let t = 1_794_699_000.0;
-        assert_eq!(format(t, 0.0, "HH:mm"), "23:30");
-        assert_eq!(format(t, -5.0 * 3600.0, "h:mm:ss a"), "6:30:00 PM");
-        assert_eq!(format(t, 3600.0, "hh.mm a"), "12.30 AM");
         assert_eq!(duration(65.9), "1:05");
         assert_eq!(duration(3725.0), "1:02:05");
         assert_eq!(duration(-4.0), "0:00");

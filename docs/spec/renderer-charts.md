@@ -27,6 +27,11 @@ nothing, a row per record drawn read as its label and values, for assistive tech
 not every record is drawn the table's name says how many of all it holds ("data, 500 of 20000
 records") and a last row says how many are not drawn.
 
+Axis ticks, the box of values, a pie's and a funnel's labels, the summary and the table write
+their numbers and dates in the locale of the pane that drew the chart ([locale](locale.md)),
+even when another pane, read in another language, draws after it; "No data" and the line when
+every series is hidden are the words `chart.empty` and `chart.hidden`.
+
 ## Kinds
 
 `horizontal` draws a bar chart's bars across from the left with the records down the side;

@@ -5,20 +5,48 @@ workspace shares one version.
 
 ## Unreleased
 
+- Formats follow the reader's locale, which the host gives in the new `HostContext`
+  (`Host::context`): number and group marks, currency placement and symbols, percent and
+  compact units, date order and month and day names, AM and PM, for English, German, French,
+  Spanish, Italian, Portuguese, Dutch, Swedish, Polish, Russian, Turkish, Japanese, Chinese,
+  Korean and Hindi and some of their regions; any other language is written in English
+  (`views_expr::Locale`, `docs/spec/locale.md`).
+- `currency` takes its decimals from the ISO 4217 code (`¥5`, `KWD 5.000`), and a `Column`
+  takes `currency` for a currency column (default USD).
+- A missing number (null or NaN) is an em dash in `number`, `currency`, `percent`, `compact`
+  and `plural`, and in a table's number, currency and percent columns, never `NaN`; before,
+  the functions gave null and a cell was blank. `formatDate`, `formatTime`, `formatDateTime`
+  and `relativeTime` write a missing value as the same dash.
+- Plural rules for languages without number and date data (Arabic's `zero`, `two`, `few` and
+  `many`, and others), and `many` for whole millions in French, Spanish, Italian and
+  Portuguese. Chinese in traditional characters is written in English until it has data.
+- A `Stat`'s value and change, a calendar's title and day names, a month picker's months and
+  the line under a cut list follow the reader's locale; the line is the new word `list.cut`.
+- `plural(n, {one, few, many, other, "=0"})` picks by the locale's plural rules, with `#` for
+  the number; `plural(n, one, many)` keeps working and follows the locale's `one`.
+- `formatDate` and `formatTime` take the styles `short`, `medium`, `long` and `full`, and text
+  in single quotes; the default date is the locale's medium one (unchanged in English).
+- `formatDateTime(t, pattern?)` shows a moment in the reader's zone and names the zone when the
+  moment was written in another; `relativeTime(t)` writes `3 minutes ago` by the host's
+  clock; `compact(x, "long")` spells the unit out (`1.2 thousand`).
+- Views read `host.locale`, `host.language`, `host.dark`, `host.timeZone`, `host.textScale`
+  and `host.reducedMotion`. The renderer applies the look, text scale and reduced motion the
+  host's context asks for, from the next frame.
+- The engine's own words (empty states, page buttons, picker prompts, Close, OK, Cancel and the
+  like) come from a table the host translates (`HostContext::with_word`, `WORDS`).
 - `Chart` kinds `radar`, `radial`, `heatmap` (a row per record, a column per series, cells in a
   sequential palette from the series color, with a scale) and `funnel`; `horizontal` bars;
   `xTitle` and `yTitle` axis titles.
-- Charts: a null or missing value in a bar, line, area, heat map, sparkline, radial or funnel
-  chart is a gap in place (read as "no value") instead of a left-out record; long line, area and sparkline charts are downsampled per
-  series (500 records, keeping each series' extremes and gaps) and scatter charts to 2,000
-  dots, while bars, heat map rows, radar spokes, radial rings and funnel stages past their cap
-  draw their first records with a line that says so, counting every record given; one series of bars, a line or an area now
-  draws on the canvas like several, with formatted axis ticks.
+- Charts: a null or missing value is a gap in place (read as "no value"), not a left-out
+  record; long line, area and sparkline charts are downsampled per series (500 records,
+  keeping extremes and gaps) and scatter charts to 2,000 dots; bars, heat map rows, radar
+  spokes, radial rings and funnel stages past their cap draw their first records with a line
+  that says so; one series of bars, a line or an area draws on the canvas like several.
 - `Limits::max_chart_records` (default 20,000): the records one `Chart` reads; the rest are
   counted and named in a warning.
 - Charts draw in from the theme's plot motion (at once with reduced motion), take the keyboard
   (arrow keys walk the points, each read out), and are figures with a summary and a table of
-  their records for assistive technology.
+  their records for assistive technology, their numbers in the reader's locale.
 - Menus: `MenuGroup` gathers items of a `Menu` or `ContextMenu` under a heading; in a
   contained menu it is read as a group named by the heading, a group inside another stands
   inside it, and the keys pass over the heading.
@@ -178,78 +206,35 @@ workspace shares one version.
   version by `cargo xtask writability`. A component without a brief fails the tests unless it
   is listed in `qa/writability/uncovered.txt`; a new component ships with a brief that passes.
 
-## 1.1.0 (2026-12-26)
-
-- The manifests in the `v1.1.0` tag (c4d99b7) still say version 1.0.0; they say 1.1.0 on main
-  after it.
-- `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
-  from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
-  carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path
-  form when it builds the library from its own checkout (`docs/integration.md`). Without it the
-  app still builds, with right-to-left paragraphs wrapped in drawn order.
-- The catalog's conversation tier (`docs/spec/catalog-tiers.md`): `StepTrail`,
-  `RecommendationCard` and `ResultCarousel` for views written in a conversation, drawn with the
-  library's extra components (`ui::extra`). No tier admits a gate. New: `Tier`, `Host::tier`,
-  `FixtureHost::in_tier`, `admits`, `added`, `GATES`, `is_gate`, `check_in`, `validate_in`,
-  `validate_complete_in`, `validate_artifact_in`, `authoring_guide_in`, `tier_guide`, and the
-  codes `gate-component`, `outside-tier` and `view-action`.
-- View actions: `actions` on `<View>`, `view_actions` and `ViewAction`; `ConversationHost`,
-  `Conversation` and `SentAction` in `views-artifacts` forward a declared action from a press of
-  the reader. `Request::act` and `Act` carry the reader's act. `ViewTools` checks views in the
-  conversation tier (`with_tier` for another).
-- `ui` takes the library at `831eac8` and `isonomic-ui-extra` from the same commit; an app that
-  patches the library to its own checkout patches `isonomic-ui-extra` too.
-
-- `ui` names the component library by its new address,
-  `https://github.com/isonomic-org/isonomic-ui-kit` (the crate is still `isonomic-ui`), at
-  `ef4cf32`. An app that patches the library to its own checkout patches the new address; if
-  any of its crates still names the former address, it patches that one too, with the same
-  path (`docs/integration.md`).
-
-## 1.0.0 (2026-12-13)
-
-The first stable release. From here the crates follow semantic versioning (README,
-"Stability"): a new variant, field, prop, component or diagnostic is a minor change, and the
-host API of 1.0.0-rc.6 is kept as it is and added to. A host on 1.0.0-rc.6 changes nothing
-but the tag it pins. Since 1.0.0-rc.6, shared state is pushed to viewers: a store tells its
-viewers of each change, so a pane redraws when another viewer writes, with no polling, and
-`SyncedStore` keeps copies of shared state in different processes in step through the host,
-with stated rules for writes that cross. `TextField` also takes `type="url"` and `type="tel"`, and the new crate `views-artifacts`
-holds the view tools a model calls, `view_create` and `view_update`.
-
-### Added
-
-- `SharedStore::subscribe` and `unsubscribe` (defaults that do nothing, so existing stores
-  compile unchanged), `Change`, `Listener` and `ListenerId`: a store tells its viewers of each
-  change, and `ViewPane` redraws on it without polling. `MemoryStore` tells its listeners.
-  `Runtime::watch_shared` and `unwatch_shared`.
-- `SyncedStore`, `Write`, `WriteKind`, `Stamp` and `MAX_CLOCK`: a copy of `shared` kept in step with
-  copies in other processes through the host, with conflict rules for writes that cross
-  (`docs/spec/runtime-shared.md`).
-- `views-artifacts`, a new headless crate: the `view_create` and `view_update` tools a model
-  calls (`ViewTools`, with closed and bounded input schemas from `ViewTools::specs`), the
-  contract's result object (`ToolResult`), and the versioned store behind them
-  (`ArtifactStore`, with `MemoryStore` in memory). A conversation holds at most 16 views and 50
-  versions of each by default (`Caps`).
-- `TextField type="url"` and `type="tel"`: a web address and a phone number field, which tell
-  the platform's autofill and assistive technology what they hold.
-
 ### Changed
 
-- README, "Stability": a component's accepted children, props and prop values may widen in a
-  minor release, never narrow.
+What a view written in English shows differently, with no locale from the host:
 
-### Fixed
+- `plural` writes the count with group marks: `plural(1234, "seat", "seats")` was
+  `1234 seats` and is `1,234 seats`. A negative count picks by its size, so `plural(-1, …)`
+  is `-1 seat` (was `-1 seats`). A missing count is `— seats` (was `0 seats`).
+- `currency` writes common symbols for more codes: `CNY` `CN¥5.00` (was `CNY 5.00`), `KRW`
+  `₩5`, `BRL` `R$5.00`, `MXN` `MX$5.00`, `HKD` `HK$5.00`, `NZD` `NZ$5.00`, `TWD` `NT$5.00`,
+  `ILS` `₪5.00`, `VND` `₫5` and `PHP` `₱5.00` (each was the code, a space and two decimals).
+- `currency` takes its decimals from the ISO 4217 code: none for `ISK`, `CLP`, `KRW`, `VND`
+  and the other codes without a minor unit (`ISK 5`), three for `BHD`, `IQD`, `JOD`, `KWD`,
+  `LYD`, `OMR` and `TND` (`KWD 5.000`), four for `CLF` and `UYW`; every other code keeps two.
+- `compact` groups the digits past 1000T: `compact(1.2345678e17)` was `123456.8T` and is
+  `123,456.8T`.
+- A `formatDate` or `formatTime` pattern that is exactly `short`, `medium`, `long` or `full`
+  is that style (`formatDate(d, "long")` is `March 14, 2027`; it was the letters as written),
+  and text in single quotes is written without the quotes (`'at'` is `at`, `''` a quote).
+- `formatDate(null)` and `formatTime(null)` are `—` (were null, which shows nothing), and
+  `formatTime` of NaN is `—` (was `00:00`).
+- A `Stat` whose value or change is a number writes it with group marks: a value of `100000`
+  shows `100,000` (was `100000`), a change of `1234` shows `+1,234` (was `+1234`).
 
-- A request the host answers `Reply::Later` while `MAX_WAITING` others are waiting, which fails
-  at once, is now told to the host through `Host::cancel(ticket)`, as a cancelled or timed-out
-  request is, so the host no longer keeps a ticket nothing will settle.
+## Earlier versions
 
-## 1.0.0-rc.6 and earlier
-
-The section for 1.0.0-rc.6 is in [docs/changelog-1.0.0-rc.6.md](docs/changelog-1.0.0-rc.6.md);
-the one for 1.0.0-rc.5 is in [docs/changelog-1.0.0-rc.5.md](docs/changelog-1.0.0-rc.5.md);
-those for 1.0.0-rc.4 and 1.0.0-rc.3 are in
-[docs/changelog-1.0.0-rc.4.md](docs/changelog-1.0.0-rc.4.md); those for 1.0.0-rc.2,
-1.0.0-rc.1 and the work before them are in
+The section for 1.1.0 is in [docs/changelog-1.1.0.md](docs/changelog-1.1.0.md); the one for
+1.0.0 is in [docs/changelog-1.0.0.md](docs/changelog-1.0.0.md); the one for 1.0.0-rc.6 is in
+[docs/changelog-1.0.0-rc.6.md](docs/changelog-1.0.0-rc.6.md); the one for 1.0.0-rc.5 is in
+[docs/changelog-1.0.0-rc.5.md](docs/changelog-1.0.0-rc.5.md); those for 1.0.0-rc.4 and
+1.0.0-rc.3 are in [docs/changelog-1.0.0-rc.4.md](docs/changelog-1.0.0-rc.4.md); those for
+1.0.0-rc.2, 1.0.0-rc.1 and the work before them are in
 [docs/changelog-1.0.0-rc.2.md](docs/changelog-1.0.0-rc.2.md).

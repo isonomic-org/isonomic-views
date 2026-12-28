@@ -452,3 +452,11 @@ harness = false
 [[test]]
 name = "quick_features"
 harness = false
+
+[[test]]
+name = "host_context"
+harness = false
+
+[[test]]
+name = "two_panes"
+harness = false

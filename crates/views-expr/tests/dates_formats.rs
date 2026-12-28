@@ -138,10 +138,12 @@ fn date_parts_and_differences() {
     assert_eq!(text("addDays(date('1970-01-01'), -1)"), "1969-12-31");
     assert_eq!(text("addDays(date('2026-12-31'), 1)"), "2027-01-01");
     assert_eq!(text("addDays(date('2026-01-01'), 0.9)"), "2026-01-01");
-    // Null in, null out; anything else that is not a date is an error value.
-    for src in ["year(null)", "addDays(null, 1)", "formatDate(null)"] {
+    // Null in, null out; anything else that is not a date is an error value. A format
+    // writes a missing date as a dash.
+    for src in ["year(null)", "addDays(null, 1)"] {
         assert!(is_null(src), "{src}");
     }
+    assert_eq!(text("formatDate(null)"), "\u{2014}");
     for src in [
         "formatDate('nope')",
         "year(2026)",
@@ -206,7 +208,8 @@ fn time_of_day_patterns() {
     assert_eq!(t("formatTime(3661, 'H.mm.ss é✓')"), "1.01.01 é✓");
     assert_eq!(t("formatTime(0, '')"), "");
     assert_eq!(t("formatTime(pow(10, 400), 'HH:mm:ss')"), "00:00:00");
-    assert!(is_null("formatTime(null)"));
+    assert_eq!(t("formatTime(null)"), "\u{2014}");
+    assert_eq!(t("formatTime(sqrt(-1))"), "\u{2014}");
     // Without a clock the offset is zero.
     assert_eq!(text("formatTime(3600, 'HH:mm')"), "01:00");
     // The reader's offset moves the time and wraps around midnight both ways.
@@ -302,11 +305,15 @@ fn grouped_numbers() {
         ("number(pow(10, 21), 2)", "1,000,000,000,000,000,000,000.00"),
         ("number(pow(10, 400))", "∞"),
         ("number(-pow(10, 400), 2)", "-∞"),
-        ("number(pow(10, 400) * 0)", "NaN"),
+        ("number(pow(10, 400) * 0)", "\u{2014}"),
     ] {
         assert_eq!(text(src), want, "{src}");
     }
-    assert!(is_null("number(null)"));
+    assert_eq!(
+        text("number(null)"),
+        "\u{2014}",
+        "a missing number is a dash"
+    );
     assert!(at("number('12')", None).is_err());
 }
 
@@ -345,8 +352,9 @@ fn currency_and_percent() {
     ] {
         assert_eq!(text(src), want, "{src}");
     }
-    assert!(is_null("currency(null)"));
-    assert!(is_null("percent(null)"));
+    assert_eq!(text("currency(null)"), "\u{2014}");
+    assert_eq!(text("percent(null)"), "\u{2014}");
+    assert_eq!(text("currency(sqrt(-1), 'EUR')"), "\u{2014}");
     assert!(at("currency('5')", None).is_err());
     assert!(at("percent(1, 2, 3)", None).is_err());
 }
@@ -370,10 +378,10 @@ fn compact_numbers() {
         ("compact(1000000000)", "1B"),
         ("compact(-7400000000)", "-7.4B"),
         ("compact(1000000000000)", "1T"),
-        ("compact(pow(10, 400) * 0)", "NaN"),
+        ("compact(pow(10, 400) * 0)", "\u{2014}"),
     ] {
         assert_eq!(text(src), want, "{src}");
     }
-    assert!(is_null("compact(null)"));
+    assert_eq!(text("compact(null)"), "\u{2014}");
     assert!(at("compact('1200')", None).is_err());
 }

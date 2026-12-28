@@ -4,6 +4,7 @@
 //! Charts of many records are thinned to what they can show apart, and a chart reads out in
 //! words: a summary and a line per record.
 
+use views_expr::Locale;
 use views_runtime::{
     MAX_DOTS, MAX_POINTS, MAX_SPOKES, MAX_STAGES, MIN_SERIES_POINTS, NO_VALUE, Value, chart_cap,
     chart_data, chart_point, chart_summary, cut, downsample, order_by_x, share_of,
@@ -100,21 +101,25 @@ fn a_chart_reads_out_as_a_summary_and_a_line_per_point() {
     ];
     let y = Value::list(vec![Value::str("a"), Value::str("b")]);
     let d = chart_data(&r, "m", &y);
+    let en = Locale::english();
     assert_eq!(
-        chart_summary(&d, "bar", true, 2, None, None),
+        chart_summary(&d, "bar", true, 2, None, None, &en),
         "Horizontal bar chart, 2 points, 2 series. a: lowest 4 (Jan), highest 9 (Feb); \
          b: lowest 1 (Jan), highest 1 (Jan)"
     );
-    assert_eq!(chart_point(&d, 0, false, None, None), "Jan: a 4, b 1");
+    assert_eq!(chart_point(&d, 0, false, None, None, &en), "Jan: a 4, b 1");
     assert_eq!(
-        chart_point(&d, 1, false, None, None),
+        chart_point(&d, 1, false, None, None, &en),
         format!("Feb: a 9, b {NO_VALUE}")
     );
     let one = chart_data(&r, "m", &Value::str("a"));
     assert_eq!(
-        chart_point(&one, 1, false, Some("currency"), None),
+        chart_point(&one, 1, false, Some("currency"), None, &en),
         "Feb: $9.00"
     );
+    // Read in German, the same value takes the reader's marks.
+    let de = chart_point(&one, 1, false, Some("currency"), None, &Locale::of("de-DE"));
+    assert!(de.starts_with("Feb: ") && de.contains("9,00"), "{de}");
 }
 
 fn two(n: usize, a: impl Fn(usize) -> Value, b: impl Fn(usize) -> Value) -> Vec<Value> {
@@ -277,12 +282,13 @@ fn a_scatter_of_several_series_keeps_the_dot_budget() {
 fn the_summary_tells_what_is_shown_and_a_bare_dot_reads() {
     let r = rows(3, |i| Value::Num(i as f64));
     let d = chart_data(&r, "x", &Value::str("y"));
-    let s = chart_summary(&d, "line", false, 2, None, None);
+    let en = Locale::english();
+    let s = chart_summary(&d, "line", false, 2, None, None, &en);
     assert!(s.starts_with("Line chart, 3 points, 2 shown."), "{s}");
     let r = rows(1, |_| Value::Null);
     let d = chart_data(&r, "x", &Value::str("y"));
     assert_eq!(
-        chart_point(&d, 0, true, None, None),
+        chart_point(&d, 0, true, None, None, &en),
         format!("x 0: {NO_VALUE}")
     );
 }

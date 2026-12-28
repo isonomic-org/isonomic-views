@@ -246,9 +246,14 @@ impl ViewPane {
                     .child(format!("{} of {count}", ix + 1)),
             )
             .child(
-                button("gx", style::remove_icon(), "Close", false)
-                    .small()
-                    .on_click(cx.listener(move |this, _, window, cx| close(this, window, cx, &f1))),
+                button(
+                    "gx",
+                    style::remove_icon(),
+                    &crate::reader::word("close"),
+                    false,
+                )
+                .small()
+                .on_click(cx.listener(move |this, _, window, cx| close(this, window, cx, &f1))),
             );
         let body = h_flex()
             .flex_1()

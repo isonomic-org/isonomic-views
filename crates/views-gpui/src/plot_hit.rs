@@ -131,7 +131,7 @@ impl Plot {
 
     /// The tooltip's title and rows (color, name, value) for `hit`.
     pub(crate) fn tip(&self, hit: &Hit) -> (String, Vec<(Hsla, String, String)>) {
-        let text = num_text;
+        let text = |v: f64, f: Option<&str>| num_text(v, f, &self.locale);
         let fmt = self.format.as_deref();
         if self.mark == Mark::Dots {
             let Some(&(s, _, _)) = hit.dots.first() else {

@@ -110,6 +110,10 @@ A view is markup. Tags are components, attributes are props.
     local   per viewer, not saved. Start it with <View local={{ tab: "a" }}>.
     shared  saved with the view and identical for everyone who sees it. <View shared={{ count: 0 }}>.
     data    read-only data the host provides, e.g. data.sales. It may be empty if not granted.
+  The read-only host scope says how the reader sees the view: host.locale ("de-CH"),
+  host.language, host.dark, host.timeZone, host.textScale and host.reducedMotion.
+  number, currency, percent, compact, formatDate, formatDateTime, relativeTime and plural
+  already write in the reader's language and zone.
 - query(name, args, into) and call(name, args) ask the host, which may take a moment. The
   actions after one run when the answer is there; if it fails they do not run. Show both
   states with request.NAME: <If when={request.orders.pending}><Spinner /></If> and

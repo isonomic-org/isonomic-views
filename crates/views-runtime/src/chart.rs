@@ -137,9 +137,9 @@ pub fn share_of(v: f64, lo: f64, hi: f64) -> Option<f64> {
     at.is_finite().then_some(at)
 }
 
-/// A chart's value `v` as text, through `format` when it names one.
-pub fn num_text(v: f64, format: Option<&str>) -> String {
-    crate::format_or_text(&views_expr::Value::Num(v), format)
+/// A chart's value `v` as text by the reader's locale, through `format` when it names one.
+pub fn num_text(v: f64, format: Option<&str>, loc: &views_expr::Locale) -> String {
+    crate::format_or_text_in(&views_expr::Value::Num(v), format, loc)
 }
 
 /// Round ticks that cover `lo` to `hi` in about `count` steps of 1, 2 or 5 times a power

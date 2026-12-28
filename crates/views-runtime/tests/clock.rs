@@ -63,7 +63,7 @@ fn without_a_clock_the_time_is_null() {
     let rt = rt(CLOCK, Rc::new(DenyAll));
     assert!(rt.tick().is_empty());
     assert_eq!(texts(&rt)[3], "no clock");
-    assert_eq!(texts(&rt)[0], "");
+    assert_eq!(texts(&rt)[0], "\u{2014}");
 }
 
 #[test]

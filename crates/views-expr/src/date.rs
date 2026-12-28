@@ -3,30 +3,6 @@
 
 //! Calendar dates as days since 1970-01-01 (proleptic Gregorian, no time zone).
 
-const MONTHS: [&str; 12] = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
-const DAYS: [&str; 7] = [
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-    "Sunday",
-];
-
 pub const fn from_civil(y: i64, m: u32, d: u32) -> i64 {
     // Years too far out to be written are held, so the sums below cannot overflow.
     const FAR: i64 = 1 << 40;
@@ -163,41 +139,10 @@ pub fn add_months(z: i64, n: f64) -> Option<i64> {
     in_range(from_civil(ny, nm, d.min(days_in_month(ny, nm))))
 }
 
-/// Format with tokens: yyyy, yy, MMMM, MMM, MM, M, dd, d, EEEE, EEE. Other text is literal.
+/// Format with tokens by English conventions: yyyy, yy, MMMM, MMM, MM, M, dd, d, EEEE, EEE.
+/// Text in single quotes and every other character is literal.
 pub fn format(z: i64, pattern: &str) -> String {
-    let (y, m, d) = to_civil(z);
-    let wd = weekday(z) as usize;
-    let mut out = String::new();
-    let mut rest = pattern;
-    while !rest.is_empty() {
-        let (tok, text): (usize, String) = if rest.starts_with("yyyy") {
-            (4, format!("{y:04}"))
-        } else if rest.starts_with("yy") {
-            (2, format!("{:02}", y.rem_euclid(100)))
-        } else if rest.starts_with("MMMM") {
-            (4, MONTHS[m as usize - 1].into())
-        } else if rest.starts_with("MMM") {
-            (3, MONTHS[m as usize - 1][..3].into())
-        } else if rest.starts_with("MM") {
-            (2, format!("{m:02}"))
-        } else if rest.starts_with('M') {
-            (1, m.to_string())
-        } else if rest.starts_with("dd") {
-            (2, format!("{d:02}"))
-        } else if rest.starts_with('d') {
-            (1, d.to_string())
-        } else if rest.starts_with("EEEE") {
-            (4, DAYS[wd].into())
-        } else if rest.starts_with("EEE") {
-            (3, DAYS[wd][..3].into())
-        } else {
-            let ch = rest.chars().next().unwrap_or(' ');
-            (ch.len_utf8(), ch.to_string())
-        };
-        out.push_str(&text);
-        rest = &rest[tok..];
-    }
-    out
+    crate::Locale::english().date(z, pattern)
 }
 
 #[cfg(test)]

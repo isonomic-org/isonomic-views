@@ -12,7 +12,7 @@ use ui::{
 use views_expr::Value;
 use views_ir::NodeId;
 use views_runtime::{
-    Frame, code_digits, code_length, format_time, month_name, month_of, parse_time, picked_color,
+    Frame, code_digits, code_length, format_time, month_name_in, month_of, parse_time, picked_color,
 };
 
 use super::{choice, code, color, date, file, tags};
@@ -63,7 +63,9 @@ impl ViewPane {
                 .and_then(parse_time)
                 .map(format_time)
                 .unwrap_or_default(),
-            "MonthPicker" => month_of(&cur).map(month_name).unwrap_or_default(),
+            "MonthPicker" => month_of(&cur)
+                .map(|m| month_name_in(m, &self.rt.locale()))
+                .unwrap_or_default(),
             "TagInput" => tags::held(&cur).join(", "),
             "ColorPicker" => picked_color(&cur, &self.rt.eval(id, "colors", frame))
                 .map(color::color_label)

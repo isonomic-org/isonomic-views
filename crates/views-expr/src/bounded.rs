@@ -18,6 +18,8 @@ const BUILDS: &[&str] = &[
     "trim",
     "formatDate",
     "formatTime",
+    "formatDateTime",
+    "relativeTime",
     "plural",
     "currency",
     "number",

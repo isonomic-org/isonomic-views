@@ -24,9 +24,6 @@ use views_runtime::{Frame, day_of, moment_of};
 
 use crate::{ViewPane, contain::DayHeld, dates, pane::StateKey, style};
 
-/// What the button says while no day is chosen and the view gave no placeholder.
-const PICK: &str = "Pick a day";
-
 /// The height of the button, as tall as the fields beside it.
 const FIELD: u16 = 8;
 
@@ -95,7 +92,7 @@ impl ViewPane {
         self.note(id, frame, &shown);
         let label = if shown.is_empty() {
             self.s(id, "placeholder", frame)
-                .unwrap_or_else(|| PICK.to_string())
+                .unwrap_or_else(|| crate::reader::word("pick.day").to_string())
         } else {
             shown
         };

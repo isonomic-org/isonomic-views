@@ -18,7 +18,9 @@ pub(crate) const CHILDREN: &str = "Children";
 /// Props a use may carry that are not parameters: they go to the template's single root.
 const PASSED: [&str; 2] = ["key", "class"];
 /// Names a parameter should not take: inside the template they would mean the parameter.
-const RESERVED: [&str; 6] = ["local", "shared", "data", "request", "event", "form"];
+const RESERVED: [&str; 7] = [
+    "local", "shared", "data", "request", "event", "form", "host",
+];
 
 pub(crate) struct Def<'a> {
     name: String,

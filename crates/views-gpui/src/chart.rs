@@ -19,7 +19,7 @@ use ui::{
 use views_ir::NodeId;
 use views_runtime::{
     ChartData, FORMATS, Frame, MAX_SPOKES, Tidied, Value, chart_point, chart_summary,
-    format_or_text, num_text, offered_colors,
+    format_or_text_in, num_text, offered_colors,
 };
 
 use crate::{
@@ -57,9 +57,11 @@ impl ViewPane {
         let x_format = self
             .s(id, "xFormat", frame)
             .filter(|f| FORMATS.contains(&f.as_str()));
+        // The pane's own locale: a pie's labels may be written while it paints.
+        let loc = self.rt.locale();
         if x_format.is_some() && kind != "scatter" {
             data.labels = (rows.iter())
-                .map(|r| format_or_text(&r.field(&x), x_format.as_deref()))
+                .map(|r| format_or_text_in(&r.field(&x), x_format.as_deref(), &loc))
                 .collect();
         }
         let tidied = views_runtime::tidy(&mut data, &rows, &kind);
@@ -156,7 +158,7 @@ impl ViewPane {
             }
         }
         if empty {
-            note = NO_DATA.into();
+            note = crate::reader::word("chart.empty").to_string();
         }
         self.note(id, frame, &note);
         // What assistive technology reads: the whole chart, every record read and hidden
@@ -164,12 +166,12 @@ impl ViewPane {
         let (fmt, xfmt) = (format.as_deref(), x_format.as_deref());
         let whole = full.as_ref().unwrap_or(&data);
         let summary = if views_runtime::chart_is_empty(whole, &kind) {
-            NO_DATA.to_string()
+            crate::reader::word("chart.empty").to_string()
         } else {
-            chart_summary(whole, &kind, horizontal, shown, fmt, xfmt)
+            chart_summary(whole, &kind, horizontal, shown, fmt, xfmt, &loc)
         };
         let mut table: Vec<String> = (0..data.labels.len())
-            .map(|i| chart_point(&data, i, scatter, fmt, xfmt))
+            .map(|i| chart_point(&data, i, scatter, fmt, xfmt, &loc))
             .collect();
         // A pie's "Other" slice draws the records folded into it.
         let drawn = shown + tidied.folded.saturating_sub(1);
@@ -191,13 +193,13 @@ impl ViewPane {
                 } else {
                     ""
                 },
-                views_expr::grouped(shown as f64, 0),
-                views_expr::grouped(all as f64, 0)
+                loc.number(shown as f64, 0),
+                loc.number(all as f64, 0)
             ))
         } else if tidied.folded > 0 && !empty {
             Some(format!(
                 "The last {} slices are folded into \"{}\".",
-                views_expr::grouped((tidied.folded) as f64, 0),
+                loc.number(tidied.folded as f64, 0),
                 views_runtime::OTHER
             ))
         } else {
@@ -223,7 +225,7 @@ impl ViewPane {
             _ => Mark::Bars,
         };
         let fmt = format.clone();
-        let value_text = move |v: f64| num_text(v, fmt.as_deref());
+        let value_text = move |v: f64| num_text(v, fmt.as_deref(), &loc);
         let kit_id = self.eid_as("kit", id, frame);
         let fade = |el: AnyElement, this: &Self| {
             if cx.reduce_motion() {
@@ -253,10 +255,16 @@ impl ViewPane {
                 .flex()
                 .items_center()
                 .overflow_hidden()
-                .child(self.auto_empty(id, frame, NO_DATA.into(), icon, cx))
+                .child(self.auto_empty(
+                    id,
+                    frame,
+                    crate::reader::word("chart.empty").to_string(),
+                    icon,
+                    cx,
+                ))
                 .into_any_element()
         } else if empty || all_hidden {
-            let text = if empty { NO_DATA } else { ALL_HIDDEN };
+            let text = crate::reader::word(if empty { "chart.empty" } else { "chart.hidden" });
             div()
                 .size_full()
                 .flex()
@@ -280,12 +288,22 @@ impl ViewPane {
             fade(chart_kinds::funnel(&data, color, &theme, value_text), self)
         } else {
             let points: Vec<String> = (0..data.labels.len())
-                .map(|i| chart_point(&data, i, scatter, format.as_deref(), x_format.as_deref()))
+                .map(|i| {
+                    chart_point(
+                        &data,
+                        i,
+                        scatter,
+                        format.as_deref(),
+                        x_format.as_deref(),
+                        &loc,
+                    )
+                })
                 .collect();
             let mut plot = plot(data, colors, mark, stacked, &theme);
             plot.horizontal = horizontal;
             plot.format = format;
             plot.x_format = x_format;
+            plot.locale = loc;
             plot.x_title = self.s(id, "xTitle", frame).map(Into::into);
             plot.y_title = self.s(id, "yTitle", frame).map(Into::into);
             let scale = heat.then(|| {
@@ -370,10 +388,6 @@ impl ViewPane {
     }
 }
 
-/// What a chart with nothing to draw shows.
-const NO_DATA: &str = "No data";
-/// What a chart shows when the reader hid every series in its legend.
-const ALL_HIDDEN: &str = "Every series is hidden. Press one in the legend to show it.";
 /// The hint of the warning on records a chart cannot draw.
 const DATA_HINT: &str = "give each record a number in the y field (and in x, for a scatter \
                          chart); a pie, radar, radial or funnel chart takes no value below zero";

@@ -251,14 +251,14 @@ fn the_percent_format_scales_a_fraction() {
 }
 
 /// Given a `percent` column holding text, a null and a true, when
-/// drawn, then the text is shown as it is, the null is blank and the true is "true".
+/// drawn, then the text is shown as it is, the null is a dash and the true is "true".
 fn the_percent_format_leaves_values_that_are_not_numbers() {
     let mut s = table(
         r#"[{r: "n/a"}, {r: null}, {r: true}]"#,
         r#"[{key: "r", format: "percent"}]"#,
         "",
     );
-    assert_eq!(s.lines(), ["r", "n/a", "true"]);
+    assert_eq!(s.lines(), ["r", "n/a", "\u{2014}", "true"]);
 }
 
 /// Given a `date` column holding a date value and the text
@@ -319,15 +319,18 @@ fn a_right_aligned_column_right_aligns_its_header() {
 }
 
 /// Given rows that are not records, a row missing a key, and a `number`
-/// column with mixed types, when drawn, then those cells are blank, blank, and numbers are
-/// formatted while text is shown as it is.
+/// column with mixed types, when drawn, then those cells are a dash in the number column and
+/// blank in the plain one, and numbers are formatted while text is shown as it is.
 fn edge_rows_draw_blank_or_as_they_are() {
     let mut s = table(
         r#"[7, {a: 1200}, {b: 2}, {a: "ten"}]"#,
         r#"[{key: "a", format: "number"}, "b"]"#,
         "",
     );
-    assert_eq!(s.lines(), ["a", "b", "1,200", "2", "ten"]);
+    assert_eq!(
+        s.lines(),
+        ["a", "b", "\u{2014}", "1,200", "\u{2014}", "2", "ten"]
+    );
 }
 
 /// Given no `columns` and a sparse first row, when later rows hold

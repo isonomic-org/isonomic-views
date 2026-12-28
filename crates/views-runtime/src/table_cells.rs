@@ -4,7 +4,7 @@
 //! What a table's cells hold and show, which rows a filter keeps, and a column's total. The
 //! renderer draws them; the rules live here, so they are tested without a window.
 
-use views_expr::Value;
+use views_expr::{Locale, MISSING, Value};
 
 /// The value of column `key` in `row`. A field of exactly that name wins; otherwise a key
 /// with dots follows the path (`customer.name`, `items.0.name`). A row that is not a record,
@@ -20,28 +20,36 @@ pub fn cell(row: &Value, key: &str) -> Value {
     }
 }
 
-/// A cell's value as the column's `format` writes it. A value the format does not take is
-/// shown as its text, and null and a number that is none (NaN) as nothing. A list shows its
-/// items and a record its fields as `name: value`, each joined by ", ".
+/// A cell's value as the column's `format` writes it, by English conventions and in US
+/// dollars; see [`cell_text_in`].
 pub fn cell_text(v: &Value, format: &str) -> String {
+    cell_text_in(v, format, "USD", &Locale::english())
+}
+
+/// A cell's value as the column's `format` writes it in the reader's locale, money in the
+/// currency of the ISO 4217 code `currency`. A value the format does not take is shown as
+/// its text. In a number, currency or percent column, null and a number that is none (NaN)
+/// are an em dash; elsewhere they are nothing. A list shows its items and a record its
+/// fields as `name: value`, each joined by ", ".
+pub fn cell_text_in(v: &Value, format: &str, currency: &str, loc: &Locale) -> String {
+    let numeric = matches!(format, "number" | "currency" | "percent");
+    let plain = |v: &Value| cell_text_in(v, "", currency, loc);
     match (format, v) {
+        (_, Value::Null) if numeric => MISSING.into(),
+        (_, Value::Num(n)) if n.is_nan() && numeric => MISSING.into(),
         (_, Value::Num(n)) if n.is_nan() => String::new(),
         (_, Value::Map(m)) => (m.iter())
-            .map(|(k, v)| format!("{k}: {}", cell_text(v, "")))
+            .map(|(k, v)| format!("{k}: {}", plain(v)))
             .collect::<Vec<_>>()
             .join(", "),
-        (_, Value::List(l)) => (l.iter())
-            .map(|v| cell_text(v, ""))
-            .collect::<Vec<_>>()
-            .join(", "),
-        ("currency", Value::Num(n)) => views_expr::currency(*n, "USD", None),
-        ("number", Value::Num(n)) => views_expr::grouped(*n, if n.fract() == 0.0 { 0 } else { 2 }),
-        ("percent", Value::Num(n)) => views_expr::percent(*n, 0),
-        ("date", Value::Date(d)) => views_expr::format_date(*d, "MMM d, yyyy"),
-        ("date", Value::Str(s)) => views_expr::parse_date(s).map_or_else(
-            || s.to_string(),
-            |d| views_expr::format_date(d, "MMM d, yyyy"),
-        ),
+        (_, Value::List(l)) => l.iter().map(plain).collect::<Vec<_>>().join(", "),
+        ("currency", Value::Num(n)) => loc.currency(*n, currency, None),
+        ("number", Value::Num(n)) => loc.number(*n, if n.fract() == 0.0 { 0 } else { 2 }),
+        ("percent", Value::Num(n)) => loc.percent(*n, 0),
+        ("date", Value::Date(d)) => loc.date(*d, "medium"),
+        ("date", Value::Str(s)) => {
+            views_expr::parse_date(s).map_or_else(|| s.to_string(), |d| loc.date(d, "medium"))
+        }
         _ => v.to_text(),
     }
 }
@@ -115,10 +123,15 @@ impl Total {
     /// The text of the totals cell: the column's format for a sum, mean, least or largest,
     /// a plain whole number for a count; blank when there is no total.
     pub fn text(self, cells: &[Value], format: &str) -> String {
+        self.text_in(cells, format, "USD", &Locale::english())
+    }
+
+    /// [`Total::text`] in the reader's locale, money in the currency of `currency`.
+    pub fn text_in(self, cells: &[Value], format: &str, currency: &str, loc: &Locale) -> String {
         match (self, self.of(cells)) {
             (_, None) => String::new(),
-            (Total::Count, Some(n)) => views_expr::grouped(n, 0),
-            (_, Some(n)) => cell_text(&Value::Num(n), format),
+            (Total::Count, Some(n)) => loc.number(n, 0),
+            (_, Some(n)) => cell_text_in(&Value::Num(n), format, currency, loc),
         }
     }
 }

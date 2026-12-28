@@ -85,10 +85,10 @@ impl ViewPane {
         }
         let words = if clamp.open {
             self.s(id, "less", frame)
-                .unwrap_or_else(|| "Show less".into())
+                .unwrap_or_else(|| crate::reader::word("show_less").into())
         } else {
             self.s(id, "more", frame)
-                .unwrap_or_else(|| "Show more".into())
+                .unwrap_or_else(|| crate::reader::word("show_more").into())
         };
         let ElementId::Name(base) = self.eid(id, frame) else {
             unreachable!("eid is a name")
