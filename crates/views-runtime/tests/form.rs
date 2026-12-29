@@ -10,6 +10,19 @@ use views_runtime::{
     DenyAll, Frame, MAX_FORM_FIELDS, MemoryStore, Runtime, TOO_MANY_FIELDS_TEXT, Value,
 };
 
+#[test]
+fn original_field_array_and_new_controls_are_supported() {
+    let original: [&str; 17] = views_runtime::FORM_FIELDS;
+    assert!(original.into_iter().all(views_runtime::is_form_field));
+    let view = rt(r#"<View version="0.1"><Form><FileInput/><CheckboxGroup/><Text/></Form></View>"#);
+    let fields = view.form_fields(node(&view, "Form", 0), &Frame::root());
+    let ids: Vec<_> = fields.into_iter().map(|(id, _)| id).collect();
+    assert_eq!(
+        ids,
+        [node(&view, "FileInput", 0), node(&view, "CheckboxGroup", 0)]
+    );
+}
+
 fn rt(src: &str) -> Runtime {
     Runtime::new(
         Doc::parse(src, &Limits::default()),

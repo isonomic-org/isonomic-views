@@ -3,9 +3,10 @@
 All notable changes to Isonomic Views. Versions follow semantic versioning; every crate in the
 workspace shares one version.
 
-## 1.1.1 (unreleased)
+## 1.2.0 (unreleased)
 
-- All workspace packages now declare 1.1.1. The existing `v1.1.0` tag still declares 1.0.0.
+- All packages declare 1.2.0. Tag `v1.1.0` still declares 1.0.0.
+- `FORM_FIELDS` keeps its original array type. `is_form_field` covers newer controls too.
 - The scratch host checks that both the component library and its extra crate resolve once
   from the app's checkout.
 

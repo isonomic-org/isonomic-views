@@ -12,14 +12,14 @@ headless in CI.
 ## 0. Get a release
 
 Use the same git revision for every Views crate. The example below is for the upcoming
-1.1.1 release. Until the tag exists, replace both `tag` entries with `rev` entries naming the
+1.2.0 release. Until the tag exists, replace both `tag` entries with `rev` entries naming the
 same tested commit. The existing `v1.1.0` tag points to `c4d99b7` and declares version 1.0.0.
 Use the git revision in the lockfile to identify that release.
 
 ```toml
 [dependencies]
-views-gpui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.1.1" }
-ui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.1.1" }
+views-gpui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.2.0" }
+ui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.2.0" }
 ```
 
 `ui` takes the component library from git at the commit in `UI_REF`, at the library's address
