@@ -20,11 +20,15 @@ The assistant writes views through two tool calls. Both carry markup, never a no
 { "title": "Seat cost calculator", "source": "<View version=\"0.1\" ...>...</View>" }
 ```
 
-- `source` streams. The host feeds each arriving chunk to `Artifact::append` and applies the
-  returned patches to the pane in the same frame. Any prefix renders: the valid part paints,
-  incomplete constructs are held back, open tags are closed.
-- When the call finishes, the host runs `views_catalog::validate` on the final document and
-  returns the result to the model (see Results).
+- `source` streams. The harness feeds the call's raw argument fragments to a
+  `views_artifacts::ToolStream` (`ViewProducer::begin`, `push`); each fragment gives the source
+  text it completed (`Progress::appended`), which the host feeds to `Artifact::append`, applying
+  the returned patches to the pane in the same frame. Any prefix renders: the valid part paints,
+  incomplete constructs are held back, open tags are closed. Escapes cut between fragments wait
+  for their end. Source past the source limit is not shown (`Progress::cut`, `Preview::cut`)
+  and the finished call is refused.
+- When the call finishes (`ViewProducer::finish`), the document is validated and stored, and
+  the result goes to the model (see Results).
 - The artifact ID is assigned by the host and returned in the result.
 
 ### `view_update`
@@ -43,6 +47,12 @@ The assistant writes views through two tool calls. Both carry markup, never a no
 - `local` and `shared` values are kept. New fields in `<View local={{...}}>` or
   `shared={{...}}` are added with their starting value, also inside records the state already
   holds; existing values are not reset, null included.
+- While the edits stream, the preview is the newest stored version with the edits read so far
+  applied in order, the replacement being written included once it has begun, stopping before
+  an edit that does not apply (`ViewProducer::preview`, matching as `views_ir::apply_edits_prefix`
+  does). Nothing is stored until the call finishes. A preview shown on the view's live pane
+  (`set_source`) can add the new state fields of the edited `local` and `shared` values; a
+  cancelled or refused call does not take them away.
 - Large rewrites are allowed but discouraged: a model should prefer several small edits.
   Replacing the whole source is `Artifact::replace_source` and still keeps matching IDs.
 
@@ -68,7 +78,20 @@ The assistant writes views through two tool calls. Both carry markup, never a no
 - A call that stores nothing for another reason returns `ok: false`, an `error` and a
   `message`: `invalid_input` (with `field`, such as `edits[2].find`), `unknown_tool`,
   `unknown_artifact`, `too_many_views`, `too_many_versions` (with the unchanged version),
-  `conflict` or `unavailable` (the store refused).
+  `conflict`, `unavailable` (the store refused) or `cancelled`.
+- A call stopped before it finished (`ViewProducer::cancel` with a `Cancel` reason: the person
+  stopped the reply, the stream broke, the call timed out) stores nothing and answers
+  `error: "cancelled"` with a message that says which, so the model knows whether to write it
+  again; an update whose id was read names the view and its unchanged newest version. A new
+  view's preview is removed; an updated view shows that version again. A call refused when it
+  finishes is drawn the same way (`Preview::error`). Finishing or cancelling twice answers the
+  same result.
+- Input that is not whole JSON when the call finishes is `invalid_input` with an empty
+  `field`; an empty input reads as `{}`. An object that names a key twice is `invalid_input`
+  with `field` the key's path (`source`, `edits[1].find`), so a preview can never show a value
+  other than the one that would be stored. An input over six bytes per byte of the source
+  limit (twice that for `view_update`) plus 64 KiB is `invalid_input` before it is read; a
+  streamed call stops keeping it at that size.
 - `ToolResult::summary` gives one plain sentence for a log or a reader that cannot draw views.
 
 ## Inputs and caps
@@ -82,6 +105,13 @@ The assistant writes views through two tool calls. Both carry markup, never a no
 - The model repairs by issuing `view_update` with edits that address the diagnostics.
 
 ## What the model is told
+
+`ViewProducer::system_prompt(guide)` gives the whole text: how to use the two tools and read
+their results, then the authoring guide for the tools' tier, long (`Guide::Full`, with the
+corpus examples built in), short (`Guide::Short`, plus the tier's section) or whichever fits a
+byte budget (`Guide::Fit`). `ViewProducer::tool_definitions` gives the tools as JSON
+(`{ name, description, input_schema }`), and `ViewProducer::handle` runs a call from JSON text
+to JSON text. The steps for a harness are in [producing-views.md](producing-views.md).
 
 The system prompt for a view-capable assistant includes the generated authoring guide
 (`views_catalog::authoring_guide`, or `target/generated/authoring-guide.txt` from `cargo

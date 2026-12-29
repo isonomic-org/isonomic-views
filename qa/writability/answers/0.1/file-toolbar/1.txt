@@ -1,0 +1,17 @@
+<View version="0.1" local={{ sort: "Name", files: ["Plan.md", "Budget.csv"] }}>
+  <ButtonGroup label="Files">
+    <Menu label="Sort" variant="ghost">
+      <MenuGroup label="Sort by">
+        <MenuRadio bind={local.sort} options={["Name", "Date", "Size"]} />
+      </MenuGroup>
+    </Menu>
+    <SplitButton>
+      <Button variant="primary" icon="upload" onClick={call("upload")}>Upload</Button>
+      <Menu label="More ways to add">
+        <MenuItem label="New folder" icon="folder" onClick={call("folder")} />
+        <MenuItem label="From a link" onClick={call("link")} />
+      </Menu>
+    </SplitButton>
+  </ButtonGroup>
+  <List items={local.files} />
+</View>

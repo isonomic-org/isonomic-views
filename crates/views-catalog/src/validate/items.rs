@@ -6,6 +6,7 @@
 //! the item with its usual marker; a computed name is not checked here. A list needs `items`
 //! or `Item` children, written out or made by `If`, `Else` and `For` in the list; with `Item`
 //! children its `items` are ignored, and so is anything else written beside them.
+//! Two constant options with the same value cannot be told apart by the bound value.
 
 use views_expr::{Expr, Value};
 use views_ir::{Diagnostic, Doc, Kind, Node, Severity};
@@ -100,6 +101,57 @@ pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
                     .hint(icons::icon_hint(name)),
                 );
             }
+        }
+    }
+}
+
+/// The choices whose bound value names an option by its value.
+const CHOICES: [&str; 5] = [
+    "CheckboxGroup",
+    "RadioGroup",
+    "Select",
+    "ToggleGroup",
+    "SegmentedControl",
+];
+
+/// Two written options of one choice with the same value (as text, as the renderer compares
+/// them): the later one gets a `duplicate-key` warning. An option from an expression is not
+/// compared.
+pub(super) fn check_options(n: &Node, out: &mut Vec<Diagnostic>) {
+    if !CHOICES.contains(&n.tag.as_str()) {
+        return;
+    }
+    let Some(Ok(Expr::List(opts))) = n.bindings.get("options").map(|s| views_expr::parse(s)) else {
+        return;
+    };
+    let mut seen: Vec<String> = vec![];
+    for o in &opts {
+        let written = match o {
+            Expr::Lit(v) => Some(v),
+            Expr::Record(fields) => {
+                let field = |k: &str| fields.iter().find(|(f, _)| f == k).map(|(_, e)| e);
+                match field("value").or_else(|| field("label")) {
+                    Some(Expr::Lit(v)) => Some(v),
+                    _ => None,
+                }
+            }
+            _ => None,
+        };
+        let Some(v) = written.map(Value::to_text) else {
+            continue;
+        };
+        if seen.contains(&v) {
+            out.push(
+                Diagnostic::new(
+                    "duplicate-key",
+                    Severity::Warning,
+                    format!("two options of <{}> have the value \"{v}\"", n.tag),
+                )
+                .on(n)
+                .hint("give each option its own value; the bound value cannot tell them apart"),
+            );
+        } else {
+            seen.push(v);
         }
     }
 }

@@ -1,7 +1,7 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Where a form and its buttons may stand.
+//! Where a form and its buttons may stand, and a field both required and optional.
 
 use views_ir::{Diagnostic, Doc, Node, Severity};
 
@@ -42,6 +42,21 @@ pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
             )
             .on(n)
             .hint("put the Button inside the Form, or give it an onClick"),
+        );
+    }
+    // A field marked both ways is drawn and checked as required.
+    let on = |p: &str| {
+        n.has(p) && n.prop(p) != Some("false") && n.binding(p).map(str::trim) != Some("false")
+    };
+    if on("required") && on("optional") {
+        out.push(
+            Diagnostic::new(
+                "ignored-prop",
+                Severity::Warning,
+                format!("<{}> has required and optional; it counts as required", n.tag),
+            )
+            .on(n)
+            .hint("keep one: required for a field that must be filled, optional for one that need not"),
         );
     }
 }

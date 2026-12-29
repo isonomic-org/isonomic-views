@@ -31,9 +31,9 @@ pub(crate) fn timeline_tone(word: &str) -> TimelineTone {
 pub(crate) fn time_text(v: &Value) -> Option<String> {
     match v {
         Value::Null => None,
-        Value::Date(d) => Some(views_expr::format_date(*d, "MMM d, yyyy")),
+        Value::Date(d) => Some(crate::reader::locale().date(*d, "medium")),
         Value::Str(s) => match views_expr::parse_date(s.trim()) {
-            Some(d) => Some(views_expr::format_date(d, "MMM d, yyyy")),
+            Some(d) => Some(crate::reader::locale().date(d, "medium")),
             None => Some(s.trim().to_string()).filter(|t| !t.is_empty()),
         },
         other => Some(other.to_text()).filter(|t| !t.is_empty()),

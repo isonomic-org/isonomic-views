@@ -164,13 +164,6 @@ impl ViewPane {
         (bound("min"), bound("max"))
     }
 
-    pub(crate) fn flag(&self, id: NodeId, prop: &str, frame: &Frame) -> bool {
-        match self.rt.eval(id, prop, frame) {
-            Value::Str(s) => &*s == "true",
-            v => v.truthy(),
-        }
-    }
-
     /// The node's class words that hold at the pane's width, without their prefixes.
     pub(crate) fn class(&self, id: NodeId) -> Option<String> {
         self.rt

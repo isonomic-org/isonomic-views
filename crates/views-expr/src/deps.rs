@@ -32,8 +32,16 @@ fn walk(e: &Expr, bound: &mut Vec<String>, out: &mut BTreeSet<String>) {
         }
         Expr::Call(name, args) => {
             // These read the clock, so what they give changes when it moves.
-            if matches!(name.as_str(), "today" | "now" | "formatTime") {
+            let n = name.as_str();
+            if matches!(
+                n,
+                "today" | "now" | "formatTime" | "formatDateTime" | "relativeTime"
+            ) {
                 out.insert(crate::time::CLOCK.to_string());
+            }
+            // These write by the reader's locale, so what they give changes with it.
+            if crate::formats::NAMES.contains(&n) {
+                out.insert(crate::locale::LOCALE.to_string());
             }
             args.iter().for_each(|a| walk(a, bound, out));
         }

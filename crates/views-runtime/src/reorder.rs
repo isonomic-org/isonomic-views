@@ -37,7 +37,8 @@ impl Runtime {
     /// otherwise it is found by its value in the list as it is now, so a list that changed
     /// while the reader dragged moves the right item or none.
     /// Returns the places it moved from and to; None when nothing moved (the item is gone,
-    /// or dropped on its own place). Errors when `each` names no state.
+    /// or dropped on its own place, or the list stands in a disabled group). Errors when
+    /// `each` names no state.
     pub fn reorder(
         &self,
         id: NodeId,
@@ -46,6 +47,9 @@ impl Runtime {
         from: usize,
         to: usize,
     ) -> Result<Option<(usize, usize)>, String> {
+        if self.disabled(id, frame) {
+            return Ok(None);
+        }
         let Value::List(list) = self.eval(id, "each", frame) else {
             return Ok(None);
         };

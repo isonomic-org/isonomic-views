@@ -1,9 +1,9 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! A dropdown or picker with `readOnly`: a box shaped like the field that holds what the
-//! control would show, as text the reader can select and copy. It takes the keyboard focus
-//! in Tab order, never opens and changes nothing.
+//! A dropdown, picker or other field that opens or edits in parts, with `readOnly`: a box
+//! shaped like the field that holds what the control would show, as text the reader can
+//! select and copy. It takes the keyboard focus in Tab order, never opens and changes nothing.
 
 use ui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Role,
@@ -11,13 +11,25 @@ use ui::{
 };
 use views_expr::Value;
 use views_ir::NodeId;
-use views_runtime::{Frame, format_time, parse_time};
+use views_runtime::{
+    Frame, code_digits, code_length, format_time, month_name_in, month_of, parse_time, picked_color,
+};
 
-use super::{choice, date};
+use super::{choice, code, color, date, file, tags};
 use crate::{ViewPane, style};
 
 /// The pickers drawn as [`ViewPane::read_only_el`] while `readOnly` holds.
-pub(crate) const FIXED_TAGS: &[&str] = &["Select", "Combobox", "DatePicker", "TimePicker"];
+pub(crate) const FIXED_TAGS: &[&str] = &[
+    "Select",
+    "Combobox",
+    "DatePicker",
+    "TimePicker",
+    "MonthPicker",
+    "TagInput",
+    "ColorPicker",
+    "CodeInput",
+    "FileInput",
+];
 
 impl ViewPane {
     /// What the picker `tag` of node `id` shows for its bound value, as text.
@@ -51,6 +63,18 @@ impl ViewPane {
                 .and_then(parse_time)
                 .map(format_time)
                 .unwrap_or_default(),
+            "MonthPicker" => month_of(&cur)
+                .map(|m| month_name_in(m, &self.rt.locale()))
+                .unwrap_or_default(),
+            "TagInput" => tags::held(&cur).join(", "),
+            "ColorPicker" => picked_color(&cur, &self.rt.eval(id, "colors", frame))
+                .map(color::color_label)
+                .unwrap_or_default(),
+            "CodeInput" => {
+                let length = code_length(&self.rt.eval(id, "length", frame));
+                code::shown(&code_digits(&cur, length), self.flag(id, "masked", frame))
+            }
+            "FileInput" => file::chosen_names(&cur).join(", "),
             _ => cur.to_text(),
         }
     }
@@ -75,8 +99,8 @@ impl ViewPane {
             false => self.text_el(id, frame, 0, text, cx),
         };
         let role = match tag {
-            "DatePicker" | "TimePicker" => Role::TextInput,
-            _ => Role::ComboBox,
+            "Select" | "Combobox" | "MonthPicker" => Role::ComboBox,
+            _ => Role::TextInput,
         };
         let mut e = h_flex()
             .id(self.eid(id, frame))

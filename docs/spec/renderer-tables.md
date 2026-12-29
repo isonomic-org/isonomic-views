@@ -30,11 +30,16 @@ cell. Sorting and the filter read cells the same way.
   hint to use `range(n)`, `keys(r)` or `values(r)`. A literal that is not a list, `rows="x"`, is
   also a `bad-value` from the validator.
 - A row that is not a record (a number, a text, null, a list) is drawn as a row of blank
-  cells, so the row count stays true; it sorts last in every column and the filter never
+  cells (an em dash in a number, currency or percent column), so the row count stays true; it sorts last in every column and the filter never
   keeps it.
-- A row that lacks a column's field, or a path through it, is a blank cell.
+- A row that lacks a column's field, or a path through it, is a blank cell; in a `number`,
+  `currency` or `percent` column it is an em dash (—), as null is.
 - A cell that holds a record shows its fields as `name: value`, joined by ", "; a list shows
-  its items joined by ", "; a number that is none (NaN) is a blank cell, never "NaN".
+  its items joined by ", "; a number that is none (NaN) is never "NaN": an em dash in a
+  number, currency or percent column and a blank cell elsewhere.
+- Cells, totals and dates are written in the reader's locale ([locale.md](locale.md)). A
+  `currency` column writes money in the ISO 4217 code of its `currency` prop (or field, in
+  `columns`), with that currency's decimals; the default is USD.
 - Mixed types under a format: the values the format takes are formatted, the rest shown as
   written (see below). A sort puts values of one kind together, numbers before text. A total
   takes only the numbers.

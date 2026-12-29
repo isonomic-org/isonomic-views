@@ -5,29 +5,103 @@ workspace shares one version.
 
 ## Unreleased
 
-- `Code` colors its code by its language from the theme's syntax colors (plain text when the
-  language is unknown), has a copy button that copies through the host like `copy(text)`
-  (`Runtime::copy_pressed`), a switch between wrapping long lines and scrolling them sideways,
-  and `lineNumbers` and `wrap`. Tabs are drawn to stops of four. A block longer than 500 lines
-  is folded to its first 200. It is a region named by its language.
-- `Markdown` draws its code blocks with the same renderer as `Code`, and shows HTML as the text
-  it is written as: no tag in it is drawn, run or asked of the host as a picture. A block of
-  HTML is shown whole, Markdown inside it included, and a body whose tags can't be told apart
-  from its text is shown as plain text.
-- `List` takes `Item` children that hold any content, a nested `List` included, with a marker
-  for each level of nesting (•, ◦, ▪ and 1., a., i.), `start` and `reversed`. An `Item` takes
-  an `icon`, `trailing` text, a `badge` and `onClick`. Lists and their rows are lists and
-  list items for assistive technology, with each row's position and the list's size. `items`
-  is needed only without `Item` children. `Item`s may be made by `If`, `Else` and `For` in the
-  list. A pressable item is a button named by its text with a visible focus ring, and a press
-  runs only its own actions. A list cut at the list limit keeps the numbers and size of the
-  whole list. New: `writes_items`.
-- `Math` sits inside a sentence (`<Text>… <Math tex="x^2" /> …</Text>`), wrapping with the
-  words around it at the size of their text, and every formula follows the text scale. The
-  sentence is read, and copies, with the formula in words in its place. New: `INLINE_ATOMS`,
-  `RunStyle::math` and `Runtime::math_words`. `Runtime::copy_pressed` takes the frame of the
-  instance pressed.
-
+- `Code` and Markdown fences share syntax highlighting, four-column tabs, wrapping or
+  sideways scrolling, and host-mediated copy (`Runtime::copy_pressed` takes the instance
+  frame). Blocks over 500 lines fold to 200. `Code` takes `lineNumbers` and `wrap`.
+- Markdown shows HTML literally and never requests images from HTML tags.
+- `List` accepts `Item` children instead of `items`, including through `If`, `Else` and `For`
+  (`writes_items`). Nested lists vary markers by depth. Lists support `start`, `reversed`
+  and accessible row positions. Items take `icon`, `trailing`, `badge` and `onClick`.
+- `Math` scales with text and wraps inside `Text`. Reading and copying use the spoken form
+  (`INLINE_ATOMS`, `RunStyle::math`, `Runtime::math_words`).
+- Formats follow the reader's locale, which the host gives in the new `HostContext`
+  (`Host::context`): number and group marks, currency placement and symbols, percent and
+  compact units, date order and month and day names, AM and PM, for English, German, French,
+  Spanish, Italian, Portuguese, Dutch, Swedish, Polish, Russian, Turkish, Japanese, Chinese,
+  Korean and Hindi and some of their regions; any other language is written in English
+  (`views_expr::Locale`, `docs/spec/locale.md`).
+- `currency` takes its decimals from the ISO 4217 code (`¥5`, `KWD 5.000`), and a `Column`
+  takes `currency` for a currency column (default USD).
+- A missing number (null or NaN) is an em dash in `number`, `currency`, `percent`, `compact`
+  and `plural`, and in a table's number, currency and percent columns, never `NaN`; before,
+  the functions gave null and a cell was blank. `formatDate`, `formatTime`, `formatDateTime`
+  and `relativeTime` write a missing value as the same dash.
+- Plural rules for languages without number and date data (Arabic's `zero`, `two`, `few` and
+  `many`, and others), and `many` for whole millions in French, Spanish, Italian and
+  Portuguese. Chinese in traditional characters is written in English until it has data.
+- A `Stat`'s value and change, a calendar's title and day names, a month picker's months and
+  the line under a cut list follow the reader's locale; the line is the new word `list.cut`.
+- `plural(n, {one, few, many, other, "=0"})` picks by the locale's plural rules, with `#` for
+  the number; `plural(n, one, many)` keeps working and follows the locale's `one`.
+- `formatDate` and `formatTime` take the styles `short`, `medium`, `long` and `full`, and text
+  in single quotes; the default date is the locale's medium one (unchanged in English).
+- `formatDateTime(t, pattern?)` shows a moment in the reader's zone and names the zone when the
+  moment was written in another; `relativeTime(t)` writes `3 minutes ago` by the host's
+  clock; `compact(x, "long")` spells the unit out (`1.2 thousand`).
+- Views read `host.locale`, `host.language`, `host.dark`, `host.timeZone`, `host.textScale`
+  and `host.reducedMotion`. The renderer applies the look, text scale and reduced motion the
+  host's context asks for, from the next frame.
+- The engine's own words (empty states, page buttons, picker prompts, Close, OK, Cancel and the
+  like) come from a table the host translates (`HostContext::with_word`, `WORDS`).
+- `Chart` kinds `radar`, `radial`, `heatmap` (a row per record, a column per series, cells in a
+  sequential palette from the series color, with a scale) and `funnel`; `horizontal` bars;
+  `xTitle` and `yTitle` axis titles.
+- Charts: a null or missing value is a gap in place (read as "no value"), not a left-out
+  record; long line, area and sparkline charts are downsampled per series (500 records,
+  keeping extremes and gaps) and scatter charts to 2,000 dots; bars, heat map rows, radar
+  spokes, radial rings and funnel stages past their cap draw their first records with a line
+  that says so; one series of bars, a line or an area draws on the canvas like several.
+- `Limits::max_chart_records` (default 20,000): the records one `Chart` reads; the rest are
+  counted and named in a warning.
+- Charts draw in from the theme's plot motion (at once with reduced motion), take the keyboard
+  (arrow keys walk the points, each read out), and are figures with a summary and a table of
+  their records for assistive technology, their numbers in the reader's locale.
+- Menus: `MenuGroup` gathers items of a `Menu` or `ContextMenu` under a heading; in a
+  contained menu it is read as a group named by the heading, a group inside another stands
+  inside it, and the keys pass over the heading.
+- Buttons: `variant="link"` (still a button for assistive technology), `label` as the
+  accessible name of an icon-only button, `ButtonGroup` for related buttons in a named group,
+  and `SplitButton`, a `Button` with its `Menu` opened from a caret. A blank `label` names nothing:
+  an icon-only `Button` or `Toggle` with one still gets the `icon-button-without-label` warning.
+- `CheckboxGroup` binds the list of the ticked options' values; a press changes only its own
+  value and keeps bound values that are no option; a required one needs an option ticked.
+- Two written options with one value on a `CheckboxGroup`, `RadioGroup`, `Select`,
+  `ToggleGroup` or `SegmentedControl` are a `duplicate-key` warning; a field both `required`
+  and `optional` is an `ignored-prop` warning.
+- `Slider` takes `vertical`.
+- Fields: the help stands under the label, `optional` draws a mark, and `labels` on a `Form` or
+  `Field` puts the labels beside the controls, always or from the `md` width. The help or the
+  error describes a text or number field and a named group for assistive technology.
+- `readOnly` on `Checkbox`, `Switch`, `Slider`, `SegmentedControl`, `RadioGroup`, `Rating`,
+  `Toggle`, `ToggleGroup`, `MonthPicker`, `TagInput`, `ColorPicker`, `CodeInput`, `FileInput`
+  and `CheckboxGroup`: the runtime refuses writes through the bind of a read-only control and
+  runs no `onChange` (`Runtime::read_only`); the pickers show their value as selectable text.
+  A read-only `Checkbox`, `CheckboxGroup` box, `RadioGroup` radio and `SegmentedControl`
+  segment carries the description "Read only" for assistive technology.
+- `disabled` on `Field`, `Form`, `ButtonGroup` and `SplitButton` disables every control inside
+  (`Runtime::disabled`), up to a `Dialog`, `Sheet` or `Popover`, and stops a reorderable list
+  inside from moving; a disabled `Form` neither submits nor resets.
+- Producing views from a model: `views_artifacts::ViewProducer` gives the tool definitions as
+  JSON, the system-prompt text with the long or short authoring guide for the tier
+  (`Guide::Full`, `Short`, `Fit(bytes)`; corpus examples built in as `GUIDE_EXAMPLE_SOURCES`),
+  and `handle(store, name, input_json)` from JSON text to the result's JSON text
+  (`docs/producing-views.md`).
+- Streamed tool input: `ViewProducer::begin` gives a `ToolStream` that takes a call's raw JSON
+  argument fragments cut anywhere (`push`), with the source text each one completed
+  (`Progress`), and `preview` draws the call so far: a new view's title and source, or an
+  update's edits applied to the stored version as far as they apply (`Progress::id` says when
+  an update's view is known). `finish` runs the call; `cancel(store, call, why)` stores nothing
+  and answers `error: "cancelled"` with a message for the reason (`Cancel::Stopped`, `Broken`,
+  `TimedOut`). A call refused at finish draws as a cancelled one, with `Preview::error`.
+- Tool input is read strictly: an object that names a key twice is `invalid_input` with the
+  key's path in `field` (at most 200 bytes), so a preview never shows another value than the one stored. An input
+  over six bytes per byte of the source limit (twice for `view_update`) plus 64 KiB is
+  `invalid_input`; a streamed call keeps at most that, keeps nothing after the closing brace,
+  and reads deep nesting and long keys in bounded memory. Source past the limit sets
+  `Progress::cut` and `Preview::cut`, and nothing of that text after the cut is shown; an
+  update preview longer than the source limit is cut there with `Preview::cut`.
+- `views_ir::apply_edits_prefix(source, edits)` applies edits as far as each matches exactly
+  once, as `Artifact::apply_edits` matches them, and says how many applied.
 - Actions: `increment(path, by?)` counts a number up or down (null counts as 0),
   `insertAt(path, index, item)` puts an item into a list before a position, and
   `if(cond, then, else?)` runs one action or a list of them in its place, so the actions after
@@ -140,74 +214,36 @@ workspace shares one version.
   `views_catalog::score` (`Brief`, `Score`, `Summary`, `PASS_RATE`) and tabled per catalog
   version by `cargo xtask writability`. A component without a brief fails the tests unless it
   is listed in `qa/writability/uncovered.txt`; a new component ships with a brief that passes.
-- `ui` takes the library at `f086d9a`, and Views patches in the library's copy of the framework
-  from the same commit, so right-to-left paragraphs wrap in reading order. A patch does not
-  carry over to an app: each app adds the same `[patch.crates-io]` stanza itself, or the path
-  form when it builds the library from its own checkout (`docs/integration.md`). Without it the
-  app still builds, with right-to-left paragraphs wrapped in drawn order.
-- The catalog's conversation tier (`docs/spec/catalog-tiers.md`): `StepTrail`,
-  `RecommendationCard` and `ResultCarousel` for views written in a conversation, drawn with the
-  library's extra components (`ui::extra`). No tier admits a gate. New: `Tier`, `Host::tier`,
-  `FixtureHost::in_tier`, `admits`, `added`, `GATES`, `is_gate`, `check_in`, `validate_in`,
-  `validate_complete_in`, `validate_artifact_in`, `authoring_guide_in`, `tier_guide`, and the
-  codes `gate-component`, `outside-tier` and `view-action`.
-- View actions: `actions` on `<View>`, `view_actions` and `ViewAction`; `ConversationHost`,
-  `Conversation` and `SentAction` in `views-artifacts` forward a declared action from a press of
-  the reader. `Request::act` and `Act` carry the reader's act. `ViewTools` checks views in the
-  conversation tier (`with_tier` for another).
-- `ui` takes the library at `831eac8` and `isonomic-ui-extra` from the same commit; an app that
-  patches the library to its own checkout patches `isonomic-ui-extra` too.
-
-- `ui` names the component library by its new address,
-  `https://github.com/isonomic-org/isonomic-ui-kit` (the crate is still `isonomic-ui`), at
-  `ef4cf32`. An app that patches the library to its own checkout patches the new address; if
-  any of its crates still names the former address, it patches that one too, with the same
-  path (`docs/integration.md`).
-
-## 1.0.0 (2026-12-13)
-
-The first stable release. From here the crates follow semantic versioning (README,
-"Stability"): a new variant, field, prop, component or diagnostic is a minor change, and the
-host API of 1.0.0-rc.6 is kept as it is and added to. A host on 1.0.0-rc.6 changes nothing
-but the tag it pins. Since 1.0.0-rc.6, shared state is pushed to viewers: a store tells its
-viewers of each change, so a pane redraws when another viewer writes, with no polling, and
-`SyncedStore` keeps copies of shared state in different processes in step through the host,
-with stated rules for writes that cross. `TextField` also takes `type="url"` and `type="tel"`, and the new crate `views-artifacts`
-holds the view tools a model calls, `view_create` and `view_update`.
-
-### Added
-
-- `SharedStore::subscribe` and `unsubscribe` (defaults that do nothing, so existing stores
-  compile unchanged), `Change`, `Listener` and `ListenerId`: a store tells its viewers of each
-  change, and `ViewPane` redraws on it without polling. `MemoryStore` tells its listeners.
-  `Runtime::watch_shared` and `unwatch_shared`.
-- `SyncedStore`, `Write`, `WriteKind`, `Stamp` and `MAX_CLOCK`: a copy of `shared` kept in step with
-  copies in other processes through the host, with conflict rules for writes that cross
-  (`docs/spec/runtime-shared.md`).
-- `views-artifacts`, a new headless crate: the `view_create` and `view_update` tools a model
-  calls (`ViewTools`, with closed and bounded input schemas from `ViewTools::specs`), the
-  contract's result object (`ToolResult`), and the versioned store behind them
-  (`ArtifactStore`, with `MemoryStore` in memory). A conversation holds at most 16 views and 50
-  versions of each by default (`Caps`).
-- `TextField type="url"` and `type="tel"`: a web address and a phone number field, which tell
-  the platform's autofill and assistive technology what they hold.
 
 ### Changed
 
-- README, "Stability": a component's accepted children, props and prop values may widen in a
-  minor release, never narrow.
+What a view written in English shows differently, with no locale from the host:
 
-### Fixed
+- `plural` writes the count with group marks: `plural(1234, "seat", "seats")` was
+  `1234 seats` and is `1,234 seats`. A negative count picks by its size, so `plural(-1, …)`
+  is `-1 seat` (was `-1 seats`). A missing count is `— seats` (was `0 seats`).
+- `currency` writes common symbols for more codes: `CNY` `CN¥5.00` (was `CNY 5.00`), `KRW`
+  `₩5`, `BRL` `R$5.00`, `MXN` `MX$5.00`, `HKD` `HK$5.00`, `NZD` `NZ$5.00`, `TWD` `NT$5.00`,
+  `ILS` `₪5.00`, `VND` `₫5` and `PHP` `₱5.00` (each was the code, a space and two decimals).
+- `currency` takes its decimals from the ISO 4217 code: none for `ISK`, `CLP`, `KRW`, `VND`
+  and the other codes without a minor unit (`ISK 5`), three for `BHD`, `IQD`, `JOD`, `KWD`,
+  `LYD`, `OMR` and `TND` (`KWD 5.000`), four for `CLF` and `UYW`; every other code keeps two.
+- `compact` groups the digits past 1000T: `compact(1.2345678e17)` was `123456.8T` and is
+  `123,456.8T`.
+- A `formatDate` or `formatTime` pattern that is exactly `short`, `medium`, `long` or `full`
+  is that style (`formatDate(d, "long")` is `March 14, 2027`; it was the letters as written),
+  and text in single quotes is written without the quotes (`'at'` is `at`, `''` a quote).
+- `formatDate(null)` and `formatTime(null)` are `—` (were null, which shows nothing), and
+  `formatTime` of NaN is `—` (was `00:00`).
+- A `Stat` whose value or change is a number writes it with group marks: a value of `100000`
+  shows `100,000` (was `100000`), a change of `1234` shows `+1,234` (was `+1234`).
 
-- A request the host answers `Reply::Later` while `MAX_WAITING` others are waiting, which fails
-  at once, is now told to the host through `Host::cancel(ticket)`, as a cancelled or timed-out
-  request is, so the host no longer keeps a ticket nothing will settle.
+## Earlier versions
 
-## 1.0.0-rc.6 and earlier
-
-The section for 1.0.0-rc.6 is in [docs/changelog-1.0.0-rc.6.md](docs/changelog-1.0.0-rc.6.md);
-the one for 1.0.0-rc.5 is in [docs/changelog-1.0.0-rc.5.md](docs/changelog-1.0.0-rc.5.md);
-those for 1.0.0-rc.4 and 1.0.0-rc.3 are in
-[docs/changelog-1.0.0-rc.4.md](docs/changelog-1.0.0-rc.4.md); those for 1.0.0-rc.2,
-1.0.0-rc.1 and the work before them are in
+The section for 1.1.0 is in [docs/changelog-1.1.0.md](docs/changelog-1.1.0.md); the one for
+1.0.0 is in [docs/changelog-1.0.0.md](docs/changelog-1.0.0.md); the one for 1.0.0-rc.6 is in
+[docs/changelog-1.0.0-rc.6.md](docs/changelog-1.0.0-rc.6.md); the one for 1.0.0-rc.5 is in
+[docs/changelog-1.0.0-rc.5.md](docs/changelog-1.0.0-rc.5.md); those for 1.0.0-rc.4 and
+1.0.0-rc.3 are in [docs/changelog-1.0.0-rc.4.md](docs/changelog-1.0.0-rc.4.md); those for
+1.0.0-rc.2, 1.0.0-rc.1 and the work before them are in
 [docs/changelog-1.0.0-rc.2.md](docs/changelog-1.0.0-rc.2.md).

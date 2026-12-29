@@ -31,11 +31,12 @@ pub(crate) const MESSAGES: Prop = p(
     Record,
     "Own words for a Form rule, by its prop: {required: \"Tell us your name.\"}.",
 );
+pub(crate) const OPTIONAL: Prop = p("optional", Bool, "Marks the label (optional).");
 pub(crate) const DISABLED: Prop = p("disabled", Bool, "Not interactive.");
 pub(crate) const READ_ONLY: Prop = p(
     "readOnly",
     Bool,
-    "Shown and reachable by Tab, its text selectable and copyable, but not editable: a dropdown or picker does not open and a number has no step buttons.",
+    "Shown, selectable and reached by Tab, but not changed and not opened.",
 );
 pub(crate) const ON_SUCCESS: Prop = p(
     "onSuccess",

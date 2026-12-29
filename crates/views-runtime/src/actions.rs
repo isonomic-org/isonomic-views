@@ -58,6 +58,10 @@ impl Runtime {
     /// Run the action list in event prop `prop` (`onClick`, `onChange`, ...) of `id`.
     /// `event` is available to the actions as `event`.
     pub fn dispatch(&self, id: NodeId, prop: &str, frame: &Frame, event: Value) -> Vec<Effect> {
+        // A read-only control changes nothing, so it tells of no change.
+        if prop == "onChange" && self.read_only(id, frame) {
+            return vec![];
+        }
         let _by = self.started(false);
         let _act = self.acting(Some(prop));
         self.step(|| {
@@ -466,7 +470,7 @@ impl Runtime {
                 })
             }
             "confirm" => {
-                let ask = Ask::from_value(&val(0)?, &self.limits);
+                let ask = Ask::from_value(&val(0)?, &self.limits, &self.words());
                 if ask.text.is_empty() && ask.title.is_empty() {
                     return Err("there is nothing to ask".into());
                 }

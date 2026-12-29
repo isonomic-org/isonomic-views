@@ -28,6 +28,9 @@ pub struct Limits {
     pub max_text: usize,
     /// Longest list an expression may build, and most items a `For` or table renders.
     pub max_list: usize,
+    /// Records one `Chart` reads from its `data`; the rest are not read, with a warning.
+    /// Higher than `max_list` because a chart thins what it reads to what it can draw.
+    pub max_chart_records: usize,
     /// Work units per expression evaluation.
     pub max_expr_steps: u64,
     /// Elements built per frame. Past it the rest of the view is skipped, the same on every
@@ -83,6 +86,7 @@ impl Default for Limits {
             max_source: 256 * 1024,
             max_text: 16 * 1024,
             max_list: 500,
+            max_chart_records: 20_000,
             max_expr_steps: 100_000,
             max_render_elements: 10_000,
             max_render_us: 50_000,
@@ -131,6 +135,8 @@ setters! {
     with_max_text max_text: usize;
     /// Longest list an expression may build, and most items a `For` or table renders.
     with_max_list max_list: usize;
+    /// Records one `Chart` reads from its `data`.
+    with_max_chart_records max_chart_records: usize;
     /// Work units per expression evaluation.
     with_max_expr_steps max_expr_steps: u64;
     /// Elements built per frame.

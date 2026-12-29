@@ -110,6 +110,21 @@ fn a_calendar_starts_on_today_s_month() {
     assert_eq!(s.shown("Calendar", 0), "February 2027");
 }
 
+/// Given a German reader, when a calendar is drawn, then its title and the days a screen
+/// reader hears are in German.
+fn a_calendar_names_its_month_and_days_in_the_readers_language() {
+    let noon = day("2027-02-10") as f64 * 86_400.0 + 43_200.0;
+    let src = r#"<View version="0.1"><Calendar /></View>"#;
+    let ctx = views_runtime::HostContext::default().with_locale("de-DE");
+    let host = FixtureHost::default().with_time(noon, 0).with_context(ctx);
+    let mut s = Shown::with(src, host);
+    assert_eq!(s.shown("Calendar", 0), "Februar 2027");
+    let d = day("2027-02-10");
+    let cell = part(&mut s, "Calendar", 0, &format!("cald{d}_"));
+    let said = s.window(move |w, _| w.try_find(cell).and_then(|e| e.label().map(str::to_string)));
+    assert_eq!(said.as_deref(), Some("Mittwoch, 10. Februar 2027"));
+}
+
 const BOARD: &str = r#"<View version="0.1" local={{ moved: null, open: null }} shared={{ tasks: [
   {id: "a", title: "Write", column: "todo"},
   {id: "b", title: "Build", column: "doing"},
@@ -234,6 +249,10 @@ fn main() {
             (
                 "a_calendar_reports_days_and_events",
                 a_calendar_reports_days_and_events,
+            ),
+            (
+                "a_calendar_names_its_month_and_days_in_the_readers_language",
+                a_calendar_names_its_month_and_days_in_the_readers_language,
             ),
             (
                 "a_calendar_starts_on_today_s_month",

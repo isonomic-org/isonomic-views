@@ -37,6 +37,7 @@ fn every_limit_is_a_field_with_its_default() {
         ("max_source", 256 * 1024),
         ("max_text", 16 * 1024),
         ("max_list", 500),
+        ("max_chart_records", 20_000),
         ("max_expr_steps", 100_000),
         ("max_render_elements", 10_000),
         ("max_render_us", 50_000),
@@ -59,7 +60,7 @@ fn every_limit_is_a_field_with_its_default() {
     ] {
         assert_eq!(j[k].as_u64(), Some(v), "{k}");
     }
-    assert_eq!(j.as_object().map(|o| o.len()), Some(24));
+    assert_eq!(j.as_object().map(|o| o.len()), Some(25));
     let back: Option<Limits> = serde_json::from_value(j).ok();
     assert_eq!(back, Some(Limits::default()));
 }

@@ -63,6 +63,9 @@ impl Runtime {
     /// than the text limit is cut to the limit first, and a `limit-text` warning on the node
     /// says so until its next write that needs no cut.
     pub fn write_bind(&self, id: NodeId, frame: &Frame, value: Value) -> Result<(), String> {
+        if self.read_only(id, frame) {
+            return Err("this control is read-only".into());
+        }
         let p = self.parsed(id, "bind").ok_or("this node has no bind")?;
         let e = p.expr.as_ref().map_err(|e| e.message.clone())?;
         let path = e

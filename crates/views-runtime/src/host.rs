@@ -176,6 +176,13 @@ pub trait Host {
         None
     }
 
+    /// The reader's language and zone, how the view is shown, and the engine's words in the
+    /// reader's language. The runtime asks once per frame; a change is seen in that frame.
+    /// The default leaves everything to the app: English, and the app's own presentation.
+    fn context(&self) -> crate::HostContext {
+        crate::HostContext::default()
+    }
+
     /// The seed of the generator `random()`, `randomInt()` and `shuffle()` draw from, read
     /// the first time a view draws. One seed gives one sequence, so a test or a replay draws
     /// the same numbers. A host that gives none (the default) makes those functions an error.
@@ -249,6 +256,8 @@ pub struct FixtureHost {
     /// The answer to every `FileInput` pick; none takes picks for later, listed in `asked`
     /// as `files`.
     pub files: Option<Value>,
+    /// The context it gives; a test changes it with [`FixtureHost::set_context`].
+    pub context: std::cell::RefCell<crate::HostContext>,
 }
 
 impl FixtureHost {
@@ -286,6 +295,17 @@ impl FixtureHost {
             offset_minutes,
         }));
         self
+    }
+
+    /// Give this context: locale, zone, presentation and words.
+    pub fn with_context(self, ctx: crate::HostContext) -> Self {
+        *self.context.borrow_mut() = ctx;
+        self
+    }
+
+    /// Change the context, as a host does when the reader changes a setting.
+    pub fn set_context(&self, ctx: crate::HostContext) {
+        *self.context.borrow_mut() = ctx;
     }
 
     /// Move the time forward. Nothing here follows a real clock.
@@ -337,6 +357,10 @@ impl FixtureHost {
 }
 
 impl Host for FixtureHost {
+    fn context(&self) -> crate::HostContext {
+        self.context.borrow().clone()
+    }
+
     /// The fixture lets popups reach over the window unless made with `contained`.
     fn contain_overlays(&self) -> bool {
         self.contained

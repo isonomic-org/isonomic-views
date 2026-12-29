@@ -3,7 +3,9 @@
 
 //! Files the reader chooses through the host.
 
-use super::layout_text::{DESCRIPTION, DISABLED, ERROR, LABEL, ON_CHANGE, REQUIRED, p};
+use super::layout_text::{
+    DESCRIPTION, DISABLED, ERROR, LABEL, ON_CHANGE, OPTIONAL, READ_ONLY, REQUIRED, p,
+};
 use crate::{Category as C, Children, Component, Type::*};
 
 pub const FILE_INPUT: Component = Component {
@@ -25,8 +27,10 @@ pub const FILE_INPUT: Component = Component {
         p("maxSize", Number, "Largest file, in bytes."),
         p("multiple", Bool, "Up to 20 files."),
         REQUIRED,
+        OPTIONAL,
         ERROR,
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
     ],
     example: "<FileInput bind={local.report} label=\"Attach the report\" accept=\".pdf,.csv\" maxSize={5000000} />",

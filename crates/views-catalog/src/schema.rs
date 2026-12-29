@@ -93,6 +93,7 @@ pub fn json_schema() -> Value {
     let mut branch = any_node.clone();
     branch.insert(0, json!({"$ref": "#/$defs/MenuItem"}));
     branch.insert(1, json!({"$ref": "#/$defs/MenuRadio"}));
+    branch.insert(2, json!({"$ref": "#/$defs/MenuGroup"}));
     defs.insert("child".into(), json!({"anyOf": any_node}));
     defs.insert("branch".into(), json!({"anyOf": branch}));
     let mut inline: Vec<Value> = (crate::INLINE_TAGS.iter())

@@ -142,7 +142,8 @@ limits read with their defaults. `Limits` is `#[non_exhaustive]`: a host starts 
 (`Limits::default().with_max_nodes(500).with_max_render_us(8_000)`).
 
 Every limit a host may tune is a field of `Limits`, read from there and never from a constant:
-besides the above, 3 notifications per action list (`max_notices`), 240 characters of a
+besides the above, 20,000 records read by one `Chart` (`max_chart_records`; a chart thins
+what it reads to what it can draw), 3 notifications per action list (`max_notices`), 240 characters of a
 notification or question (`max_notice_chars`) and 40 of a question's title or button
 (`max_label_chars`), 16 host requests waiting at once (`max_waiting`), 16 timers
 (`max_timers`), a shortest timer period of 100 ms (`min_timer_ms`, a floor: less reads as
@@ -166,6 +167,9 @@ the limit: the rest of the stream is dropped (counted by `dropped()`), later chu
 patches, and the map says `limit-source` as a build of the whole stream would.
 `apply_edits` after a cut edits the text that was kept and keeps the cut, its `limit-source`
 now running from the new end of the source; `replace_source` ends the cut.
+`apply_edits_prefix(source, edits)` matches edits as `apply_edits` does but applies them only
+as far as each matches once, answering the text and how many applied: a live preview of
+edits that are still arriving.
 
 ## Diagnostics
 
@@ -207,7 +211,7 @@ guide list all of them.
 | `define-param` | a template is used with an attribute that is not one of its parameters |
 | `define-recursive` | a template uses itself, directly or through another, so it is never expanded |
 | `duplicate-attribute` | an attribute set twice on one tag; the last one wins |
-| `duplicate-key` | rows of a For repeat a key, or two tabs of one Tabs share a value |
+| `duplicate-key` | rows of a For repeat a key, or two tabs or two written options share a value |
 | `else-without-if` | an <Else> that does not follow an <If> or an <Else when=...> |
 | `empty` | the view has no root element |
 | `empty-expression` | an empty { } in text |
@@ -218,7 +222,7 @@ guide list all of them.
 | `gate-component` | a component that approves, permits or confirms for a person; no view may draw a gate |
 | `heading-skip` | a heading more than one level below the heading before it |
 | `host-denied` | the host refused or failed a request for data, an image, a slot or a call |
-| `icon-button-without-label` | a button that shows only an icon and has no name; add a word or a Tooltip |
+| `icon-button-without-label` | a button that shows only an icon and has no name; give it a label, a word or a Tooltip |
 | `ignored-prop` | a prop or class word with no effect, as a child or another prop takes its place; it is ignored |
 | `invalid-child` | a child its parent does not accept |
 | `limit` | more of something than the runtime allows, such as timers; the rest does not run |

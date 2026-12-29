@@ -85,6 +85,14 @@ name = "menu_more"
 harness = false
 
 [[test]]
+name = "button_groups"
+harness = false
+
+[[test]]
+name = "read_only_groups"
+harness = false
+
+[[test]]
 name = "overlay_props"
 harness = false
 
@@ -357,6 +365,14 @@ name = "chart_edges"
 harness = false
 
 [[test]]
+name = "chart_kinds"
+harness = false
+
+[[test]]
+name = "chart_caps"
+harness = false
+
+[[test]]
 name = "theme_switch"
 harness = false
 
@@ -442,4 +458,12 @@ harness = false
 
 [[test]]
 name = "text_blocks_edges"
+harness = false
+
+[[test]]
+name = "host_context"
+harness = false
+
+[[test]]
+name = "two_panes"
 harness = false

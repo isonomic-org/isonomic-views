@@ -5,7 +5,8 @@
 //! code.
 
 use super::layout_text::{
-    DESCRIPTION, DISABLED, ERROR, LABEL, MESSAGES, ON_CHANGE, PLACEHOLDER, READ_ONLY, REQUIRED, p,
+    DESCRIPTION, DISABLED, ERROR, LABEL, MESSAGES, ON_CHANGE, OPTIONAL, PLACEHOLDER, READ_ONLY,
+    REQUIRED, p,
 };
 use crate::{Category as C, Children, Component, Type::*};
 
@@ -25,6 +26,7 @@ pub const TIME_PICKER: Component = Component {
         LABEL,
         DESCRIPTION,
         REQUIRED,
+        OPTIONAL,
         ERROR,
         MESSAGES,
         p(
@@ -70,6 +72,7 @@ pub const MONTH_PICKER: Component = Component {
         LABEL,
         DESCRIPTION,
         REQUIRED,
+        OPTIONAL,
         ERROR,
         MESSAGES,
         PLACEHOLDER,
@@ -84,6 +87,7 @@ pub const MONTH_PICKER: Component = Component {
             "The latest month, as \"YYYY-MM\" or a date in it; later months cannot be picked.",
         ),
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
     ],
     example: "<MonthPicker bind={local.month} label=\"Billing month\" />",
@@ -101,6 +105,7 @@ pub const TAG_INPUT: Component = Component {
         LABEL,
         DESCRIPTION,
         REQUIRED,
+        OPTIONAL,
         ERROR,
         MESSAGES,
         PLACEHOLDER,
@@ -110,6 +115,7 @@ pub const TAG_INPUT: Component = Component {
             "The most tags the list takes, a whole number; at that number the field stops taking more. A part of a tag is dropped (2.5 is 2); a negative number is no limit.",
         ),
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
     ],
     example: "<TagInput bind={local.labels} label=\"Labels\" placeholder=\"Add a label\" />",
@@ -136,9 +142,11 @@ pub const COLOR_PICKER: Component = Component {
         LABEL,
         DESCRIPTION,
         REQUIRED,
+        OPTIONAL,
         ERROR,
         MESSAGES,
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
     ],
     example: "<ColorPicker bind={local.color} label=\"Label color\" />",
@@ -171,9 +179,11 @@ pub const CODE_INPUT: Component = Component {
         LABEL,
         DESCRIPTION,
         REQUIRED,
+        OPTIONAL,
         ERROR,
         MESSAGES,
         DISABLED,
+        READ_ONLY,
         ON_CHANGE,
         p(
             "onComplete",

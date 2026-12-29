@@ -12,14 +12,15 @@ fn counts(name: &str) -> Option<&'static [usize]> {
         "today" | "now" | "random" => &[0],
         "abs" | "floor" | "ceil" | "sqrt" | "len" | "upper" | "lower" | "trim" | "text"
         | "isEmail" | "reverse" | "first" | "last" | "unique" | "keys" | "values" | "year"
-        | "month" | "day" | "weekday" | "compact" | "duration" | "num" | "shuffle" | "title" => {
-            &[1]
-        }
-        "round" | "join" | "range" | "number" | "percent" | "formatTime" | "formatDate" => &[1, 2],
+        | "month" | "day" | "weekday" | "relativeTime" | "duration" | "num" | "shuffle"
+        | "title" => &[1],
+        "round" | "join" | "range" | "number" | "percent" | "formatTime" | "formatDate"
+        | "formatDateTime" | "compact" => &[1, 2],
         "pow" | "contains" | "startsWith" | "endsWith" | "split" | "merge" | "addDays"
         | "addMonths" | "daysBetween" | "indexOf" | "repeat" | "randomInt" | "match" => &[2],
         "slice" | "padStart" | "padEnd" => &[2, 3],
-        "clamp" | "replace" | "plural" => &[3],
+        "clamp" | "replace" => &[3],
+        "plural" => &[2, 3],
         "currency" => &[1, 2, 3],
         "date" => &[1, 3],
         _ => return None,

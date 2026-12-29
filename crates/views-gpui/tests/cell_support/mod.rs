@@ -71,6 +71,18 @@ impl Shown {
     /// As [`Shown::limited`] over a store that may already hold shared state, such as a list
     /// longer than the list limit, which a view cannot build itself.
     pub fn stored(src: &str, w: f32, ht: f32, limits: Limits, store: SharedHandle) -> Self {
+        Self::hosted(src, w, ht, limits, store, Rc::new(DenyAll))
+    }
+
+    /// As [`Shown::stored`] with this host, such as one that gives a locale.
+    pub fn hosted(
+        src: &str,
+        w: f32,
+        ht: f32,
+        limits: Limits,
+        store: SharedHandle,
+        host: Rc<dyn views_runtime::Host>,
+    ) -> Self {
         let mut cx = HeadlessAppContext::with_platform(
             ui::platform::current_platform(true).text_system(),
             Arc::new(AllAssets),
@@ -94,8 +106,7 @@ impl Shown {
                     cx,
                     |_, cx| {
                         cx.new(|_| {
-                            let mut pane =
-                                ViewPane::with_host(&src, Rc::new(DenyAll), store, limits);
+                            let mut pane = ViewPane::with_host(&src, host, store, limits);
                             pane.set_clock(Box::new(StillClock));
                             pane
                         })

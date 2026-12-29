@@ -105,7 +105,8 @@ fn wrong_argument_counts_are_function_errors() {
         "split('a', 'b', 'c')",
         "join()",
         "join([1], ',', 3)",
-        "plural(1, 'a')",
+        "plural(1)",
+        "plural(1, 'a', 'b', 'c')",
         "slice([1])",
         "slice([1], 0, 1, 2)",
         "range()",
@@ -214,9 +215,6 @@ fn missing_input_gives_a_missing_result() {
         "merge(null, {a: 1})",
         "year(null)",
         "addDays(null, 1)",
-        "formatDate(null)",
-        "currency(null)",
-        "compact(null)",
         "duration(null)",
         "num(null)",
         "date(null)",
@@ -238,7 +236,18 @@ fn missing_input_gives_a_missing_result() {
     assert_eq!(ev("coalesce(null, null, 3, 4)"), Value::Num(3.0));
     assert_eq!(ev("coalesce(null)"), Value::Null);
     assert_eq!(ev("coalesce()"), Value::Null);
-    assert_eq!(text("plural(null, 'seat', 'seats')"), "0 seats");
+    // A missing count is a dash with the `other` form, as the number formats write it.
+    assert_eq!(text("plural(null, 'seat', 'seats')"), "\u{2014} seats");
+    assert_eq!(
+        text("plural(null, {one: '# seat', other: '# seats', '=0': 'no seats'})"),
+        "\u{2014} seats"
+    );
+    // A format shows a missing number as a dash.
+    assert_eq!(text("currency(null)"), "\u{2014}");
+    assert_eq!(text("compact(null)"), "\u{2014}");
+    assert_eq!(text("formatDate(null)"), "\u{2014}");
+    assert_eq!(text("formatTime(null)"), "\u{2014}");
+    assert_eq!(text("formatDateTime(null)"), "\u{2014}");
     assert_eq!(ev("map(null, x => x)"), Value::list(vec![]));
     assert_eq!(ev("filter(null, x => x)"), Value::list(vec![]));
     assert_eq!(ev("sortBy(null, x => x)"), Value::list(vec![]));

@@ -23,12 +23,23 @@ use ui::{
     point, px, size,
     test::{ElementSnapshot, TestEventExt, TestQueryExt, TestWindowExt},
 };
-use views_gpui::{Appearance, Diagnostic, Value, ViewPane, appearance};
+use views_gpui::{Appearance, Diagnostic, FrameClock, Value, ViewPane, appearance};
 use views_host_demo::{DemoApp, Order, OrdersHost};
 
 thread_local! {
     /// The step log of the case that is running, kept for the failure report.
     pub(crate) static STEPS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+/// A frame clock that never reads real time and never moves.
+struct StoppedClock;
+
+impl FrameClock for StoppedClock {
+    fn start(&mut self) {}
+
+    fn elapsed_us(&self) -> u64 {
+        0
+    }
 }
 
 /// The demo app in a headless window of a given size.
@@ -80,7 +91,14 @@ impl Demo {
                         ..Default::default()
                     },
                     cx,
-                    |_, cx| cx.new(|cx| DemoApp::new(host, cx)),
+                    |_, cx| {
+                        let app = cx.new(|cx| DemoApp::new(host, cx));
+                        // Every frame, the first included, is timed on a stopped clock, so a
+                        // busy machine never cuts one; the count of elements still can.
+                        let pane = app.read(cx).pane().clone();
+                        pane.update(cx, |p, _| p.set_clock(Box::new(StoppedClock)));
+                        app
+                    },
                 )
             })
             .expect("window");

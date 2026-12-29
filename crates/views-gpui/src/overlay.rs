@@ -18,9 +18,6 @@ use views_runtime::{Ask, Effect, Tone};
 
 use crate::ViewPane;
 
-/// What a view says after a copy.
-pub const COPIED: &str = "Copied to the clipboard";
-
 /// The longest notification, in characters, that is set as a title.
 const SHORT: usize = 48;
 
@@ -65,7 +62,7 @@ impl ViewPane {
                 Effect::Copy { text } => {
                     cx.write_to_clipboard(ui::ClipboardItem::new_string(text));
                     self.outbox.push(Effect::Notify {
-                        text: COPIED.into(),
+                        text: self.rt.words().get("copied").to_string(),
                         tone: Tone::Success,
                     });
                 }

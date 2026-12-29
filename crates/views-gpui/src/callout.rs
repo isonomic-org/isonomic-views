@@ -122,7 +122,7 @@ impl ViewPane {
                     .ghost()
                     .xsmall()
                     .icon(style::remove_icon())
-                    .accessibility_label("Dismiss")
+                    .accessibility_label(crate::reader::word("dismiss"))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         let _ = this.rt.write_bind(id, &f, Value::Bool(false));
                         this.fire(id, "onDismiss", &f, Value::Null, cx);

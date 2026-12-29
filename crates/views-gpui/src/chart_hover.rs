@@ -8,9 +8,9 @@
 use std::{cell::Cell, collections::BTreeSet, rc::Rc};
 
 use ui::{
-    AnyElement, Bounds, Context, Hsla, InteractiveElement, IntoElement, MouseMoveEvent,
-    ParentElement, Pixels, Point, Role, StatefulInteractiveElement, Styled, TestSupportExt,
-    Toggled, canvas,
+    AnyElement, Bounds, Context, FocusHandle, Hsla, InteractiveElement, IntoElement, KeyDownEvent,
+    MouseMoveEvent, ParentElement, Pixels, Point, Role, StatefulInteractiveElement, Styled,
+    TestSupportExt, Toggled, Window,
     component::{
         h_flex,
         plot::tooltip::{CrossLine, Dot, Tooltip},
@@ -30,6 +30,30 @@ pub(crate) struct ChartState {
     pub(crate) pointer: Option<Point<Pixels>>,
     /// The canvas's top-left corner and the plot area, as the last paint drew them.
     pub(crate) area: Painted,
+    /// The point the keyboard walked to, and the chart's Tab stop.
+    pub(crate) walk: Option<usize>,
+    pub(crate) focus: Option<FocusHandle>,
+}
+
+/// What a canvas chart is called while the keyboard is on it but on no point yet.
+const WALK_HINT: &str = "Chart. Press an arrow key to read its points.";
+
+/// Where a key pressed on a chart of `n` points moves its point from `at`: `Some(None)` lets
+/// go of it, `None` is a key the chart does not take.
+fn walk_to(at: Option<usize>, n: usize, ev: &KeyDownEvent) -> Option<Option<usize>> {
+    let m = ev.keystroke.modifiers;
+    if m.control || m.alt || m.platform || m.shift || n == 0 {
+        return None;
+    }
+    let last = n - 1;
+    Some(Some(match ev.keystroke.key.as_str() {
+        "left" | "up" => at.map_or(0, |i| i.saturating_sub(1)),
+        "right" | "down" => at.map_or(0, |i| (i + 1).min(last)),
+        "home" => 0,
+        "end" => last,
+        "escape" if at.is_some() => return Some(None),
+        _ => return None,
+    }))
 }
 
 /// Where the last paint put a canvas chart: its top-left corner and its plot area.
@@ -39,70 +63,104 @@ pub(crate) type Painted = Rc<Cell<Option<(Point<Pixels>, Bounds<Pixels>)>>>;
 const HIDDEN_ENTRY: f32 = 0.6;
 
 impl ViewPane {
-    /// The canvas of `plot`, with the values under the pointer over it.
+    /// The canvas of `plot`, with the values under the pointer over it, or at the point the
+    /// keyboard walked to. The plot is one Tab stop: Left and Right (Up and Down) step from
+    /// point to point, Home and End go to the first and the last, Escape lets go. The point
+    /// is read out as the plot's name, `points` giving each one's words.
     pub(crate) fn hovered_plot(
         &mut self,
         id: NodeId,
         frame: &Frame,
-        plot: Plot,
+        mut plot: Plot,
+        points: Vec<String>,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let theme = style::tokens(cx);
         let key = self.key(id, frame);
-        let state = self.charts.entry(key.clone()).or_default().clone();
-        let tip = match (state.pointer, state.area.get()) {
-            (Some(at), Some((corner, area))) => {
-                let local = point(at.x - area.origin.x, at.y - area.origin.y);
-                plot.hit(local, area.size).map(|hit| {
-                    let (title, rows) = plot.tip(&hit);
-                    let h = area.size.height.as_f32();
-                    let dots = hit.dots.iter().map(|(s, y)| {
-                        Dot::new(point(px(hit.x), px(*y)))
-                            .size(style::step(2))
-                            .halo(style::step(4))
-                            .fill(plot.color(*s))
-                    });
-                    let mut t = Tooltip::new(local, area.size)
-                        .glide(false)
-                        .gap(style::step(3))
-                        .title(title)
-                        .cross_line(CrossLine::new(point(px(hit.x), px(0.))).height(h))
-                        .dots(dots);
-                    for (color, name, value) in rows {
-                        t = t.row(color, name, value);
-                    }
-                    // Over the plot area, inside the axis labels.
-                    div()
-                        .id(self.eid_as("tip", id, frame))
-                        .test_support()
-                        .absolute()
-                        .left(area.origin.x - corner.x)
-                        .top(area.origin.y - corner.y)
-                        .w(area.size.width)
-                        .h(area.size.height)
-                        .child(t)
-                        .into_any_element()
-                })
+        let state = self.charts.entry(key.clone()).or_default();
+        let focus = (state.focus)
+            .get_or_insert_with(|| cx.focus_handle().tab_stop(true))
+            .clone();
+        let state = state.clone();
+        let focused = focus.is_focused(window);
+        let n = plot.len();
+        let walk = state.walk.filter(|i| focused && *i < n);
+        let tip = state.area.get().and_then(|(corner, area)| {
+            let (hit, at) = match (state.pointer, walk) {
+                (Some(at), _) => {
+                    let local = point(at.x - area.origin.x, at.y - area.origin.y);
+                    (plot.hit(local, area.size)?, local)
+                }
+                (None, Some(i)) => {
+                    let hit = plot.at(i, area.size)?;
+                    let &(_, x, y) = hit.dots.first()?;
+                    (hit, point(px(x), px(y)))
+                }
+                _ => return None,
+            };
+            let (title, rows) = plot.tip(&hit);
+            let h = area.size.height.as_f32();
+            let dots = hit.dots.iter().map(|(s, x, y)| {
+                Dot::new(point(px(*x), px(*y)))
+                    .size(style::step(2))
+                    .halo(style::step(4))
+                    .fill(plot.color(*s))
+            });
+            let mut t = Tooltip::new(at, area.size)
+                .glide(false)
+                .gap(style::step(3))
+                .title(title)
+                .dots(dots);
+            if let Some(x) = hit.cross {
+                t = t.cross_line(CrossLine::new(point(px(x), px(0.))).height(h));
             }
-            _ => None,
+            for (color, name, value) in rows {
+                t = t.row(color, name, value);
+            }
+            // Over the plot area, inside the axis labels.
+            Some(
+                div()
+                    .id(self.eid_as("tip", id, frame))
+                    .test_support()
+                    .absolute()
+                    .left(area.origin.x - corner.x)
+                    .top(area.origin.y - corner.y)
+                    .w(area.size.width)
+                    .h(area.size.height)
+                    .child(t)
+                    .into_any_element(),
+            )
+        });
+        let name = match walk.and_then(|i| points.get(i)) {
+            Some(p) => p.clone(),
+            None => WALK_HINT.to_string(),
         };
-        let painted = state.area.clone();
-        let (k1, k2) = (key.clone(), key);
+        plot.id = Some(self.eid_as("draw", id, frame));
+        plot.painted = state.area.clone();
+        let ring = (focused && window.last_input_was_keyboard()).then(|| style::row_ring(&theme));
+        let (k1, k2, k3) = (key.clone(), key.clone(), key);
         div()
             .id(self.eid_as("plot", id, frame))
             .test_support()
             .relative()
             .size_full()
-            .child(
-                canvas(
-                    |_, _, _| (),
-                    move |bounds, _, window, cx| {
-                        let area = plot.paint(bounds, window, cx);
-                        painted.set(Some((bounds.origin, area)));
-                    },
-                )
-                .size_full(),
-            )
+            .role(Role::Group)
+            .aria_label(name)
+            .track_focus(&focus)
+            .child(plot)
             .children(tip)
+            .children(ring)
+            .on_key_down(cx.listener(move |this, ev: &KeyDownEvent, _, cx| {
+                if let Some(c) = this.charts.get_mut(&k3)
+                    && let Some(to) = walk_to(c.walk, n, ev)
+                {
+                    c.walk = to;
+                    c.pointer = None;
+                    cx.stop_propagation();
+                    cx.notify();
+                }
+            }))
             .on_mouse_move(cx.listener(move |this, ev: &MouseMoveEvent, _, cx| {
                 if let Some(c) = this.charts.get_mut(&k1) {
                     c.pointer = Some(ev.position);
@@ -176,6 +234,16 @@ impl ViewPane {
     #[doc(hidden)]
     pub fn chart_key_id(&self, id: NodeId, frame: &Frame, i: usize) -> ui::ElementId {
         self.eid_as(&format!("lg{i}-"), id, frame)
+    }
+
+    /// The element IDs of a chart's figure, which names and sums it up, and of the table of
+    /// its records for assistive technology. For tests.
+    #[doc(hidden)]
+    pub fn chart_figure_ids(&self, id: NodeId, frame: &Frame) -> (ui::ElementId, ui::ElementId) {
+        (
+            self.eid_as("chart", id, frame),
+            self.eid_as("data", id, frame),
+        )
     }
 
     /// The element ID of a canvas chart, which shows the values under the pointer, and of

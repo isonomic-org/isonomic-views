@@ -1,0 +1,171 @@
+{"type": "text", "text": "Here is a list you can keep."}
+{"type": "tool_start", "id": "c1", "name": "view_create"}
+{"type": "input_delta", "id": "c1", "delta": "{"}
+{"type": "input_delta", "id": "c1", "delta": "\"title\""}
+{"type": "input_delta", "id": "c1", "delta": ": \""}
+{"type": "input_delta", "id": "c1", "delta": "Caf\\u00e9 to-do \\u2713 "}
+{"type": "input_delta", "id": "c1", "delta": "\\u"}
+{"type": "input_delta", "id": "c1", "delta": "d83d\\ude00\", \"source\": \"<View version=\\\"0.1\\\" title=\\\"To-do list"}
+{"type": "input_delta", "id": "c1", "delta": "\\\" sh"}
+{"type": "input_delta", "id": "c1", "delta": "ared={{ tod"}
+{"type": "input_delta", "id": "c1", "delta": "os: [{id: 1, title: \\\"Draft the launch p"}
+{"type": "input_delta", "id": "c1", "delta": "ost\\\", do"}
+{"type": "input_delta", "id": "c1", "delta": "n"}
+{"type": "input_delta", "id": "c1", "delta": "e: fals"}
+{"type": "input_delta", "id": "c1", "delta": "e},"}
+{"type": "input_delta", "id": "c1", "delta": " {id: 2, title: \\\"Book "}
+{"type": "input_delta", "id": "c1", "delta": "th"}
+{"type": "input_delta", "id": "c1", "delta": "e venue\\\", done: true}], next: 3 }} local={{ text: \\\"\\\", filter:"}
+{"type": "input_delta", "id": "c1", "delta": " \\\"Al"}
+{"type": "input_delta", "id": "c1", "delta": "l\\\" }}>\\n  "}
+{"type": "input_delta", "id": "c1", "delta": "<Col class=\\\"gap-3 p-4\\\">\\n    <Row>\\n  "}
+{"type": "input_delta", "id": "c1", "delta": "    <Head"}
+{"type": "input_delta", "id": "c1", "delta": "i"}
+{"type": "input_delta", "id": "c1", "delta": "ng>To-d"}
+{"type": "input_delta", "id": "c1", "delta": "o</"}
+{"type": "input_delta", "id": "c1", "delta": "Heading>\\n      <Spacer"}
+{"type": "input_delta", "id": "c1", "delta": " /"}
+{"type": "input_delta", "id": "c1", "delta": ">\\n      <SegmentedControl bind={local.filter} options={[\\\"All\\\""}
+{"type": "input_delta", "id": "c1", "delta": ", \\\"O"}
+{"type": "input_delta", "id": "c1", "delta": "pen\\\", \\\"Do"}
+{"type": "input_delta", "id": "c1", "delta": "ne\\\"]} />\\n    </Row>\\n    <Row class=\\\""}
+{"type": "input_delta", "id": "c1", "delta": "gap-2\\\">\\"}
+{"type": "input_delta", "id": "c1", "delta": "n"}
+{"type": "input_delta", "id": "c1", "delta": "      <"}
+{"type": "input_delta", "id": "c1", "delta": "Tex"}
+{"type": "input_delta", "id": "c1", "delta": "tField bind={local.text"}
+{"type": "input_delta", "id": "c1", "delta": "} "}
+{"type": "input_delta", "id": "c1", "delta": "placeholder=\\\"What needs doing?\\\" class=\\\"flex-1\\\" />\\n      <Bu"}
+{"type": "input_delta", "id": "c1", "delta": "tton "}
+{"type": "input_delta", "id": "c1", "delta": "variant=\\\"p"}
+{"type": "input_delta", "id": "c1", "delta": "rimary\\\" icon=\\\"plus\\\" disabled={trim(lo"}
+{"type": "input_delta", "id": "c1", "delta": "cal.text)"}
+{"type": "input_delta", "id": "c1", "delta": " "}
+{"type": "input_delta", "id": "c1", "delta": "== \\\"\\\""}
+{"type": "input_delta", "id": "c1", "delta": "} o"}
+{"type": "input_delta", "id": "c1", "delta": "nClick={append(shared.t"}
+{"type": "input_delta", "id": "c1", "delta": "od"}
+{"type": "input_delta", "id": "c1", "delta": "os, {id: shared.next, title: trim(local.text), done: false}); se"}
+{"type": "input_delta", "id": "c1", "delta": "t(sha"}
+{"type": "input_delta", "id": "c1", "delta": "red.next, s"}
+{"type": "input_delta", "id": "c1", "delta": "hared.next + 1); reset(local.text)}>Add<"}
+{"type": "input_delta", "id": "c1", "delta": "/Button>\\"}
+{"type": "input_delta", "id": "c1", "delta": "n"}
+{"type": "input_delta", "id": "c1", "delta": "    </R"}
+{"type": "input_delta", "id": "c1", "delta": "ow>"}
+{"type": "input_delta", "id": "c1", "delta": "\\n    <For each={shared"}
+{"type": "input_delta", "id": "c1", "delta": ".t"}
+{"type": "input_delta", "id": "c1", "delta": "odos} as=\\\"t\\\" key={t.id}>\\n      <If when={local.filter == \\\"Al"}
+{"type": "input_delta", "id": "c1", "delta": "l\\\" |"}
+{"type": "input_delta", "id": "c1", "delta": "| (local.fi"}
+{"type": "input_delta", "id": "c1", "delta": "lter == \\\"Done\\\") == t.done}>\\n        <"}
+{"type": "input_delta", "id": "c1", "delta": "Row class"}
+{"type": "input_delta", "id": "c1", "delta": "="}
+{"type": "input_delta", "id": "c1", "delta": "\\\"gap-2"}
+{"type": "input_delta", "id": "c1", "delta": "\\\">"}
+{"type": "input_delta", "id": "c1", "delta": "\\n          <Checkbox b"}
+{"type": "input_delta", "id": "c1", "delta": "in"}
+{"type": "input_delta", "id": "c1", "delta": "d={t.done} label={t.title} />\\n          <Spacer />\\n          <"}
+{"type": "input_delta", "id": "c1", "delta": "Butto"}
+{"type": "input_delta", "id": "c1", "delta": "n variant=\\"}
+{"type": "input_delta", "id": "c1", "delta": "\"ghost\\\" size=\\\"sm\\\" onClick={remove(sha"}
+{"type": "input_delta", "id": "c1", "delta": "red.todos"}
+{"type": "input_delta", "id": "c1", "delta": ","}
+{"type": "input_delta", "id": "c1", "delta": " x => x"}
+{"type": "input_delta", "id": "c1", "delta": ".id"}
+{"type": "input_delta", "id": "c1", "delta": " == t.id)}>Delete</Butt"}
+{"type": "input_delta", "id": "c1", "delta": "on"}
+{"type": "input_delta", "id": "c1", "delta": ">\\n        </Row>\\n      </If>\\n    </For>\\n    <Text tone=\\\"mut"}
+{"type": "input_delta", "id": "c1", "delta": "ed\\\" "}
+{"type": "input_delta", "id": "c1", "delta": "size=\\\"sm\\\""}
+{"type": "input_delta", "id": "c1", "delta": ">{plural(count(shared.todos, t => !t.don"}
+{"type": "input_delta", "id": "c1", "delta": "e), \\\"ite"}
+{"type": "input_delta", "id": "c1", "delta": "m"}
+{"type": "input_delta", "id": "c1", "delta": "\\\", \\\"i"}
+{"type": "input_delta", "id": "c1", "delta": "tem"}
+{"type": "input_delta", "id": "c1", "delta": "s\\\")} left</Text>\\n  </"}
+{"type": "input_delta", "id": "c1", "delta": "Co"}
+{"type": "input_delta", "id": "c1", "delta": "l>\\n</View>\\n\"}"}
+{"type": "tool_finish", "id": "c1"}
+{"type": "tool_start", "id": "c2", "name": "view_update"}
+{"type": "input_delta", "id": "c2", "delta": "{\"id\""}
+{"type": "input_delta", "id": "c2", "delta": ": \"view_1\","}
+{"type": "input_delta", "id": "c2", "delta": " \"edits\": [{\"find\": \"<Heading>To-do</Hea"}
+{"type": "input_delta", "id": "c2", "delta": "ding>\", \""}
+{"type": "input_delta", "id": "c2", "delta": "r"}
+{"type": "input_delta", "id": "c2", "delta": "eplace\""}
+{"type": "input_delta", "id": "c2", "delta": ": \""}
+{"type": "input_delta", "id": "c2", "delta": "<Heading>Errands</Headi"}
+{"type": "input_delta", "id": "c2", "delta": "ng"}
+{"type": "input_delta", "id": "c2", "delta": ">\"}, {\"find\": \"What needs doing?\", \"replace\": \"What needs doing "}
+{"type": "input_delta", "id": "c2", "delta": "today"}
+{"type": "input_delta", "id": "c2", "delta": "?\"}]}"}
+{"type": "tool_finish", "id": "c2"}
+{"type": "tool_start", "id": "c3", "name": "view_update"}
+{"type": "input_delta", "id": "c3", "delta": "{\"id\": \"view_1\", \"edits\": [{\"find\": \"Err"}
+{"type": "input_delta", "id": "c3", "delta": "ands\", \"r"}
+{"type": "input_delta", "id": "c3", "delta": "e"}
+{"type": "input_delta", "id": "c3", "delta": "place\":"}
+{"type": "input_delta", "id": "c3", "delta": " \"W"}
+{"type": "input_delta", "id": "c3", "delta": "eekend errands\"}, {\"fin"}
+{"type": "input_delta", "id": "c3", "delta": "d\""}
+{"type": "input_delta", "id": "c3", "delta": ": \"<Spacer"}
+{"type": "tool_cancel", "id": "c3"}
+{"type": "tool_start", "id": "c4", "name": "view_create"}
+{"type": "input_delta", "id": "c4", "delta": "{\"tit"}
+{"type": "input_delta", "id": "c4", "delta": "le\": \"Secon"}
+{"type": "input_delta", "id": "c4", "delta": "d\", \"source\": \"<View version=\\\"0.1\\\" tit"}
+{"type": "input_delta", "id": "c4", "delta": "le=\\\"To-d"}
+{"type": "input_delta", "id": "c4", "delta": "o"}
+{"type": "input_delta", "id": "c4", "delta": " list\\\""}
+{"type": "input_delta", "id": "c4", "delta": " sh"}
+{"type": "input_delta", "id": "c4", "delta": "ared={{ todos: [{id: 1,"}
+{"type": "input_delta", "id": "c4", "delta": " t"}
+{"type": "input_delta", "id": "c4", "delta": "itle: \\\"Draft the launch post\\\", done: false}, {id: 2, title: \\\""}
+{"type": "input_delta", "id": "c4", "delta": "Book "}
+{"type": "input_delta", "id": "c4", "delta": "the venue\\\""}
+{"type": "input_delta", "id": "c4", "delta": ", done: true}], next: 3 }} local={{ text"}
+{"type": "input_delta", "id": "c4", "delta": ": \\\"\\\", f"}
+{"type": "input_delta", "id": "c4", "delta": "i"}
+{"type": "input_delta", "id": "c4", "delta": "lter: \\"}
+{"type": "input_delta", "id": "c4", "delta": "\"Al"}
+{"type": "input_delta", "id": "c4", "delta": "l\\\" }}>\\n  <Col class=\\"}
+{"type": "input_delta", "id": "c4", "delta": "\"g"}
+{"type": "input_delta", "id": "c4", "delta": "ap-3 p-4\\\">\\n    <Row>\\n      <Heading>To-do</Heading>\\n      <S"}
+{"type": "input_delta", "id": "c4", "delta": "pacer"}
+{"type": "input_delta", "id": "c4", "delta": " />\\n      "}
+{"type": "input_delta", "id": "c4", "delta": "<SegmentedControl bind={local.filter} op"}
+{"type": "input_delta", "id": "c4", "delta": "tions={[\\"}
+{"type": "input_delta", "id": "c4", "delta": "\""}
+{"type": "input_delta", "id": "c4", "delta": "All\\\", "}
+{"type": "input_delta", "id": "c4", "delta": "\\\"O"}
+{"type": "input_delta", "id": "c4", "delta": "pen\\\", \\\"Done\\\"]} />\\n "}
+{"type": "input_delta", "id": "c4", "delta": "  "}
+{"type": "input_delta", "id": "c4", "delta": " </Row>\\n    <Row class=\\\"gap-2\\\">\\n      <TextField bind={local"}
+{"type": "input_delta", "id": "c4", "delta": ".text"}
+{"type": "input_delta", "id": "c4", "delta": "} placehold"}
+{"type": "input_delta", "id": "c4", "delta": "er=\\\"What needs doing?\\\" class=\\\"flex-1\\"}
+{"type": "input_delta", "id": "c4", "delta": "\" />\\n   "}
+{"type": "input_delta", "id": "c4", "delta": " "}
+{"type": "input_delta", "id": "c4", "delta": "  <Butt"}
+{"type": "input_delta", "id": "c4", "delta": "on "}
+{"type": "input_delta", "id": "c4", "delta": "variant=\\\"primary\\\" ico"}
+{"type": "input_delta", "id": "c4", "delta": "n="}
+{"type": "input_delta", "id": "c4", "delta": "\\\"plus\\\" disabled={trim(local.text) == \\\"\\\"} onClick={append(sha"}
+{"type": "input_delta", "id": "c4", "delta": "red.t"}
+{"type": "input_delta", "id": "c4", "delta": "odos, {id: "}
+{"type": "input_delta", "id": "c4", "delta": "shared.next, title: trim(local.text), do"}
+{"type": "input_delta", "id": "c4", "delta": "ne: false"}
+{"type": "input_delta", "id": "c4", "delta": "}"}
+{"type": "input_delta", "id": "c4", "delta": "); set("}
+{"type": "input_delta", "id": "c4", "delta": "sha"}
+{"type": "input_delta", "id": "c4", "delta": "red.next, shared.next +"}
+{"type": "input_delta", "id": "c4", "delta": " 1"}
+{"type": "input_delta", "id": "c4", "delta": "); reset(local.text)}>Add</Button>\\n    </Ro"}
+{"type": "tool_cancel", "id": "c4"}
+{"type": "tool_start", "id": "c5", "name": "lookup_weather"}
+{"type": "input_delta", "id": "c5", "delta": "{\"cit"}
+{"type": "input_delta", "id": "c5", "delta": "y\": \"Lisbon"}
+{"type": "input_delta", "id": "c5", "delta": "\"}"}
+{"type": "tool_finish", "id": "c5"}
+{"type": "text", "text": "Done."}

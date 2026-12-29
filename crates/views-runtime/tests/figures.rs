@@ -7,7 +7,7 @@
 use views_expr::Value;
 use views_runtime::{
     FORMATS, Trend, format_or_text, format_value, progress_text, progress_value, ring_value,
-    series_color, stat_delta, stat_text,
+    series_color, stat_delta, stat_delta_in, stat_text, stat_text_in,
 };
 
 #[test]
@@ -72,6 +72,26 @@ fn a_null_stat_is_a_dash() {
     assert_eq!(stat_text(&Value::str("  ")), "\u{2013}");
     assert_eq!(stat_text(&Value::Num(0.0)), "0");
     assert_eq!(stat_text(&Value::str("$4")), "$4");
+    assert_eq!(stat_text(&Value::Num(1234.5)), "1,234.5");
+    let de = views_expr::Locale::of("de-DE");
+    assert_eq!(stat_text_in(&Value::Num(1234.5), &de), "1.234,5");
+    assert_eq!(stat_text_in(&Value::Null, &de), "\u{2013}");
+}
+
+#[test]
+fn a_delta_follows_the_readers_locale() {
+    let de = views_expr::Locale::of("de-DE");
+    let d = stat_delta_in(&Value::Num(1234.5), Some("currency"), None, &de).unwrap();
+    assert_eq!(d.text, "+1.234,50\u{a0}$");
+    let d = stat_delta_in(&Value::Num(-1234.0), None, None, &de).unwrap();
+    assert_eq!((d.text.as_str(), d.trend), ("-1.234", Trend::Down));
+    let sv = views_expr::Locale::of("sv");
+    let d = stat_delta_in(&Value::Num(-0.25), Some("percent"), None, &sv).unwrap();
+    assert_eq!(d.trend, Trend::Down);
+    assert_eq!(
+        stat_delta(&Value::Num(1234.0), None, None).unwrap().text,
+        "+1,234"
+    );
 }
 
 #[test]

@@ -1,68 +1,81 @@
 // Copyright 2026 Anud Inc.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The canvas charts draw: several series, stacked bars and areas, and scatter charts, from
-//! the library's plot parts (grid, labels, lines and areas).
+//! The canvas bar, line, area and scatter charts draw on, from the library's plot parts
+//! (grid, labels, lines and areas): one series or several, stacked or not, bars up or
+//! across, axis titles, gaps where a value is null, and the data drawing in the first time
+//! it shows, from the theme's motion (at once while motion is reduced). The marks are in
+//! `plot_marks.rs`, what is under the pointer in `plot_hit.rs`.
 
 use ui::{
-    App, Bounds, Hsla, Pixels, Point, SharedString, Size, TextAlign, Window,
+    App, Bounds, ElementId, Hsla, IntoElement, Pixels, SharedString, TextAlign, Window,
     component::plot::{
-        Grid, PlotLabel,
+        Grid, Plot as Drawn, PlotAppear, PlotElement, PlotLabel,
         label::{TEXT_GAP, TEXT_HEIGHT, TEXT_SIZE, Text, measure_text_width},
-        shape::{Area, Line},
     },
-    fill, point, px, size,
+    point, px, size,
 };
-use views_runtime::{
-    ChartData, Value, extent, format_or_text, span_extent, spans, tick_text, ticks,
-};
+use views_expr::Locale;
+use views_runtime::{ChartData, extent, num_text, share_of, span_extent, spans, tick_text, ticks};
 
-use crate::style;
+use crate::{chart_hover::Painted, style};
 
 /// About this many steps between grid lines.
 const TICKS: usize = 4;
-/// The share of a band its bars fill.
-const BAND: f32 = 0.8;
-/// How much of a scatter dot's color it keeps, so where many lie on one another shows.
-const DOT_FILL: f32 = 0.7;
 /// How much of an area's color its fill keeps.
 pub(crate) const AREA_FILL: f32 = 0.3;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Mark {
     Bars,
     Lines,
     Areas,
     Dots,
+    /// A heat map: a cell per record (row) and series (column), its color by its value.
+    Cells,
 }
 
 /// One series ready to draw: its color, its values and, for bars and areas, where each
 /// value's span starts and ends.
-struct Drawn {
-    label: SharedString,
-    color: Hsla,
-    values: Vec<Option<f64>>,
-    spans: Vec<(f64, f64)>,
+pub(crate) struct Series {
+    pub(crate) label: SharedString,
+    pub(crate) color: Hsla,
+    pub(crate) values: Vec<Option<f64>>,
+    pub(crate) spans: Vec<(f64, f64)>,
 }
 
 /// Everything the canvas draws, worked out before it paints.
 pub(crate) struct Plot {
-    mark: Mark,
-    stacked: bool,
-    labels: Vec<SharedString>,
-    xs: Vec<Option<f64>>,
-    series: Vec<Drawn>,
-    y_ticks: Vec<f64>,
+    pub(crate) mark: Mark,
+    pub(crate) stacked: bool,
+    /// Bars across, from the left, with the records down the side.
+    pub(crate) horizontal: bool,
+    pub(crate) labels: Vec<SharedString>,
+    pub(crate) xs: Vec<Option<f64>>,
+    pub(crate) series: Vec<Series>,
+    /// The ticks along the value axis.
+    pub(crate) y_ticks: Vec<f64>,
     /// A scatter chart's ticks along x.
-    x_ticks: Vec<f64>,
+    pub(crate) x_ticks: Vec<f64>,
     /// A scatter chart's `size` per record, and the lowest and highest of them.
-    sizes: Vec<Option<f64>>,
-    size_range: Option<(f64, f64)>,
-    grid: Hsla,
-    text: Hsla,
-    background: Hsla,
+    pub(crate) sizes: Vec<Option<f64>>,
+    pub(crate) size_range: Option<(f64, f64)>,
+    pub(crate) grid: Hsla,
+    pub(crate) text: Hsla,
+    pub(crate) background: Hsla,
     /// How values and a scatter chart's x values show, by format name.
     pub(crate) format: Option<String>,
     pub(crate) x_format: Option<String>,
+    /// The titles of the category (or x) axis and of the value axis.
+    pub(crate) x_title: Option<SharedString>,
+    pub(crate) y_title: Option<SharedString>,
+    /// How far the data has drawn in, from 0 to 1.
+    pub(crate) appear: f32,
+    /// The element the plot keeps its appear under, and where its last paint drew.
+    pub(crate) id: Option<ElementId>,
+    pub(crate) painted: Painted,
+    /// The pane's locale: the canvas paints after every pane has drawn, so it keeps its own.
+    pub(crate) locale: Locale,
 }
 
 pub(crate) fn plot(
@@ -83,6 +96,15 @@ pub(crate) fn plot(
         let (ylo, yhi) = ys.unwrap_or((0.0, 0.0));
         let (xlo, xhi) = xs.unwrap_or((0.0, 0.0));
         (ticks(ylo, yhi, TICKS), ticks(xlo, xhi, TICKS))
+    } else if mark == Mark::Cells {
+        // A heat map's two "ticks" are its lowest and highest value, its color range.
+        let all = extent(
+            data.series
+                .iter()
+                .flat_map(|s| s.values.iter().flatten().copied()),
+        );
+        let (lo, hi) = all.unwrap_or((0.0, 0.0));
+        (vec![lo, hi], vec![])
     } else {
         let (lo, hi) = span_extent(&all);
         (ticks(lo, hi, TICKS), vec![])
@@ -91,6 +113,7 @@ pub(crate) fn plot(
     Plot {
         mark,
         stacked,
+        horizontal: false,
         sizes: data.sizes,
         size_range,
         labels: data.labels.into_iter().map(SharedString::from).collect(),
@@ -100,7 +123,7 @@ pub(crate) fn plot(
             .into_iter()
             .zip(colors)
             .zip(all)
-            .map(|((s, color), spans)| Drawn {
+            .map(|((s, color), spans)| Series {
                 label: s.label.into(),
                 color,
                 values: s.values,
@@ -114,331 +137,211 @@ pub(crate) fn plot(
         background: t.background,
         format: None,
         x_format: None,
+        x_title: None,
+        y_title: None,
+        appear: 1.,
+        id: None,
+        painted: Painted::default(),
+        locale: Locale::english(),
     }
 }
 
 /// A tick's text: through the chart's format when it has one.
-fn axis_text(v: f64, ticks: &[f64], format: Option<&str>) -> String {
+fn axis_text(v: f64, ticks: &[f64], format: Option<&str>, loc: &Locale) -> String {
     match format {
-        Some(f) => format_or_text(&Value::Num(v), Some(f)),
+        Some(f) => num_text(v, Some(f), loc),
         None => tick_text(v, ticks),
     }
 }
 
 /// Where `v` sits between the first and last of `ticks`, from 0 to 1.
-fn share(v: f64, ticks: &[f64]) -> f32 {
+pub(crate) fn share(v: f64, ticks: &[f64]) -> f32 {
     let (lo, hi) = match ticks {
         [lo, .., hi] if hi > lo => (*lo, *hi),
         _ => return 0.5,
     };
-    // Halves first: a range from the lowest to the highest number still divides.
-    let at = (v / 2. - lo / 2.) / (hi / 2. - lo / 2.);
-    if at.is_finite() { at as f32 } else { 0.5 }
+    share_of(v, lo, hi).map_or(0.5, |at| at as f32)
+}
+
+/// Every k-th of `n` labels `widest` apart (with a gap) fits in bands `step` wide.
+fn every(widest: f32, step: f32) -> usize {
+    ((widest + TEXT_GAP * 4.) / step.max(1.)).ceil().max(1.) as usize
 }
 
 impl Plot {
-    /// Paint the chart in `bounds`; the plot area inside its axis labels.
-    pub(crate) fn paint(
+    /// The category axis title, drawn above the plot when the categories run down the side,
+    /// else under it; the value axis title takes the other place. A heat map's values are
+    /// its colors, so its value title is by its scale, not here.
+    fn titles(&self) -> (Option<&SharedString>, Option<&SharedString>) {
+        if self.mark == Mark::Cells {
+            (self.x_title.as_ref(), None)
+        } else if self.across() {
+            (self.x_title.as_ref(), self.y_title.as_ref())
+        } else {
+            (self.y_title.as_ref(), self.x_title.as_ref())
+        }
+    }
+
+    /// Whether the records run down the side: bars across, and a heat map's rows.
+    pub(crate) fn across(&self) -> bool {
+        self.horizontal || self.mark == Mark::Cells
+    }
+
+    /// Paint the chart in `bounds`; the plot area inside its axis labels and titles.
+    pub(crate) fn draw(
         &self,
         bounds: Bounds<Pixels>,
         window: &mut Window,
         cx: &mut App,
     ) -> Bounds<Pixels> {
         let font = px(TEXT_SIZE);
-        let y_text: Vec<SharedString> = (self.y_ticks.iter())
-            .map(|v| axis_text(*v, &self.y_ticks, self.format.as_deref()).into())
+        let (top_title, bottom_title) = self.titles();
+        let top = if top_title.is_some() {
+            TEXT_HEIGHT + TEXT_GAP * 2.
+        } else {
+            0.
+        };
+        let bottom = if bottom_title.is_some() {
+            TEXT_HEIGHT + TEXT_GAP
+        } else {
+            0.
+        };
+        let value_text: Vec<SharedString> = (self.y_ticks.iter())
+            .map(|v| axis_text(*v, &self.y_ticks, self.format.as_deref(), &self.locale).into())
             .collect();
-        let widest = y_text
-            .iter()
+        // Down the side: the value ticks, or across, the records' labels.
+        let side: Vec<SharedString> = if self.across() {
+            self.labels.clone()
+        } else {
+            value_text.clone()
+        };
+        let widest = (side.iter())
             .map(|t| measure_text_width(t, font, window))
             .fold(0., f32::max);
         let left = widest + TEXT_GAP * 3.;
         let w = (bounds.size.width.as_f32() - left).max(1.);
-        let h = (bounds.size.height.as_f32() - TEXT_HEIGHT - TEXT_GAP).max(1.);
-        let area = Bounds::new(bounds.origin + point(px(left), px(0.)), size(px(w), px(h)));
-        let y = |v: f64| h * (1. - share(v, &self.y_ticks));
-        let dots = self.mark == Mark::Dots;
-        let x_of = |v: f64| w * share(v, &self.x_ticks);
+        let h = (bounds.size.height.as_f32() - TEXT_HEIGHT - TEXT_GAP - top - bottom).max(1.);
+        let area = Bounds::new(bounds.origin + point(px(left), px(top)), size(px(w), px(h)));
+        let mut labels: Vec<Text> = Vec::new();
+        let under = top + h + TEXT_GAP;
+        let below = |labels: &mut Vec<Text>, text: SharedString, at: f32, window: &mut Window| {
+            let half = measure_text_width(&text, font, window) / 2.;
+            let at = (left + at).clamp(left + half, left + (w - half).max(half));
+            labels.push(
+                Text::new(text, point(px(at), px(under)), self.text).align(TextAlign::Center),
+            );
+        };
+        let beside = |labels: &mut Vec<Text>, text: SharedString, y: f32| {
+            let at = (top + y - TEXT_SIZE / 2.).clamp(top, top + (h - TEXT_SIZE).max(0.));
+            labels.push(
+                Text::new(text, point(px(left - TEXT_GAP * 2.), px(at)), self.text)
+                    .align(TextAlign::Right),
+            );
+        };
 
-        let mut grid = Grid::new()
-            .y(self.y_ticks.iter().map(|t| px(y(*t))))
-            .stroke(self.grid);
-        if dots {
-            grid = grid.x(self.x_ticks.iter().map(|t| px(x_of(*t))));
-        }
-        grid.paint(&area, window);
-
-        let mut labels: Vec<Text> = (self.y_ticks.iter().zip(y_text))
-            .map(|(v, text)| {
-                let top = (y(*v) - TEXT_SIZE / 2.).clamp(0., (h - TEXT_SIZE).max(0.));
-                Text::new(text, point(px(left - TEXT_GAP * 2.), px(top)), self.text)
-                    .align(TextAlign::Right)
-            })
-            .collect();
-        let under = h + TEXT_GAP;
-        if dots {
-            for v in &self.x_ticks {
-                let text: SharedString =
-                    axis_text(*v, &self.x_ticks, self.x_format.as_deref()).into();
-                let half = measure_text_width(&text, font, window) / 2.;
-                let at = (left + x_of(*v)).clamp(left + half, left + (w - half).max(half));
-                labels.push(
-                    Text::new(text, point(px(at), px(under)), self.text).align(TextAlign::Center),
-                );
+        let value_at = |v: f64| {
+            if self.horizontal {
+                w * share(v, &self.y_ticks)
+            } else {
+                h * (1. - share(v, &self.y_ticks))
             }
-        } else {
-            let n = self.labels.len().max(1);
-            let step = w / n as f32;
-            let widest = (self.labels.iter())
-                .map(|l| measure_text_width(l, font, window))
-                .fold(0., f32::max);
-            // Every k-th label, so that none runs into the next.
-            let k = ((widest + TEXT_GAP * 4.) / step).ceil().max(1.) as usize;
+        };
+        let mut grid = Grid::new().stroke(self.grid);
+        let step = h / self.labels.len().max(1) as f32;
+        let k = every(TEXT_HEIGHT - TEXT_GAP * 4., step);
+        if self.mark == Mark::Cells {
             for (i, l) in self.labels.iter().enumerate().step_by(k) {
-                let at = left + (i as f32 + 0.5) * step;
-                labels.push(
-                    Text::new(l.clone(), point(px(at), px(under)), self.text)
-                        .align(TextAlign::Center),
-                );
+                beside(&mut labels, l.clone(), (i as f32 + 0.5) * step);
             }
-        }
-        PlotLabel::new(labels).paint(&bounds, window, cx);
-
-        match self.mark {
-            Mark::Bars => self.bars(area, w, &y, window),
-            Mark::Lines => self.lines(area, w, &y, window),
-            Mark::Areas => self.areas(area, w, &y, window),
-            Mark::Dots => self.dots(area, &x_of, &y, window),
-        }
-        area
-    }
-
-    fn step(&self, w: f32) -> f32 {
-        w / self.labels.len().max(1) as f32
-    }
-
-    fn bars(&self, area: Bounds<Pixels>, w: f32, y: &dyn Fn(f64) -> f32, window: &mut Window) {
-        let step = self.step(w);
-        let group = (step * BAND).min(style::size(16).as_f32());
-        let k = if self.stacked {
-            1
-        } else {
-            self.series.len().max(1)
-        };
-        let bar = group / k as f32;
-        for (s, d) in self.series.iter().enumerate() {
-            let at = if self.stacked { 0. } else { s as f32 * bar };
-            for (i, &(a, b)) in d.spans.iter().enumerate() {
-                let (top, bottom) = (y(a.max(b)), y(a.min(b)));
-                let x0 = (i as f32 + 0.5) * step - group / 2. + at;
-                // A hair between the bars of a group.
-                let gap = if k > 1 {
-                    style::hairline().as_f32()
-                } else {
-                    0.
-                };
-                window.paint_quad(fill(
-                    Bounds::new(
-                        area.origin + point(px(x0 + gap / 2.), px(top)),
-                        size(px((bar - gap).max(0.)), px(bottom - top)),
-                    ),
-                    d.color,
-                ));
+            let col = w / self.series.len().max(1) as f32;
+            let widest = (self.series.iter())
+                .map(|s| measure_text_width(&s.label, font, window))
+                .fold(0., f32::max);
+            for (j, s) in self.series.iter().enumerate().step_by(every(widest, col)) {
+                below(&mut labels, s.label.clone(), (j as f32 + 0.5) * col, window);
             }
-        }
-    }
-
-    fn lines(&self, area: Bounds<Pixels>, w: f32, y: &dyn Fn(f64) -> f32, window: &mut Window) {
-        let step = self.step(w);
-        for d in &self.series {
-            let points: Vec<(f32, f32)> = (d.values.iter().enumerate())
-                .filter_map(|(i, v)| Some(((i as f32 + 0.5) * step, y((*v)?))))
-                .collect();
-            Line::new()
-                .data(points)
-                .x(|p| Some(p.0))
-                .y(|p| Some(p.1))
-                .stroke(d.color)
-                .stroke_width(style::ring())
-                .paint(&area, window);
-        }
-    }
-
-    fn areas(&self, area: Bounds<Pixels>, w: f32, y: &dyn Fn(f64) -> f32, window: &mut Window) {
-        let step = self.step(w);
-        let base = y(0.0);
-        // Stacked, the highest band is painted first and each lower one over it, in a
-        // color that hides what it covers.
-        let order: Vec<&Drawn> = if self.stacked {
-            self.series.iter().rev().collect()
-        } else {
-            self.series.iter().collect()
-        };
-        for d in order {
-            let points: Vec<(f32, f32)> = (d.spans.iter().enumerate())
-                .map(|(i, &(_, top))| ((i as f32 + 0.5) * step, y(top)))
-                .collect();
-            let tint = d.color.opacity(AREA_FILL);
-            Area::new()
-                .data(points)
-                .x(|p| Some(p.0))
-                .y0(base)
-                .y1(|p| Some(p.1))
-                .fill(if self.stacked {
-                    self.background.blend(tint)
-                } else {
-                    tint
-                })
-                .stroke(d.color)
-                .paint(&area, window);
-        }
-    }
-
-    fn dots(
-        &self,
-        area: Bounds<Pixels>,
-        x: &dyn Fn(f64) -> f32,
-        y: &dyn Fn(f64) -> f32,
-        window: &mut Window,
-    ) {
-        for d in &self.series {
-            for (i, (xv, yv)) in self.xs.iter().zip(&d.values).enumerate() {
-                let (Some(xv), Some(yv)) = (xv, yv) else {
-                    continue;
-                };
-                let r = self.radius(i);
-                window.paint_quad(
-                    fill(
-                        Bounds::new(
-                            area.origin + point(px(x(*xv) - r), px(y(*yv) - r)),
-                            size(px(r * 2.), px(r * 2.)),
-                        ),
-                        d.color.opacity(DOT_FILL),
-                    )
-                    .corner_radii(px(r)),
-                );
+        } else if self.horizontal {
+            grid = grid.x(self.y_ticks.iter().map(|t| px(value_at(*t))));
+            for (v, text) in self.y_ticks.iter().zip(value_text) {
+                below(&mut labels, text, value_at(*v), window);
             }
-        }
-    }
-}
-
-/// The point under the pointer: the record, where the crosshair stands, and a dot per
-/// series that has a value there (its place among the drawn series, and its height).
-pub(crate) struct Hit {
-    pub(crate) index: usize,
-    pub(crate) x: f32,
-    pub(crate) dots: Vec<(usize, f32)>,
-}
-
-impl Plot {
-    /// A scatter dot's radius: `size` scales its area between the smallest and the largest.
-    fn radius(&self, i: usize) -> f32 {
-        let (lo, hi) = (style::step(1).as_f32(), style::step(3).as_f32());
-        let (Some((a, b)), Some(Some(v))) = (self.size_range, self.sizes.get(i)) else {
-            return lo;
-        };
-        if *v <= 0.0 {
-            return lo;
-        }
-        let t = if b > a {
-            ((v - a) / (b - a)) as f32
+            for (i, l) in self.labels.iter().enumerate().step_by(k) {
+                beside(&mut labels, l.clone(), (i as f32 + 0.5) * step);
+            }
         } else {
-            1.
-        };
-        (lo * lo + t * (hi * hi - lo * lo)).sqrt()
-    }
-
-    /// What is under `at`, a point in a plot area of `size`. Along bars, lines and areas
-    /// that is the record whose band `at` is in; in a scatter chart, the dot nearest to it
-    /// within a hit radius.
-    pub(crate) fn hit(&self, at: Point<Pixels>, area: Size<Pixels>) -> Option<Hit> {
-        let (w, h) = (area.width.as_f32(), area.height.as_f32());
-        let (ax, ay) = (at.x.as_f32(), at.y.as_f32());
-        if !(0. ..=w).contains(&ax) || !(0. ..=h).contains(&ay) {
-            return None;
-        }
-        let y = |v: f64| h * (1. - share(v, &self.y_ticks));
-        if self.mark == Mark::Dots {
-            let x = |v: f64| w * share(v, &self.x_ticks);
-            let reach = style::step(3).as_f32();
-            let mut best: Option<(f32, usize, usize, f32, f32)> = None;
-            for (s, d) in self.series.iter().enumerate() {
-                for (i, (xv, yv)) in self.xs.iter().zip(&d.values).enumerate() {
-                    let (Some(xv), Some(yv)) = (xv, yv) else {
-                        continue;
-                    };
-                    let (px_, py_) = (x(*xv), y(*yv));
-                    let far = (px_ - ax).hypot(py_ - ay);
-                    if far <= reach.max(self.radius(i)) && best.is_none_or(|b| far < b.0) {
-                        best = Some((far, s, i, px_, py_));
-                    }
+            grid = grid.y(self.y_ticks.iter().map(|t| px(value_at(*t))));
+            for (v, text) in self.y_ticks.iter().zip(value_text) {
+                beside(&mut labels, text, value_at(*v));
+            }
+            if self.mark == Mark::Dots {
+                let x_of = |v: f64| w * share(v, &self.x_ticks);
+                grid = grid.x(self.x_ticks.iter().map(|t| px(x_of(*t))));
+                for v in &self.x_ticks {
+                    let text = axis_text(*v, &self.x_ticks, self.x_format.as_deref(), &self.locale);
+                    below(&mut labels, text.into(), x_of(*v), window);
+                }
+            } else {
+                let step = w / self.labels.len().max(1) as f32;
+                let widest = (self.labels.iter())
+                    .map(|l| measure_text_width(l, font, window))
+                    .fold(0., f32::max);
+                // Every k-th label, so that none runs into the next.
+                for (i, l) in self.labels.iter().enumerate().step_by(every(widest, step)) {
+                    let at = left + (i as f32 + 0.5) * step;
+                    labels.push(
+                        Text::new(l.clone(), point(px(at), px(under)), self.text)
+                            .align(TextAlign::Center),
+                    );
                 }
             }
-            let (_, s, i, px_, py_) = best?;
-            return Some(Hit {
-                index: i,
-                x: px_,
-                dots: vec![(s, py_)],
-            });
         }
-        let n = self.labels.len();
-        if n == 0 {
-            return None;
+        if self.mark != Mark::Cells {
+            grid.paint(&area, window);
         }
-        let step = self.step(w);
-        let i = ((ax / step) as usize).min(n - 1);
-        let dots = (self.series.iter().enumerate())
-            .filter_map(|(s, d)| {
-                let v = (*d.values.get(i)?)?;
-                let top = match self.mark {
-                    Mark::Lines => v,
-                    _ if self.stacked => d.spans.get(i)?.1,
-                    _ => v,
-                };
-                Some((s, y(top)))
-            })
-            .collect();
-        Some(Hit {
-            index: i,
-            x: (i as f32 + 0.5) * step,
-            dots,
-        })
-    }
-
-    /// The tooltip's title and rows (color, name, value) for `hit`.
-    pub(crate) fn tip(&self, hit: &Hit) -> (String, Vec<(Hsla, String, String)>) {
-        let text = |v: f64, f: Option<&str>| format_or_text(&Value::Num(v), f);
-        let fmt = self.format.as_deref();
-        if self.mark == Mark::Dots {
-            let Some(&(s, _)) = hit.dots.first() else {
-                return (String::new(), vec![]);
-            };
-            let d = &self.series[s];
-            let mut rows = Vec::new();
-            if let Some(Some(x)) = self.xs.get(hit.index) {
-                rows.push((d.color, "x".into(), text(*x, self.x_format.as_deref())));
-            }
-            if let Some(Some(y)) = d.values.get(hit.index) {
-                rows.push((d.color, "y".into(), text(*y, fmt)));
-            }
-            if let Some(Some(z)) = self.sizes.get(hit.index) {
-                rows.push((d.color, "size".into(), text(*z, None)));
-            }
-            return (d.label.to_string(), rows);
+        if let Some(t) = top_title {
+            labels.push(Text::new(t.clone(), point(px(0.), px(0.)), self.text));
         }
-        let rows = (hit.dots.iter())
-            .filter_map(|(s, _)| {
-                let d = &self.series[*s];
-                let v = (*d.values.get(hit.index)?)?;
-                Some((d.color, d.label.to_string(), text(v, fmt)))
-            })
-            .collect();
-        let title = self.labels.get(hit.index).map(|l| l.to_string());
-        (title.unwrap_or_default(), rows)
-    }
-
-    /// The color of the series drawn `s`-th.
-    pub(crate) fn color(&self, s: usize) -> Hsla {
-        self.series.get(s).map(|d| d.color).unwrap_or_default()
+        if let Some(t) = bottom_title {
+            let at = point(px(left + w / 2.), px(under + TEXT_HEIGHT + TEXT_GAP));
+            labels.push(Text::new(t.clone(), at, self.text).align(TextAlign::Center));
+        }
+        PlotLabel::new(labels).paint(&bounds, window, cx);
+        self.marks(area, window);
+        area
     }
 }
+
+impl Drawn for Plot {
+    fn paint(&mut self, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+        let area = self.draw(bounds, window, cx);
+        self.painted.set(Some((bounds.origin, area)));
+    }
+
+    fn id(&self) -> Option<ElementId> {
+        self.id.clone()
+    }
+
+    /// The pointer and the keyboard are the chart's own (see `chart_hover.rs`).
+    fn interactive(&self) -> bool {
+        false
+    }
+
+    fn appear(&mut self, appear: PlotAppear, _: &mut Window, _: &mut App) {
+        self.appear = appear.progress();
+    }
+
+    fn appear_generation(&self) -> Option<u64> {
+        self.id.as_ref().map(|_| 0)
+    }
+}
+
+impl IntoElement for Plot {
+    type Element = PlotElement<Self>;
+
+    fn into_element(self) -> Self::Element {
+        PlotElement::new(self)
+    }
+}
+
+#[cfg(test)]
+mod tests;

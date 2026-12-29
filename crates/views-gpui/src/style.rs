@@ -18,8 +18,11 @@ use ui::{
     component::{ActiveTheme, Theme, ThemeMode},
     px,
 };
+mod chart;
 mod classes;
 mod presentation;
+
+pub use chart::{HEAT_STEPS, sequential};
 
 pub use classes::{apply, clamp, hold, scrolls, selectable, text_size, truncates, weight};
 pub use presentation::{
@@ -300,6 +303,16 @@ pub fn skeleton_line() -> Pixels {
 /// changes: ten spacing steps.
 pub fn slider_value_width() -> Pixels {
     px(UNIT * 10.)
+}
+
+/// The width of a field's label when it stands beside the control: forty spacing steps.
+pub fn label_width() -> Pixels {
+    size(40)
+}
+
+/// The height of a vertical `Slider`'s track: forty spacing steps.
+pub fn vertical_slider_height() -> Pixels {
+    size(40)
 }
 
 /// The radius that makes any box fully round.

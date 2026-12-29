@@ -158,6 +158,12 @@ pub fn month_name(months: i64) -> String {
     format_date(from_civil(y, m, 1), "MMMM yyyy")
 }
 
+/// [`month_name`] by the reader's locale: "März 2027", "2027年3月".
+pub fn month_name_in(months: i64, loc: &views_expr::Locale) -> String {
+    let (y, m) = year_month(months);
+    loc.year_month(y, m)
+}
+
 impl Problem {
     /// The line shown under the field.
     pub fn text(&self) -> String {
@@ -196,10 +202,26 @@ impl Problem {
     }
 }
 
+/// Whether the list `held` holds the value of one of `options` (texts, or records with a
+/// value, else a label), compared as the boxes compare them: equal, or written alike.
+fn ticks_an_option(held: &Value, options: &Value) -> bool {
+    let held = held.as_list().unwrap_or(&[]);
+    options.as_list().unwrap_or(&[]).iter().any(|o| {
+        let v = match o {
+            Value::Map(_) if o.field("value").is_null() => o.field("label"),
+            Value::Map(_) => o.field("value"),
+            other => other.clone(),
+        };
+        held.iter().any(|h| *h == v || h.to_text() == v.to_text())
+    })
+}
+
 /// Whether a field of this tag holds nothing with the value `v`.
 fn blank(tag: &str, v: &Value) -> bool {
     match (tag, v) {
         (_, Value::Null) => true,
+        // A group of boxes holds the list of the ticked values; anything else ticks none.
+        ("CheckboxGroup", v) => v.as_list().is_none_or(<[Value]>::is_empty),
         // Text that is no time of day.
         ("TimePicker", v) => v.as_str().and_then(parse_time).is_none(),
         ("MonthPicker", v) => month_of(v).is_none(),
@@ -217,6 +239,9 @@ fn blank(tag: &str, v: &Value) -> bool {
 
 impl Runtime {
     pub(crate) fn flag(&self, id: NodeId, prop: &str, frame: &Frame) -> bool {
+        if prop == "disabled" {
+            return self.disabled(id, frame);
+        }
         match self.eval(id, prop, frame) {
             Value::Str(s) => &*s == "true",
             v => v.truthy(),
@@ -250,13 +275,18 @@ impl Runtime {
     pub fn field_line(&self, id: NodeId, frame: &Frame) -> Option<String> {
         let problem = self.field_problem(id, frame)?;
         let own = self.eval(id, "messages", frame).field(problem.rule());
+        // The standard line of a required field is one of the engine's words.
+        let standard = || match problem {
+            Problem::Required => self.words().get("field.required").to_string(),
+            _ => problem.text(),
+        };
         Some(match own {
-            Value::Null => problem.text(),
+            Value::Null => standard(),
             v => {
                 let t = v.to_text();
                 let t = t.trim();
                 if t.is_empty() {
-                    problem.text()
+                    standard()
                 } else {
                     t.to_string()
                 }
@@ -278,6 +308,8 @@ impl Runtime {
             "Checkbox" if self.flag(id, "indeterminate", frame) => true,
             // A raw color, or a name it does not offer, is no color.
             "ColorPicker" => picked_color(&value, &self.eval(id, "colors", frame)).is_none(),
+            // Only a ticked option counts: a bound value that is no option ticks no box.
+            "CheckboxGroup" => !ticks_an_option(&value, &self.eval(id, "options", frame)),
             _ => blank(tag, &value),
         };
         if empty {

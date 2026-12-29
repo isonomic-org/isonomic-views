@@ -130,6 +130,18 @@ pub fn extent(values: impl IntoIterator<Item = f64>) -> Option<(f64, f64)> {
         })
 }
 
+/// Where `v` sits between `lo` (0) and `hi` (1); None when that is no finite number (a flat
+/// range). Halves first, so a range from the lowest to the highest number still divides.
+pub fn share_of(v: f64, lo: f64, hi: f64) -> Option<f64> {
+    let at = (v / 2.0 - lo / 2.0) / (hi / 2.0 - lo / 2.0);
+    at.is_finite().then_some(at)
+}
+
+/// A chart's value `v` as text by the reader's locale, through `format` when it names one.
+pub fn num_text(v: f64, format: Option<&str>, loc: &views_expr::Locale) -> String {
+    crate::format_or_text_in(&views_expr::Value::Num(v), format, loc)
+}
+
 /// Round ticks that cover `lo` to `hi` in about `count` steps of 1, 2 or 5 times a power
 /// of ten. The first tick is at or below `lo` and the last at or above `hi`; an empty or
 /// flat range still gets a step.

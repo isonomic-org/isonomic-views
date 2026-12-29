@@ -22,7 +22,7 @@ pub const TABLE: Component = Component {
         p(
             "columns",
             List,
-            "Field names, or records {key, label, format: number|currency|percent|date, align: left|right, sortable, total}. Default: the first row's fields, in name order. Ignored when the table has Column children.",
+            "Field names, or records {key, label, format: number|currency|percent|date, currency (an ISO 4217 code), align: left|right, sortable, total}. Default: the first row's fields, in name order. Ignored when the table has Column children.",
         ),
         p(
             "sortable",
@@ -93,6 +93,11 @@ pub const COLUMN: Component = Component {
         ),
         p("label", Text, "Header text (default: the key)."),
         p("format", FORMAT, "How the field is written."),
+        p(
+            "currency",
+            Text,
+            "The ISO 4217 code a currency column writes money in, with its decimals (default USD).",
+        ),
         p("align", ALIGN, "Alignment of the cells (default left)."),
         p(
             "sortable",
