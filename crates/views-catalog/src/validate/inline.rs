@@ -5,10 +5,15 @@
 
 use views_ir::{Diagnostic, Doc, Kind, Node, Severity};
 
-use crate::{Children, INLINE_TAGS, STYLE_TAGS, component};
+use crate::{Children, INLINE_ATOMS, INLINE_TAGS, STYLE_TAGS, component};
 
 pub(super) fn is_inline(tag: &str) -> bool {
     INLINE_TAGS.contains(&tag)
+}
+
+/// Whether a tag may stand in a sentence: an inline tag, or a piece such as a formula.
+pub(super) fn in_sentence(tag: &str) -> bool {
+    is_inline(tag) || INLINE_ATOMS.contains(&tag)
 }
 
 pub(super) fn is_style(tag: &str) -> bool {
@@ -20,7 +25,7 @@ pub(super) fn is_style(tag: &str) -> bool {
 /// style tags only. A parent that takes no elements at all already reports the child, so
 /// only a container is reported here. A table `Column` whose children are all text and
 /// inline tags is one paragraph per cell, and such a `Callout` is one paragraph, so they
-/// take them too.
+/// take them too. A list's `Item` always draws its text and inline tags as a paragraph.
 pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
     if !is_inline(&n.tag) {
         return;
@@ -64,6 +69,7 @@ pub(super) fn check(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
     }
     let in_container = parent.is_none_or(|p| {
         component(&p.tag).is_none_or(|c| matches!(c.children, Children::Any))
+            && !p.is("Item")
             && !((p.is("Column") || p.is("Callout")) && all_inline(doc, p))
     });
     if in_container {

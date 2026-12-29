@@ -27,6 +27,7 @@ mod scope;
 mod timer;
 
 pub use clamp::{HEADING_LEVELS, MAX_LINES, heading_level, lines as clamp_lines};
+pub use items::writes_items;
 pub use menu::MAX_MENU_DEPTH;
 
 use names::names_in;
@@ -141,10 +142,12 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
                 .on(n),
             );
         }
-        // A menu's items may stand inside `If`, `For` and `MenuGroup` in the menu.
+        // Both kinds of items can be generated. Only menus admit intervening groups.
         let mut parent = n.parent.and_then(|p| doc.nodes.get(&p));
-        while let Some(p) = parent.filter(|p| {
-            c.parent == Some("Menu") && matches!(&*p.tag, "If" | "Else" | "For" | "MenuGroup")
+        while let Some(p) = parent.filter(|p| match c.parent {
+            Some("Menu") => matches!(&*p.tag, "If" | "Else" | "For" | "MenuGroup"),
+            Some("List") => matches!(&*p.tag, "If" | "Else" | "For"),
+            _ => false,
         }) {
             parent = p.parent.and_then(|p| doc.nodes.get(&p));
         }
@@ -229,7 +232,7 @@ pub(crate) fn all(doc: &Doc) -> Vec<Diagnostic> {
             timer::check_watch(doc, n, &mut out);
         }
         if c.tag == "List" {
-            items::check(n, &mut out);
+            items::check(doc, n, &mut out);
         }
         if c.tag == "For" {
             loops::check(doc, n, &mut out);
@@ -307,7 +310,7 @@ fn check_inline(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
         && matches!(c.children, Children::Any)
         && !matches!(
             c.tag,
-            "If" | "Else" | "For" | "Tab" | "Section" | "Tooltip" | "Column"
+            "If" | "Else" | "For" | "Tab" | "Section" | "Tooltip" | "Column" | "Item"
         )
         && !(c.tag == "Callout" && inline::all_inline(doc, parent))
     {
@@ -324,14 +327,23 @@ fn check_inline(doc: &Doc, n: &Node, out: &mut Vec<Diagnostic>) {
 }
 
 fn check_children(doc: &Doc, n: &Node, c: &Component, out: &mut Vec<Diagnostic>) {
+    // A list written with `Item`s takes them through `If`, `Else` and `For`; what stands
+    // beside them is reported with the items (`items.rs`).
+    if c.tag == "List" && items::writes_items(doc, n) {
+        return;
+    }
     for k in n.children.iter().filter_map(|k| doc.nodes.get(k)) {
+        // A part made for this component, such as a `List`'s `Item`, is always its child.
+        let part =
+            k.kind == Kind::Element && component(&k.tag).is_some_and(|kc| kc.parent == Some(c.tag));
         let bad = match c.children {
+            _ if part => None,
             Children::None => Some(format!("<{}> takes no children", c.tag)),
             Children::Text if k.kind == Kind::Element => Some(format!(
                 "<{}> takes only text; <{}> is ignored",
                 c.tag, k.tag
             )),
-            Children::Inline if k.kind == Kind::Element && !inline::is_inline(&k.tag) => {
+            Children::Inline if k.kind == Kind::Element && !inline::in_sentence(&k.tag) => {
                 Some(format!(
                     "<{}> takes only text and inline tags; <{}> is ignored",
                     c.tag, k.tag

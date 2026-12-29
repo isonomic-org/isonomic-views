@@ -44,6 +44,7 @@ pub use tier::{
 pub use tokens::{BREAKPOINTS, PALETTE, SIZES, SPACING, TONES, size_px};
 pub use validate::{
     HEADING_LEVELS, MAX_LINES, MAX_MENU_DEPTH, clamp_lines, heading_level, is_mark_color,
+    writes_items,
 };
 pub use view_actions::{
     ACTION_KINDS, MAX_ACTION_LABEL, MAX_ACTION_NAME, MAX_ACTION_VALUES, MAX_ACTIONS, ViewAction,
@@ -246,6 +247,10 @@ impl Component {
 
 /// Tags that style part of a sentence: allowed inside `Children::Inline` components.
 pub const INLINE_TAGS: &[&str] = views_runtime::INLINE_TAGS;
+
+/// Tags that stand in a sentence as one piece, such as a formula: allowed inside
+/// `Children::Inline` components too, and on their own.
+pub const INLINE_ATOMS: &[&str] = views_runtime::INLINE_ATOMS;
 
 /// The inline tags that only style text: allowed inside `Children::Styled` components.
 pub const STYLE_TAGS: &[&str] = &["Strong", "Em", "Underline", "Strike", "Mono"];

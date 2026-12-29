@@ -17,6 +17,7 @@ mod form;
 mod inline;
 mod input_display;
 mod layout_text;
+mod lists;
 mod nav;
 mod overlay;
 mod panes;
@@ -43,6 +44,7 @@ pub(crate) use input_display::RATIOS;
 use input_display::*;
 pub use layout_text::TRACKS;
 use layout_text::*;
+use lists::*;
 pub use nav::STEPS_STATES;
 use nav::*;
 use overlay::*;
@@ -129,6 +131,7 @@ pub static COMPONENTS: &[Component] = &[
     TABLE,
     COLUMN,
     LIST,
+    ITEM,
     TIMELINE,
     CALENDAR,
     BOARD,

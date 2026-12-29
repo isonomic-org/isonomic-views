@@ -96,8 +96,8 @@ pub fn json_schema() -> Value {
     branch.insert(2, json!({"$ref": "#/$defs/MenuGroup"}));
     defs.insert("child".into(), json!({"anyOf": any_node}));
     defs.insert("branch".into(), json!({"anyOf": branch}));
-    let mut inline: Vec<Value> = crate::INLINE_TAGS
-        .iter()
+    let mut inline: Vec<Value> = (crate::INLINE_TAGS.iter())
+        .chain(crate::INLINE_ATOMS)
         .map(|t| json!({"$ref": format!("#/$defs/{t}")}))
         .collect();
     inline.push(json!({"$ref": "#/$defs/text"}));

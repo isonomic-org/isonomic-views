@@ -83,7 +83,48 @@ fn the_status_line_counts_problems() {
     );
 }
 
+/// Record incomplete code and nested lists before the rest of the document arrives.
+fn text_blocks_stream_into_one_view() {
+    let mut d = Demo::open("text_blocks_stream_into_one_view");
+    let pane = d.pane();
+    let source = include_str!("../../../../qa/e2e/text-blocks.view");
+    d.cx.update(|cx| {
+        pane.update(cx, |p, cx| {
+            p.set_source("", cx);
+        })
+    });
+    for chunk in source.split_inclusive('\n') {
+        d.cx.update(|cx| {
+            pane.update(cx, |p, cx| {
+                p.append(chunk, cx);
+            })
+        });
+        d.frames();
+        d.step(chunk.trim_end());
+    }
+    d.cx.update(|cx| {
+        let p = pane.read(cx);
+        for (tag, expected) in [
+            ("Code", "let x = 1;"),
+            ("Item", "Mix"),
+            ("Markdown", "<b>bold</b>"),
+            ("Text", "Energy is E equals m c squared here."),
+        ] {
+            let shown = p.find(tag).and_then(|id| p.shown(id));
+            assert!(
+                shown.is_some_and(|s| s.contains(expected)),
+                "{tag}: {shown:?}"
+            );
+        }
+    });
+}
+
 pub const CASES: &[Case] = &[
+    Case {
+        name: "text_blocks_stream_into_one_view",
+        run: text_blocks_stream_into_one_view,
+        known: None,
+    },
     Case {
         name: "the_view_streams_in_and_works",
         run: the_view_streams_in_and_works,

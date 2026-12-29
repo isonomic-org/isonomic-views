@@ -272,7 +272,7 @@ fn markdown_pictures_are_asked_of_the_host_by_name_and_never_fetched() {
     assert!(
         codes
             .iter()
-            .any(|(c, m)| c == "url-not-allowed" && m.contains("2 more")),
+            .any(|(c, m)| c == "url-not-allowed" && m.contains("1 more")),
         "{codes:?}"
     );
     s.fetched_nothing();
@@ -288,8 +288,8 @@ fn a_body_with_refused_pictures_is_drawn_as_written() {
     assert_eq!(s.shown("Markdown"), BODY.replace("\\n", "\n"));
     assert_eq!(
         host.images.borrow().as_slice(),
-        ["nope", "c", "u"],
-        "each name is asked once"
+        ["c", "u"],
+        "each name is asked once; HTML is text, so it names no picture"
     );
     s.fetched_nothing();
 }
@@ -324,9 +324,8 @@ fn a_markdown_picture_the_host_grants_is_drawn_from_its_bytes() {
     assert!(picture_codes(&mut s).is_empty(), "{:?}", s.codes());
 }
 
-/// A picture the body's scan does not follow (here an `<img>` that HTML moves out of an
-/// `<svg>`) is still drawn only from what the host gave: the host was never asked for it, so
-/// it fails to load, and it is never loaded from its address.
+/// HTML in a body is text: an `<img>` in it, even one hidden in `<svg>` markup, is never asked
+/// of the host, drawn or loaded from its address.
 fn a_picture_the_scan_misses_is_never_fetched() {
     const SRC: &str = r#"<View version="0.1">
   <Markdown>{"Logo\n\n<div><svg><style><img src='harbour' alt='A'></style></svg> and <svg><style><img src='https://example.com/b.png' alt='B'></style></svg> end</div>\n"}</Markdown>

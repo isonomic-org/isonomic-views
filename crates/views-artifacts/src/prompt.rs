@@ -49,17 +49,13 @@ pub const GUIDE_EXAMPLE_SOURCES: &[(&str, &str)] = &[
 fn preamble() -> String {
     format!(
         "VIEWS\n\
-You can show the person a view: a small interactive document drawn in the conversation, \
-written in the markup the guide below describes. Write a view for something the person will \
-keep, use or work on over several turns (a calculator, a checklist, a dashboard, a form, a \
-quiz). A one-off answer is words, not a view.\n\
+Use the markup below for interactive views people keep or work on across turns, such as \
+calculators, checklists, dashboards, forms and quizzes. Answer one-off questions in words.\n\
 \n\
-- {CREATE} writes a new view: a one-line `title` and the whole `source`, one \
-<View version=\"0.1\"> document. The person sees it while you write it, so write it top to \
-bottom: what they should see first comes first.\n\
-- {UPDATE} changes a view you wrote: its `id` and find-and-replace `edits`. Each `find` is \
-exact text that occurs once in the current source. Prefer several small edits to a rewrite; \
-untouched parts keep what the person typed or chose.\n\
+- {CREATE} takes a one-line `title` and the complete `source` of one <View version=\"0.1\"> \
+document. It appears as you write, so put what readers need first at the top.\n\
+- {UPDATE} takes the view's `id` and find-and-replace `edits`. Each `find` must match exactly \
+once in the current source. Prefer small edits to preserve input and selections elsewhere.\n\
 - Every result has `ok`, the view's `id` and `version`, and `diagnostics`. When `ok` is false, \
 fix each error diagnostic with {UPDATE} before you go on. A result with `error` stored nothing; \
 its `message` says why. With `cancelled` the call was stopped before it finished: when the \

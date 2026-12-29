@@ -331,26 +331,6 @@ pub const DATE_PICKER: Component = Component {
     example: "<DatePicker bind={shared.due} />",
 };
 
-pub const LIST: Component = Component {
-    tag: "List",
-    category: C::Display,
-    role: "list",
-    children: Children::Inline,
-    parent: None,
-    doc: "A simple list of items. Children, if any, are each item's text in place of its title, with `item` and `index` in scope.",
-    props: &[
-        p(
-            "items",
-            List,
-            "Texts, or records {title, description, badge, icon}; an icon from the icon list takes the bullet's place.",
-        )
-        .required(),
-        p("ordered", Bool, "Number the items."),
-        p("empty", Text, "Shown when there are no items."),
-    ],
-    example: "<List items={[\"Bread\", \"Milk\"]} />",
-};
-
 pub const ICON: Component = Component {
     tag: "Icon",
     category: C::Display,

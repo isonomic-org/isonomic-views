@@ -7,8 +7,7 @@ use ui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, TestSupportExt, Window,
     component::{
-        Icon, Sizable, avatar::Avatar, h_flex, skeleton::Skeleton, spinner::Spinner, tag::Tag,
-        v_flex,
+        Sizable, avatar::Avatar, h_flex, skeleton::Skeleton, spinner::Spinner, tag::Tag, v_flex,
     },
     div, px,
 };
@@ -79,9 +78,11 @@ impl ViewPane {
             "Calendar" => self.calendar_el(id, frame, cx),
             "Board" => self.board_el(id, frame, window, cx),
             "List" => {
+                if self.writes_items(id) {
+                    return self.item_list(id, frame, window, cx);
+                }
                 let items = self.rt.eval(id, "items", frame);
                 let items = items.as_list().unwrap_or(&[]);
-                let ordered = self.flag(id, "ordered", frame);
                 if items.is_empty() {
                     let empty = self
                         .s(id, "empty", frame)
@@ -95,45 +96,24 @@ impl ViewPane {
                     true => self.rt.list_frames(id, frame),
                     false => vec![],
                 };
-                let mut list = v_flex().w_full();
-                // Numbers sit right-aligned in a gutter as wide as the widest, in digits of
-                // one width, so every title starts at one place.
                 let count = items.len().min(max);
-                let gutter = ordered.then(|| style::text_width(&format!("{count}."), window));
+                let marks = self.list_marks(id, frame, (count, items.len()), window);
+                let mut list = v_flex()
+                    .id(self.eid(id, frame))
+                    .test_support()
+                    .w_full()
+                    .role(ui::Role::List);
                 for (i, it) in items.iter().take(max).enumerate() {
                     let (title, desc, badge, icon) = match it {
                         Value::Map(_) => (
                             it.field("title").to_text(),
                             it.field("description").to_text(),
                             it.field("badge").to_text(),
-                            style::icon(&it.field("icon").to_text()),
+                            it.field("icon").to_text(),
                         ),
-                        other => (other.to_text(), String::new(), String::new(), None),
+                        other => (other.to_text(), String::new(), String::new(), String::new()),
                     };
-                    // An icon takes the bullet's place; a numbered item keeps its number and
-                    // shows the icon after it. A name outside the icon list leaves the marker.
-                    let mut mark = h_flex()
-                        .min_h(window.line_height())
-                        .gap_1p5()
-                        .items_center()
-                        .text_color(theme.muted_foreground);
-                    if let Some(w) = gutter {
-                        mark = mark.child(
-                            div()
-                                .min_w(w)
-                                .text_right()
-                                .font_features(style::tabular())
-                                .child(format!("{}.", i + 1)),
-                        );
-                    }
-                    match icon {
-                        Some(icon) => {
-                            mark = mark
-                                .child(Icon::new(icon).size_4().text_color(theme.muted_foreground));
-                        }
-                        None if !ordered => mark = mark.child("•"),
-                        None => {}
-                    }
+                    let mark = self.list_mark(&marks, i, Some(&icon), window, cx);
                     // `min_w_0` lets a long title wrap within the row instead of widening it.
                     let mut body = v_flex().flex_1().min_w_0().gap_0p5();
                     match frames.get(i) {
@@ -153,18 +133,13 @@ impl ViewPane {
                                 .child(self.text_el(id, frame, 2 * i + 1, desc, cx)),
                         );
                     }
-                    let mut row = h_flex()
-                        .gap_3()
-                        .py_2()
-                        .border_b_1()
-                        .border_color(theme.border)
-                        .items_start()
-                        .child(mark)
-                        .child(body);
-                    if !badge.is_empty() {
-                        row = row.child(Tag::secondary().small().child(badge));
-                    }
-                    list = list.child(row);
+                    let trail = (!badge.is_empty())
+                        .then(|| Tag::secondary().small().child(badge).into_any_element());
+                    let parts = (mark, body.into_any_element(), trail.into_iter().collect());
+                    let eid = self.eid_as(&format!("row{i}-"), id, frame);
+                    let content = Self::list_content(parts).into_any_element();
+                    let row = self.list_row(eid, &marks, (i, items.len()), content, cx);
+                    list = list.child(row.test_support());
                 }
                 if items.len() > max {
                     list = list.child(div().pt_2().child(self.cut_note(

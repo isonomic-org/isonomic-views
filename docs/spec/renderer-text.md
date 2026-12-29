@@ -1,7 +1,7 @@
 # Renderer: text
 
-Part of the renderer spec ([renderer.md](renderer.md)): odd text, streamed Markdown, `Kbd`,
-`Badge`, selecting text, clamped text and text with inline tags.
+Part of the renderer spec ([renderer.md](renderer.md)): odd text, Markdown and how it streams,
+code blocks, lists, `Kbd`, `Badge`, selecting text, clamped text and text with inline tags.
 
 ## Empty text
 
@@ -24,6 +24,60 @@ open link (`[words` or `[words](tar`) shows its words as plain text. Only the la
 its end, so no frame shows raw syntax and text above never moves. Settling a settled body
 changes nothing; a complete body is drawn as written.
 
+## What Markdown draws
+
+`Markdown` draws headings, emphasis, lists, quotes, code blocks, links, tables (with their
+column alignment) and pictures by asset name. HTML in a body is never read as markup, so no
+element of it is drawn and no script in it runs. A block of HTML (one that starts a line, such
+as `<div>` or `<pre>`, up to where HTML ends it) is shown whole as the text it is written as:
+Markdown inside it stays as written, so a `#` line in it is no heading and a picture in it is
+never asked for. A tag inside a sentence is shown as written too, and nothing in it (a
+backtick, a dollar sign, an asterisk) pairs with the text around it. When a body's tags can't
+be told apart from the text around them after a few readings, the whole body is shown as plain
+text, as written. Every code block, fenced or indented, is drawn by the
+renderer `Code` uses (below), named by the fence's language, with the same copy button.
+
+## Code blocks
+
+`Code` and the code blocks of a `Markdown` body are drawn by one renderer (`code_block.rs`)
+with the library's code block. Its header names the language, or "Plain text" when there is
+none, and holds two buttons: one switches between wrapping long lines and scrolling them
+sideways inside the block ("Wrap long lines, on" or "off"), the other copies the code ("Copy
+rust code"). The copy runs as the action `copy(text)` of a press would
+(`Runtime::copy_pressed`): the host is asked, a refusal is the node's `action` warning, and only
+an allowed copy reaches the clipboard. The code is colored by its language from the theme's
+syntax colors; an unknown language is plain. `lineNumbers` numbers the lines, and the numbers
+stay in place while lines scroll sideways; `wrap` starts with long lines wrapped. The reader's
+wrap choice is kept with the block's element, so it stays while the code streams in. Tabs are
+drawn as spaces to the next stop of four and copied as written. A press of either button is
+the button's alone: an `Item` or other pressable part the block sits in does not take it. A
+code block of a `Markdown` body keeps the reader's choices by its place among the body's code
+blocks, so an edit above it does not move them to another block. A block longer than 500 lines
+is folded to its first 200 lines behind a row that shows the rest, and once shown it scrolls
+inside its own height. The block is a region named by its language ("rust code", or "Code").
+
+## Lists
+
+A `List` draws `items` (texts or records), or, when it has `Item` children, those items, each
+holding its text and inline tags as one paragraph and then its blocks, such as a nested `List`.
+`Item`s may also be made by `If`, `Else` and `For` inside the list
+(`<List><For each={steps}><Item>{item}</Item></For></List>`), each drawn with its loop's
+`item` in scope; with none to show, the list shows its `empty` text. `items` is then ignored
+(`ignored-prop`), and anything written beside the `Item`s is not drawn (an `invalid-child`
+warning); a list with neither is `missing-prop`. Bullets go •,
+◦, ▪ and numbers 1., a., i. by how many lists a list is inside; a list nested deeper keeps the
+third level's marker. `start` is the first number and `reversed` counts down from it (from the
+count without `start`). Numbers sit right-aligned in a gutter as wide as the widest drawn
+marker. An `Item`'s `icon` takes the bullet's place, or follows the number; `trailing` text and
+a `badge` end its row; `onClick` makes the row's content a button, named by the item's text,
+pressable by pointer and, once it has the focus, by Enter or Space, with a ring in the theme's
+ring colour while it has the focus, at any depth. A press runs that item's actions only, not
+those of an item it is nested in. A top-level list has a rule under each row; a nested one
+does not. For assistive technology a list is a list and each row a list item with its position
+and the list's size; a nested list is inside its item. Items past the list limit are cut with
+a note; the rows shown keep the numbers and the size of the whole list, so a `reversed` list
+counts down from its full length.
+
 ## Kbd
 
 A `Kbd` reads its text as keystrokes separated by spaces, the keys of each separated by `-` or
@@ -45,7 +99,7 @@ up, with a close button named "Remove" and its text that runs the actions with t
 
 ## Selecting text
 
-Text drawn from `Text`, `Heading`, inline paragraphs, `Code`, `Stat`, `List`, `Card` titles,
+Text drawn from `Text`, `Heading`, inline paragraphs, `Stat`, `List`, `Card` titles,
 `Callout` titles and text, and `Table` cells is a `Selectable` (`select.rs`): styled text that registers with the window's text
 selection, which the library's window root draws and copies from. Each one registers from paint
 and is numbered by where it paints, as the library's own text is, so one drag runs across blocks
@@ -60,7 +114,10 @@ controls are not selectable. `Markdown` is the library's text view, selectable b
 takes its place in the same order; `select-none` leaves it out as it does other text; its links
 and pictures go through the host ([renderer-host.md](renderer-host.md)). Links by keyboard,
 copying table rows, select all and presses that keep the selection are in
-[renderer-selection.md](renderer-selection.md).
+[renderer-selection.md](renderer-selection.md). `Code` text is meant to be selectable like
+other text, but it is not yet: the library's code block draws its lines outside the window's
+selection and has no way to join it, so a drag passes over a `Code` and its code is copied with
+its copy button. A code block in a `Markdown` body is selected and copied whole with the body.
 
 ## Clamped text
 

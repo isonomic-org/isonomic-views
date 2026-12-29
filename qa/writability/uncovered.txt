@@ -47,7 +47,6 @@ ColorPicker
 CodeInput
 Label
 Column
-List
 Progress
 ProgressRing
 Chart

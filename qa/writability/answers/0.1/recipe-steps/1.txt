@@ -1,0 +1,14 @@
+<View version="0.1" title="Method">
+  <Card title="Method">
+    <List ordered>
+      <Item>Whisk the flour and the sugar.</Item>
+      <Item>Add the wet ingredients:
+        <List>
+          <Item>the eggs first,</Item>
+          <Item>then the milk.</Item>
+        </List>
+      </Item>
+      <Item trailing="2 min a side">Cook each pancake.</Item>
+    </List>
+  </Card>
+</View>

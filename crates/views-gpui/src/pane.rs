@@ -104,8 +104,9 @@ pub struct ViewPane {
     /// Images by asset name: the host's bytes and the picture made from them, if they are one.
     pub(crate) pictures: HashMap<String, crate::image::Picture>,
     pub(crate) contain: crate::contain::Contain,
-    /// Each Markdown body last read, per instance, and the pictures it names.
-    pub(crate) markdown: HashMap<StateKey, (String, std::sync::Arc<[crate::markdown::Picture]>)>,
+    /// Each Markdown body last read, per instance: the body, the body as the text view reads
+    /// it (its HTML made text) and the pictures that names.
+    pub(crate) markdown: HashMap<StateKey, crate::markdown::ReadBody>,
     /// Text each node showed in the last frame (first instance). For tests and the report.
     pub(crate) shown: HashMap<NodeId, String>,
     pub(crate) clock: Box<dyn FrameClock>,

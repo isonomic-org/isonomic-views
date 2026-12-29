@@ -433,24 +433,7 @@ impl ViewPane {
                 self.clamped(id, frame, clamp, e, cx)
             }
             "Markdown" => self.markdown_el(id, frame, class.as_deref(), cx),
-            "Code" => {
-                let t = self.rt.text_raw(id, frame);
-                self.note(id, frame, &t);
-                let mut e = v_flex()
-                    .w_full()
-                    .gap_1()
-                    .p_3()
-                    .rounded(theme.radius)
-                    .bg(theme.muted)
-                    .text_sm()
-                    .font_family(theme.mono_font_family.clone());
-                if let Some(l) = self.s(id, "lang", frame) {
-                    e = e.child(div().text_xs().text_color(theme.muted_foreground).child(l));
-                }
-                let body = self.text_el(id, frame, 0, t, cx);
-                self.classed(e.child(body), class.as_deref(), cx)
-                    .into_any_element()
-            }
+            "Code" => self.code_block_el(id, frame, class.as_deref(), window, cx),
             "Slot" => self.slot_el(id, frame, window, cx),
             "Menu" => {
                 let el = if self.contained() {

@@ -5,6 +5,15 @@ workspace shares one version.
 
 ## Unreleased
 
+- `Code` and Markdown fences share syntax highlighting, four-column tabs, wrapping or
+  sideways scrolling, and host-mediated copy (`Runtime::copy_pressed` takes the instance
+  frame). Blocks over 500 lines fold to 200. `Code` takes `lineNumbers` and `wrap`.
+- Markdown shows HTML literally and never requests images from HTML tags.
+- `List` accepts `Item` children instead of `items`, including through `If`, `Else` and `For`
+  (`writes_items`). Nested lists vary markers by depth. Lists support `start`, `reversed`
+  and accessible row positions. Items take `icon`, `trailing`, `badge` and `onClick`.
+- `Math` scales with text and wraps inside `Text`. Reading and copying use the spoken form
+  (`INLINE_ATOMS`, `RunStyle::math`, `Runtime::math_words`).
 - Formats follow the reader's locale, which the host gives in the new `HostContext`
   (`Host::context`): number and group marks, currency placement and symbols, percent and
   compact units, date order and month and day names, AM and PM, for English, German, French,
