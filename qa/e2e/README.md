@@ -60,3 +60,13 @@ Write a function in the file of its area in `tests/e2e_cases/` (or a new file, l
 and records a step), and asserts on the app's state, the host and the drawn elements. Add
 it to that file's `CASES`. Keep it free of wall-clock limits. If it fails because of a product bug, file the issue and set `known` to its
 link.
+
+## Checking a release candidate
+
+Run `qa/e2e/run.sh qa-out text_blocks_stream_into_one_view` to record the demo as it receives
+code, a nested list, literal HTML and inline math. Inspect the frames before the document
+finishes as well as the final frame. The demo consumes markup directly. For the producer
+side, run `cargo test -p views-artifacts --test producer --test producer_hostile` to check
+streamed tool input, previews, cancellation and storage. Run `cargo xtask scratch-host`
+from a committed checkout to verify the app resolves one local copy each of `isonomic-ui`
+and `isonomic-ui-extra`.

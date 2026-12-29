@@ -137,37 +137,28 @@ gpui-pre = {{ path = "{framework}" }}
     let _ = fs::copy(root.join("Cargo.lock"), dir.join("Cargo.lock"));
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
     let manifest_path = dir.join("Cargo.toml");
-    let Some(tree) = run(Command::new(&cargo)
-        .args([
-            "tree",
-            "-e",
-            "normal",
-            "--prefix",
-            "none",
-            "-i",
-            "isonomic-ui",
-        ])
-        .arg("--manifest-path")
-        .arg(&manifest_path))
-    else {
-        eprintln!("scratch-host: the app does not resolve");
-        return false;
-    };
-    let copies: Vec<&str> = tree
-        .lines()
-        .filter(|l| l.starts_with("isonomic-ui v"))
-        .collect();
-    let patched = copies
-        .first()
-        .is_some_and(|l| l.contains(&ui.display().to_string()));
-    if copies.len() != 1 || !patched {
-        eprintln!("scratch-host: expected one patched isonomic-ui, found {copies:?}");
-        return false;
+    for (name, dir) in [
+        ("isonomic-ui", "crates/ui"),
+        ("isonomic-ui-extra", "crates/extra"),
+    ] {
+        // An ambiguous inverse package spec also fails when Cargo sees multiple sources.
+        let Some(tree) = run(Command::new(&cargo)
+            .args(["tree", "-e", "normal", "--prefix", "none", "-i", name])
+            .arg("--manifest-path")
+            .arg(&manifest_path))
+        else {
+            eprintln!("scratch-host: cannot resolve {name} in the app");
+            return false;
+        };
+        let prefix = format!("{name} v");
+        let copies: Vec<_> = tree.lines().filter(|l| l.starts_with(&prefix)).collect();
+        let expected = format!(" ({})", ui.join(dir).display());
+        if copies.len() != 1 || !copies[0].ends_with(&expected) {
+            eprintln!("scratch-host: expected one {name} at{expected}, found {copies:?}");
+            return false;
+        }
+        println!("scratch-host: views at {head}, one {name} from{expected}");
     }
-    println!(
-        "scratch-host: views from git at {head}; one isonomic-ui, from {}",
-        ui.display()
-    );
     if build {
         let ok = Command::new(&cargo)
             .arg("check")

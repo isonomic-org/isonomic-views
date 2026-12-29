@@ -3,7 +3,11 @@
 All notable changes to Isonomic Views. Versions follow semantic versioning; every crate in the
 workspace shares one version.
 
-## Unreleased
+## 1.1.1 (unreleased)
+
+- All workspace packages now declare 1.1.1. The existing `v1.1.0` tag still declares 1.0.0.
+- The scratch host checks that both the component library and its extra crate resolve once
+  from the app's checkout.
 
 - `Code` and Markdown fences share syntax highlighting, four-column tabs, wrapping or
   sideways scrolling, and host-mediated copy (`Runtime::copy_pressed` takes the instance
