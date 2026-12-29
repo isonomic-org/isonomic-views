@@ -1,0 +1,9 @@
+<View version="0.1"><Col>
+<Code lang="rust" lineNumbers>fn main() {
+    let x = 1;
+}</Code>
+<List ordered><Item>Mix<List ordered>
+<Item>Water</Item></List></Item></List>
+<Markdown>{"<b>bold</b>"}</Markdown>
+<Text>Energy is <Math tex="E = mc^2" /> here.</Text>
+</Col></View>
