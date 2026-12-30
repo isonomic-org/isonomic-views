@@ -71,9 +71,25 @@ impl Demo {
     /// The demo with `host` in a `w` by `h` window.
     pub fn with(case: &str, host: OrdersHost, w: f32, h: f32) -> Demo {
         let mut cx = HeadlessAppContext::with_platform(
+            #[cfg(not(windows))]
             ui::platform::current_platform(true).text_system(),
+            // The Windows headless platform uses a no-op text system.
+            #[cfg(windows)]
+            if std::env::var_os("HOST_DEMO_E2E_OUT").is_some() {
+                Arc::new(ui::CosmicTextSystem::new("Segoe UI"))
+            } else {
+                ui::platform::current_platform(true).text_system()
+            },
             Arc::new(AllAssets),
+            #[cfg(not(windows))]
             ui::platform::current_headless_renderer,
+            #[cfg(windows)]
+            || {
+                if std::env::var_os("HOST_DEMO_E2E_OUT").is_some() {
+                    return Ok(Some(Box::new(ui::WgpuHeadlessRenderer::new()?)));
+                }
+                ui::platform::current_headless_renderer()
+            },
         );
         cx.update(ui::init);
         let host = Rc::new(host);
@@ -107,7 +123,6 @@ impl Demo {
             let _ = fs::remove_dir_all(dir);
             fs::create_dir_all(dir).expect("output folder");
         }
-        STEPS.with(|s| s.borrow_mut().clear());
         let mut d = Demo {
             cx,
             h,
@@ -132,27 +147,27 @@ impl Demo {
 
     /// Note a step and, when recording, save what the window shows now.
     pub fn step(&mut self, what: &str) {
-        let line = format!("{:03} {what}", self.shots);
+        let line = format!(
+            "{:03} {}",
+            self.shots,
+            what.replace(['\n', '\r', '\t'], " ")
+        );
         STEPS.with(|s| s.borrow_mut().push(line.clone()));
         let Some(dir) = self.out.clone() else {
             self.shots += 1;
             return;
         };
-        // Where no headless renderer starts (some Windows machines) the steps are still
-        // written, without pictures.
-        match self.cx.capture_screenshot(self.h) {
-            Ok(image) => image
-                .save(dir.join(format!("frame-{:03}.png", self.shots)))
-                .expect("save frame"),
-            Err(e) if self.shots == 0 => eprintln!("no screenshots on this machine: {e}"),
-            Err(_) => {}
-        }
+        self.cx
+            .capture_screenshot(self.h)
+            .expect("capture step")
+            .save(dir.join(format!("frame-{:03}.png", self.shots)))
+            .expect("save frame");
         let mut log = fs::OpenOptions::new()
             .create(true)
             .append(true)
             .open(dir.join("steps.txt"))
             .expect("steps file");
-        let _ = writeln!(log, "{line}");
+        writeln!(log, "{line}").expect("write step");
         self.shots += 1;
     }
 

@@ -181,13 +181,18 @@ pub fn run(cases: &[Case]) {
     let mut rows = Vec::new();
     let (mut passed, mut failed, mut skipped, mut known_failed) = (0, 0, 0, 0);
     let mut filtered = cases.len() - chosen.len();
+    let skip = |case: &Case| match args.known {
+        Known::Skip => case.known.is_some(),
+        Known::Only => case.known.is_none(),
+        Known::Also => false,
+    };
+    if out.is_some() {
+        let selected = chosen.iter().filter(|case| !skip(case)).count();
+        println!("selected\t{selected}");
+    }
     for case in chosen {
         let known = case.known.unwrap_or("");
-        let skip = match args.known {
-            Known::Skip => case.known.is_some(),
-            Known::Only => case.known.is_none(),
-            Known::Also => false,
-        };
+        let skip = skip(case);
         if skip && case.known.is_none() {
             filtered += 1;
             continue;
@@ -198,7 +203,13 @@ pub fn run(cases: &[Case]) {
             rows.push(format!("{}\tignored\t{known}\t", case.name));
             continue;
         }
+        STEPS.with(|s| s.borrow_mut().clear());
         let result = panic::catch_unwind(AssertUnwindSafe(case.run));
+        if out.is_some() {
+            // Count attempts in memory, independently of the files saved by each step.
+            let attempted = STEPS.with(|s| s.borrow().len());
+            println!("attempted\t{}\t{attempted}", case.name);
+        }
         match result {
             Ok(()) => {
                 passed += 1;
@@ -231,9 +242,16 @@ pub fn run(cases: &[Case]) {
          {skipped} ignored; {filtered} filtered out"
     );
     if let Some(dir) = out {
-        let _ = fs::create_dir_all(&dir);
-        let body = format!("case\tresult\tissue\tnote\n{}\n", rows.join("\n"));
-        let _ = fs::write(dir.join("results.tsv"), body);
+        let mut body = String::from("case\tresult\tissue\tnote\n");
+        for row in rows {
+            body.push_str(&row);
+            body.push('\n');
+        }
+        let path = dir.join("results.tsv");
+        if let Err(error) = fs::create_dir_all(&dir).and_then(|()| fs::write(&path, body)) {
+            eprintln!("e2e: cannot write {}: {error}", path.display());
+            std::process::exit(1);
+        }
     }
     if failed > 0 {
         std::process::exit(1);

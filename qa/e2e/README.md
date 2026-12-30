@@ -38,6 +38,7 @@ builds the release profile (`QA_E2E_PROFILE=debug` for the other), runs the case
 | `status.md` | one row per case: result, issue, time or failure and the last step |
 | `cases/<case>/frame-NNN.png` | what the window showed after each step |
 | `cases/<case>/steps.txt` | the steps, one per frame |
+| `recordings.tsv` | selected case names and attempted step counts from the runner |
 | `cases/results.tsv` | the table behind `status.md` |
 | `videos/<case>.mp4` | the frames at two a second, when `ffmpeg` is installed |
 | `e2e.log` | the build and test output |
@@ -47,11 +48,15 @@ builds the release profile (`QA_E2E_PROFILE=debug` for the other), runs the case
 `.github/workflows/ci-ui-qa.yml` runs `run.sh` on GitHub's Linux and Windows machines, on
 every push to main, nightly and by hand, through the organisation's shared UI QA workflow.
 Each system's output folder is a run artifact (`ui-qa-linux`, `ui-qa-windows`). All
-systems run the same command, so the steps cannot drift apart between them. Videos are
-made where `ffmpeg` is installed (the Linux job installs it).
-
-Where no headless renderer starts, the cases still run and `steps.txt` is written, but no
-frames or videos.
+systems run the same cases. Linux installs FFmpeg and Mesa. The Windows runner uses
+a job-local Vulkan loader, Mesa software driver and FFmpeg, each checked by SHA-256.
+On GitHub-hosted Windows only, the job registers the driver manifest in the temporary
+VM because elevated processes ignore the driver path in the environment. The Windows
+demo uses the offscreen renderer and system fonts only when recording. Capture errors
+fail the case. The runner reports the selected count and each case’s attempted steps
+in `e2e.log`. The script checks the results table against this selection, then compares
+the numbered log entries and decoded video frames with the attempts for each case.
+A local run without FFmpeg can still save frames and step logs.
 
 ## Adding a case
 
