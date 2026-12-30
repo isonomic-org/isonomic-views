@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anud Inc.
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Unpack only into this job's temporary directory. No machine-wide driver install.
+# Keep the loader, software driver and encoder in the job directory.
 set -euo pipefail
 cd "$1"
 
@@ -24,3 +24,13 @@ fetch encoder.tgz \
   https://registry.npmjs.org/@ffmpeg-installer/win32-x64/-/win32-x64-4.1.0.tgz \
   2aa313be3585994d710197bc4196f5fcbb6a1469be1013b24d200e45d773592f
 tar -xzf encoder.tgz --strip-components=1 package/ffmpeg.exe
+
+# Elevated Windows processes ignore VK_DRIVER_FILES. Only register the manifest
+# on a disposable hosted VM. Leave local and self-hosted machines untouched.
+if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_OS:-} == Windows && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
+  test -s x64/vulkan_lvp.dll
+  test -s x64/lvp_icd.x86_64.json
+  manifest=$(cygpath -aw x64/lvp_icd.x86_64.json)
+  MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' reg.exe add 'HKLM\SOFTWARE\Khronos\Vulkan\Drivers' \
+    /v "$manifest" /t REG_DWORD /d 0 /reg:64
+fi

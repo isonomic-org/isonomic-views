@@ -49,7 +49,9 @@ every push to main, nightly and by hand, through the organisation's shared UI QA
 Each system's output folder is a run artifact (`ui-qa-linux`, `ui-qa-windows`). All
 systems run the same cases. Linux installs FFmpeg and Mesa. The Windows runner uses
 a job-local Vulkan loader, Mesa software driver and FFmpeg, each checked by SHA-256.
-The Windows demo uses the offscreen renderer only when recording. CI requires a video
+On GitHub-hosted Windows only, the job registers the driver manifest in the temporary
+VM because elevated processes ignore the driver path in the environment. The Windows
+demo uses the offscreen renderer only when recording. CI requires a video
 for every case that ran. A local run without FFmpeg can still save frames and step logs.
 
 ## Adding a case

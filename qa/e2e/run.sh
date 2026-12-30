@@ -29,6 +29,7 @@ if [[ ${RUNNER_OS:-} == Windows ]]; then
   tools=$(mktemp -d) || exit 1
   bash qa/e2e/windows-tools.sh "$tools" || exit 1
   export PATH="$tools:$tools/x64:$PATH"
+  export VK_LOADER_DEBUG=error,warn,driver
   export VK_DRIVER_FILES="$(cygpath -w "$tools/x64/lvp_icd.x86_64.json")"
 fi
 
