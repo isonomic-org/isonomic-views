@@ -25,24 +25,41 @@ os=$(uname -s)
 arch=$(uname -m)
 echo "e2e on $os $arch, $profile build, into $out"
 
+if [[ ${RUNNER_OS:-} == Windows ]]; then
+  tools=$(mktemp -d) || exit 1
+  bash qa/e2e/windows-tools.sh "$tools" || exit 1
+  export PATH="$tools:$tools/x64:$PATH"
+  export VK_DRIVER_FILES="$(cygpath -w "$tools/x64/lvp_icd.x86_64.json")"
+fi
+
 code=0
 HOST_DEMO_E2E_OUT="$out/cases" cargo test "${flags[@]}" -p views-host-demo --test e2e -- "$@" \
   > "$out/e2e.log" 2>&1 || code=$?
 grep -E '^(case|e2e:)' "$out/e2e.log" || tail -40 "$out/e2e.log"
 
 videos=0
-if command -v ffmpeg > /dev/null 2>&1; then
+expected=0
+if [ -f "$out/cases/results.tsv" ]; then
   mkdir -p "$out/videos"
-  for dir in "$out"/cases/*/; do
-    name=$(basename "$dir")
+  while read -r name; do
+    expected=$((expected + 1))
+    command -v ffmpeg > /dev/null 2>&1 || continue
+    dir="$out/cases/$name"
     [ -f "$dir/frame-000.png" ] || continue
     # Two frames a second, so each step can be read; even sizes for H.264.
-    if ffmpeg -loglevel error -y -framerate 2 -i "$dir/frame-%03d.png" \
+    if ffmpeg -nostdin -loglevel error -y -framerate 2 -i "$dir/frame-%03d.png" \
       -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p \
       "$out/videos/$name.mp4"; then
       videos=$((videos + 1))
     fi
-  done
+  done < <(awk -F '\t' 'NR > 1 && $2 != "ignored" {print $1}' "$out/cases/results.tsv")
+fi
+
+if [[ ${GITHUB_ACTIONS:-} == true && $code == 0 ]]; then
+  if [[ $videos == 0 || $videos != "$expected" ]]; then
+    echo "Incomplete recording: $videos videos for $expected cases" >&2
+    code=1
+  fi
 fi
 
 {

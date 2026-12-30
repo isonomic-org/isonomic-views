@@ -73,7 +73,15 @@ impl Demo {
         let mut cx = HeadlessAppContext::with_platform(
             ui::platform::current_platform(true).text_system(),
             Arc::new(AllAssets),
+            #[cfg(not(windows))]
             ui::platform::current_headless_renderer,
+            #[cfg(windows)]
+            || {
+                if std::env::var_os("HOST_DEMO_E2E_OUT").is_some() {
+                    return Ok(Some(Box::new(ui::WgpuHeadlessRenderer::new()?)));
+                }
+                ui::platform::current_headless_renderer()
+            },
         );
         cx.update(ui::init);
         let host = Rc::new(host);

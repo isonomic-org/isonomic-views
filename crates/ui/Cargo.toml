@@ -9,7 +9,10 @@ license.workspace = true
 
 [features]
 # Headless windows and screenshots, for tests and the screenshot tool.
-test-support = ["isonomic-ui/test-support"]
+test-support = ["isonomic-ui/test-support", "dep:gpui-pre-wgpu"]
+
+[target.'cfg(windows)'.dependencies]
+gpui-pre-wgpu = { version = "=0.3.12", optional = true, features = ["test-support"] }
 
 [dependencies]
 # Isonomic UI from git at the commit in UI_REF (`cargo xtask deps` checks the two agree). An

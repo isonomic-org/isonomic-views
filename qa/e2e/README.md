@@ -47,11 +47,10 @@ builds the release profile (`QA_E2E_PROFILE=debug` for the other), runs the case
 `.github/workflows/ci-ui-qa.yml` runs `run.sh` on GitHub's Linux and Windows machines, on
 every push to main, nightly and by hand, through the organisation's shared UI QA workflow.
 Each system's output folder is a run artifact (`ui-qa-linux`, `ui-qa-windows`). All
-systems run the same command, so the steps cannot drift apart between them. Videos are
-made where `ffmpeg` is installed (the Linux job installs it).
-
-Where no headless renderer starts, the cases still run and `steps.txt` is written, but no
-frames or videos.
+systems run the same cases. Linux installs FFmpeg and Mesa. The Windows runner uses
+a job-local Vulkan loader, Mesa software driver and FFmpeg, each checked by SHA-256.
+The Windows demo uses the offscreen renderer only when recording. CI requires a video
+for every case that ran. A local run without FFmpeg can still save frames and step logs.
 
 ## Adding a case
 
