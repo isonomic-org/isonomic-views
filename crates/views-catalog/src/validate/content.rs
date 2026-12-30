@@ -33,7 +33,7 @@ pub(crate) fn check(doc: &Doc, n: &Node, fields: bool, out: &mut Vec<Diagnostic>
     let labelled = component(&n.tag).and_then(|c| c.prop("label")).is_some();
     if fields
         && labelled
-        && views_runtime::FORM_FIELDS.contains(&n.tag.as_str())
+        && views_runtime::is_form_field(&n.tag)
         && !n.has("label")
         && !in_tooltip(doc, n)
     {

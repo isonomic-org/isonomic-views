@@ -18,8 +18,9 @@ use views_ir::{Kind, NodeId};
 
 use crate::{Chain, Effect, Frame, Inst, Runtime};
 
-/// The components a form checks and resets.
-pub const FORM_FIELDS: &[&str] = &[
+/// Original field names, kept as a fixed array for callers that rely on its type.
+/// Use [`is_form_field`] to include controls added since 1.1.
+pub const FORM_FIELDS: [&str; 17] = [
     "TextField",
     "TextArea",
     "NumberInput",
@@ -31,15 +32,18 @@ pub const FORM_FIELDS: &[&str] = &[
     "TagInput",
     "ColorPicker",
     "CodeInput",
-    "FileInput",
     "RadioGroup",
     "SegmentedControl",
     "Rating",
     "Slider",
     "Checkbox",
-    "CheckboxGroup",
     "Switch",
 ];
+
+/// Whether a form checks and resets a component with this tag.
+pub fn is_form_field(tag: &str) -> bool {
+    matches!(tag, "FileInput" | "CheckboxGroup") || FORM_FIELDS.contains(&tag)
+}
 
 /// The forms whose last submit was stopped, each with what stopped it.
 pub(crate) type Stopped = HashMap<(NodeId, Inst), Stop>;
@@ -120,7 +124,7 @@ impl Runtime {
                 }
                 // A form inside a form is its own group; a closed dialog shows nothing.
                 "Form" | "Dialog" | "Sheet" | "Popover" | "Menu" => {}
-                t if FORM_FIELDS.contains(&t) => out.push((id, frame.clone())),
+                t if is_form_field(t) => out.push((id, frame.clone())),
                 // A `Field` stops a submit by its own `error`; what is inside is checked too.
                 "Field" => {
                     out.push((id, frame.clone()));

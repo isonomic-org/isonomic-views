@@ -11,13 +11,15 @@ headless in CI.
 
 ## 0. Get a release
 
-Releases are tags of this repository. An app depends on `views-gpui` and `ui` from git at a
-tag, and nothing else from here:
+Use the same git revision for every Views crate. The example below is for the upcoming
+1.2.0 release. Until the tag exists, replace both `tag` entries with `rev` entries naming the
+same tested commit. The existing `v1.1.0` tag points to `c4d99b7` and declares version 1.0.0.
+Use the git revision in the lockfile to identify that release.
 
 ```toml
 [dependencies]
-views-gpui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.0.0" }
-ui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.0.0" }
+views-gpui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.2.0" }
+ui = { git = "https://github.com/isonomic-org/isonomic-views", tag = "v1.2.0" }
 ```
 
 `ui` takes the component library from git at the commit in `UI_REF`, at the library's address
@@ -66,9 +68,9 @@ gpui-pre = { path = "../isonomic-ui/vendor/gpui-pre" }
 ```
 
 The checkout must be at the commit in `UI_REF` or a later one that keeps what Views uses.
-`cargo xtask scratch-host` builds such an app next to this repository, with these stanzas, and
-checks that it resolves to one patched copy of the library (`--build` also compiles it). `CHANGELOG.md` lists
-what each release changes.
+`cargo xtask scratch-host` resolves a separate app against the current Views commit. It
+checks that `isonomic-ui` and `isonomic-ui-extra` each resolve once from that checkout.
+Add `--build` to compile the app. See [the changelog](../CHANGELOG.md) for release notes.
 
 ## 1. Set up
 
