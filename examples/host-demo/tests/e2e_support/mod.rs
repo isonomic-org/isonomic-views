@@ -123,7 +123,6 @@ impl Demo {
             let _ = fs::remove_dir_all(dir);
             fs::create_dir_all(dir).expect("output folder");
         }
-        STEPS.with(|s| s.borrow_mut().clear());
         let mut d = Demo {
             cx,
             h,
@@ -148,7 +147,11 @@ impl Demo {
 
     /// Note a step and, when recording, save what the window shows now.
     pub fn step(&mut self, what: &str) {
-        let line = format!("{:03} {what}", self.shots);
+        let line = format!(
+            "{:03} {}",
+            self.shots,
+            what.replace(['\n', '\r', '\t'], " ")
+        );
         STEPS.with(|s| s.borrow_mut().push(line.clone()));
         let Some(dir) = self.out.clone() else {
             self.shots += 1;

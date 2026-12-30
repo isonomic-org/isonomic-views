@@ -38,6 +38,7 @@ builds the release profile (`QA_E2E_PROFILE=debug` for the other), runs the case
 | `status.md` | one row per case: result, issue, time or failure and the last step |
 | `cases/<case>/frame-NNN.png` | what the window showed after each step |
 | `cases/<case>/steps.txt` | the steps, one per frame |
+| `recordings.tsv` | selected case names and attempted step counts from the runner |
 | `cases/results.tsv` | the table behind `status.md` |
 | `videos/<case>.mp4` | the frames at two a second, when `ffmpeg` is installed |
 | `e2e.log` | the build and test output |
@@ -52,8 +53,10 @@ a job-local Vulkan loader, Mesa software driver and FFmpeg, each checked by SHA-
 On GitHub-hosted Windows only, the job registers the driver manifest in the temporary
 VM because elevated processes ignore the driver path in the environment. The Windows
 demo uses the offscreen renderer and system fonts only when recording. Capture errors
-fail the case. CI decodes each video and requires one frame per logged step for every
-case that ran. A local run without FFmpeg can still save frames and step logs.
+fail the case. The runner reports the selected count and each case’s attempted steps
+in `e2e.log`. The script checks the results table against this selection, then compares
+the numbered log entries and decoded video frames with the attempts for each case.
+A local run without FFmpeg can still save frames and step logs.
 
 ## Adding a case
 

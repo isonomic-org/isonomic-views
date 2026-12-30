@@ -15,8 +15,8 @@ set -uo pipefail
 
 out=${1:?usage: qa/e2e/run.sh <out-dir> [--include-ignored] [case-filter]}
 shift
-mkdir -p "$out"
-out=$(cd "$out" && pwd)
+mkdir -p "$out" || exit 1
+out=$(cd "$out" && pwd) || exit 1
 profile=${QA_E2E_PROFILE:-release}
 flags=()
 [ "$profile" = release ] && flags+=(--release)
@@ -40,14 +40,17 @@ grep -E '^(case|e2e:)' "$out/e2e.log" || tail -40 "$out/e2e.log"
 
 videos=0
 expected=0
-if [ -f "$out/cases/results.tsv" ]; then
-  mkdir -p "$out/videos"
-  while read -r name; do
+if awk -f qa/e2e/recordings.awk "$out/e2e.log" "$out/cases/results.tsv" > "$out/recordings.tsv"; then
+  mkdir -p "$out/videos" || exit 1
+  while read -r name steps; do
     expected=$((expected + 1))
-    command -v ffmpeg > /dev/null 2>&1 || continue
     dir="$out/cases/$name"
-    steps=$(awk '/^[0-9]+ / {n++} END {print n+0}' "$dir/steps.txt") || continue
-    (( steps > 0 )) || continue
+    if ! awk '($1 != sprintf("%03d", NR-1)) {exit 1} END {if (NR != count) exit 1}' \
+      count="$steps" "$dir/steps.txt"; then
+      echo "$name: step log does not match $steps attempts" >&2
+      code=1
+    fi
+    command -v ffmpeg > /dev/null 2>&1 || continue
     # Two frames a second, so each step can be read; even sizes for H.264.
     if ffmpeg -nostdin -loglevel error -xerror -y -framerate 2 -i "$dir/frame-%03d.png" \
       -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p \
@@ -61,7 +64,10 @@ if [ -f "$out/cases/results.tsv" ]; then
         echo "$name: decoded $frames frames for $steps steps" >&2
       fi
     fi
-  done < <(awk -F '\t' 'NR > 1 && $2 != "ignored" {print $1}' "$out/cases/results.tsv")
+  done < "$out/recordings.tsv"
+else
+  echo "Recording results do not match the selected cases" >&2
+  if [[ $code == 0 ]]; then code=1; fi
 fi
 
 if [[ ${GITHUB_ACTIONS:-} == true && $code == 0 ]]; then
@@ -87,5 +93,5 @@ fi
   else
     echo "| (no results) | the build or the run failed: see e2e.log | | |"
   fi
-} > "$out/status.md"
+} > "$out/status.md" || exit 1
 exit $code
