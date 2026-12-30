@@ -3,7 +3,7 @@
 All notable changes to Isonomic Views. Versions follow semantic versioning; every crate in the
 workspace shares one version.
 
-## 1.2.0 (unreleased)
+## 1.2.0 (2026-12-30)
 
 - All packages declare 1.2.0. Tag `v1.1.0` still declares 1.0.0.
 - `FORM_FIELDS` keeps its original array type. `is_form_field` covers newer controls too.
