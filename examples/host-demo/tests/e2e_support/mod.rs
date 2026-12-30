@@ -71,7 +71,15 @@ impl Demo {
     /// The demo with `host` in a `w` by `h` window.
     pub fn with(case: &str, host: OrdersHost, w: f32, h: f32) -> Demo {
         let mut cx = HeadlessAppContext::with_platform(
+            #[cfg(not(windows))]
             ui::platform::current_platform(true).text_system(),
+            // The Windows headless platform uses a no-op text system.
+            #[cfg(windows)]
+            if std::env::var_os("HOST_DEMO_E2E_OUT").is_some() {
+                Arc::new(ui::CosmicTextSystem::new("Segoe UI"))
+            } else {
+                ui::platform::current_platform(true).text_system()
+            },
             Arc::new(AllAssets),
             #[cfg(not(windows))]
             ui::platform::current_headless_renderer,
@@ -146,21 +154,17 @@ impl Demo {
             self.shots += 1;
             return;
         };
-        // Where no headless renderer starts (some Windows machines) the steps are still
-        // written, without pictures.
-        match self.cx.capture_screenshot(self.h) {
-            Ok(image) => image
-                .save(dir.join(format!("frame-{:03}.png", self.shots)))
-                .expect("save frame"),
-            Err(e) if self.shots == 0 => eprintln!("no screenshots on this machine: {e}"),
-            Err(_) => {}
-        }
+        self.cx
+            .capture_screenshot(self.h)
+            .expect("capture step")
+            .save(dir.join(format!("frame-{:03}.png", self.shots)))
+            .expect("save frame");
         let mut log = fs::OpenOptions::new()
             .create(true)
             .append(true)
             .open(dir.join("steps.txt"))
             .expect("steps file");
-        let _ = writeln!(log, "{line}");
+        writeln!(log, "{line}").expect("write step");
         self.shots += 1;
     }
 

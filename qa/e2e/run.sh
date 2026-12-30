@@ -46,12 +46,20 @@ if [ -f "$out/cases/results.tsv" ]; then
     expected=$((expected + 1))
     command -v ffmpeg > /dev/null 2>&1 || continue
     dir="$out/cases/$name"
-    [ -f "$dir/frame-000.png" ] || continue
+    steps=$(awk '/^[0-9]+ / {n++} END {print n+0}' "$dir/steps.txt") || continue
+    (( steps > 0 )) || continue
     # Two frames a second, so each step can be read; even sizes for H.264.
-    if ffmpeg -nostdin -loglevel error -y -framerate 2 -i "$dir/frame-%03d.png" \
+    if ffmpeg -nostdin -loglevel error -xerror -y -framerate 2 -i "$dir/frame-%03d.png" \
       -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p \
       "$out/videos/$name.mp4"; then
-      videos=$((videos + 1))
+      # FFmpeg can stop at the first missing PNG and still exit successfully.
+      frames=$(ffmpeg -nostdin -loglevel error -xerror -i "$out/videos/$name.mp4" \
+        -map 0:v:0 -vsync 0 -f framemd5 - | awk '/^0,/ {n++} END {print n+0}') || continue
+      if [[ $frames == "$steps" ]]; then
+        videos=$((videos + 1))
+      else
+        echo "$name: decoded $frames frames for $steps steps" >&2
+      fi
     fi
   done < <(awk -F '\t' 'NR > 1 && $2 != "ignored" {print $1}' "$out/cases/results.tsv")
 fi

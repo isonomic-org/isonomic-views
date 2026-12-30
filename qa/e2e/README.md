@@ -51,8 +51,9 @@ systems run the same cases. Linux installs FFmpeg and Mesa. The Windows runner u
 a job-local Vulkan loader, Mesa software driver and FFmpeg, each checked by SHA-256.
 On GitHub-hosted Windows only, the job registers the driver manifest in the temporary
 VM because elevated processes ignore the driver path in the environment. The Windows
-demo uses the offscreen renderer only when recording. CI requires a video
-for every case that ran. A local run without FFmpeg can still save frames and step logs.
+demo uses the offscreen renderer and system fonts only when recording. Capture errors
+fail the case. CI decodes each video and requires one frame per logged step for every
+case that ran. A local run without FFmpeg can still save frames and step logs.
 
 ## Adding a case
 
